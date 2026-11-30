@@ -21,6 +21,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\SMAG-X.Core\SMAG-X.Core.csproj" />
+    <!-- Les modèles des vues de l'application (la vue du dépôt distant) -->
+    <ProjectReference Include="..\SMAG-X\SMAG-X.csproj" />
   </ItemGroup>
 
   <!-- Les scénarios et les sorties du vrai Git, produites par tools/SmagxGitCheck -->

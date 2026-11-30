@@ -1,0 +1,81 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:SMAGX.ViewModels"
+        xmlns:controls="using:SMAGX.Controls"
+        xmlns:suite="using:SMADX.Controls"
+        x:Class="SMAGX.Views.ForgeProjectWindow"
+        x:DataType="vm:ForgeProjectViewModel"
+        Title="{Binding Heading}"
+        Icon="/Assets/icone.ico"
+        Width="1180" Height="700" MinWidth="820" MinHeight="480"
+        WindowStartupLocation="CenterOwner">
+
+    <!-- Le dépôt distant tel qu'il est sur la forge : son graphe, ses branches, les fichiers d'une branche -->
+    <DockPanel Margin="20">
+        <StackPanel DockPanel.Dock="Top" Spacing="6" Margin="0,0,0,14">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+                <PathIcon Data="{StaticResource GitLabIcon}" Width="22" Height="22" Foreground="#FC6D26" IsVisible="{Binding IsGitLab}"/>
+                <PathIcon Data="{StaticResource GitHubIcon}" Width="22" Height="22" Foreground="{DynamicResource SystemControlForegroundBaseHighBrush}" IsVisible="{Binding IsGitHub}"/>
+                <TextBlock Classes="h" Text="{Binding Project}" VerticalAlignment="Center"/>
+                <TextBlock Classes="muted mono" Text="{Binding Host}" VerticalAlignment="Center" Margin="0,2,0,0"/>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="6">
+                <SelectableTextBlock Classes="mono" Text="{Binding Url}" FontSize="12" VerticalAlignment="Center"/>
+                <suite:CopyButton Text="{Binding Url}"/>
+            </StackPanel>
+            <TextBlock Classes="muted" Text="{DynamicResource Project.Intro}" TextWrapping="Wrap"/>
+        </StackPanel>
+
+        <Grid ColumnDefinitions="1.15*,*" ColumnSpacing="14">
+            <!-- Le graphe de la forge : ses branches, et HEAD sur la branche par défaut -->
+            <Border Classes="card" Padding="16,14">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Top" Spacing="2" Margin="0,0,0,8">
+                        <TextBlock Classes="h" Text="{DynamicResource Graph.Title}"/>
+                        <TextBlock Classes="muted mono" Text="{Binding Summary}"/>
+                    </StackPanel>
+                    <Border Classes="code" Padding="4">
+                        <Grid>
+                            <ScrollViewer HorizontalScrollBarVisibility="Auto" IsVisible="{Binding Graph, Converter={x:Static ObjectConverters.IsNotNull}}">
+                                <controls:CommitGraphView Graph="{Binding Graph}" Foreground="{DynamicResource SystemControlForegroundBaseHighBrush}"/>
+                            </ScrollViewer>
+                            <TextBlock Classes="muted" Text="{Binding Message}" TextWrapping="Wrap" Margin="12" IsVisible="{Binding HasMessage}"/>
+                        </Grid>
+                    </Border>
+                </DockPanel>
+            </Border>
+
+            <!-- Les fichiers du dernier commit de la branche choisie -->
+            <Border Grid.Column="1" Classes="card" Padding="16,14">
+                <Grid RowDefinitions="Auto,Auto,Auto,*" RowSpacing="8">
+                    <DockPanel>
+                        <ComboBox DockPanel.Dock="Right" MinWidth="160" ItemsSource="{Binding Branches}" SelectedItem="{Binding SelectedBranch}"
+                                  ToolTip.Tip="{DynamicResource Project.Branch}"/>
+                        <TextBlock Classes="h" Text="{DynamicResource Files.Title}" VerticalAlignment="Center"/>
+                    </DockPanel>
+                    <TextBlock Grid.Row="1" Classes="muted mono" FontSize="12" Text="{Binding LastCommit}" TextTrimming="CharacterEllipsis"
+                               ToolTip.Tip="{Binding LastCommit}"/>
+                    <ListBox Grid.Row="2" Classes="plain" ItemsSource="{Binding Entries}" SelectedItem="{Binding SelectedEntry}" MaxHeight="220">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:FileEntry">
+                                <StackPanel Orientation="Horizontal" Spacing="8" Margin="{Binding Indent}">
+                                    <PathIcon Data="{StaticResource FolderIcon}" Width="14" Height="14" Foreground="#E3B341" IsVisible="{Binding IsFolder}"/>
+                                    <PathIcon Data="{StaticResource FileIcon}" Width="12" Height="12" Foreground="{DynamicResource TextMuted}" IsVisible="{Binding !IsFolder}"/>
+                                    <TextBlock Classes="mono" Text="{Binding Label}"/>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                    <Border Grid.Row="3" Classes="code" Padding="10,8">
+                        <Grid>
+                            <ScrollViewer HorizontalScrollBarVisibility="Auto" IsVisible="{Binding HasFile}">
+                                <SelectableTextBlock Classes="mono" Text="{Binding FileText}"/>
+                            </ScrollViewer>
+                            <TextBlock Classes="muted" Text="{DynamicResource Project.PickFile}" TextWrapping="Wrap" IsVisible="{Binding !HasFile}"/>
+                        </Grid>
+                    </Border>
+                </Grid>
+            </Border>
+        </Grid>
+    </DockPanel>
+</Window>

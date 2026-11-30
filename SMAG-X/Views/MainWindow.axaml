@@ -225,7 +225,7 @@
         </Panel>
 
         <Panel DataContext="{Binding Current}">
-            <Grid Margin="16" ColumnDefinitions="1.05*,1.35*,0.9*" ColumnSpacing="14" x:DataType="vm:StationViewModel">
+            <Grid Margin="16" ColumnDefinitions="1.35*,1.05*,0.9*" ColumnSpacing="14" x:DataType="vm:StationViewModel">
                 <!-- ═══ Terminal ═══ -->
                 <views:TerminalView/>
 
@@ -392,7 +392,13 @@
                                     <DataTemplate x:DataType="vm:ForgeProject">
                                         <Border Classes="code" Padding="10,8" Margin="0,0,0,6">
                                             <StackPanel Spacing="2">
-                                                <TextBlock Text="{Binding Path}" FontWeight="SemiBold"/>
+                                                <!-- « Voir le dépôt… » : le dépôt distant tel qu'il est sur la forge -->
+                                                <DockPanel>
+                                                    <Button DockPanel.Dock="Right" Classes="tool" Padding="8,2" FontSize="12"
+                                                            Content="{DynamicResource Forge.View}" ToolTip.Tip="{DynamicResource Forge.ViewTip}"
+                                                            Command="{Binding #Root.DataContext.OpenProjectCommand}" CommandParameter="{Binding}"/>
+                                                    <TextBlock Text="{Binding Path}" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                </DockPanel>
                                                 <DockPanel>
                                                     <suite:CopyButton DockPanel.Dock="Right" Text="{Binding Url}"/>
                                                     <SelectableTextBlock Classes="mono" Text="{Binding Url}" FontSize="12" VerticalAlignment="Center"/>

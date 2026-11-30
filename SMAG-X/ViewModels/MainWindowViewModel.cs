@@ -40,6 +40,9 @@ public interface IDialogs
 
     /// <summary>Le fichier où enregistrer la copie, ou null.</summary>
     Task<string?> SaveCopyFileAsync(string suggestedName);
+
+    /// <summary>« Voir le dépôt… » : le projet de la forge, dans une fenêtre à côté ; la tâche finit quand on la ferme.</summary>
+    Task ShowProjectAsync(ForgeProjectViewModel project);
 }
 
 /// <summary>
@@ -239,6 +242,32 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
         foreach (var forge in _forges) forge.Changed += OnForgeChanged;
     }
 
+    // Les projets ouverts avec « Voir le dépôt… » : relus avec la carte Forge, après chaque commande
+    private readonly List<ForgeProjectViewModel> _projectViews = [];
+
+    /// <summary>
+    /// « Voir le dépôt… » : le dépôt distant tel qu'il est sur la forge, dans une fenêtre qui reste ouverte à côté et se
+    /// relit après chaque commande. La forge est retrouvée par son nom : une nouvelle session ou le travail à deux la
+    /// remplacent.
+    /// </summary>
+    [RelayCommand]
+    private async Task OpenProject(ForgeProject? project)
+    {
+        if (project is null) return;
+        var forge = ShownForge;
+        var view = new ForgeProjectViewModel(() => ActiveForges.FirstOrDefault(f => f.Host == forge.Host), forge.Host, forge.Kind, project.Path);
+        await view.RefreshAsync();
+        _projectViews.Add(view);
+        try
+        {
+            await _dialogs.ShowProjectAsync(view);
+        }
+        finally
+        {
+            _projectViews.Remove(view);
+        }
+    }
+
     // Un poste, ou le camarade par le réseau, a changé une forge : depuis un autre fil
     private void OnForgeChanged() => Dispatcher.UIThread.Post(() => _ = RefreshForgeAsync());
 
@@ -282,6 +311,7 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
                               + (keys == 0 ? Text.T("aucune clé SSH", "no SSH key") : keys == 1 ? Text.T("1 clé SSH", "1 SSH key") : Text.T($"{keys} clés SSH", $"{keys} SSH keys"));
                 OnPropertyChanged(nameof(NoProject));
                 OnPropertyChanged(nameof(ForgeHost));
+                foreach (var view in _projectViews.ToList()) await view.RefreshAsync();
             } while (_refreshAgain);
         }
         finally

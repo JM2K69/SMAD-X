@@ -205,6 +205,17 @@ static void Session(string outDir)
     vm.Current.SelectedFile = "entrees.html";
     Capture(window, Path.Combine(outDir, "smagx-postes.png"));
 
+    // « Voir le dépôt… » : le projet tel qu'il est sur la forge, avec la branche que Bob vient d'envoyer
+    var remote = new ForgeProjectViewModel(() => vm.ActiveForges.FirstOrDefault(f => f.Host == "gitlab.example"), "gitlab.example",
+        SMAGX.Forge.ForgeKind.GitLab, "classe/recettes");
+    Wait(remote.RefreshAsync());
+    remote.SelectedBranch = "entrees";
+    remote.SelectedEntry = remote.Entries.First(e => e.Path == "entrees.html");
+    var remoteWindow = new ForgeProjectWindow { DataContext = remote, Width = 1180, Height = 640 };
+    remoteWindow.Show();
+    Capture(remoteWindow, Path.Combine(outDir, "smagx-depot-distant.png"));
+    remoteWindow.Close();
+
     // Alice publie aussi le projet sur GitHub : un autre serveur, une autre clé de serveur à accepter
     vm.Current = vm.Stations[0];
     vm.GitHubShown = true;
@@ -341,4 +352,5 @@ sealed class AcceptingDialogs : IDialogs
     public Task<(SmagxLab Lab, ScenarioMode Mode)?> ChooseScenarioAsync(bool joined) => Task.FromResult<(SmagxLab, ScenarioMode)?>(null);
     public Task<(string Name, string? Id)?> AskStudentAsync(string name) => Task.FromResult<(string, string?)?>(null);
     public Task<string?> SaveCopyFileAsync(string suggestedName) => Task.FromResult<string?>(null);
+    public Task ShowProjectAsync(ForgeProjectViewModel project) => Task.CompletedTask;
 }

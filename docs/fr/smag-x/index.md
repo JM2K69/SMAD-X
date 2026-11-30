@@ -74,6 +74,19 @@ Le compte de la forge porte le nom d'utilisateur du poste. Sans clé, la forge r
 
 ![La forge GitHub](../assets/screens/smagx-github.png)
 
+### Le dépôt distant
+
+**Voir le dépôt…**, sur chaque projet de la carte **Forge**, ouvre le dépôt distant **tel qu'il est sur la forge**, comme la page d'un projet GitLab ou GitHub :
+
+- son **historique** : le graphe de tous ses commits et de ses branches, avec HEAD sur la branche par défaut ;
+- ses **fichiers**, ceux du dernier commit de la branche choisie dans la liste ; un clic sur un fichier l'affiche, en lecture seule.
+
+La fenêtre reste ouverte à côté et se relit après chaque commande. Elle montre ce que les postes ont envoyé avec `git push`, rien d'autre : un commit local n'y apparaît qu'une fois envoyé. Comparée à l'historique du poste, elle fait voir le rôle de `origin/main` : la branche du poste qui suit la forge n'avance qu'avec `git fetch` ou `git pull`, même quand un camarade a déjà envoyé son travail. Un projet encore vide le dit : le premier `git push` y enverra une branche.
+
+![Le dépôt distant, sur la forge](../assets/screens/smagx-depot-distant.png)
+
+*Capture : le carnet de recettes sur la forge, avec la branche que Bob vient d'envoyer.*
+
 ## Plusieurs postes
 
 **Ajouter un poste** crée le poste d'un autre élève de la salle, avec sa propre identité : il partage la même forge. Chaque poste a son onglet, son terminal, ses fichiers, ses clés et son compte sur la forge : on joue ainsi deux élèves qui travaillent sur le même projet, sur un seul ordinateur.

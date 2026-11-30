@@ -74,6 +74,19 @@ The forge account has the workstation's user name. Without a key, the forge refu
 
 ![The GitHub forge](../assets/screens/smagx-github.png)
 
+### The remote repository
+
+**View repository…**, on each project of the **Forge** card, opens the remote repository **as it is on the forge**, like a GitLab or GitHub project page:
+
+- its **history**: the graph of all its commits and branches, with HEAD on the default branch;
+- its **files**, those of the last commit of the branch chosen in the list; a click on a file shows it, read-only.
+
+The window stays open alongside and is read again after each command. It shows what the workstations sent with `git push`, nothing else: a local commit appears there only once sent. Compared with the workstation's history, it shows the role of `origin/main`: the workstation's branch that tracks the forge only moves with `git fetch` or `git pull`, even when a classmate has already sent their work. A project still empty says so: the first `git push` will send a branch there.
+
+![The remote repository, on the forge](../assets/screens/smagx-depot-distant.png)
+
+*Screenshot: the recipe book on the forge, with the branch Bob just sent.*
+
 ## Several workstations
 
 **Add a workstation** creates the workstation of another learner in the room, with their own identity: it shares the same forge. Each workstation has its tab, its terminal, its files, its keys and its account on the forge: this way you play two learners working on the same project, on a single computer.

@@ -20,6 +20,16 @@ public sealed class WindowDialogs(Window owner) : IDialogs
     public Task ManageKeysAsync(KeysViewModel keys) =>
         new KeysWindow { DataContext = keys }.ShowDialog(owner);
 
+    // Pas modale : on garde le dépôt distant sous les yeux pendant qu'on tape dans le terminal
+    public Task ShowProjectAsync(ForgeProjectViewModel project)
+    {
+        var closed = new TaskCompletionSource();
+        var window = new ForgeProjectWindow { DataContext = project };
+        window.Closed += (_, _) => closed.TrySetResult();
+        window.Show(owner);
+        return closed.Task;
+    }
+
     public Task<(SmagxLab Lab, ScenarioMode Mode)?> ChooseScenarioAsync(bool joined)
     {
         var picker = new ScenarioPickerWindow { DataContext = new ScenarioPickerViewModel(SmagxBuiltInLabs.All(), joined) };
