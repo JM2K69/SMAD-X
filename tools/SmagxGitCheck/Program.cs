@@ -62,7 +62,17 @@ foreach (var file in Directory.GetFiles(scenarios, "*.txt").Order())
                         results.Add(new StepResult(step.Argument, "", "", 0));
                         continue;
                     }
-                    if (words[0] != "git") throw new InvalidOperationException($"{name} : seules les commandes git et cd se rejouent ({step.Argument})");
+                    if (words[0] is "mv" or "cp")
+                    {
+                        // Déplacer des fichiers suivis : le mv et le cp de Git Bash (GNU coreutils). Réussis, ils
+                        // n'écrivent rien ; leurs messages d'erreur sont relevés à part (tools/SmagxShellCheck)
+                        var bin = Environment.GetEnvironmentVariable("GIT_USR_BIN") ?? @"C:\Program Files\Git\usr\bin";
+                        var exe = OperatingSystem.IsWindows() ? Path.Combine(bin, words[0] + ".exe") : words[0];
+                        var moved = Run(exe, words.Skip(1).ToList(), cwd, new() { ["LANG"] = "C", ["LC_ALL"] = "C" });
+                        results.Add(new StepResult(step.Argument, moved.Out, moved.Err, moved.Code));
+                        continue;
+                    }
+                    if (words[0] != "git") throw new InvalidOperationException($"{name} : seules les commandes git, cd, mv et cp se rejouent ({step.Argument})");
                     var env = new Dictionary<string, string>
                     {
                         ["HOME"] = Home(user), ["XDG_CONFIG_HOME"] = Path.Combine(temp, "xdg"), ["GIT_CONFIG_NOSYSTEM"] = "1",

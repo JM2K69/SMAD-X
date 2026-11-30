@@ -1,0 +1,40 @@
+# Renommer et déplacer des fichiers suivis : mv, puis git status (renamed), le résumé du commit (rename … (100%)), une fusion en avance rapide
+$ git config --global user.name "Alice Martin"
+$ git config --global user.email alice@lycee.example
+$ git config --global init.defaultBranch main
+$ git init
+write index.html <h1>Carnet</h1>\n
+write style.css body {}\n
+write notes.txt idées\n
+write src/app.js console.log(1)\n
+write a/f.txt f\n
+$ git add .
+$ git commit -m "Départ"
+$ mv notes.txt idees.txt
+$ git status
+$ git status -s
+$ git add -A
+$ git status
+$ git status -s
+$ git commit -m "Renommage"
+mkdir css
+$ mv style.css css/style.css
+$ mv src/app.js src/main.js
+$ mv a b
+$ git add -A
+$ git status
+$ git status -s
+$ git commit -m "Rangement"
+$ git switch -c tri
+$ mv index.html accueil.html
+write nouveau.txt n\n
+$ git add -A
+$ git status -s
+$ git commit -m "Tri"
+$ git switch main
+$ git merge tri
+$ git log --oneline
+$ cp idees.txt copie.txt
+$ git add copie.txt
+$ git status -s
+$ git commit -m "Copie"

@@ -276,22 +276,25 @@ public static partial class GitCli
     /// <summary>« 2 files changed, 3 insertions(+), 1 deletion(-) » puis les « create mode » et « delete mode ».</summary>
     internal static string Summary(Repository repo, Dictionary<string, TreeEntry> before, Dictionary<string, TreeEntry> after, bool modes)
     {
-        var (files, insertions, deletions, created, deleted) = Changes(repo, before, after);
+        var (files, insertions, deletions, created, deleted, renamed) = Changes(repo, before, after);
         var text = new StringBuilder();
         text.Append(SummaryLine(files.Count, insertions, deletions));
-        if (modes) text.Append(ModeLines(before, after, created, deleted));
+        if (modes) text.Append(ModeLines(before, after, created, deleted, renamed));
         return text.ToString();
     }
 
-    /// <summary>Les « create mode » et « delete mode », dans l'ordre des chemins (mesuré).</summary>
-    private static string ModeLines(Dictionary<string, TreeEntry> before, Dictionary<string, TreeEntry> after, List<string> created, List<string> deleted)
+    /// <summary>
+    /// Les « create mode », « delete mode » et « rename … (100%) », dans l'ordre des chemins (mesuré) ; un renommage
+    /// prend la place de son nouveau chemin.
+    /// </summary>
+    private static string ModeLines(Dictionary<string, TreeEntry> before, Dictionary<string, TreeEntry> after, List<string> created, List<string> deleted,
+        List<(string From, string To)> renamed)
     {
-        var text = new StringBuilder();
-        foreach (var path in created.Concat(deleted).Order(StringComparer.Ordinal))
-            text.Append(after.TryGetValue(path, out var a) && !before.ContainsKey(path)
+        var lines = created.Concat(deleted).Select(path => (Key: path, Line: after.TryGetValue(path, out var a) && !before.ContainsKey(path)
                 ? $" create mode {a.Mode} {path}\n"
-                : $" delete mode {before[path].Mode} {path}\n");
-        return text.ToString();
+                : $" delete mode {before[path].Mode} {path}\n"))
+            .Concat(renamed.Select(r => (Key: r.To, Line: $" rename {Renames.Pretty(r.From, r.To)} (100%)\n")));
+        return string.Concat(lines.OrderBy(l => l.Key, StringComparer.Ordinal).Select(l => l.Line));
     }
 
     internal static string SummaryLine(int files, int insertions, int deletions)
@@ -302,33 +305,44 @@ public static partial class GitCli
         return text.Append('\n').ToString();
     }
 
-    /// <summary>Les fichiers changés entre deux états, avec leurs lignes ajoutées et supprimées.</summary>
-    internal static (List<(string Path, int Insertions, int Deletions)> Files, int Insertions, int Deletions, List<string> Created, List<string> Deleted)
+    /// <summary>
+    /// Les fichiers changés entre deux états, avec leurs lignes ajoutées et supprimées. Un renommage exact compte pour
+    /// un fichier, nommé « {a => b}/f.txt », sans ligne changée.
+    /// </summary>
+    internal static (List<(string Path, int Insertions, int Deletions)> Files, int Insertions, int Deletions, List<string> Created, List<string> Deleted,
+        List<(string From, string To)> Renamed)
         Changes(Repository repo, Dictionary<string, TreeEntry> before, Dictionary<string, TreeEntry> after)
     {
+        var renamed = Renames.Exact(
+            before.Where(e => !after.ContainsKey(e.Key)).Select(e => (e.Key, e.Value.Id)),
+            after.Where(e => !before.ContainsKey(e.Key)).Select(e => (e.Key, e.Value.Id)));
+        var renamedFrom = renamed.Select(r => r.From).ToHashSet(StringComparer.Ordinal);
+        var renamedTo = renamed.ToDictionary(r => r.To, r => r.From, StringComparer.Ordinal);
         var files = new List<(string, int, int)>();
         var created = new List<string>();
         var deleted = new List<string>();
         int ins = 0, del = 0;
         foreach (var path in before.Keys.Union(after.Keys).Order(StringComparer.Ordinal))
         {
-            var a = before.GetValueOrDefault(path);
+            if (renamedFrom.Contains(path)) continue;
+            var a = renamedTo.TryGetValue(path, out var from) ? before[from] : before.GetValueOrDefault(path);
             var b = after.GetValueOrDefault(path);
-            if (a is not null && b is not null && a.Id.Equals(b.Id) && a.Mode == b.Mode) continue;
+            if (a is not null && b is not null && a.Id.Equals(b.Id) && a.Mode == b.Mode && from is null) continue;
             var (i, d) = LineDiff.Count(a is null ? null : repo.Objects.Get<Blob>(a.Id).Data, b is null ? null : repo.Objects.Get<Blob>(b.Id).Data);
-            files.Add((path, i, d));
+            files.Add((from is null ? path : Renames.Pretty(from, path), i, d));
             ins += i;
             del += d;
+            if (from is not null) continue;
             if (a is null) created.Add(path);
             if (b is null) deleted.Add(path);
         }
-        return (files, ins, del, created, deleted);
+        return (files, ins, del, created, deleted, renamed);
     }
 
     /// <summary>Le diffstat de Git : « a.txt | 3 ++- », barres réduites pour tenir sur 80 colonnes, puis le résumé.</summary>
     internal static string Stat(Repository repo, Dictionary<string, TreeEntry> before, Dictionary<string, TreeEntry> after)
     {
-        var (files, insertions, deletions, created, deleted) = Changes(repo, before, after);
+        var (files, insertions, deletions, created, deleted, renamed) = Changes(repo, before, after);
         if (files.Count == 0) return "";
         const int width = 80;
         var maxChange = files.Max(f => f.Insertions + f.Deletions);
@@ -365,7 +379,7 @@ public static partial class GitCli
             text.Append('\n');
         }
         text.Append(SummaryLine(files.Count, insertions, deletions));
-        text.Append(ModeLines(before, after, created, deleted));
+        text.Append(ModeLines(before, after, created, deleted, renamed));
         return text.ToString();
     }
 

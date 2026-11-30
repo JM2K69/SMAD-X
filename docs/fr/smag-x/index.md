@@ -14,6 +14,8 @@ Le terminal s'ouvre dans `~/projet`, un dossier vide.
 
 ## Les zones de la fenêtre
 
+Le **terminal** occupe le bas de la fenêtre, sur toute la largeur de la zone de travail : les sorties de Git et de SSH sont souvent longues. Au-dessus, l'**historique**, avec à sa droite le **répertoire de travail** et l'**index**. La colonne de droite garde les **fichiers**, la **forge** et l'explication. La séparation entre le haut et le terminal se déplace à la souris, pour donner plus de place à l'un ou à l'autre.
+
 | Zone | Ce qu'elle montre |
 |---|---|
 | **Terminal** | les commandes et leurs sorties, en anglais et en couleur, comme dans un vrai terminal. Flèches haut et bas : commandes précédentes ; `Ctrl+L` : effacer |
@@ -31,9 +33,13 @@ Le terminal s'ouvre dans `~/projet`, un dossier vide.
 |---|---|
 | Git | `init`, `config`, `status`, `add`, `commit` (`-m`, `-a`, `--amend`), `log` (`--oneline`, `--graph`, `--all`), `branch`, `switch`, `checkout`, `merge` (avance rapide, fusion à trois voies, conflits, `--abort`), `restore`, `reset`, `rm`, `remote`, `clone`, `fetch`, `pull`, `push` |
 | SSH | `ssh-keygen`, `ssh -T` |
-| Poste | `cd`, `pwd`, `ls`, `cat`, `mkdir`, `touch`, `rm`, `echo` (et `>`, `>>`), `clear` |
+| Poste | `cd`, `pwd`, `ls`, `cat`, `mkdir`, `touch`, `rm`, `cp` (`-r` pour un dossier), `mv`, `echo` (et `>`, `>>`), `clear` |
 
 Une faute de frappe reçoit la réponse du vrai Git (« *The most similar command is* … »). Une commande inconnue répond comme bash (`ll: command not found`, comme sur Debian, où cet alias n'est pas actif).
+
+`cp` et `mv` répondent comme GNU coreutils, sous Debian : mêmes messages (« cannot stat », « -r not specified; omitting directory »…), mêmes options (`-r`, `-v`, `-n`, `-i`, `-f`), mêmes codes de retour. Un dossier déplacé ou copié emporte le dépôt qu'il contient ; le dossier courant suit un `mv` de son dossier.
+
+**Renommer un fichier suivi.** Après `mv index.html accueil.html`, Git voit un fichier supprimé (`deleted: index.html`) et un fichier non suivi (`accueil.html`). Une fois les deux ajoutés (`git add -A`, ou `git add` des deux chemins), `git status` affiche `renamed: index.html -> accueil.html`, et le commit résume `rename index.html => accueil.html (100%)`, en factorisant ce qui est commun (`rename src/{app.js => main.js} (100%)`). SMAG-X reconnaît les renommages exacts, au contenu identique ; un fichier renommé et modifié en même temps reste pour lui un fichier supprimé et un nouveau, là où Git peut encore y voir un renommage.
 
 Après `git init`, l'invite montre déjà `(master)`, ou `(main)` si `init.defaultBranch` vaut `main` : HEAD désigne la branche à naître, alors que `git branch` n'affiche encore rien. Le vrai Git, avec l'invite de Git Bash, fait de même. Les conseils (`hint:`) de `git init` annoncent le passage de `master` à `main` dans Git 3.0.
 
@@ -48,6 +54,8 @@ Après `git init`, l'invite montre déjà `(master)`, ou `(main)` si `init.defau
 ### Les fichiers
 
 Le panneau **Fichiers** montre l'arborescence : les dossiers d'abord, puis les fichiers.
+
+**Nouveau fichier** crée le fichier dans le dossier choisi dans l'arborescence, ou dans le dossier du fichier choisi ; sans choix, à la racine. Le champ montre où il sera créé (`css/nom-du-fichier.txt`), et un chemin comme `img/logo.svg` crée aussi les dossiers qui manquent. Un second clic sur un dossier le désélectionne.
 
 - Un dossier sans fichier porte la mention **vide** : Git ne suit pas les dossiers vides, il n'apparaîtra dans `git status` qu'avec un fichier.
 - Un fichier non suivi qu'un `.gitignore` écarte est grisé et marqué **ignoré** : `git status` ne le montre pas, et `git add .` ne l'ajoute pas. Un fichier déjà suivi reste suivi, même s'il correspond au `.gitignore`, comme dans Git.
@@ -122,7 +130,8 @@ Le moteur de SMAG-X n'est pas écrit « de mémoire » : des scénarios de comma
 
 | Système réel | Ce qui est comparé | Outil |
 |---|---|---|
-| Git 2.55 | 8 scénarios, 301 commandes : dépôt, branches, annulations, erreurs et fautes de frappe, HEAD détaché, fusions et conflits, dossiers, travail à deux sur un dépôt distant | `tools/SmagxGitCheck` |
+| Git 2.55 | 9 scénarios, 333 commandes : dépôt, branches, annulations, erreurs et fautes de frappe, HEAD détaché, fusions et conflits, dossiers, travail à deux sur un dépôt distant, renommages | `tools/SmagxGitCheck` |
 | OpenSSH 10.3 (`ssh-keygen`, `ssh`) | les questions et messages, l'empreinte et le dessin d'une clé, la lecture de vraies clés privées OpenSSH | relevés figés dans `SMAG-X.Tests/Fidelity/ssh` |
+| bash et GNU coreutils 9.7 | 71 commandes du poste, dont 47 `cp` et `mv` : messages, options, codes de retour et fichiers obtenus | `tools/SmagxShellCheck` |
 
 Le vrai Git n'est pas lancé par SMAG-X : il sert seulement à vérifier le moteur, pendant le développement.

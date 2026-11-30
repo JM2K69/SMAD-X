@@ -76,8 +76,9 @@ Chaque moteur a été confronté à la réalité : on reproduit la situation sur
 | SMAR-X | l'**Explorateur de Windows 11** | l'onglet Sécurité : 96 vues de comptes, 103 entrées de la fenêtre Avancé, 8 séquences de cases cochées |
 | SMAR-X | l'**icacls** de Windows 11 | l'affichage des droits, pour les 16 383 combinaisons des droits spéciaux et les drapeaux d'héritage (voir [Comment icacls écrit les droits](smar-x/regles-windows.md#comment-icacls-ecrit-les-droits)) |
 | SMAR-X | **Windows 11** (PowerShell 5.1, module NTFSSecurity) et **Debian 13** | les 50 commandes de l'[aide-mémoire](smar-x/index.md#laide-memoire), rejouées telles qu'elles sont écrites ; chaque commande NTFSSecurity laisse les mêmes ACE que son équivalent `icacls` |
-| SMAG-X | **Git** 2.55 | 301 commandes de 8 scénarios : même sortie au caractère près, couleurs comprises, mêmes codes de retour, mêmes identifiants de commit (voir [Fidèle au vrai Git](smag-x/index.md#fidele-au-vrai-git)) |
+| SMAG-X | **Git** 2.55 | 333 commandes de 9 scénarios : même sortie au caractère près, couleurs comprises, mêmes codes de retour, mêmes identifiants de commit (voir [Fidèle au vrai Git](smag-x/index.md#fidele-au-vrai-git)) |
 | SMAG-X | **OpenSSH** 10.3 | les messages de `ssh` et `ssh-keygen`, l'empreinte et le dessin d'une clé |
+| SMAG-X | **GNU coreutils** 9.7 | 71 commandes du poste, dont 47 `cp` et `mv` |
 
 Le détail de SMAR-X, et ce que ces mesures ont appris, est dans [Fidèle aux vrais systèmes](smar-x/index.md#fidele-aux-vrais-systemes) et [Règles de Windows vérifiées](smar-x/regles-windows.md). Ce qui n'est pas simulé est dit franchement : voir les [limites de SMAR-X](smar-x/limites.md).
 

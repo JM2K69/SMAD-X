@@ -21,6 +21,7 @@ public static class Explainer
         if (words[0] == "mkdir" && result.ExitCode == 0 && ws.FindRepository(ws.Cwd) is not null)
             return T("Le dossier est créé. Git ne suit pas les dossiers vides : il n'apparaîtra dans git status (et dans un commit) qu'avec un fichier dedans.",
                 "The folder is created. Git does not track empty folders: it will only show in git status (and in a commit) with a file inside.");
+        if (words[0] is "cp" or "mv") return ExplainCopy(ws, words[0], result, T);
         if (words[0] != "git")
             return result.ExitCode == 127
                 ? T($"« {words[0]} » n'est pas une commande de ce terminal. Les commandes de Git commencent par « git ».", $"\"{words[0]}\" is not a command of this terminal. Git commands start with \"git\".")
@@ -235,6 +236,32 @@ public static class Explainer
             return T("La forge ne répond pas : le SMAG-X qui la sert est fermé, ou son serveur est arrêté (« Travail à deux… »).",
                 "The forge does not answer: the SMAG-X serving it is closed, or its server is stopped (\"Pair work…\").");
         return null;
+    }
+
+    // cp et mv : ce que voit Git d'une copie ou d'un déplacement, et les erreurs courantes
+    private static string? ExplainCopy(Workstation ws, string command, CommandResult result, Func<string, string, string> T)
+    {
+        var err = result.Err;
+        if (err.Contains("-r not specified"))
+            return T("C'est un dossier : cp ne copie un dossier et son contenu qu'avec l'option -r (récursif).",
+                "It is a folder: cp only copies a folder and its content with the -r (recursive) option.");
+        if (err.Contains("cannot stat"))
+            return T("Ce fichier n'existe pas ici : vérifiez son nom (ls) et le dossier où vous êtes (pwd).",
+                "This file does not exist here: check its name (ls) and the folder you are in (pwd).");
+        if (err.Contains("missing"))
+            return T($"{command} attend la source puis la destination : « {command} source destination ».",
+                $"{command} expects the source then the destination: \"{command} source destination\".");
+        if (result.ExitCode != 0) return null;
+        var inRepo = ws.FindRepository(ws.Cwd) is not null;
+        return command == "cp"
+            ? inRepo
+                ? T("La copie est un nouveau fichier : Git ne la suit pas tant qu'elle n'est pas ajoutée (« git add »). L'original ne change pas.",
+                    "The copy is a new file: Git does not track it until it is added (\"git add\"). The original does not change.")
+                : T("Le fichier est copié : l'original et la copie sont maintenant indépendants.", "The file is copied: the original and the copy are now independent.")
+            : inRepo
+                ? T("Le fichier a changé de nom ou de dossier. Pour Git, s'il était suivi, l'ancien chemin paraît supprimé et le nouveau n'est pas suivi : « git add » des deux (ou « git add -A ») les réunit en un renommage, « renamed » dans git status.",
+                    "The file changed name or folder. For Git, if it was tracked, the old path looks deleted and the new one is untracked: \"git add\" of both (or \"git add -A\") joins them into a rename, \"renamed\" in git status.")
+                : T("Le fichier a changé de nom ou de dossier : il n'existe plus à l'ancien endroit.", "The file changed name or folder: it no longer exists at the old place.");
     }
 
     private static string? ExplainSsh(List<string> words, CommandResult result, Func<string, string, string> T)

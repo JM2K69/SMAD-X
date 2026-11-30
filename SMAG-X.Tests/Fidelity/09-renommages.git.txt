@@ -1,0 +1,132 @@
+$ git config --global user.name "Alice Martin"
+= 0
+$ git config --global user.email alice@lycee.example
+= 0
+$ git config --global init.defaultBranch main
+= 0
+$ git init
+1 Initialized empty Git repository in /home/alice/projet/.git/
+= 0
+$ git add .
+= 0
+$ git commit -m "Départ"
+1 [main (root-commit) dbe2474] Départ
+1  5 files changed, 5 insertions(+)
+1  create mode 100644 a/f.txt
+1  create mode 100644 index.html
+1  create mode 100644 notes.txt
+1  create mode 100644 src/app.js
+1  create mode 100644 style.css
+= 0
+$ mv notes.txt idees.txt
+= 0
+$ git status
+1 On branch main
+1 Changes not staged for commit:
+1   (use "git add/rm <file>..." to update what will be committed)
+1   (use "git restore <file>..." to discard changes in working directory)
+1 \t\e[31mdeleted:    notes.txt\e[m
+1 
+1 Untracked files:
+1   (use "git add <file>..." to include in what will be committed)
+1 \t\e[31midees.txt\e[m
+1 
+1 no changes added to commit (use "git add" and/or "git commit -a")
+= 0
+$ git status -s
+1  \e[31mD\e[m notes.txt
+1 \e[31m??\e[m idees.txt
+= 0
+$ git add -A
+= 0
+$ git status
+1 On branch main
+1 Changes to be committed:
+1   (use "git restore --staged <file>..." to unstage)
+1 \t\e[32mrenamed:    notes.txt -> idees.txt\e[m
+1 
+= 0
+$ git status -s
+1 \e[32mR\e[m  notes.txt -> idees.txt
+= 0
+$ git commit -m "Renommage"
+1 [main 22cc0a2] Renommage
+1  1 file changed, 0 insertions(+), 0 deletions(-)
+1  rename notes.txt => idees.txt (100%)
+= 0
+$ mv style.css css/style.css
+= 0
+$ mv src/app.js src/main.js
+= 0
+$ mv a b
+= 0
+$ git add -A
+= 0
+$ git status
+1 On branch main
+1 Changes to be committed:
+1   (use "git restore --staged <file>..." to unstage)
+1 \t\e[32mrenamed:    a/f.txt -> b/f.txt\e[m
+1 \t\e[32mrenamed:    style.css -> css/style.css\e[m
+1 \t\e[32mrenamed:    src/app.js -> src/main.js\e[m
+1 
+= 0
+$ git status -s
+1 \e[32mR\e[m  a/f.txt -> b/f.txt
+1 \e[32mR\e[m  style.css -> css/style.css
+1 \e[32mR\e[m  src/app.js -> src/main.js
+= 0
+$ git commit -m "Rangement"
+1 [main d39db1c] Rangement
+1  3 files changed, 0 insertions(+), 0 deletions(-)
+1  rename {a => b}/f.txt (100%)
+1  rename style.css => css/style.css (100%)
+1  rename src/{app.js => main.js} (100%)
+= 0
+$ git switch -c tri
+2 Switched to a new branch 'tri'
+= 0
+$ mv index.html accueil.html
+= 0
+$ git add -A
+= 0
+$ git status -s
+1 \e[32mR\e[m  index.html -> accueil.html
+1 \e[32mA\e[m  nouveau.txt
+= 0
+$ git commit -m "Tri"
+1 [tri 09dbc86] Tri
+1  2 files changed, 1 insertion(+)
+1  rename index.html => accueil.html (100%)
+1  create mode 100644 nouveau.txt
+= 0
+$ git switch main
+2 Switched to branch 'main'
+= 0
+$ git merge tri
+1 Updating d39db1c..09dbc86
+1 Fast-forward
+1  index.html => accueil.html | 0
+1  nouveau.txt                | 1 \e[32m+\e[m
+1  2 files changed, 1 insertion(+)
+1  rename index.html => accueil.html (100%)
+1  create mode 100644 nouveau.txt
+= 0
+$ git log --oneline
+1 \e[33m09dbc86\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m, \e[m\e[1;32mtri\e[m\e[33m)\e[m Tri
+1 \e[33md39db1c\e[m Rangement
+1 \e[33m22cc0a2\e[m Renommage
+1 \e[33mdbe2474\e[m Départ
+= 0
+$ cp idees.txt copie.txt
+= 0
+$ git add copie.txt
+= 0
+$ git status -s
+1 \e[32mA\e[m  copie.txt
+= 0
+$ git commit -m "Copie"
+1 [main eb96dfb] Copie
+1  1 file changed, 1 insertion(+)
+1  create mode 100644 copie.txt
+= 0

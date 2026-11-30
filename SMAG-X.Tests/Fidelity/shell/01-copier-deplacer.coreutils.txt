@@ -1,0 +1,196 @@
+$ cp
+2 cp: missing file operand
+2 Try 'cp --help' for more information.
+= 1
+$ cp a.txt
+2 cp: missing destination file operand after 'a.txt'
+2 Try 'cp --help' for more information.
+= 1
+$ cp absent.txt c.txt
+2 cp: cannot stat 'absent.txt': No such file or directory
+= 1
+$ cp a.txt c.txt
+= 0
+$ cat c.txt
+1 un
+= 0
+$ cp a.txt css
+= 0
+$ ls css
+1 a.txt  style.css
+= 0
+$ cp b.txt css/
+= 0
+$ ls css
+1 a.txt  b.txt  style.css
+= 0
+$ cp a.txt a.txt
+2 cp: 'a.txt' and 'a.txt' are the same file
+= 1
+$ cp css copie
+2 cp: -r not specified; omitting directory 'css'
+= 1
+$ cp -r css copie
+= 0
+$ ls copie
+1 a.txt  b.txt  style.css
+= 0
+$ cp -r css copie
+= 0
+$ ls copie
+1 a.txt  b.txt  css  style.css
+= 0
+$ cp -r css css
+2 cp: cannot copy a directory, 'css', into itself, 'css/css'
+= 1
+$ cp -R css/ autre
+= 0
+$ ls autre
+1 a.txt  b.txt  css  style.css
+= 0
+$ cp a.txt b.txt absent
+2 cp: target 'absent': No such file or directory
+= 1
+$ cp a.txt b.txt c.txt
+2 cp: target 'c.txt': Not a directory
+= 1
+$ cp a.txt b.txt vide
+= 0
+$ ls vide
+1 a.txt  b.txt
+= 0
+$ cp -v a.txt d.txt
+1 'a.txt' -> 'd.txt'
+= 0
+$ cp -r css e
+= 0
+$ cp -rv solo solo2
+1 'solo' -> 'solo2'
+1 'solo/un.txt' -> 'solo2/un.txt'
+= 0
+$ cp -z a.txt f.txt
+2 cp: invalid option -- 'z'
+2 Try 'cp --help' for more information.
+= 1
+$ cp --absente a.txt f.txt
+2 cp: unrecognized option '--absente'
+2 Try 'cp --help' for more information.
+= 1
+$ cp a.txt manque/f.txt
+2 cp: cannot create regular file 'manque/f.txt': No such file or directory
+= 1
+$ cp -r css a.txt
+2 cp: cannot overwrite non-directory 'a.txt' with directory 'css'
+= 1
+$ mkdir g
+= 0
+$ mkdir g/a.txt
+= 0
+$ cp a.txt g
+2 cp: cannot overwrite directory 'g/a.txt' with non-directory 'a.txt'
+= 1
+$ cp -n a.txt b.txt
+= 0
+$ cp -i a.txt b.txt
+2% cp: overwrite 'b.txt'? 
+= 1
+$ cat b.txt
+1 deux
+= 0
+$ cp -a css h
+= 0
+$ ls h
+1 a.txt  b.txt  css  style.css
+= 0
+$ mv
+2 mv: missing file operand
+2 Try 'mv --help' for more information.
+= 1
+$ mv a.txt
+2 mv: missing destination file operand after 'a.txt'
+2 Try 'mv --help' for more information.
+= 1
+$ mv absent.txt x.txt
+2 mv: cannot stat 'absent.txt': No such file or directory
+= 1
+$ mv c.txt c2.txt
+= 0
+$ ls
+1 a.txt  autre  b.txt  c2.txt  copie  css  d.txt  e  g  h  solo  solo2  vide
+= 0
+$ mv c2.txt css
+= 0
+$ ls css
+1 a.txt  b.txt  c2.txt  css  style.css
+= 0
+$ mv d.txt d.txt
+2 mv: 'd.txt' and 'd.txt' are the same file
+= 1
+$ mv css css/sous
+2 mv: cannot move 'css' to a subdirectory of itself, 'css/sous'
+= 1
+$ mv a.txt b.txt absent
+2 mv: target 'absent': No such file or directory
+= 1
+$ mv a.txt b.txt e/style.css
+2 mv: target 'e/style.css': Not a directory
+= 1
+$ mv -v b.txt b2.txt
+1 renamed 'b.txt' -> 'b2.txt'
+= 0
+$ mv b2.txt manque/b.txt
+2 mv: cannot move 'b2.txt' to 'manque/b.txt': No such file or directory
+= 1
+$ mv copie dossier
+= 0
+$ ls
+1 a.txt  autre  b2.txt  css  d.txt  dossier  e  g  h  solo  solo2  vide
+= 0
+$ mv dossier vide
+= 0
+$ ls vide
+1 a.txt  b.txt  dossier
+= 0
+$ mv -z a.txt y.txt
+2 mv: invalid option -- 'z'
+2 Try 'mv --help' for more information.
+= 1
+$ mv e a.txt
+2 mv: cannot overwrite non-directory 'a.txt' with directory 'e'
+= 1
+$ mkdir k
+= 0
+$ mkdir k/a.txt
+= 0
+$ mv a.txt k
+2 mv: cannot overwrite directory 'k/a.txt' with non-directory 'a.txt'
+= 1
+$ mkdir m
+= 0
+$ mkdir n
+= 0
+$ mkdir n/m
+= 0
+$ touch n/m/z
+= 0
+$ mv m n
+2 mv: cannot overwrite 'n/m': Directory not empty
+= 1
+$ mv -n a.txt b2.txt
+= 0
+$ mv -i a.txt b2.txt
+2% mv: overwrite 'b2.txt'? 
+= 1
+$ mv -f b2.txt a.txt
+= 0
+$ cat a.txt
+1 deux
+= 0
+$ mv vide/dossier vide/a.txt h/style.css .
+= 0
+$ ls
+1 a.txt  autre  css  d.txt  dossier  e  g  h  k  m  n  solo  solo2  style.css  vide
+= 0
+$ ls vide
+1 b.txt
+= 0

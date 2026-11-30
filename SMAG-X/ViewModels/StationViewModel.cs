@@ -157,6 +157,7 @@ public partial class StationViewModel : ObservableObject
     public void LanguageChanged()
     {
         if (Blocks.Count == 0) Explanation = StartText;
+        OnPropertyChanged(nameof(NewFilePlaceholder));
         Refresh();
     }
 
@@ -300,7 +301,7 @@ public partial class StationViewModel : ObservableObject
             foreach (var c in status.Conflicts) WorkItems.Add(new ZoneItem(c.Short, Status.Show(Workstation, repo, c.Path), false, true));
             foreach (var c in status.Unstaged) WorkItems.Add(new ZoneItem(Code(c.Kind), Status.Show(Workstation, repo, c.Path), false, false));
             foreach (var path in status.Untracked) WorkItems.Add(new ZoneItem("??", Status.Show(Workstation, repo, path), false, false));
-            foreach (var c in status.Staged) IndexItems.Add(new ZoneItem(Code(c.Kind), Status.Show(Workstation, repo, c.Path), true, false));
+            foreach (var c in status.Staged) IndexItems.Add(new ZoneItem(Code(c.Kind), Status.Shown(Workstation, repo, c), true, false));
             RepositorySummary = Summary(repo, graph);
         }
         OnPropertyChanged(nameof(WorkClean));
@@ -308,7 +309,7 @@ public partial class StationViewModel : ObservableObject
         RefreshFiles();
     }
 
-    private static string Code(ChangeKind kind) => kind switch { ChangeKind.Added => "A", ChangeKind.Modified => "M", _ => "D" };
+    private static string Code(ChangeKind kind) => kind switch { ChangeKind.Added => "A", ChangeKind.Modified => "M", ChangeKind.Renamed => "R", _ => "D" };
 
     private static string Summary(Repository repo, CommitGraph graph)
     {
@@ -379,9 +380,24 @@ public partial class StationViewModel : ObservableObject
     // Un dossier choisi : pas d'éditeur ; un fichier choisi : son contenu dans l'éditeur
     partial void OnSelectedEntryChanged(FileEntry? value)
     {
+        OnPropertyChanged(nameof(NewFilePlaceholder));
         if (_syncingSelection) return;
         SelectedFile = value is { IsFolder: false } ? value.Path : null;
     }
+
+    /// <summary>
+    /// Le dossier où « Nouveau fichier » crée le fichier, relatif à la racine du panneau : le dossier choisi dans
+    /// l'arborescence, sinon celui du fichier choisi, sinon la racine (« »).
+    /// </summary>
+    public string NewFileFolder => SelectedEntry switch
+    {
+        { IsFolder: true } folder => folder.Path,
+        { } file when file.Path.Contains('/') => file.Path[..file.Path.LastIndexOf('/')],
+        _ => ""
+    };
+
+    /// <summary>« css/nom-du-fichier.txt » : le champ montre où le fichier sera créé.</summary>
+    public string NewFilePlaceholder => (NewFileFolder.Length > 0 ? NewFileFolder + "/" : "") + Text["Files.NewName"];
 
     partial void OnSelectedFileChanged(string? value)
     {
@@ -405,12 +421,16 @@ public partial class StationViewModel : ObservableObject
     private void NewFile()
     {
         var name = NewFileName.Trim().Replace('\\', '/').Trim('/');
-        if (name.Length == 0 || name.Contains("..") || name == ".git" || name.StartsWith(".git/")) return;
-        var path = Workstation.Combine(FilesRoot, name);
+        if (name.Length == 0 || name.Contains("..")) return;
+        // Dans le dossier choisi (un chemin « img/logo.svg » y crée aussi les dossiers qui manquent)
+        var relative = NewFileFolder.Length > 0 ? NewFileFolder + "/" + name : name;
+        if (relative == ".git" || relative.StartsWith(".git/") || relative.Contains("/.git/")) return;
+        var path = Workstation.Combine(FilesRoot, relative);
+        if (Workstation.DirectoryExists(path)) return;
         if (!Workstation.FileExists(path)) Workstation.WriteText(path, "");
         NewFileName = "";
         Refresh();
-        SelectedFile = name;
+        SelectedFile = relative;
     }
 
     [RelayCommand]

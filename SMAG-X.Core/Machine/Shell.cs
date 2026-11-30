@@ -73,6 +73,8 @@ public sealed class Shell(Workstation ws)
             "mkdir" => Mkdir(args, result),
             "touch" => Touch(args, result),
             "rm" => Rm(args, result),
+            "cp" => Copy(args, result),
+            "mv" => Move(args, result),
             "echo" => EchoCommand(line, args, result),
             "clear" => 0,
             _ => Unknown(args[0], result)
@@ -231,6 +233,205 @@ public sealed class Shell(Workstation ws)
         var text = string.Join(' ', words.Skip(1)) + "\n";
         Workstation.WriteText(path, append && Workstation.FileExists(path) ? Workstation.ReadText(path) + text : text);
         return 0;
+    }
+
+    // ── cp et mv, comme GNU coreutils 9.7 (messages relevés : SMAG-X.Tests/Fidelity/shell) ──
+
+    private int Copy(List<string> args, CommandResult r) => Transfer("cp", args, r);
+
+    private int Move(List<string> args, CommandResult r) => Transfer("mv", args, r);
+
+    /// <summary>
+    /// cp (-r, -R, -a pour un dossier) et mv : un fichier ou un dossier vers un nouveau nom, ou plusieurs dans un dossier.
+    /// -v dit ce qui est fait, -n n'écrase rien, -i demande avant d'écraser, -f écrase. Les dépôts suivent leur dossier.
+    /// </summary>
+    private int Transfer(string cmd, List<string> args, CommandResult r)
+    {
+        bool recursive = false, verbose = false, noClobber = false, interactive = false, options = true;
+        var operands = new List<string>();
+        foreach (var arg in args.Skip(1))
+        {
+            if (options && arg == "--") { options = false; continue; }
+            if (options && arg.StartsWith("--"))
+            {
+                switch (arg)
+                {
+                    case "--recursive" or "--archive" when cmd == "cp": recursive = true; break;
+                    case "--verbose": verbose = true; break;
+                    case "--no-clobber": noClobber = true; interactive = false; break;
+                    case "--interactive": interactive = true; noClobber = false; break;
+                    case "--force": noClobber = interactive = false; break;
+                    default: return Usage(cmd, $"unrecognized option '{arg}'", r);
+                }
+                continue;
+            }
+            if (options && arg.Length > 1 && arg[0] == '-')
+            {
+                foreach (var flag in arg[1..])
+                {
+                    if (cmd == "cp" && flag is 'r' or 'R' or 'a') recursive = true;
+                    else if (flag == 'v') verbose = true;
+                    else if (flag == 'n') { noClobber = true; interactive = false; }
+                    else if (flag == 'i') { interactive = true; noClobber = false; }
+                    else if (flag == 'f') noClobber = interactive = false;
+                    else return Usage(cmd, $"invalid option -- '{flag}'", r);
+                }
+                continue;
+            }
+            operands.Add(arg);
+        }
+        if (operands.Count == 0) return Usage(cmd, "missing file operand", r);
+        if (operands.Count == 1) return Usage(cmd, $"missing destination file operand after '{operands[0]}'", r);
+
+        var target = operands[^1];
+        var targetPath = Workstation.Resolve(target);
+        var intoDirectory = Workstation.DirectoryExists(targetPath);
+        if (operands.Count > 2 && !intoDirectory)
+        {
+            r.Error(Workstation.FileExists(targetPath) ? $"{cmd}: target '{target}': Not a directory\n" : $"{cmd}: target '{target}': No such file or directory\n");
+            return 1;
+        }
+        var code = 0;
+        foreach (var source in operands[..^1])
+        {
+            var from = Workstation.Resolve(source);
+            var isFile = Workstation.FileExists(from);
+            var isDirectory = Workstation.DirectoryExists(from);
+            string Fail(string message) { r.Error($"{cmd}: {message}\n"); code = 1; return ""; }
+            if (!isFile && !isDirectory) { Fail($"cannot stat '{source}': No such file or directory"); continue; }
+            if (cmd == "cp" && isDirectory && !recursive) { Fail($"-r not specified; omitting directory '{source}'"); continue; }
+
+            var name = source.TrimEnd('/') is { Length: > 0 } trimmed ? trimmed[(trimmed.LastIndexOf('/') + 1)..] : source;
+            var to = intoDirectory ? Workstation.Combine(targetPath, Name(from)) : targetPath;
+            var shown = intoDirectory ? (target.EndsWith('/') ? target : target + "/") + name : target;
+            if (to == from) { Fail($"'{source}' and '{shown}' are the same file"); continue; }
+            if (isDirectory && to.StartsWith(from + "/", StringComparison.Ordinal))
+            {
+                // Le vrai cp copie d'abord ce que contient le dossier, sans le nouveau dossier lui-même, puis s'arrête
+                // sur lui (mesuré) ; mv ne bouge rien
+                if (cmd == "cp" && Workstation.DirectoryExists(Workstation.Parent(to)) && !Workstation.FileExists(to))
+                    CopyTree(from, to, source, shown, verbose, r, exclude: to);
+                Fail(cmd == "cp" ? $"cannot copy a directory, '{source}', into itself, '{shown}'" : $"cannot move '{source}' to a subdirectory of itself, '{shown}'");
+                continue;
+            }
+            if (isDirectory && Workstation.FileExists(to)) { Fail($"cannot overwrite non-directory '{shown}' with directory '{source}'"); continue; }
+            if (isFile && Workstation.DirectoryExists(to)) { Fail($"cannot overwrite directory '{shown}' with non-directory '{source}'"); continue; }
+            if (!Workstation.DirectoryExists(Workstation.Parent(to)))
+            {
+                Fail(cmd == "mv" ? $"cannot move '{source}' to '{shown}': No such file or directory"
+                    : isFile ? $"cannot create regular file '{shown}': No such file or directory" : $"cannot create directory '{shown}': No such file or directory");
+                continue;
+            }
+            if (cmd == "mv" && isDirectory && Workstation.DirectoryExists(to) && Below(to).Any())
+            {
+                Fail($"cannot overwrite '{shown}': Directory not empty");
+                continue;
+            }
+            if (isFile && Workstation.FileExists(to))
+            {
+                if (noClobber) continue;
+                if (interactive)
+                {
+                    // Sans « y », rien n'est écrasé, et la commande finit en échec (mesuré : code 1)
+                    r.Error($"{cmd}: overwrite '{shown}'? ");
+                    var answer = Workstation.Ask?.Invoke(r.Display, false);
+                    if (answer is null || !answer.TrimStart().StartsWith('y')) { code = 1; continue; }
+                }
+            }
+
+            if (cmd == "cp")
+            {
+                if (isFile)
+                {
+                    Workstation.WriteFile(to, Workstation.ReadFile(from).ToArray());
+                    if (verbose) r.Write($"'{source}' -> '{shown}'\n");
+                }
+                else CopyTree(from, to, source, shown, verbose, r);
+            }
+            else
+            {
+                MoveTree(from, to, isFile);
+                if (verbose) r.Write($"renamed '{source}' -> '{shown}'\n");
+            }
+        }
+        return code;
+    }
+
+    private static string Name(string path) => path[(path.LastIndexOf('/') + 1)..];
+
+    // Les fichiers et dossiers sous un dossier, et les dépôts qu'il contient (lui compris)
+    private IEnumerable<string> Below(string dir) =>
+        Workstation.Files.Keys.Concat(Workstation.Directories).Where(p => p.StartsWith(dir + "/", StringComparison.Ordinal))
+            .Concat(Workstation.Repositories.ContainsKey(dir) ? [dir + "/.git"] : []);
+
+    // Un dépôt recopié à un autre endroit : le même historique, le même index, la même configuration
+    private static Repository Relocated(Repository repo, string root)
+    {
+        var snapshot = SMAGX.Labs.RepositorySnapshot.Of(repo);
+        snapshot.Root = root;
+        return snapshot.Restore();
+    }
+
+    // cp -r : le dossier, puis son contenu dans l'ordre des noms (le vrai cp suit l'ordre du disque) ; un dossier
+    // existant reçoit le contenu
+    private void CopyTree(string from, string to, string source, string shown, bool verbose, CommandResult r, string? exclude = null)
+    {
+        // Ce que contient le dossier avant la copie : un dossier copié dans lui-même ne se recopie pas
+        var children = Workstation.Files.Keys.Concat(Workstation.Directories)
+            .Where(p => Workstation.Parent(p) == from && p != from && p != exclude).Distinct().Order(StringComparer.Ordinal).ToList();
+        var created = !Workstation.DirectoryExists(to);
+        Workstation.EnsureDirectory(to);
+        if (verbose && created) r.Write($"'{source}' -> '{shown}'\n");
+        foreach (var child in children)
+        {
+            var relative = child[(from.Length + 1)..];
+            var childShown = shown.TrimEnd('/') + "/" + relative;
+            var childSource = source.TrimEnd('/') + "/" + relative;
+            if (Workstation.DirectoryExists(child)) CopyTree(child, Workstation.Combine(to, relative), childSource, childShown, verbose, r, exclude);
+            else
+            {
+                Workstation.WriteFile(Workstation.Combine(to, relative), Workstation.ReadFile(child).ToArray());
+                if (verbose) r.Write($"'{childSource}' -> '{childShown}'\n");
+            }
+        }
+        if (Workstation.Repositories.TryGetValue(from, out var repo)) Workstation.Repositories[to] = Relocated(repo, to);
+    }
+
+    // mv : les fichiers, les dossiers et les dépôts changent de chemin ; le dossier courant suit s'il était dedans
+    private void MoveTree(string from, string to, bool isFile)
+    {
+        if (isFile)
+        {
+            var data = Workstation.ReadFile(from);
+            Workstation.DeleteFile(from);
+            Workstation.WriteFile(to, data);
+            return;
+        }
+        string Map(string path) => to + path[from.Length..];
+        bool Inside(string path) => path == from || path.StartsWith(from + "/", StringComparison.Ordinal);
+        Workstation.Directories.Remove(to);
+        foreach (var file in Workstation.Files.Keys.Where(Inside).ToList())
+        {
+            Workstation.Files[Map(file)] = Workstation.Files[file];
+            Workstation.Files.Remove(file);
+        }
+        foreach (var dir in Workstation.Directories.Where(Inside).ToList())
+        {
+            Workstation.Directories.Remove(dir);
+            Workstation.Directories.Add(Map(dir));
+        }
+        foreach (var root in Workstation.Repositories.Keys.Where(Inside).ToList())
+        {
+            Workstation.Repositories[Map(root)] = Relocated(Workstation.Repositories[root], Map(root));
+            Workstation.Repositories.Remove(root);
+        }
+        if (Inside(Workstation.Cwd)) Workstation.Cwd = Map(Workstation.Cwd);
+    }
+
+    private static int Usage(string cmd, string message, CommandResult r)
+    {
+        r.Error($"{cmd}: {message}\nTry '{cmd} --help' for more information.\n");
+        return 1;
     }
 
     private static int Unknown(string name, CommandResult r)

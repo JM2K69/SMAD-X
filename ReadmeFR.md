@@ -49,7 +49,7 @@ Les simulateurs ne sont pas écrits « de mémoire ». Leurs résultats ont ét�
 | SMAR-X | Windows Server 2025, depuis un **Windows 11** du domaine | 1 540 ouvertures par les partages et 50 dossiers listés |
 | SMAR-X | l'**Explorateur** et **icacls** de Windows 11 | l'onglet Sécurité (96 vues de comptes, 103 entrées de la fenêtre Avancé, 8 séquences de cases cochées) et l'affichage des droits par icacls (16 383 combinaisons) |
 | SMAR-X | Windows 11 (PowerShell 5.1, NTFSSecurity) et Debian 13 | les 50 commandes de l'aide-mémoire, rejouées telles qu'elles sont écrites |
-| SMAG-X | **Git** 2.55 | 301 commandes de 8 scénarios : même sortie, mêmes couleurs, mêmes codes de retour et mêmes identifiants de commit |
+| SMAG-X | **Git** 2.55 | 333 commandes de 9 scénarios : même sortie, mêmes couleurs, mêmes codes de retour et mêmes identifiants de commit |
 | SMAG-X | **OpenSSH** 10.3 | les messages de `ssh` et `ssh-keygen`, l'empreinte et le dessin d'une clé |
 
 ## 📦 Téléchargement
@@ -185,12 +185,12 @@ Chaque version, sur la page [Releases](https://github.com/JM2K69/SMAD-X/releases
 
 **SMAG-X** (*Simulate, Model and Audit Git eXpert*) fait apprendre les commandes Git sur un poste simulé : rien à installer, ni Git ni serveur ([documentation](https://jm2k69.github.io/SMAD-X/smag-x/)).
 
-- **Terminal** aux vraies commandes (`init`, `add`, `commit`, `branch`, `switch`, `merge` et les conflits, `restore`, `reset`, `remote`, `clone`, `fetch`, `pull`, `push`…), les sorties du vrai Git en couleur, la tabulation comme bash, et l'explication de chaque commande
+- **Terminal** aux vraies commandes (`init`, `add`, `commit`, `branch`, `switch`, `merge` et les conflits, `restore`, `reset`, `remote`, `clone`, `fetch`, `pull`, `push`…, et `cp`, `mv` comme GNU coreutils), les sorties du vrai Git en couleur, la tabulation comme bash, et l'explication de chaque commande
 - **Graphe des commits**, les **trois zones** (répertoire de travail, index, dépôt) et les **fichiers** (dossiers vides, fichiers ignorés par `.gitignore`)
 - **Forges** `gitlab.example` et `github.example` : projets, **clés SSH** (`ssh-keygen`, la page des clés, `ssh -T`, `known_hosts`)
 - **Plusieurs postes** sur la même forge, ou **deux SMAG-X** reliés sur le réseau de la salle (l'un sert sa forge, l'autre la rejoint)
 - **Scénarios** : un parcours de dix, de difficulté croissante, sept seul puis trois à deux ; **Vérifier** donne des constats sobres, les indices à part ; **mode examen** et **copies** scellées, corrigées dans SMAD-X Studio
-- **Fidèle** : 301 commandes rejouées sur le vrai Git 2.55, même sortie au caractère près, et mêmes identifiants de commit
+- **Fidèle** : 333 commandes rejouées sur le vrai Git 2.55, même sortie au caractère près, et mêmes identifiants de commit
 
 ## 🧑‍🏫 SMAD-X Studio — création d'exercices pour les formateurs
 

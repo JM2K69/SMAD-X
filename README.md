@@ -49,7 +49,7 @@ The simulators are not written "from memory". Their results were compared, one b
 | SMAR-X | Windows Server 2025, from a domain-joined **Windows 11** | 1,540 opens through the shares and 50 folders listed |
 | SMAR-X | Windows 11 **Explorer** and **icacls** | the Security tab (96 account views, 103 Advanced entries, 8 sequences of ticked boxes) and how icacls shows rights (16,383 combinations) |
 | SMAR-X | Windows 11 (PowerShell 5.1, NTFSSecurity) and Debian 13 | the 50 commands of the cheat sheet, replayed as they are written |
-| SMAG-X | **Git** 2.55 | 301 commands from 8 scenarios: the same output, colours, exit codes and commit identifiers |
+| SMAG-X | **Git** 2.55 | 333 commands from 9 scenarios: the same output, colours, exit codes and commit identifiers |
 | SMAG-X | **OpenSSH** 10.3 | the messages of `ssh` and `ssh-keygen`, a key's fingerprint and drawing |
 
 ## 📦 Download
@@ -185,12 +185,12 @@ Each release, on the [Releases](https://github.com/JM2K69/SMAD-X/releases/latest
 
 **SMAG-X** (*Simulate, Model and Audit Git eXpert*) teaches the Git commands on a simulated workstation: nothing to install, neither Git nor a server ([documentation](https://jm2k69.github.io/SMAD-X/en/smag-x/)).
 
-- **Terminal** with the real commands (`init`, `add`, `commit`, `branch`, `switch`, `merge` and conflicts, `restore`, `reset`, `remote`, `clone`, `fetch`, `pull`, `push`…), the real Git's output in colour, tab completion like bash, and an explanation of each command
+- **Terminal** with the real commands (`init`, `add`, `commit`, `branch`, `switch`, `merge` and conflicts, `restore`, `reset`, `remote`, `clone`, `fetch`, `pull`, `push`…, and `cp`, `mv` like GNU coreutils), the real Git's output in colour, tab completion like bash, and an explanation of each command
 - **Commit graph**, the **three areas** (working directory, index, repository) and the **files** (empty folders, files ignored by `.gitignore`)
 - **Forges** `gitlab.example` and `github.example`: projects, **SSH keys** (`ssh-keygen`, the keys page, `ssh -T`, `known_hosts`)
 - **Several workstations** on the same forge, or **two SMAG-X** linked on the room's network (one serves its forge, the other joins it)
 - **Scenarios**: a path of ten, of increasing difficulty, seven alone then three by two; **Check** gives sober findings, hints apart; **exam mode** and sealed **copies**, graded in SMAD-X Studio
-- **Faithful**: 301 commands replayed on the real Git 2.55, the same output to the character, and the same commit identifiers
+- **Faithful**: 333 commands replayed on the real Git 2.55, the same output to the character, and the same commit identifiers
 
 ## 🧑‍🏫 SMAD-X Studio — lab authoring for trainers
 

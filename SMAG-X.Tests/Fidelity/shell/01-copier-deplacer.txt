@@ -1,0 +1,78 @@
+# Copier et déplacer des fichiers : cp et mv, comme GNU coreutils 9.7 (messages, codes de retour, état final)
+write a.txt un\n
+write b.txt deux\n
+write css/style.css body {}\n
+mkdir vide
+$ cp
+$ cp a.txt
+$ cp absent.txt c.txt
+$ cp a.txt c.txt
+$ cat c.txt
+$ cp a.txt css
+$ ls css
+$ cp b.txt css/
+$ ls css
+$ cp a.txt a.txt
+$ cp css copie
+$ cp -r css copie
+$ ls copie
+$ cp -r css copie
+$ ls copie
+$ cp -r css css
+$ cp -R css/ autre
+$ ls autre
+$ cp a.txt b.txt absent
+$ cp a.txt b.txt c.txt
+$ cp a.txt b.txt vide
+$ ls vide
+$ cp -v a.txt d.txt
+$ cp -r css e
+write solo/un.txt 1
+
+$ cp -rv solo solo2
+$ cp -z a.txt f.txt
+$ cp --absente a.txt f.txt
+$ cp a.txt manque/f.txt
+$ cp -r css a.txt
+$ mkdir g
+$ mkdir g/a.txt
+$ cp a.txt g
+$ cp -n a.txt b.txt
+$ cp -i a.txt b.txt
+$ cat b.txt
+$ cp -a css h
+$ ls h
+$ mv
+$ mv a.txt
+$ mv absent.txt x.txt
+$ mv c.txt c2.txt
+$ ls
+$ mv c2.txt css
+$ ls css
+$ mv d.txt d.txt
+$ mv css css/sous
+$ mv a.txt b.txt absent
+$ mv a.txt b.txt e/style.css
+$ mv -v b.txt b2.txt
+$ mv b2.txt manque/b.txt
+$ mv copie dossier
+$ ls
+$ mv dossier vide
+$ ls vide
+$ mv -z a.txt y.txt
+$ mv e a.txt
+$ mkdir k
+$ mkdir k/a.txt
+$ mv a.txt k
+$ mkdir m
+$ mkdir n
+$ mkdir n/m
+$ touch n/m/z
+$ mv m n
+$ mv -n a.txt b2.txt
+$ mv -i a.txt b2.txt
+$ mv -f b2.txt a.txt
+$ cat a.txt
+$ mv vide/dossier vide/a.txt h/style.css .
+$ ls
+$ ls vide

@@ -225,76 +225,88 @@
         </Panel>
 
         <Panel DataContext="{Binding Current}">
-            <Grid Margin="16" ColumnDefinitions="1.35*,1.05*,0.9*" ColumnSpacing="14" x:DataType="vm:StationViewModel">
-                <!-- ═══ Terminal ═══ -->
-                <views:TerminalView/>
+            <Grid Margin="16" ColumnDefinitions="2.4*,0.9*" ColumnSpacing="14" x:DataType="vm:StationViewModel">
+                <!-- La zone de travail : l'historique et les trois zones en haut, le terminal en bas, sur toute la largeur
+                     (les sorties de Git et de SSH sont longues) ; la séparation se déplace à la souris -->
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="0.85*" MinHeight="200"/>
+                        <RowDefinition Height="14"/>
+                        <RowDefinition Height="*" MinHeight="170"/>
+                    </Grid.RowDefinitions>
+                    <!-- ═══ Historique et trois zones ═══ -->
+                    <Grid ColumnDefinitions="2*,*" ColumnSpacing="14">
+                        <Border Classes="card" Padding="16,14">
+                            <DockPanel>
+                                <StackPanel DockPanel.Dock="Top" Spacing="2" Margin="0,0,0,8">
+                                    <TextBlock Classes="h" Text="{DynamicResource Graph.Title}"/>
+                                    <TextBlock Classes="muted mono" Text="{Binding RepositorySummary}"/>
+                                </StackPanel>
+                                <Border Classes="code" Padding="4">
+                                    <Grid>
+                                        <ScrollViewer HorizontalScrollBarVisibility="Auto" IsVisible="{Binding Graph, Converter={x:Static ObjectConverters.IsNotNull}}">
+                                            <controls:CommitGraphView Graph="{Binding Graph}" Foreground="{DynamicResource SystemControlForegroundBaseHighBrush}"/>
+                                        </ScrollViewer>
+                                        <TextBlock Classes="muted" Text="{Binding GraphMessage}" TextWrapping="Wrap" Margin="12"
+                                                   IsVisible="{Binding Graph, Converter={x:Static ObjectConverters.IsNull}}"/>
+                                    </Grid>
+                                </Border>
+                            </DockPanel>
+                        </Border>
 
-                <!-- ═══ Historique et trois zones ═══ -->
-                <Grid Grid.Column="1" RowDefinitions="*,Auto" RowSpacing="14">
-                    <Border Classes="card" Padding="16,14">
-                        <DockPanel>
-                            <StackPanel DockPanel.Dock="Top" Spacing="2" Margin="0,0,0,8">
-                                <TextBlock Classes="h" Text="{DynamicResource Graph.Title}"/>
-                                <TextBlock Classes="muted mono" Text="{Binding RepositorySummary}"/>
-                            </StackPanel>
-                            <Border Classes="code" Padding="4">
-                                <Grid>
-                                    <ScrollViewer HorizontalScrollBarVisibility="Auto" IsVisible="{Binding Graph, Converter={x:Static ObjectConverters.IsNotNull}}">
-                                        <controls:CommitGraphView Graph="{Binding Graph}" Foreground="{DynamicResource SystemControlForegroundBaseHighBrush}"/>
-                                    </ScrollViewer>
-                                    <TextBlock Classes="muted" Text="{Binding GraphMessage}" TextWrapping="Wrap" Margin="12"
-                                               IsVisible="{Binding Graph, Converter={x:Static ObjectConverters.IsNull}}"/>
-                                </Grid>
+                        <Grid Grid.Column="1" RowDefinitions="*,*" RowSpacing="14">
+                            <Border Classes="card" Padding="14,12">
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Top" Classes="h" FontSize="14" Text="{DynamicResource Zones.Work}" Margin="0,0,0,6"/>
+                                    <Grid>
+                                        <ScrollViewer>
+                                            <ItemsControl ItemsSource="{Binding WorkItems}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="vm:ZoneItem">
+                                                        <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,2">
+                                                            <TextBlock Classes="code" Classes.staged="{Binding Staged}" Text="{Binding Code}"/>
+                                                            <TextBlock Classes="mono" Text="{Binding Path}"/>
+                                                        </StackPanel>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </ScrollViewer>
+                                        <TextBlock Classes="muted" Text="{DynamicResource Zones.Clean}" IsVisible="{Binding WorkClean}"/>
+                                    </Grid>
+                                </DockPanel>
                             </Border>
-                        </DockPanel>
-                    </Border>
-
-                    <Grid Grid.Row="1" ColumnDefinitions="*,*" ColumnSpacing="14" Height="210">
-                        <Border Classes="card" Padding="14,12">
-                            <DockPanel>
-                                <TextBlock DockPanel.Dock="Top" Classes="h" FontSize="14" Text="{DynamicResource Zones.Work}" Margin="0,0,0,6"/>
-                                <Grid>
-                                    <ScrollViewer>
-                                        <ItemsControl ItemsSource="{Binding WorkItems}">
-                                            <ItemsControl.ItemTemplate>
-                                                <DataTemplate x:DataType="vm:ZoneItem">
-                                                    <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,2">
-                                                        <TextBlock Classes="code" Classes.staged="{Binding Staged}" Text="{Binding Code}"/>
-                                                        <TextBlock Classes="mono" Text="{Binding Path}"/>
-                                                    </StackPanel>
-                                                </DataTemplate>
-                                            </ItemsControl.ItemTemplate>
-                                        </ItemsControl>
-                                    </ScrollViewer>
-                                    <TextBlock Classes="muted" Text="{DynamicResource Zones.Clean}" IsVisible="{Binding WorkClean}"/>
-                                </Grid>
-                            </DockPanel>
-                        </Border>
-                        <Border Grid.Column="1" Classes="card" Padding="14,12">
-                            <DockPanel>
-                                <TextBlock DockPanel.Dock="Top" Classes="h" FontSize="14" Text="{DynamicResource Zones.Index}" Margin="0,0,0,6"/>
-                                <Grid>
-                                    <ScrollViewer>
-                                        <ItemsControl ItemsSource="{Binding IndexItems}">
-                                            <ItemsControl.ItemTemplate>
-                                                <DataTemplate x:DataType="vm:ZoneItem">
-                                                    <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,2">
-                                                        <TextBlock Classes="code" Classes.staged="{Binding Staged}" Text="{Binding Code}"/>
-                                                        <TextBlock Classes="mono" Text="{Binding Path}"/>
-                                                    </StackPanel>
-                                                </DataTemplate>
-                                            </ItemsControl.ItemTemplate>
-                                        </ItemsControl>
-                                    </ScrollViewer>
-                                    <TextBlock Classes="muted" Text="{DynamicResource Zones.Empty}" IsVisible="{Binding IndexEmpty}"/>
-                                </Grid>
-                            </DockPanel>
-                        </Border>
+                            <Border Grid.Row="1" Classes="card" Padding="14,12">
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Top" Classes="h" FontSize="14" Text="{DynamicResource Zones.Index}" Margin="0,0,0,6"/>
+                                    <Grid>
+                                        <ScrollViewer>
+                                            <ItemsControl ItemsSource="{Binding IndexItems}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="vm:ZoneItem">
+                                                        <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,2">
+                                                            <TextBlock Classes="code" Classes.staged="{Binding Staged}" Text="{Binding Code}"/>
+                                                            <TextBlock Classes="mono" Text="{Binding Path}"/>
+                                                        </StackPanel>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </ScrollViewer>
+                                        <TextBlock Classes="muted" Text="{DynamicResource Zones.Empty}" IsVisible="{Binding IndexEmpty}"/>
+                                    </Grid>
+                                </DockPanel>
+                            </Border>
+                        </Grid>
                     </Grid>
+
+                    <GridSplitter Grid.Row="1" ResizeDirection="Rows" Background="Transparent" Cursor="SizeNorthSouth"
+                                  ToolTip.Tip="{DynamicResource Layout.SplitterTip}"/>
+
+                    <!-- ═══ Terminal ═══ -->
+                    <views:TerminalView Grid.Row="2"/>
                 </Grid>
 
                 <!-- ═══ Fichiers, forge et explication ═══ -->
-                <Grid Grid.Column="2" RowDefinitions="*,Auto,Auto" RowSpacing="14">
+                <Grid Grid.Column="1" RowDefinitions="*,Auto,Auto" RowSpacing="14">
                     <Border Classes="card" Padding="14,12">
                         <Grid RowDefinitions="Auto,Auto,Auto,*,Auto" RowSpacing="8">
                             <StackPanel Orientation="Horizontal" Spacing="8">
@@ -302,11 +314,15 @@
                                 <TextBlock Classes="muted mono" FontSize="12" Text="{Binding FilesRootLabel}" VerticalAlignment="Bottom" Margin="0,0,0,1"/>
                             </StackPanel>
                             <DockPanel Grid.Row="1">
-                                <Button DockPanel.Dock="Right" Classes="tool" Content="{DynamicResource Files.New}" Command="{Binding NewFileCommand}" Margin="8,0,0,0"/>
-                                <TextBox Classes="mono" Text="{Binding NewFileName}" PlaceholderText="{DynamicResource Files.NewName}"/>
+                                <Button DockPanel.Dock="Right" Classes="tool" Content="{DynamicResource Files.New}" Command="{Binding NewFileCommand}" Margin="8,0,0,0"
+                                        ToolTip.Tip="{DynamicResource Files.NewTip}"/>
+                                <!-- Le champ montre où le fichier sera créé : dans le dossier choisi dans l'arborescence -->
+                                <TextBox Classes="mono" Text="{Binding NewFileName}" PlaceholderText="{Binding NewFilePlaceholder}"/>
                             </DockPanel>
                             <!-- Les dossiers et les fichiers, en arborescence ; un dossier vide est signalé : Git ne le suit pas -->
-                            <ListBox Grid.Row="2" Classes="plain" ItemsSource="{Binding Entries}" SelectedItem="{Binding SelectedEntry}" MaxHeight="190">
+                            <!-- Un second clic désélectionne : « Nouveau fichier » revient alors à la racine -->
+                            <ListBox Grid.Row="2" Classes="plain" ItemsSource="{Binding Entries}" SelectedItem="{Binding SelectedEntry}" MaxHeight="150"
+                                     SelectionMode="Single,Toggle">
                                 <ListBox.ItemTemplate>
                                     <DataTemplate x:DataType="vm:FileEntry">
                                         <StackPanel Orientation="Horizontal" Spacing="8" Margin="{Binding Indent}">
@@ -324,7 +340,7 @@
                                 </ListBox.ItemTemplate>
                             </ListBox>
                             <Grid Grid.Row="3">
-                                <TextBox Classes="mono" Text="{Binding EditorText}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="90"
+                                <TextBox Classes="mono" Text="{Binding EditorText}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="70"
                                          VerticalContentAlignment="Top" IsVisible="{Binding HasSelectedFile}"/>
                                 <TextBlock Classes="muted" Text="{DynamicResource Files.None}" IsVisible="{Binding !HasSelectedFile}"/>
                             </Grid>
@@ -356,14 +372,13 @@
                                         </StackPanel>
                                     </Button>
                                 </StackPanel>
-                                <StackPanel Spacing="2" VerticalAlignment="Center">
-                                    <StackPanel Orientation="Horizontal" Spacing="6">
-                                        <TextBlock Classes="h" FontSize="14" Text="{DynamicResource Forge.Title}"/>
-                                        <TextBlock Classes="muted mono" FontSize="12" Text="{Binding ForgeHost}" VerticalAlignment="Bottom" Margin="0,0,0,1"/>
-                                    </StackPanel>
-                                    <TextBlock Classes="muted" Text="{Binding ForgeOrigin}" IsVisible="{Binding HasForgeOrigin}" FontSize="12"/>
-                                </StackPanel>
+                                <TextBlock Classes="h" FontSize="14" Text="{DynamicResource Forge.Title}" VerticalAlignment="Center"/>
                             </DockPanel>
+                            <!-- Le nom de la forge sur sa propre ligne : les onglets ne le recouvrent plus dans une fenêtre étroite -->
+                            <StackPanel Spacing="2" Margin="0,-4,0,0">
+                                <TextBlock Classes="muted mono" FontSize="12" Text="{Binding ForgeHost}" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock Classes="muted" Text="{Binding ForgeOrigin}" IsVisible="{Binding HasForgeOrigin}" FontSize="12" TextWrapping="Wrap"/>
+                            </StackPanel>
                             <TextBlock Classes="muted" Text="{Binding ForgeIntro}" TextWrapping="Wrap"/>
                             <!-- Le compte du poste affiché sur cette forge, et ses clés SSH -->
                             <DockPanel>
@@ -377,7 +392,7 @@
                                     <PathIcon DockPanel.Dock="Left" Data="{StaticResource PersonIcon}" Width="13" Height="13" Margin="0,0,6,0"
                                               Foreground="{DynamicResource Accent}"/>
                                     <TextBlock Classes="mono" FontSize="12" Text="{Binding AccountText}" VerticalAlignment="Center"
-                                               TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding AccountText}"/>
+                                               TextWrapping="Wrap"/>
                                 </DockPanel>
                             </DockPanel>
                             <DockPanel>
@@ -391,19 +406,29 @@
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="vm:ForgeProject">
                                         <Border Classes="code" Padding="10,8" Margin="0,0,0,6">
-                                            <StackPanel Spacing="2">
-                                                <!-- « Voir le dépôt… » : le dépôt distant tel qu'il est sur la forge -->
+                                            <StackPanel Spacing="4">
+                                                <!-- Le projet, avec le logo de sa forge -->
                                                 <DockPanel>
-                                                    <Button DockPanel.Dock="Right" Classes="tool" Padding="8,2" FontSize="12"
-                                                            Content="{DynamicResource Forge.View}" ToolTip.Tip="{DynamicResource Forge.ViewTip}"
-                                                            Command="{Binding #Root.DataContext.OpenProjectCommand}" CommandParameter="{Binding}"/>
-                                                    <TextBlock Text="{Binding Path}" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                    <Panel DockPanel.Dock="Left" Width="16" Height="16" Margin="0,0,8,0" VerticalAlignment="Center">
+                                                        <PathIcon Data="{StaticResource GitLabIcon}" Width="14" Height="14" Foreground="#FC6D26"
+                                                                  IsVisible="{Binding !#Root.DataContext.GitHubShown}"/>
+                                                        <PathIcon Data="{StaticResource GitHubIcon}" Width="14" Height="14" Foreground="{DynamicResource SystemControlForegroundBaseHighBrush}"
+                                                                  IsVisible="{Binding #Root.DataContext.GitHubShown}"/>
+                                                    </Panel>
+                                                    <TextBlock Text="{Binding Path}" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                                               ToolTip.Tip="{Binding Path}"/>
                                                 </DockPanel>
                                                 <DockPanel>
                                                     <suite:CopyButton DockPanel.Dock="Right" Text="{Binding Url}"/>
-                                                    <SelectableTextBlock Classes="mono" Text="{Binding Url}" FontSize="12" VerticalAlignment="Center"/>
+                                                    <SelectableTextBlock Classes="mono" Text="{Binding Url}" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                                                 </DockPanel>
-                                                <TextBlock Classes="muted mono" Text="{Binding Branches}" FontSize="11"/>
+                                                <!-- « Voir le dépôt… » : le dépôt distant tel qu'il est sur la forge, à côté de ses branches -->
+                                                <DockPanel>
+                                                    <Button DockPanel.Dock="Right" Classes="tool" Padding="8,2" FontSize="12" Margin="8,0,0,0"
+                                                            Content="{DynamicResource Forge.View}" ToolTip.Tip="{DynamicResource Forge.ViewTip}"
+                                                            Command="{Binding #Root.DataContext.OpenProjectCommand}" CommandParameter="{Binding}"/>
+                                                    <TextBlock Classes="muted mono" Text="{Binding Branches}" FontSize="11" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                                </DockPanel>
                                             </StackPanel>
                                         </Border>
                                     </DataTemplate>

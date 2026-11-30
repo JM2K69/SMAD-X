@@ -18,7 +18,7 @@ public sealed record Completion(string Line, int Caret, IReadOnlyList<string> Ca
 /// </summary>
 public static class Completer
 {
-    private static readonly string[] ShellCommands = ["cat", "cd", "clear", "echo", "git", "ls", "mkdir", "pwd", "rm", "ssh", "ssh-keygen", "touch"];
+    private static readonly string[] ShellCommands = ["cat", "cd", "clear", "cp", "echo", "git", "ls", "mkdir", "mv", "pwd", "rm", "ssh", "ssh-keygen", "touch"];
 
     /// <summary>Les commandes de Git que SMAG-X simule.</summary>
     private static readonly string[] GitCommands =
@@ -182,7 +182,7 @@ public static class Completer
     private static IEnumerable<Choice> Changed(Workstation ws, Repository repo, bool staged, bool untracked)
     {
         var status = Status.Compute(ws, repo);
-        var paths = staged ? status.Staged.Select(c => c.Path)
+        var paths = staged ? status.Staged.SelectMany(c => c.From is { } from ? new[] { from, c.Path } : [c.Path])
             : status.Unstaged.Select(c => c.Path).Concat(status.Conflicts.Select(c => c.Path)).Concat(untracked ? status.Untracked : []);
         return paths.Select(p => Status.Show(ws, repo, p)).Select(p => p.EndsWith('/') ? new Choice(p[..^1], "/", true) : new Choice(p, " ", true));
     }

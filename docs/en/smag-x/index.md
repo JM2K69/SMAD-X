@@ -14,6 +14,8 @@ The terminal opens in `~/projet`, an empty folder.
 
 ## The areas of the window
 
+The **terminal** fills the bottom of the window, across the whole width of the work area: Git's and SSH's output is often long. Above it, the **history**, with the **working directory** and the **index** on its right. The right column keeps the **files**, the **forge** and the explanation. The boundary between the top and the terminal moves with the mouse, to give more room to one or the other.
+
 | Area | What it shows |
 |---|---|
 | **Terminal** | the commands and their output, in English and in colour, as in a real terminal. Up and down arrows: previous commands; `Ctrl+L`: clear |
@@ -31,9 +33,13 @@ The terminal opens in `~/projet`, an empty folder.
 |---|---|
 | Git | `init`, `config`, `status`, `add`, `commit` (`-m`, `-a`, `--amend`), `log` (`--oneline`, `--graph`, `--all`), `branch`, `switch`, `checkout`, `merge` (fast-forward, three-way merge, conflicts, `--abort`), `restore`, `reset`, `rm`, `remote`, `clone`, `fetch`, `pull`, `push` |
 | SSH | `ssh-keygen`, `ssh -T` |
-| Workstation | `cd`, `pwd`, `ls`, `cat`, `mkdir`, `touch`, `rm`, `echo` (and `>`, `>>`), `clear` |
+| Workstation | `cd`, `pwd`, `ls`, `cat`, `mkdir`, `touch`, `rm`, `cp` (`-r` for a folder), `mv`, `echo` (and `>`, `>>`), `clear` |
 
 A typo gets the real Git's answer ("*The most similar command is* …"). An unknown command answers like bash (`ll: command not found`, as on Debian, where this alias is not active).
+
+`cp` and `mv` answer like GNU coreutils, on Debian: the same messages ("cannot stat", "-r not specified; omitting directory"…), the same options (`-r`, `-v`, `-n`, `-i`, `-f`), the same exit codes. A folder moved or copied takes along the repository it holds; the current folder follows a `mv` of its folder.
+
+**Renaming a tracked file.** After `mv index.html accueil.html`, Git sees a deleted file (`deleted: index.html`) and an untracked file (`accueil.html`). Once both are added (`git add -A`, or `git add` of both paths), `git status` shows `renamed: index.html -> accueil.html`, and the commit sums it up as `rename index.html => accueil.html (100%)`, factoring out what is shared (`rename src/{app.js => main.js} (100%)`). SMAG-X recognises exact renames, with identical content; a file renamed and modified at the same time stays, for it, a deleted file and a new one, where Git may still see a rename.
 
 After `git init`, the prompt already shows `(master)`, or `(main)` if `init.defaultBranch` is `main`: HEAD names the branch to be born, while `git branch` shows nothing yet. The real Git, with the Git Bash prompt, does the same. The tips (`hint:`) of `git init` announce the move from `master` to `main` in Git 3.0.
 
@@ -48,6 +54,8 @@ After `git init`, the prompt already shows `(master)`, or `(main)` if `init.defa
 ### The files
 
 The **Files** panel shows the tree: folders first, then files.
+
+**New file** creates the file in the folder chosen in the tree, or in the folder of the chosen file; with nothing chosen, at the root. The field shows where it will be created (`css/file-name.txt`), and a path such as `img/logo.svg` also creates the missing folders. A second click on a folder deselects it.
 
 - A folder with no file is marked **empty**: Git does not track empty folders, it will show in `git status` only with a file.
 - An untracked file that a `.gitignore` leaves out is greyed and marked **ignored**: `git status` does not show it, and `git add .` does not add it. A file already tracked stays tracked, even if it matches the `.gitignore`, as in Git.
@@ -122,7 +130,8 @@ SMAG-X's engine is not written "from memory": command scenarios are replayed on 
 
 | Real system | What is compared | Tool |
 |---|---|---|
-| Git 2.55 | 8 scenarios, 301 commands: repository, branches, undoing, errors and typos, detached HEAD, merges and conflicts, folders, pair work on a remote repository | `tools/SmagxGitCheck` |
+| Git 2.55 | 9 scenarios, 333 commands: repository, branches, undoing, errors and typos, detached HEAD, merges and conflicts, folders, pair work on a remote repository, renames | `tools/SmagxGitCheck` |
 | OpenSSH 10.3 (`ssh-keygen`, `ssh`) | the questions and messages, a key's fingerprint and drawing, reading real OpenSSH private keys | measurements frozen in `SMAG-X.Tests/Fidelity/ssh` |
+| bash and GNU coreutils 9.7 | 71 workstation commands, 47 of them `cp` and `mv`: messages, options, exit codes and resulting files | `tools/SmagxShellCheck` |
 
 SMAG-X never runs the real Git: it only serves to check the engine, during development.

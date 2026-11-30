@@ -3,10 +3,11 @@ using SMAGX.Machine;
 
 namespace SMAGX.Git;
 
-public enum ChangeKind { Added, Modified, Deleted }
+public enum ChangeKind { Added, Modified, Deleted, Renamed }
 
 /// <summary>Un changement entre deux zones (HEAD et index, ou index et répertoire de travail).</summary>
-public sealed record FileChange(ChangeKind Kind, string Path);
+/// <summary>Un changement ; pour un renommage, Path est le nouveau chemin et From l'ancien.</summary>
+public sealed record FileChange(ChangeKind Kind, string Path, string? From = null);
 
 /// <summary>Un chemin en conflit et la nature du conflit (« both modified », « deleted by us »…).</summary>
 public sealed record Unmerged(string Path, string Label, string Short);
@@ -60,6 +61,15 @@ public static class Status
         }
         foreach (var path in head.Keys.Where(p => !index.ContainsKey(p) && !repo.Index.Conflicts.ContainsKey(p)))
             report.Staged.Add(new FileChange(ChangeKind.Deleted, path));
+        // Un fichier supprimé et un nouveau au même contenu : « renamed: a -> b », rangé au nouveau chemin
+        var renames = Renames.Exact(
+            report.Staged.Where(c => c.Kind == ChangeKind.Deleted).Select(c => (c.Path, head[c.Path].Id)),
+            report.Staged.Where(c => c.Kind == ChangeKind.Added).Select(c => (c.Path, index[c.Path].Id)));
+        foreach (var (from, to) in renames)
+        {
+            report.Staged.RemoveAll(c => c.Path == from && c.Kind == ChangeKind.Deleted || c.Path == to && c.Kind == ChangeKind.Added);
+            report.Staged.Add(new FileChange(ChangeKind.Renamed, to, from));
+        }
         report.Staged.Sort((a, b) => string.CompareOrdinal(a.Path, b.Path));
 
         foreach (var (path, stages) in repo.Index.Conflicts)
@@ -111,8 +121,13 @@ public static class Status
     {
         ChangeKind.Added => "new file:   ",
         ChangeKind.Modified => "modified:   ",
+        ChangeKind.Renamed => "renamed:    ",
         _ => "deleted:    "
     };
+
+    /// <summary>Le chemin d'un changement, relatif au dossier courant ; « ancien -> nouveau » pour un renommage.</summary>
+    public static string Shown(Workstation ws, Repository repo, FileChange change) =>
+        change.From is { } from ? Show(ws, repo, from) + " -> " + Show(ws, repo, change.Path) : Show(ws, repo, change.Path);
 
     /// <summary>Le chemin tel que Git l'écrit : relatif au dossier courant.</summary>
     public static string Show(Workstation ws, Repository repo, string path) =>
@@ -141,7 +156,7 @@ public static class Status
             if (repo.MergeHead is null)
                 text.Append(s.IsInitial ? "  (use \"git rm --cached <file>...\" to unstage)\n" : "  (use \"git restore --staged <file>...\" to unstage)\n");
             foreach (var change in s.Staged)
-                text.Append('\t').Append(Ansi.Paint(Ansi.Green, Label(change.Kind) + Show(ws, repo, change.Path))).Append('\n');
+                text.Append('\t').Append(Ansi.Paint(Ansi.Green, Label(change.Kind) + Shown(ws, repo, change))).Append('\n');
             text.Append('\n');
         }
         if (s.Conflicts.Count > 0)
@@ -196,6 +211,7 @@ public static class Status
     {
         var repo = s.Repository;
         var rows = new SortedDictionary<string, (char X, char Y)>(StringComparer.Ordinal);
+        var renamedFrom = s.Staged.Where(c => c.From is not null).ToDictionary(c => c.Path, c => c.From!, StringComparer.Ordinal);
         foreach (var change in s.Staged) rows[change.Path] = (Code(change.Kind), ' ');
         foreach (var change in s.Unstaged)
             rows[change.Path] = (rows.TryGetValue(change.Path, out var row) ? row.X : ' ', Code(change.Kind));
@@ -210,14 +226,14 @@ public static class Status
                 text.Append(x == ' ' ? " " : Ansi.Paint(Ansi.Green, x.ToString()));
                 text.Append(y == ' ' ? " " : Ansi.Paint(Ansi.Red, y.ToString()));
             }
-            text.Append(' ').Append(Show(ws, repo, path)).Append('\n');
+            text.Append(' ').Append(renamedFrom.TryGetValue(path, out var from) ? Show(ws, repo, from) + " -> " + Show(ws, repo, path) : Show(ws, repo, path)).Append('\n');
         }
         foreach (var path in s.Untracked)
             text.Append(Ansi.Paint(Ansi.Red, "??")).Append(' ').Append(Show(ws, repo, path)).Append('\n');
         return text.ToString();
     }
 
-    private static char Code(ChangeKind kind) => kind switch { ChangeKind.Added => 'A', ChangeKind.Modified => 'M', _ => 'D' };
+    private static char Code(ChangeKind kind) => kind switch { ChangeKind.Added => 'A', ChangeKind.Modified => 'M', ChangeKind.Renamed => 'R', _ => 'D' };
 }
 
 /// <summary>Les motifs des fichiers .gitignore du dépôt (motifs simples : nom, *.ext, dossier/, /racine).</summary>
