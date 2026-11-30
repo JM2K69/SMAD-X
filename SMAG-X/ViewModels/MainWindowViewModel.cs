@@ -34,6 +34,12 @@ public interface IDialogs
 
     /// <summary>Le parcours des scénarios : celui choisi et où il se joue, ou null.</summary>
     Task<(SmagxLab Lab, ScenarioMode Mode)?> ChooseScenarioAsync(bool joined);
+
+    /// <summary>Le nom (et l'identifiant, s'il le donne) de l'élève qui enregistre sa copie, ou null.</summary>
+    Task<(string Name, string? Id)?> AskStudentAsync(string name);
+
+    /// <summary>Le fichier où enregistrer la copie, ou null.</summary>
+    Task<string?> SaveCopyFileAsync(string suggestedName);
 }
 
 /// <summary>
@@ -158,6 +164,7 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private async Task StartSession()
     {
+        if (InExam) return;
         if (InScenario)
         {
             await QuitScenario();
@@ -498,13 +505,61 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
 
     public bool InScenario => Scenario is not null;
 
-    partial void OnScenarioChanged(ScenarioViewModel? value) => OnPropertyChanged(nameof(InScenario));
+    partial void OnScenarioChanged(ScenarioViewModel? oldValue, ScenarioViewModel? newValue)
+    {
+        oldValue?.Stop();
+        OnPropertyChanged(nameof(InScenario));
+        OnPropertyChanged(nameof(InExam));
+        OnPropertyChanged(nameof(CanLeaveScenario));
+    }
+
+    /// <summary>Un examen : on n'en sort pas (ni autre scénario, ni nouvelle session) ; on rend sa copie.</summary>
+    public bool InExam => Scenario?.IsExam == true;
+
+    public bool CanLeaveScenario => InScenario && !InExam;
+
+    /// <summary>
+    /// « Enregistrer ma copie » : le scénario reçu, le travail des postes de ce SMAG-X et la forge qu'ils joignent, les
+    /// indices consultés et le temps passé, dans un fichier scellé à rendre au formateur, qui le corrige dans Studio.
+    /// </summary>
+    [RelayCommand]
+    private async Task SaveCopy()
+    {
+        if (Scenario is not { } scenario) return;
+        var suggested = Current.RoleId == "moi" ? Current.FullName : _settings.Name ?? "";
+        if (await _dialogs.AskStudentAsync(suggested) is not { } student) return;
+        if (await _dialogs.SaveCopyFileAsync(SmagxLabService.SubmissionFileName(scenario.Lab.Id, student.Name)) is not { } path) return;
+        var stations = Stations.Where(s => s.RoleId is not null).ToDictionary(s => s.RoleId!, s => s.Workstation);
+        var forges = ActiveForges;
+        try
+        {
+            var work = await Task.Run(() => SmagxWork.Capture(stations, forges));
+            var now = DateTime.Now;
+            await File.WriteAllTextAsync(path, SmagxLabService.SerializeSubmission(new SmagxSubmission
+            {
+                Student = student.Name.Trim(), StudentId = string.IsNullOrWhiteSpace(student.Id) ? null : student.Id.Trim(),
+                LabId = scenario.Lab.Id, SessionId = scenario.SessionId, StartedOn = scenario.StartedOn, SavedAt = now,
+                ElapsedMinutes = scenario.ElapsedMinutes, Mode = scenario.Mode.ToString(), HintsUsed = scenario.HintsUsed,
+                Lab = scenario.Lab, Work = work
+            }));
+            scenario.CopyStatus = Text.T($"Copie enregistrée : {Path.GetFileName(path)}", $"Copy saved: {Path.GetFileName(path)}");
+        }
+        catch (ForgeUnavailableException)
+        {
+            scenario.CopyStatus = Text["Forge.Unreachable"];
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            scenario.CopyStatus = Text.T("La copie n'a pas pu être enregistrée : ", "The copy could not be saved: ") + e.Message;
+        }
+    }
 
     private bool _checking, _checkAgain;
 
     [RelayCommand]
     private async Task ChooseScenario()
     {
+        if (InExam) return;
         if (await _dialogs.ChooseScenarioAsync(Joined) is not { } choice) return;
         await StartScenarioAsync(choice.Lab, choice.Mode);
     }
@@ -549,13 +604,13 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
     }
 
     [RelayCommand]
-    private Task RestartScenario() => Scenario is { } s ? StartScenarioAsync(s.Lab, s.Mode) : Task.CompletedTask;
+    private Task RestartScenario() => Scenario is { IsExam: false } s ? StartScenarioAsync(s.Lab, s.Mode) : Task.CompletedTask;
 
     /// <summary>Quitte le scénario : retour au poste de l'élève, en travail libre (le travail à deux continue).</summary>
     [RelayCommand]
     private async Task QuitScenario()
     {
-        if (Scenario is null) return;
+        if (Scenario is null || InExam) return;
         Scenario = null;
         Stations.Clear();
         var first = new StationViewModel(Primary(), ActiveForges, _dialogs);

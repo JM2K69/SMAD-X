@@ -39,6 +39,9 @@
                 <MenuItem Header="{Binding [Menu.NewSmarxFromServers], Source={StaticResource S}}" Command="{Binding NewSmarxFromServersCommand}"/>
                 <MenuItem Header="{Binding [Menu.OpenSmarx], Source={StaticResource S}}" Command="{Binding OpenSmarxCommand}"/>
                 <Separator/>
+                <MenuItem Header="{Binding [Menu.NewSmagxScenario], Source={StaticResource S}}" Command="{Binding NewSmagxFromScenarioCommand}"/>
+                <MenuItem Header="{Binding [Menu.OpenSmagx], Source={StaticResource S}}" Command="{Binding OpenSmagxCommand}"/>
+                <Separator/>
                 <MenuItem Header="{Binding [Menu.OpenFolder], Source={StaticResource S}}" Command="{Binding OpenFolderCommand}" InputGesture="Ctrl+O" HotKey="Ctrl+O"/>
                 <MenuItem Header="{Binding [Menu.Open], Source={StaticResource S}}" Command="{Binding OpenCommand}"/>
                 <!-- Les exercices fournis avec SMAD-X, « identifiant · titre » comme le nom des copies : pour les corriger sans le dépôt -->
@@ -295,6 +298,74 @@
                         </WrapPanel>
                     </StackPanel>
                 </Border>
+                <!-- SMAG-X : un scénario fourni, en exercice ou en examen -->
+                <Border Classes="card" Padding="20,16">
+                    <StackPanel Spacing="12">
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                            <Border Width="40" Height="40" CornerRadius="10" Background="{StaticResource SmagxBrush}">
+                                <PathIcon Data="{StaticResource SmagxIcon}" Width="22" Height="22" Foreground="White"/>
+                            </Border>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="SMAG-X" FontSize="17" FontWeight="Bold"/>
+                                <TextBlock Classes="muted" Text="{Binding [Home.Smagx], Source={StaticResource S}}"/>
+                            </StackPanel>
+                        </StackPanel>
+                        <WrapPanel>
+                            <StackPanel Spacing="6" Margin="0,0,16,0">
+                                <TextBlock Classes="label" Margin="0" Text="{Binding [Home.New], Source={StaticResource S}}"/>
+                                <WrapPanel>
+                                    <Button Classes="tile" Command="{Binding NewSmagxFromScenarioCommand}" ToolTip.Tip="{Binding [Home.SmagxScenario.Tip], Source={StaticResource S}}">
+                                        <StackPanel Spacing="8">
+                                            <Panel Width="42" Height="42" HorizontalAlignment="Left">
+                                                <Border Width="36" Height="36" CornerRadius="9" Background="{StaticResource SmagxBrush}" HorizontalAlignment="Left" VerticalAlignment="Top">
+                                                    <PathIcon Data="{StaticResource SmagxIcon}" Width="18" Height="18" Foreground="White"/>
+                                                </Border>
+                                                <Border Width="20" Height="20" CornerRadius="10" Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource CardBorder}" BorderThickness="1" HorizontalAlignment="Right" VerticalAlignment="Bottom">
+                                                    <PathIcon Data="{StaticResource NewIcon}" Width="10" Height="10" Foreground="{DynamicResource Accent}"/>
+                                                </Border>
+                                            </Panel>
+                                            <TextBlock Text="{Binding [Home.SmagxScenario], Source={StaticResource S}}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                            <TextBlock Classes="hint" Text="{Binding [Home.SmagxScenario.Text], Source={StaticResource S}}"/>
+                                        </StackPanel>
+                                    </Button>
+                                </WrapPanel>
+                            </StackPanel>
+                            <StackPanel Spacing="6" Margin="0,0,16,0">
+                                <TextBlock Classes="label" Margin="0" Text="{Binding [Home.Open], Source={StaticResource S}}"/>
+                                <WrapPanel>
+                                    <Button Classes="tile" Command="{Binding OpenFolderCommand}" ToolTip.Tip="{Binding [Home.SmagxFolder.Tip], Source={StaticResource S}}">
+                                        <StackPanel Spacing="8">
+                                            <Panel Width="42" Height="42" HorizontalAlignment="Left">
+                                                <Border Width="36" Height="36" CornerRadius="9" Background="{StaticResource SmagxBrush}" HorizontalAlignment="Left" VerticalAlignment="Top">
+                                                    <PathIcon Data="{StaticResource SmagxIcon}" Width="18" Height="18" Foreground="White"/>
+                                                </Border>
+                                                <Border Width="20" Height="20" CornerRadius="10" Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource CardBorder}" BorderThickness="1" HorizontalAlignment="Right" VerticalAlignment="Bottom">
+                                                    <PathIcon Data="{StaticResource OpenIcon}" Width="10" Height="10" Foreground="{DynamicResource Accent}"/>
+                                                </Border>
+                                            </Panel>
+                                            <TextBlock Text="{Binding [Home.SmagxFolder], Source={StaticResource S}}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                            <TextBlock Classes="hint" Text="{Binding [Home.SmagxFolder.Text], Source={StaticResource S}}"/>
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Classes="tile" Command="{Binding OpenSmagxCommand}" ToolTip.Tip="{Binding [Home.SmagxFile.Tip], Source={StaticResource S}}">
+                                        <StackPanel Spacing="8">
+                                            <Panel Width="42" Height="42" HorizontalAlignment="Left">
+                                                <Border Width="36" Height="36" CornerRadius="9" Background="{StaticResource SmagxBrush}" HorizontalAlignment="Left" VerticalAlignment="Top">
+                                                    <PathIcon Data="{StaticResource SmagxIcon}" Width="18" Height="18" Foreground="White"/>
+                                                </Border>
+                                                <Border Width="20" Height="20" CornerRadius="10" Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource CardBorder}" BorderThickness="1" HorizontalAlignment="Right" VerticalAlignment="Bottom">
+                                                    <PathIcon Data="{StaticResource OpenIcon}" Width="10" Height="10" Foreground="{DynamicResource Accent}"/>
+                                                </Border>
+                                            </Panel>
+                                            <TextBlock Text="{Binding [Home.SmagxFile], Source={StaticResource S}}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                            <TextBlock Classes="hint" Text="{Binding [Home.SmagxFile.Text], Source={StaticResource S}}"/>
+                                        </StackPanel>
+                                    </Button>
+                                </WrapPanel>
+                            </StackPanel>
+                        </WrapPanel>
+                    </StackPanel>
+                </Border>
                 <!-- Les derniers exercices, chacun avec l'icône de son outil -->
                 <Border Classes="card" Padding="20,16" IsVisible="{Binding HasRecentLabs}">
                     <StackPanel Spacing="6">
@@ -310,6 +381,9 @@
                                             </Border>
                                             <Border Width="28" Height="28" CornerRadius="7" Background="{StaticResource SmarxBrush}" IsVisible="{Binding IsSmarx}" VerticalAlignment="Center">
                                                 <PathIcon Data="{StaticResource SmarxIcon}" Width="14" Height="14" Foreground="White"/>
+                                            </Border>
+                                            <Border Width="28" Height="28" CornerRadius="7" Background="{StaticResource SmagxBrush}" IsVisible="{Binding IsSmagx}" VerticalAlignment="Center">
+                                                <PathIcon Data="{StaticResource SmagxIcon}" Width="14" Height="14" Foreground="White"/>
                                             </Border>
                                             <StackPanel>
                                                 <TextBlock Text="{Binding Title}" FontWeight="SemiBold"/>
@@ -327,6 +401,9 @@
 
             <!-- Un exercice SMAR-X -->
             <views:SmarxLabView DataContext="{Binding Smarx}" IsVisible="{Binding #Root.DataContext.HasSmarxLab}"/>
+
+            <!-- Un scénario SMAG-X -->
+            <views:SmagxLabView DataContext="{Binding Smagx}" IsVisible="{Binding #Root.DataContext.HasSmagxLab}"/>
 
             <DockPanel IsVisible="{Binding HasLab}">
                 <!-- Langue des textes édités -->
@@ -762,7 +839,7 @@
                                                     <TextBlock Grid.Column="1" Text="{Binding Grade}" FontWeight="SemiBold"/>
                                                     <TextBlock Grid.Column="2" Text="{Binding Percent}"/>
                                                     <TextBlock Grid.Column="3" Text="{Binding Hints}"/>
-                                                    <ItemsControl Grid.Column="4" ItemsSource="{Binding Marks}" VerticalAlignment="Center">
+                                                    <ItemsControl Grid.Column="4" ItemsSource="{Binding Marks}" VerticalAlignment="Top" Margin="0,3,0,0">
                                                         <ItemsControl.ItemsPanel>
                                                             <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
                                                         </ItemsControl.ItemsPanel>

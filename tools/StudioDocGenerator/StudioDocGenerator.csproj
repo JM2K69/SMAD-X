@@ -14,4 +14,8 @@
   <ItemGroup>
     <ProjectReference Include="..\..\SMAD-X.Studio\SMAD-X.Studio.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- Le scénario SMAG-X de démonstration, commun avec tools/SmagxScreens : jamais un scénario fourni -->
+    <Compile Include="..\SmagxScreens\SmagxDocDemo.cs" Link="SmagxDocDemo.cs" />
+  </ItemGroup>
 </Project>

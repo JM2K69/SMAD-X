@@ -60,8 +60,21 @@ public sealed class SmagxLab
     [JsonIgnore]
     public bool IsPair => Roles.Count > 1;
 
+    /// <summary>Exemplaire du formateur : un examen qui contient encore des indices ou le corrigé de ses questions.</summary>
     [JsonIgnore]
     public bool IsTrainerCopy => Exam && (Questions.Any(q => q.HasAnswerKey || HasText(q.Hint)) || Objectives.Any(o => HasText(o.Hint)));
+
+    /// <summary>
+    /// Sujet d'un examen sans « Vérifier » : les objectifs n'y gardent que leur titre et leurs points ; leurs vérifications
+    /// restent dans l'exemplaire du formateur, avec lequel Studio corrige. En entraînement, ou quand l'examen permet
+    /// « Vérifier », elles restent : le bouton en a besoin.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool ChecksWithheld { get; set; }
+
+    /// <summary>Un examen sans « Vérifier » qui a encore ses vérifications : il ne se distribue pas, l'élève pourrait se corriger.</summary>
+    [JsonIgnore]
+    public bool ChecksExposed => Exam && !ExamCheck && !ChecksWithheld && Objectives.Count > 0;
 
     private static bool HasText(LocalizedText text) => text.Values.Any(t => !string.IsNullOrWhiteSpace(t));
 }

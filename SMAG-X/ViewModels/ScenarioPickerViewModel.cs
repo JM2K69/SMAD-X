@@ -13,7 +13,7 @@ public sealed class ScenarioCard(SmagxLab lab)
     public int Step => Lab.Step;
     public string Title => Lab.Title.Resolve(Text.Culture);
 
-    public string Details => (Lab.Level switch
+    public string Details => (Lab.Exam ? Text.T("Examen · ", "Exam · ") : "") + (Lab.Level switch
     {
         LabLevel.Beginner => Text.T("Débutant", "Beginner"),
         LabLevel.Intermediate => Text.T("Intermédiaire", "Intermediate"),
@@ -39,6 +39,32 @@ public sealed partial class ScenarioPickerViewModel : ObservableObject
 
     public IReadOnlyList<ScenarioCard> Solo { get; }
     public IReadOnlyList<ScenarioCard> Pair { get; }
+
+    /// <summary>Les sujets ouverts depuis un fichier (.smagx-lab.json), distribués par le formateur.</summary>
+    public System.Collections.ObjectModel.ObservableCollection<ScenarioCard> Files { get; } = [];
+
+    public bool HasFiles => Files.Count > 0;
+
+    [ObservableProperty] private string _fileError = "";
+
+    public bool HasFileError => FileError.Length > 0;
+    partial void OnFileErrorChanged(string value) => OnPropertyChanged(nameof(HasFileError));
+
+    /// <summary>Un sujet lu dans un fichier : refusé s'il est l'exemplaire du formateur d'un examen.</summary>
+    public ScenarioCard? AddFile(SmagxLab lab)
+    {
+        if (lab.IsTrainerCopy || lab.ChecksExposed)
+        {
+            FileError = Text.T("Ce fichier est l'exemplaire du formateur d'un examen : il contient le corrigé ou les vérifications. Ouvrez le sujet distribué par votre formateur.",
+                "This file is the trainer's copy of an exam: it holds the answer key or the checks. Open the subject handed out by your trainer.");
+            return null;
+        }
+        FileError = "";
+        var card = new ScenarioCard(lab);
+        Files.Insert(0, card);
+        OnPropertyChanged(nameof(HasFiles));
+        return card;
+    }
 
     /// <summary>Ce SMAG-X a rejoint la forge d'un camarade : il peut jouer le rôle qui la rejoint.</summary>
     public bool Joined { get; }

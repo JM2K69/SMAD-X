@@ -45,6 +45,7 @@ public class StudioTests
         public Task<string?> SaveFileAsync(string title, string suggestedName, string filterName, string pattern) => Task.FromResult(SavePath);
         public Task<RecipeRequest?> ChooseRecipeAsync() => Task.FromResult(Recipe);
         public Task<SmarxRecipeRequest?> ChooseSmarxRecipeAsync() => Task.FromResult<SmarxRecipeRequest?>(null);
+        public Task<SMAGX.Labs.SmagxLab?> ChooseSmagxScenarioAsync() => Task.FromResult<SMAGX.Labs.SmagxLab?>(null);
     }
 
     private static (StudioViewModel Vm, FakeDialogs Dialogs) NewStudio()

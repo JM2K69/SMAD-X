@@ -1,0 +1,166 @@
+using System.Reflection;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Encodings.Web;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
+using SMADX.Models;
+using SMADX.Services.Labs;
+
+namespace SMAGX.Labs;
+
+/// <summary>
+/// La copie d'un élève (.smagx-submission.json) : le scénario tel qu'il l'a reçu, son travail (postes et forge), ses
+/// réponses et les indices consultés, scellés comme les copies de SMAD-X et de SMAR-X.
+/// </summary>
+public sealed class SmagxSubmission
+{
+    public const string FileExtension = ".smagx-submission.json";
+    public const int CurrentFormatVersion = 1;
+
+    public string Format { get; set; } = "smagx-submission";
+    public int FormatVersion { get; set; } = CurrentFormatVersion;
+    public string Student { get; set; } = string.Empty;
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? StudentId { get; set; }
+    public string LabId { get; set; } = string.Empty;
+    public Guid SessionId { get; set; }
+    public DateTime StartedOn { get; set; }
+    public DateTime SavedAt { get; set; }
+    public int? ElapsedMinutes { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? EngineVersion { get; set; }
+
+    /// <summary>Où le scénario a été joué : « Here » (tous les rôles ici), « Serve » ou « Join » (sur deux SMAG-X).</summary>
+    public string Mode { get; set; } = "Here";
+
+    public List<string> HintsUsed { get; set; } = [];
+    public Dictionary<string, LabAnswer> Answers { get; set; } = [];
+    public SmagxLab Lab { get; set; } = new();
+    public SmagxWork Work { get; set; } = new();
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Seal { get; set; }
+
+    /// <summary>État du sceau à la lecture (pas écrit).</summary>
+    [JsonIgnore] public SubmissionSeal SealCheck { get; set; }
+}
+
+/// <summary>
+/// Les fichiers des scénarios SMAG-X : l'exercice (.smagx-lab.json, l'exemplaire du formateur), le sujet à distribuer
+/// et la copie scellée de l'élève.
+/// </summary>
+public static class SmagxLabService
+{
+    public static JsonSerializerOptions Options { get; } = new()
+    {
+        WriteIndented = true,
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+        Converters = { new JsonStringEnumConverter() }
+    };
+
+    /// <summary>Version de SMAG-X écrite dans les exercices et les copies.</summary>
+    public static string EngineVersion { get; } =
+        typeof(SmagxLabService).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion?.Split('+')[0]
+        ?? typeof(SmagxLabService).Assembly.GetName().Version?.ToString(3) ?? "0";
+
+    /// <summary>L'exercice complet : l'exemplaire du formateur (vérifications, indices, corrigé des questions).</summary>
+    public static string Serialize(SmagxLab lab)
+    {
+        lab.FormatVersion = SmagxLab.CurrentFormatVersion;
+        lab.EngineVersion = EngineVersion;
+        return JsonSerializer.Serialize(lab, Options);
+    }
+
+    /// <exception cref="InvalidDataException">Pas un exercice SMAG-X, ou d'un format plus récent.</exception>
+    public static SmagxLab Parse(string json)
+    {
+        SmagxLab? lab;
+        try { lab = JsonSerializer.Deserialize<SmagxLab>(json, Options); }
+        catch (JsonException ex) { throw new InvalidDataException(ex.Message, ex); }
+        if (lab is not { Format: "smagx-lab" })
+            throw new InvalidDataException("Ce fichier n'est pas un exercice SMAG-X (clé \"Format\": \"smagx-lab\" absente).");
+        if (lab.FormatVersion > SmagxLab.CurrentFormatVersion)
+            throw new InvalidDataException($"Exercice au format v{lab.FormatVersion}, plus récent que le format v{SmagxLab.CurrentFormatVersion} pris en charge.");
+        if (lab.Roles.Count == 0)
+            throw new InvalidDataException("L'exercice n'a aucun rôle.");
+        return lab;
+    }
+
+    /// <summary>
+    /// Le sujet à distribuer : sans le corrigé des questions ; pour un examen, sans les indices ; pour un examen sans
+    /// « Vérifier », sans les vérifications des objectifs (<see cref="SmagxLab.ChecksWithheld"/>). La copie de l'élève
+    /// est alors corrigée dans Studio avec l'exemplaire du formateur.
+    /// </summary>
+    public static string SerializeSubject(SmagxLab lab)
+    {
+        var node = JsonNode.Parse(Serialize(lab))!.AsObject();
+        foreach (var question in node["Questions"]!.AsArray().OfType<JsonObject>())
+        {
+            question.Remove("AcceptedAnswers");
+            foreach (var choice in question["Choices"]!.AsArray().OfType<JsonObject>())
+                choice.Remove("Correct");
+            if (question["Prompts"] is JsonArray prompts)
+            {
+                foreach (var prompt in prompts.OfType<JsonObject>())
+                    prompt.Remove("Match");
+                question["Choices"] = Shuffled((JsonArray)question["Choices"]!, $"{lab.Id}|{question["Id"]}");
+            }
+            if (lab.Exam) question["Hint"] = new JsonObject();
+        }
+        if (lab.Exam)
+            foreach (var objective in node["Objectives"]!.AsArray().OfType<JsonObject>())
+                objective["Hint"] = new JsonObject();
+        if (lab.Exam && !lab.ExamCheck)
+        {
+            foreach (var objective in node["Objectives"]!.AsArray().OfType<JsonObject>())
+                objective.Remove("Check");
+            node["ChecksWithheld"] = true;
+        }
+        return node.ToJsonString(Options);
+    }
+
+    private static JsonArray Shuffled(JsonArray items, string seed)
+    {
+        var original = items.Select(i => i!.DeepClone()).ToList();
+        var order = original.OrderBy(i => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(seed + "|" + i!["Id"])))).ToList();
+        if (order.Count > 1 && order.Select(i => (string?)i!["Id"]).SequenceEqual(original.Select(i => (string?)i!["Id"])))
+            order = [.. order.Skip(1), order[0]];
+        return new JsonArray([.. order]);
+    }
+
+    /// <summary>La copie, scellée : le sceau couvre tout son contenu (nom, dates, indices, réponses, travail).</summary>
+    public static string SerializeSubmission(SmagxSubmission submission)
+    {
+        submission.FormatVersion = SmagxSubmission.CurrentFormatVersion;
+        submission.EngineVersion = EngineVersion;
+        submission.Seal = null;
+        var node = JsonSerializer.SerializeToNode(submission, Options)!.AsObject();
+        node["Seal"] = SubmissionSealer.Compute(node);
+        return node.ToJsonString(Options);
+    }
+
+    /// <exception cref="InvalidDataException">Pas une copie SMAG-X, ou d'un format plus récent.</exception>
+    public static SmagxSubmission ParseSubmission(string json)
+    {
+        JsonObject node;
+        try { node = JsonNode.Parse(json)?.AsObject() ?? throw new InvalidDataException("Copie vide."); }
+        catch (JsonException ex) { throw new InvalidDataException(ex.Message, ex); }
+        var seal = SubmissionSealer.Check(node);
+        SmagxSubmission? submission;
+        try { submission = node.Deserialize<SmagxSubmission>(Options); }
+        catch (JsonException ex) { throw new InvalidDataException(ex.Message, ex); }
+        if (submission is not { Format: "smagx-submission" })
+            throw new InvalidDataException("Ce fichier n'est pas une copie SMAG-X (clé \"Format\": \"smagx-submission\" absente).");
+        if (submission.FormatVersion > SmagxSubmission.CurrentFormatVersion)
+            throw new InvalidDataException($"Copie au format v{submission.FormatVersion}, plus récent que le format v{SmagxSubmission.CurrentFormatVersion} pris en charge.");
+        submission.SealCheck = seal;
+        return submission;
+    }
+
+    /// <summary>Nom proposé pour la copie : « id.prénom-nom.smagx-submission.json ».</summary>
+    public static string SubmissionFileName(string labId, string student)
+    {
+        var name = new string(student.Trim().ToLowerInvariant().Normalize(NormalizationForm.FormD)
+            .Where(c => char.IsAsciiLetterOrDigit(c) || c is ' ' or '-').ToArray()).Replace(' ', '-');
+        while (name.Contains("--")) name = name.Replace("--", "-");
+        return $"{labId}.{(name.Trim('-') is { Length: > 0 } n ? n : "copie")}{SmagxSubmission.FileExtension}";
+    }
+}

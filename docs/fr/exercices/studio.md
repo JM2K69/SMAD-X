@@ -1,12 +1,12 @@
 # SMAD-X Studio
 
-**SMAD-X Studio** est l'outil du formateur de la suite [SMA-X](../index.md) : un exécutable livré dans sa propre archive, réservée aux enseignants (voir [Installation](../installation.md)), qui crée des exercices, les vérifie et produit la fiche du formateur. Il fait, avec une fenêtre, ce que le [mode opératoire](creer.md) décrit à la main. Il crée aussi les exercices de SMAR-X et corrige leurs copies (voir [Exercices SMAR-X](#exercices-smar-x)).
+**SMAD-X Studio** est l'outil du formateur de la suite [SMA-X](../index.md) : un exécutable livré dans sa propre archive, réservée aux enseignants (voir [Installation](../installation.md)), qui crée des exercices, les vérifie et produit la fiche du formateur. Il fait, avec une fenêtre, ce que le [mode opératoire](creer.md) décrit à la main. Il crée aussi les exercices de SMAR-X (voir [Exercices SMAR-X](#exercices-smar-x)), les exercices et les examens de SMAG-X (voir [Scénarios SMAG-X](#scenarios-smag-x)), et corrige leurs copies.
 
 Studio ne remplace pas SMAD-X : le domaine se prépare et se corrige dans SMAD-X, l'exercice se met en forme dans Studio, l'apprenant le fait dans SMAD-X et rend sa **copie**, que Studio corrige avec celles de toute la classe.
 
 ![Accueil de SMAD-X Studio](../assets/screens/studio-home.png)
 
-L'**accueil** présente chaque façon de commencer sous forme de tuile, rangée sous l'outil de l'exercice : **SMAD-X** (un domaine Active Directory) et **SMAR-X** (les droits d'accès). Chaque tuile porte l'icône de son outil, et un petit badge dit ce qu'elle fait : **+** crée un exercice, le **dossier** en ouvre un. Les **exercices récents**, en dessous, ont aussi l'icône de leur outil. Les mêmes commandes restent dans le menu **Fichier**.
+L'**accueil** présente chaque façon de commencer sous forme de tuile, rangée sous l'outil de l'exercice : **SMAD-X** (un domaine Active Directory), **SMAR-X** (les droits d'accès) et **SMAG-X** (Git). Chaque tuile porte l'icône de son outil, et un petit badge dit ce qu'elle fait : **+** crée un exercice, le **dossier** en ouvre un. Les **exercices récents**, en dessous, ont aussi l'icône de leur outil. Les mêmes commandes restent dans le menu **Fichier**.
 
 **Affichage > Thème clair** ou **Thème sombre** change l'apparence de Studio ; le choix est retenu pour la prochaine session.
 
@@ -20,7 +20,7 @@ L'**accueil** présente chaque façon de commencer sous forme de tuile, rangée 
 | **Nouvel exercice à partir d'un domaine (.smad-x.json)...** | un domaine préparé et enregistré dans SMAD-X | le modèle d'énoncé et les objectifs proposés par l'audit et les chemins d'attaque |
 | **Convertir un scénario en exercice...** | un scénario `.smad-x.json` dont la description suit le plan *Contexte / Le chemin / Le corriger* | l'énoncé tiré du contexte ; le chemin et la correction passent dans les notes du formateur |
 
-**Ouvrir un exercice (son dossier)...** (`Ctrl+O`) rouvre un exercice par son dossier, ou par l'un de ses dossiers par rôle, qu'il soit de SMAD-X ou de SMAR-X : Studio y retrouve tout ce que la création a rangé (l'exemplaire, le sujet, la solution, les notes) et corrige aussitôt les copies de `3-copies-rendues`. Glisser ce dossier sur la fenêtre de Studio fait de même, et l'écran d'accueil liste les **exercices récents**, rouverts d'un clic. **Ouvrir un fichier d'exercice (.smadx-lab.json)...** reprend un exercice enregistré seul, avec ses notes. **Ouvrir un exercice fourni avec SMAD-X** ouvre l'un des exercices du menu **Exercices** de SMAD-X, pour corriger ses copies sans le dépôt (voir [Les exercices fournis avec SMAD-X](#les-exercices-fournis-avec-smad-x)).
+**Ouvrir un exercice (son dossier)...** (`Ctrl+O`) rouvre un exercice par son dossier, ou par l'un de ses dossiers par rôle, qu'il soit de SMAD-X, de SMAR-X ou de SMAG-X : Studio y retrouve tout ce que la création a rangé (l'exemplaire, le sujet, la solution, les notes) et corrige aussitôt les copies de `3-copies-rendues`. Glisser ce dossier sur la fenêtre de Studio fait de même, et l'écran d'accueil liste les **exercices récents**, rouverts d'un clic. **Ouvrir un fichier d'exercice (.smadx-lab.json)...** reprend un exercice enregistré seul, avec ses notes. **Ouvrir un exercice fourni avec SMAD-X** ouvre l'un des exercices du menu **Exercices** de SMAD-X, pour corriger ses copies sans le dépôt (voir [Les exercices fournis avec SMAD-X](#les-exercices-fournis-avec-smad-x)).
 
 Studio peut aussi être lancé avec un fichier, comme le fait SMAD-X pour lui envoyer un domaine. Un dossier ou un fichier d'exercice s'ouvre, un domaine `.smad-x.json` devient le départ d'un nouvel exercice, et la copie d'un exercice fourni avec SMAD-X ouvre cet exercice et se corrige. Tout autre fichier est ignoré, et la barre d'état le dit : « rien n'est ouvert ».
 
@@ -370,6 +370,133 @@ Les exports sont ceux d'un exercice SMAD-X (voir [Exporter les notes](#exporter-
 | **Exporter le bilan (Markdown)...** | moyenne, médiane, notes de chacun, réussite par objectif et par question |
 
 Dans SMAR-X aussi, l'apprenant peut indiquer un **identifiant** à côté de son nom : c'est lui que reprennent les exports. La [ligne de commande](#en-ligne-de-commande) corrige aussi les copies d'un exercice SMAR-X.
+
+---
+
+## Scénarios SMAG-X
+
+Studio crée aussi les exercices et les examens de [SMAG-X](../smag-x/index.md), le simulateur Git, à partir des scénarios fournis avec SMAG-X, et corrige leurs copies. La pastille **Scénario SMAG-X** signale un scénario ouvert.
+
+| Menu **Fichier** | Ce qu'il fait |
+|---|---|
+| **Nouvel exercice ou examen SMAG-X (Git)...** | un exercice ou un examen à partir d'un scénario fourni (voir [À partir d'un scénario fourni](#a-partir-dun-scenario-fourni)) |
+| **Ouvrir un scénario SMAG-X (.smagx-lab.json)...** | rouvre un scénario enregistré seul |
+
+L'accueil a les mêmes commandes dans sa carte **SMAG-X**, et **Dossier d'exercice** rouvre un scénario rangé par rôle. **Enregistrer** (`Ctrl+S`), **Enregistrer sous** et **Exporter le sujet** valent pour le scénario ouvert.
+
+### À partir d'un scénario fourni
+
+La fenêtre liste les dix scénarios du [parcours de SMAG-X](../smag-x/scenarios.md#le-parcours), avec leur étape, seul ou à deux, leur niveau et leur durée, et le début de leur énoncé. On choisit ensuite :
+
+- **Exercice** : l'élève vérifie quand il le veut, voit ses points et peut demander des indices ;
+- **Examen** : ni indice, ni score, ni **Recommencer**, et aucun autre scénario ne peut être ouvert ; le temps passé est mesuré. **Autoriser « Vérifier »** laisse l'élève voir quels objectifs sont atteints, sans constat ni score.
+
+![Nouvel exercice ou examen SMAG-X](../assets/screens/studio-smagx-scenario.png)
+
+Studio reprend le départ, les objectifs et les textes du scénario, à adapter ensuite. Un examen prend un identifiant à lui (`publier-examen`), pour que ses copies ne se confondent pas avec celles de l'exercice du même nom. Studio valide le scénario, puis demande où le ranger, dans un dossier par rôle :
+
+```
+publier-examen/
+├── LISEZMOI.md
+├── 1-formateur/       l'exemplaire : vérifications et indices
+├── 2-a-distribuer/    le sujet, à ouvrir dans SMAG-X (Scénarios… > Ouvrir un fichier d'exercice…)
+├── 3-copies-rendues/  les copies (.smagx-submission.json)
+└── 4-resultats/       notes.csv, notes-moodle.csv
+```
+
+Le sujet n'a jamais les indices d'un examen ; pour un examen sans **Vérifier**, il n'a pas non plus les vérifications des objectifs, et SMAG-X refuse d'ouvrir l'exemplaire. Ne distribuez que `2-a-distribuer`.
+
+### Les onglets
+
+| Onglet | Ce qu'on y règle |
+|---|---|
+| **Exercice** | le titre, l'identifiant, le niveau, la durée ; les rôles (`moi`, l'élève sous sa propre identité, ou Alice et Bob pour un scénario à deux) ; le total des points ; **Mode examen** et **Autoriser « Vérifier »**, avec ce que contiendra le sujet distribué |
+| **Énoncé** | la mission, en Markdown, dans chaque langue |
+| **Départ** | ce qui est joué avant que l'élève ne prenne la main (voir [Le départ](#le-depart)) |
+| **Objectifs** | ce que **Vérifier** et la correction contrôlent (voir ci-dessous) |
+| **Validation** | les vérifications du scénario (voir [Valider un scénario](#valider-un-scenario)) |
+| **Copies** | la correction des copies d'une classe (voir [Corriger les copies SMAG-X](#corriger-les-copies-smag-x)) |
+
+Il n'y a pas d'onglet **Questions** : SMAG-X n'affiche pas de questions, l'élève ne pourrait pas y répondre.
+
+#### Le départ
+
+Le départ prépare les postes et la forge, une action par ligne :
+
+| Ligne | Ce qu'elle fait |
+|---|---|
+| `@rôle` | passe au poste du rôle (`@moi`, `@alice`, `@bob`) |
+| `@formateur` | passe à un poste caché, celui du formateur, qui publie sur la forge |
+| `$ commande` | lance une commande sur le poste courant, comme dans son terminal |
+| `write fichier contenu` | écrit un fichier (`\n` pour un retour à la ligne) |
+| `append fichier contenu` | ajoute à la fin d'un fichier |
+| `delete fichier`, `mkdir dossier` | supprime un fichier, crée un dossier |
+| `forge [hôte:]projet` | crée un projet sur la forge (`gitlab.example` par défaut, ou `github.example:projet`) |
+| `key` | donne au rôle sa clé SSH sur la forge (après un `ssh-keygen`) |
+| `trust hôte` | accepte la clé du serveur, comme après une première connexion |
+
+`{name}` et `{email}` désignent l'identité du rôle : celle que l'élève a choisie au démarrage de SMAG-X pour `moi`.
+
+#### Les objectifs
+
+![Objectifs d'un scénario SMAG-X](../assets/screens/studio-smagx-objectives.png)
+
+*Capture : un scénario de démonstration, propre à la documentation.*
+
+Chaque objectif a un titre, un indice, des points et une vérification. Seuls les champs utiles à la vérification choisie s'affichent : le rôle (son poste), le dépôt (un dossier relatif au dossier personnel, `projet` par défaut), la branche (sans branche, HEAD), le fichier, le texte, le projet et la forge.
+
+| Vérification | Ce qui est vrai |
+|---|---|
+| Configuration de Git | une clé de `git config` a la valeur donnée (`{name}`, `{email}` : l'identité du rôle) ; sans valeur, elle est renseignée |
+| Dépôt créé | un dépôt existe dans le dossier |
+| Nombre de commits | la branche compte au moins ce nombre de commits |
+| Fichier dans le dernier commit | le dernier commit de la branche contient le fichier (et le texte, s'il est donné) |
+| Fichier du répertoire de travail | le fichier existe sur le poste (et contient le texte) |
+| Rien à valider | l'index et le répertoire de travail sont ceux du dernier commit, sans fusion en cours |
+| Fichier ignoré (.gitignore) | le fichier, non suivi, est ignoré par un `.gitignore` |
+| Branche créée, Sur la branche | la branche existe ; HEAD est sur elle |
+| Commit de fusion | l'historique de la branche contient une fusion |
+| Message du dernier commit, Commit dans l'historique | le dernier commit, ou un commit de l'historique, a ce message |
+| Dépôt distant | le dépôt distant (`origin`) désigne le projet de la forge |
+| Branche qui suit la forge | la branche suit une branche distante |
+| Clé SSH sur la forge | le compte du rôle a une clé sur la forge |
+| Serveur accepté (known_hosts) | le poste a accepté la clé du serveur |
+| Branche sur la forge, Fichier sur la forge, Fusion sur la forge | le projet de la forge a la branche, le fichier dans son dernier commit, une fusion |
+| Commit du rôle sur la forge | l'historique de la branche, sur la forge, a un commit de l'auteur du rôle |
+| Poste et forge au même commit | la branche du poste et celle de la forge pointent sur le même commit |
+
+**Inverser la vérification** la retourne (« le fichier ne contient pas de marqueur de conflit », « la branche n'existe plus »). Une **garde** est vraie au départ et ne rapporte rien ; violée, elle annule les objectifs du même rôle.
+
+#### Valider un scénario
+
+**Valider l'exercice** vérifie que le scénario a un identifiant, un titre, un énoncé et des objectifs, que les rôles sont cohérents (à deux, un seul sert la forge), que le départ se joue sans erreur sur des postes neufs, qu'aucun objectif noté n'est atteint au départ et que les gardes tiennent. Un fichier qui contient des questions est refusé.
+
+### Corriger les copies SMAG-X
+
+L'élève enregistre sa copie dans SMAG-X (voir [Enregistrer sa copie](../smag-x/scenarios.md#enregistrer-sa-copie)). **Ajouter des copies...** les charge, ou on les glisse sur la fenêtre : pour un scénario rangé par rôle, elles sont d'abord copiées dans `3-copies-rendues`. Studio recrée les postes, les dépôts et la forge de chaque copie, puis les vérifie objectif par objectif, avec le scénario tel qu'il est ouvert ici.
+
+![Copies d'un examen SMAG-X](../assets/screens/studio-smagx-submissions.png)
+
+*Capture : les copies d'élèves fictifs, sur le scénario de démonstration.*
+
+Studio signale :
+
+- une copie modifiée après son enregistrement (sceau rompu), ou sans sceau ;
+- la copie d'un autre scénario ;
+- deux copies de la même session de travail : l'une est la copie de l'autre ;
+- pour un examen : une copie faite hors du mode examen, avec d'autres réglages, sur l'exemplaire au lieu du sujet, ou sur un sujet qui contenait les vérifications ; les indices consultés ; le temps dépassé ;
+- les objectifs du poste d'un autre élève, quand le scénario à deux s'est joué sur deux SMAG-X : ils ne sont pas comptés dans cette copie.
+
+Studio refuse de corriger avec le sujet d'un examen sans **Vérifier**, qui n'a pas les vérifications : ouvrez votre exemplaire, dans `1-formateur`.
+
+Chaque copie a sa note, le nombre d'indices consultés, ses pastilles (une par objectif : verte atteint, rouge non atteint ; le survol donne le constat) et ses remarques. **Réussite par objectif** montre combien de copies atteignent chaque objectif. L'**appréciation** de la copie sélectionnée s'enregistre à côté d'elle (`<copie>.smagx-marks.json`) et passe dans l'export des notes.
+
+| Bouton | Produit |
+|---|---|
+| **Exporter les notes (CSV)...** | une ligne par copie : élève, identifiant, points, note sur le barème, indices, temps, points de chaque objectif, remarques, appréciation |
+| **Exporter pour Moodle (CSV)...** | le fichier d'import des notes de Moodle |
+
+Pour un scénario rangé par rôle, les exports s'écrivent dans `4-resultats` sans rien demander. **Note sur** règle le barème (20 par défaut).
 
 ---
 

@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Avalonia.Platform.Storage;
 using SMAGX.Labs;
 using SMAGX.ViewModels;
 
@@ -24,5 +25,18 @@ public sealed class WindowDialogs(Window owner) : IDialogs
         var picker = new ScenarioPickerWindow { DataContext = new ScenarioPickerViewModel(SmagxBuiltInLabs.All(), joined) };
         picker.Opened += (_, _) => picker.Select(pair: false, 0);
         return picker.ShowDialog<(SmagxLab Lab, ScenarioMode Mode)?>(owner);
+    }
+
+    public Task<(string Name, string? Id)?> AskStudentAsync(string name) =>
+        new CopyWindow(name).ShowDialog<(string Name, string? Id)?>(owner);
+
+    public async Task<string?> SaveCopyFileAsync(string suggestedName)
+    {
+        var file = await owner.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            SuggestedFileName = suggestedName,
+            FileTypeChoices = [new FilePickerFileType(SmagxText.Instance["Copy.FileType"]) { Patterns = ["*" + SmagxSubmission.FileExtension] }]
+        });
+        return file?.TryGetLocalPath();
     }
 }

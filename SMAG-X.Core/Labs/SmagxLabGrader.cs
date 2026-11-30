@@ -10,8 +10,11 @@ namespace SMAGX.Labs;
 /// <summary>Un objectif vérifié : atteint, manqué, ou null (son poste est sur l'autre SMAG-X, ou la forge ne répond pas).</summary>
 public sealed record SmagxObjectiveResult(SmagxObjective Objective, bool? Passed, string Feedback);
 
-public sealed record SmagxLabResult(IReadOnlyList<SmagxObjectiveResult> Objectives, IReadOnlyList<LabQuestionResult> Questions, double Score, int MaxPoints)
+public sealed record SmagxLabResult(IReadOnlyList<SmagxObjectiveResult> Objectives, IReadOnlyList<LabQuestionResult> Questions, int MaxPoints)
 {
+    /// <summary>Les points : objectifs notés atteints, puis questions (avec les points donnés à la main, s'il y en a).</summary>
+    public double Score => Objectives.Where(o => !o.Objective.Guard && o.Passed == true).Sum(o => o.Objective.Points) + Questions.Sum(q => q.EarnedPoints);
+
     /// <summary>Tous les objectifs notés sont atteints (ceux vérifiés sur l'autre SMAG-X ne comptent pas ici).</summary>
     public bool Completed => Objectives.Where(o => !o.Objective.Guard && o.Passed is not null).All(o => o.Passed == true);
 }
@@ -49,9 +52,7 @@ public static class SmagxLabGrader
         }
 
         var questions = lab.Questions.Select(q => LabQuestionGrader.Grade(q, answers?.GetValueOrDefault(q.Id))).ToList();
-        var score = results.Where(r => !r.Objective.Guard && r.Passed == true).Sum(r => r.Objective.Points)
-                    + questions.Sum(q => (q.Fraction ?? 0) * q.Question.Points);
-        return new SmagxLabResult(results, questions, score, lab.MaxPoints);
+        return new SmagxLabResult(results, questions, lab.MaxPoints);
     }
 
     private static string T(string culture, string fr, string en) => culture.StartsWith("fr") ? fr : en;

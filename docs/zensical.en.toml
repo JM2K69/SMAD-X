@@ -4,7 +4,7 @@
 [project]
 site_name = "SMA-X"
 site_url = "https://jm2k69.github.io/SMAD-X/en/"
-site_description = "The SMA-X suite: simulate, model and audit Active Directory (SMAD-X) and file access rights (SMAR-X), with engines verified on real systems and graded labs (SMAD-X Studio)."
+site_description = "The SMA-X suite: simulate, model and audit Active Directory (SMAD-X), file access rights (SMAR-X) and learn Git (SMAG-X), with engines verified on real systems and graded labs (SMAD-X Studio)."
 site_author = "Jérôme Bezet-Torres"
 copyright = "Copyright &copy; 2026 Jérôme Bezet-Torres — SMA-X, non-commercial use"
 repo_url = "https://github.com/JM2K69/SMAD-X"
@@ -44,6 +44,10 @@ nav = [
     "smar-x/labs.md",
     "smar-x/windows-rules.md",
     "smar-x/limits.md",
+  ] },
+  { "SMAG-X" = [
+    "smag-x/index.md",
+    "smag-x/scenarios.md",
   ] },
   { "Reference" = [
     "export.md",

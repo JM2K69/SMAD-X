@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using Avalonia.Platform.Storage;
 using SMAGX.Labs;
 using SMAGX.ViewModels;
 
@@ -20,8 +21,31 @@ public partial class ScenarioPickerWindow : Window
     {
         if (Vm is null || sender is not ListBox { SelectedItem: ScenarioCard card } list) return;
         Vm.Selected = card;
-        var other = list == SoloList ? PairList : SoloList;
-        other.SelectedItem = null;
+        foreach (var other in new[] { SoloList, PairList, FileList }.Where(l => l != list))
+            other.SelectedItem = null;
+    }
+
+    // Un sujet distribué par le formateur : il rejoint la liste « Fichiers » et se joue comme les autres
+    private async void OnOpenFile(object? sender, RoutedEventArgs e)
+    {
+        if (Vm is null) return;
+        var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            AllowMultiple = false,
+            FileTypeFilter = [new FilePickerFileType(SmagxText.Instance["Scenario.FileType"]) { Patterns = ["*" + SmagxLab.FileExtension] }]
+        });
+        if (files.Count == 0) return;
+        try
+        {
+            await using var stream = await files[0].OpenReadAsync();
+            using var reader = new StreamReader(stream);
+            if (Vm.AddFile(SmagxLabService.Parse(await reader.ReadToEndAsync())) is { } card)
+                FileList.SelectedItem = card;
+        }
+        catch (Exception ex) when (ex is InvalidDataException or IOException)
+        {
+            Vm.FileError = ex.Message;
+        }
     }
 
     private void Choose(ScenarioMode mode)

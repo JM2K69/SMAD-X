@@ -1,0 +1,54 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:SMADX.Studio.ViewModels"
+        x:Class="SMADX.Studio.Views.SmagxScenarioWindow"
+        x:DataType="vm:SmagxScenarioPickerViewModel"
+        Title="{Binding [SmagxScenario.Title], Source={StaticResource S}}"
+        Width="900" Height="640" MinWidth="680" MinHeight="460"
+        WindowStartupLocation="CenterOwner"
+        Icon="avares://SMAD-X.Studio/Assets/icone.ico">
+
+    <!-- Un scénario fourni avec SMAG-X, pris comme exercice ou comme examen -->
+    <DockPanel Margin="16">
+        <TextBlock DockPanel.Dock="Top" Classes="hint" Margin="0,0,0,10" TextWrapping="Wrap"
+                   Text="{Binding [SmagxScenario.Intro], Source={StaticResource S}}"/>
+
+        <Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,Auto" Margin="0,12,0,0">
+            <StackPanel Spacing="6">
+                <StackPanel Orientation="Horizontal" Spacing="16">
+                    <RadioButton GroupName="SmagxMode" IsChecked="{Binding IsPractice}" Content="{Binding [SmagxScenario.Practice], Source={StaticResource S}}"/>
+                    <RadioButton GroupName="SmagxMode" IsChecked="{Binding IsExam}" Content="{Binding [SmagxScenario.Exam], Source={StaticResource S}}"/>
+                    <CheckBox IsChecked="{Binding ExamCheck}" IsVisible="{Binding IsExam}" Content="{Binding [Lab.ExamCheck], Source={StaticResource S}}"/>
+                </StackPanel>
+                <TextBlock Classes="hint" TextWrapping="Wrap" IsVisible="{Binding IsPractice}" Text="{Binding [SmagxScenario.Practice.Hint], Source={StaticResource S}}"/>
+                <TextBlock Classes="hint" TextWrapping="Wrap" IsVisible="{Binding IsExam}" Text="{Binding [Smagx.Exam.Hint], Source={StaticResource S}}"/>
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Bottom" Margin="16,0,0,0">
+                <Button Classes="accent" IsDefault="True" Click="Create" Content="{Binding [SmagxScenario.Create], Source={StaticResource S}}"/>
+                <Button Classes="tool" IsCancel="True" Click="Cancel" Content="{Binding [Recipe.Cancel], Source={StaticResource S}}"/>
+            </StackPanel>
+        </Grid>
+
+        <Border DockPanel.Dock="Bottom" Padding="12,10" CornerRadius="8" Margin="0,8,0,0" Background="{DynamicResource ChipBg}">
+            <TextBlock TextWrapping="Wrap" Text="{Binding Selected.Summary}"/>
+        </Border>
+
+        <Border Classes="card" Padding="6">
+            <ListBox Classes="plain" ItemsSource="{Binding Scenarios}" SelectedItem="{Binding Selected}" DoubleTapped="Create">
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="vm:SmagxScenarioItem">
+                        <Grid ColumnDefinitions="44,*,80,110,70">
+                            <Border Background="{StaticResource SmagxBrush}" CornerRadius="6" Width="28" Padding="0,2" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding Step}" FontWeight="SemiBold" FontSize="12" Foreground="White" HorizontalAlignment="Center"/>
+                            </Border>
+                            <TextBlock Grid.Column="1" Text="{Binding Title}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                            <TextBlock Grid.Column="2" Text="{Binding Kind}" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" Margin="8,0"/>
+                            <TextBlock Grid.Column="3" Text="{Binding Level}" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center"/>
+                            <TextBlock Grid.Column="4" Text="{Binding Duration}" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" HorizontalAlignment="Right"/>
+                        </Grid>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </Border>
+    </DockPanel>
+</Window>

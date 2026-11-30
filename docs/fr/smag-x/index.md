@@ -1,0 +1,115 @@
+# SMAG-X
+
+SMAG-X (*Simulate, Model and Audit Git eXpert*) est la quatrième application de la suite [SMA-X](../index.md) : un simulateur **Git** pour apprendre les commandes. On tape les vraies commandes dans un terminal, et SMAG-X montre à chaque fois ce qu'elles ont changé : le graphe des commits, les trois zones (répertoire de travail, index, dépôt), les fichiers du poste et les projets de la forge. Il n'y a rien à installer, ni Git ni serveur : tout est simulé, en mémoire.
+
+![SMAG-X pendant une session libre](../assets/screens/smagx-main.png)
+
+*Capture : une session libre sur un carnet de recettes : une branche fusionnée, le projet envoyé sur la forge, puis un fichier préparé et un autre modifié.*
+
+## Au démarrage
+
+SMAG-X demande d'abord **votre identité** : prénom et nom, adresse électronique, nom d'utilisateur sur le poste. C'est votre compte sur le poste (l'invite du terminal : `alice@poste:~/projet$`), sur la forge et dans votre clé SSH. **Git, lui, ne la connaît pas encore** : comme sur un vrai poste, c'est à vous de la lui donner avec `git config`. Tant qu'elle manque, `git commit` le refuse, et l'explication donne les deux commandes à taper. **Identité…** la change ensuite.
+
+Le terminal s'ouvre dans `~/projet`, un dossier vide.
+
+## Les zones de la fenêtre
+
+| Zone | Ce qu'elle montre |
+|---|---|
+| **Terminal** | les commandes et leurs sorties, en anglais et en couleur, comme dans un vrai terminal. Flèches haut et bas : commandes précédentes ; `Ctrl+L` : effacer |
+| **Historique** | le graphe des commits : les branches locales et distantes (`origin/main`) et **HEAD**, attaché à une branche ou détaché |
+| **Répertoire de travail** et **Index** | ce que montrerait `git status` : en rouge ce qui n'est pas préparé, en vert ce qui partira dans le prochain commit |
+| **Fichiers** | les dossiers et fichiers du dossier courant ; un clic ouvre un fichier pour le modifier, **Nouveau fichier** en crée un |
+| **Forge** | les projets partagés de la forge, GitLab ou GitHub, et le compte du poste |
+| **Ce qui vient de se passer** | une explication en français de la dernière commande : ce qu'elle a fait, et ce que signifie une erreur |
+
+**English** passe l'interface et les explications en anglais ; les sorties de Git restent en anglais, comme celles du vrai Git. **Thème** passe du sombre au clair.
+
+### Les commandes
+
+| Famille | Commandes |
+|---|---|
+| Git | `init`, `config`, `status`, `add`, `commit` (`-m`, `-a`, `--amend`), `log` (`--oneline`, `--graph`, `--all`), `branch`, `switch`, `checkout`, `merge` (avance rapide, fusion à trois voies, conflits, `--abort`), `restore`, `reset`, `rm`, `remote`, `clone`, `fetch`, `pull`, `push` |
+| SSH | `ssh-keygen`, `ssh -T` |
+| Poste | `cd`, `pwd`, `ls`, `cat`, `mkdir`, `touch`, `rm`, `echo` (et `>`, `>>`), `clear` |
+
+Une faute de frappe reçoit la réponse du vrai Git (« *The most similar command is* … »). Une commande inconnue répond comme bash (`ll: command not found`, comme sur Debian, où cet alias n'est pas actif).
+
+Après `git init`, l'invite montre déjà `(master)`, ou `(main)` si `init.defaultBranch` vaut `main` : HEAD désigne la branche à naître, alors que `git branch` n'affiche encore rien. Le vrai Git, avec l'invite de Git Bash, fait de même. Les conseils (`hint:`) de `git init` annoncent le passage de `master` à `main` dans Git 3.0.
+
+### La tabulation
+
+**Tab** complète comme bash et la complétion de Git : les commandes, les sous-commandes et les options de `git`, les branches locales et distantes, les fichiers modifiés ou non suivis pour `git add`, les fichiers préparés pour `git restore --staged`, les dossiers pour `cd`, les fichiers cachés dès qu'on tape le point, `git@` suivi des forges pour `ssh`. Une tabulation complète ce qui est sûr ; deux tabulations listent les choix.
+
+![La tabulation dans le terminal](../assets/screens/smagx-tab.png)
+
+*Capture : deux tabulations après `cat ~/.ssh/id_ed25519` listent la clé privée et la clé publique.*
+
+### Les fichiers
+
+Le panneau **Fichiers** montre l'arborescence : les dossiers d'abord, puis les fichiers.
+
+- Un dossier sans fichier porte la mention **vide** : Git ne suit pas les dossiers vides, il n'apparaîtra dans `git status` qu'avec un fichier.
+- Un fichier non suivi qu'un `.gitignore` écarte est grisé et marqué **ignoré** : `git status` ne le montre pas, et `git add .` ne l'ajoute pas. Un fichier déjà suivi reste suivi, même s'il correspond au `.gitignore`, comme dans Git.
+
+![Le panneau Fichiers](../assets/screens/smagx-fichiers.png)
+
+## La forge et SSH
+
+Chaque SMAG-X a **deux forges** : `gitlab.example` (GitLab) et `github.example` (GitHub). Les onglets de la carte **Forge** passent de l'une à l'autre. **Nouveau projet** crée un projet (`classe/projet`) ; son adresse SSH (`git@gitlab.example:classe/projet.git`) se copie d'un clic.
+
+La forge reconnaît l'élève à sa **clé SSH**, comme les vraies :
+
+1. `ssh-keygen` crée la paire de clés dans `~/.ssh` : la clé privée reste sur le poste, la clé publique (`.pub`) se donne à la forge. Les questions (fichier, phrase de passe) se posent dans le terminal, comme dans le vrai `ssh-keygen` ; l'empreinte et le dessin (*randomart*) sont ceux qu'il donnerait.
+2. **Clés SSH…** ouvre la page des clés du compte : on y colle la ligne entière du fichier `.pub`. La page refuse une clé privée, une ligne qui n'est pas une clé, et une clé déjà enregistrée : une même clé ne va que sur un seul compte par forge.
+3. `ssh -T git@gitlab.example` teste la connexion. On se connecte toujours en `git@` ; la forge reconnaît le compte à la clé. La première fois, SSH demande de vérifier et d'accepter la clé du serveur (question d'authenticité) ; la réponse est retenue, hachée, dans `~/.ssh/known_hosts`. `ssh-keygen -R` oublie un serveur.
+
+Le compte de la forge porte le nom d'utilisateur du poste. Sans clé, la forge refuse les connexions (`Permission denied (publickey)`), comme les vraies.
+
+![La page Clés SSH de la forge](../assets/screens/smagx-cles.png)
+
+![La première connexion SSH](../assets/screens/smagx-ssh.png)
+
+*Capture : la question d'authenticité, à la première connexion à `gitlab.example`.*
+
+![La forge GitHub](../assets/screens/smagx-github.png)
+
+## Plusieurs postes
+
+**Ajouter un poste** crée le poste d'un autre élève de la salle, avec sa propre identité : il partage la même forge. Chaque poste a son onglet, son terminal, ses fichiers, ses clés et son compte sur la forge : on joue ainsi deux élèves qui travaillent sur le même projet, sur un seul ordinateur.
+
+![Deux postes sur la même forge](../assets/screens/smagx-postes.png)
+
+*Capture : le poste de Bob a cloné le projet d'Alice et envoyé sa propre branche.*
+
+**Nouvelle session** remet tous les postes à neuf, et les forges aussi, sauf si elles sont servies à un camarade (elles sont alors les siennes aussi).
+
+## Travail à deux, sur deux ordinateurs
+
+**Travail à deux…** relie deux SMAG-X de la salle, sur le même réseau : l'un **sert sa forge**, l'autre la **rejoint**. Chacun garde ses postes ; la forge est commune.
+
+- **Servir ma forge** : **Démarrer le serveur** affiche l'adresse de l'ordinateur et un **code** à quatre chiffres, à donner au camarade. Le serveur écoute sur le port **7878** (un autre port libre s'il est pris). Si Windows demande l'accès au réseau, autorisez les réseaux privés. Gardez SMAG-X ouvert.
+- **Rejoindre un camarade** : tapez son adresse et son code, puis **Se connecter**. Vos postes utilisent alors sa forge ; **Revenir à ma forge** les rend à la vôtre.
+
+Un code faux est refusé comme une clé inconnue (`Permission denied (publickey)`) ; un serveur arrêté répond `Connection refused`.
+
+![La fenêtre Travail à deux](../assets/screens/smagx-travail-a-deux.png)
+
+Pendant le travail à deux, l'en-tête montre une pastille : **Serveur actif** chez celui qui sert, **Connecté** chez celui qui a rejoint. Au survol, elle donne les adresses, le code et les camarades connectés ; un clic rouvre **Travail à deux…**. L'adresse principale est celle de la carte réseau qui a une passerelle ; les autres (cartes virtuelles, VPN) sont proposées en dessous, si la première ne répond pas.
+
+![La pastille Serveur actif](../assets/screens/smagx-serveur-actif.png)
+
+## Scénarios
+
+**Scénarios…** ouvre le parcours : dix scénarios de difficulté croissante, sept seul puis trois à deux, vérifiés sur demande, et les sujets d'exercice ou d'examen distribués par le formateur. Voir [Scénarios et examens](scenarios.md).
+
+## Fidèle au vrai Git
+
+Le moteur de SMAG-X n'est pas écrit « de mémoire » : des scénarios de commandes sont rejoués sur le **vrai Git 2.55** et leurs sorties sont figées dans les tests (`SMAG-X.Tests/Fidelity`). SMAG-X doit donner, pour chaque commande, la même sortie, au caractère près, couleurs comprises, le même code de retour et les mêmes identifiants de commit (SHA-1), l'identité et les dates étant fixées.
+
+| Système réel | Ce qui est comparé | Outil |
+|---|---|---|
+| Git 2.55 | 8 scénarios, 301 commandes : dépôt, branches, annulations, erreurs et fautes de frappe, HEAD détaché, fusions et conflits, dossiers, travail à deux sur un dépôt distant | `tools/SmagxGitCheck` |
+| OpenSSH 10.3 (`ssh-keygen`, `ssh`) | les questions et messages, l'empreinte et le dessin d'une clé, la lecture de vraies clés privées OpenSSH | relevés figés dans `SMAG-X.Tests/Fidelity/ssh` |
+
+Le vrai Git n'est pas lancé par SMAG-X : il sert seulement à vérifier le moteur, pendant le développement.

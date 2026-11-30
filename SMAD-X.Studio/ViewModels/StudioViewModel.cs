@@ -15,6 +15,7 @@ using SMARX.Models;
 using SMARX.Labs;
 using SMARX.Samples;
 using SMARX.Services.Labs;
+using SMAGX.Labs;
 
 namespace SMADX.Studio.ViewModels
 {
@@ -27,7 +28,10 @@ namespace SMADX.Studio.ViewModels
     {
         /// <summary>Un exercice SMAR-X (son dossier ou son .smarx-lab.json) : l'accueil montre l'icône de SMAR-X.</summary>
         public bool IsSmarx => Path.EndsWith(SmarxLab.FileExtension, StringComparison.OrdinalIgnoreCase) || SmarxLabProject.OfRoot(Path) != null;
-        public bool IsSmadx => !IsSmarx;
+
+        /// <summary>Un scénario SMAG-X (son dossier ou son .smagx-lab.json) : l'accueil montre l'icône de SMAG-X.</summary>
+        public bool IsSmagx => Path.EndsWith(SmagxLab.FileExtension, StringComparison.OrdinalIgnoreCase) || SmagxLabProject.OfRoot(Path) != null;
+        public bool IsSmadx => !IsSmarx && !IsSmagx;
     }
 
     /// <summary>Un domaine (.smad-x.json) qui n'a pas pu être lu ; le message dit pourquoi, en clair.</summary>
@@ -45,6 +49,8 @@ namespace SMADX.Studio.ViewModels
         Task<RecipeRequest?> ChooseRecipeAsync();
         /// <summary>Une recette SMAR-X, l'entreprise et la plateforme ; null si l'utilisateur annule.</summary>
         Task<SmarxRecipeRequest?> ChooseSmarxRecipeAsync();
+        /// <summary>Un scénario fourni avec SMAG-X, point de départ d'un exercice ou d'un examen ; null si l'utilisateur annule.</summary>
+        Task<SmagxLab?> ChooseSmagxScenarioAsync();
         /// <summary>Avant de fermer, l'exercice a des modifications non enregistrées.</summary>
         Task<UnsavedChoice> AskUnsavedAsync();
         /// <summary>Montre le dossier dans l'explorateur de fichiers.</summary>
@@ -115,18 +121,104 @@ namespace SMADX.Studio.ViewModels
 
         public bool HasSmarxLab => Smarx != null;
 
+        // ─── Scénario SMAG-X ouvert ──────────────────────────────────────────────
+
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(HasSmagxLab), nameof(IsEmpty))]
+        [NotifyCanExecuteChangedFor(nameof(SaveCommand), nameof(SaveAsCommand), nameof(ExportSubjectCommand))]
+        private SmagxStudioViewModel? _smagx;
+
+        public bool HasSmagxLab => Smagx != null;
+
         /// <summary>Aucun exercice ouvert : l'écran d'accueil.</summary>
-        public bool IsEmpty => !HasLab && !HasSmarxLab;
+        public bool IsEmpty => !HasLab && !HasSmarxLab && !HasSmagxLab;
 
-        /// <summary>Enregistrer et exporter le sujet : l'exercice ouvert, SMAD-X ou SMAR-X.</summary>
-        private bool CanSave => HasLab || HasSmarxLab;
+        /// <summary>Enregistrer et exporter le sujet : l'exercice ouvert, SMAD-X, SMAR-X ou SMAG-X.</summary>
+        private bool CanSave => HasLab || HasSmarxLab || HasSmagxLab;
 
-        /// <summary>Ouvre un exercice SMAR-X : il remplace l'exercice SMAD-X ouvert.</summary>
+        /// <summary>Ouvre un exercice SMAR-X : il remplace l'exercice ouvert.</summary>
         public void LoadSmarx(SmarxLab lab, string? path)
         {
             Lab = null;
             FilePath = null;
+            Smagx = null;
             Smarx = new SmarxStudioViewModel(lab, path, _dialogs, s => Status = s, EditCulture);
+        }
+
+        /// <summary>Ouvre un scénario SMAG-X : il remplace l'exercice ouvert.</summary>
+        public void LoadSmagx(SmagxLab lab, string? path)
+        {
+            Lab = null;
+            FilePath = null;
+            Smarx = null;
+            Smagx = new SmagxStudioViewModel(lab, path, _dialogs, s => Status = s, EditCulture);
+        }
+
+        /// <summary>
+        /// Un nouvel exercice ou examen SMAG-X à partir d'un scénario fourni (son départ, ses objectifs, ses textes), rangé
+        /// aussitôt dans son dossier par rôle : on l'adapte, on le marque examen si besoin, puis on distribue le sujet.
+        /// </summary>
+        [RelayCommand]
+        private async Task NewSmagxFromScenarioAsync()
+        {
+            if (!await ConfirmCloseAsync()) return;
+            if (await _dialogs.ChooseSmagxScenarioAsync() is not { } lab) return;
+            LoadSmagx(lab, null);
+            Smagx!.Validate();
+            var settings = StudioSettings.Load();
+            var start = settings.LabsFolder is { } last && Directory.Exists(last) ? last : Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+            if (await _dialogs.PickFolderAsync(Text["Create.PickFolder"], start) is not { } chosen)
+            {
+                Status = Text["Status.CreatedNotSaved"];
+                return;
+            }
+            await RunAsync(() =>
+            {
+                var project = SmagxLabProject.Create(SmagxLabProject.RootForNew(chosen, Smagx.Lab.Id), Text.Culture);
+                Smagx.Save(project.LabPath(Smagx.Lab.Id));
+                settings.LabsFolder = Path.GetDirectoryName(project.Root);
+                settings.Save();
+                RememberSmagxRecent();
+                Status = string.Format(Text["Status.CreatedProject"], project.Root);
+                return Task.CompletedTask;
+            });
+        }
+
+        [RelayCommand]
+        private async Task OpenSmagxAsync()
+        {
+            if (await _dialogs.OpenFileAsync(Text["Menu.OpenSmagx"], Text["File.SmagxLab"], "*" + SmagxLab.FileExtension) is not { } path) return;
+            await OpenSmagxFileAsync(path);
+        }
+
+        /// <summary>Ouvre un scénario SMAG-X par son fichier ; rangé par rôle, Studio y retrouve ses notes et ses copies.</summary>
+        public async Task OpenSmagxFileAsync(string path)
+        {
+            if (!await ConfirmCloseAsync()) return;
+            await RunAsync(async () =>
+            {
+                var lab = SmagxLabService.Parse(await File.ReadAllTextAsync(path));
+                LoadSmagx(lab, path);
+                Status = string.Format(Text["Status.Opened"], Path.GetFileName(path));
+                // Le sujet d'un examen sans « Vérifier » n'a pas les vérifications : on corrige avec l'exemplaire
+                if (lab.ChecksWithheld) Status = Text["Status.OpenedSubject"];
+                else RememberSmagxRecent();
+            });
+        }
+
+        private void RememberSmagxRecent()
+        {
+            if (Smagx is not { FilePath: { } path } smagx) return;
+            var location = smagx.Project?.Root ?? path;
+            var title = smagx.Lab.Title.Resolve(EditCulture) is { Length: > 0 } t ? t : smagx.Lab.Id;
+            var settings = StudioSettings.Load();
+            settings.RecentLabs.RemoveAll(r => string.Equals(r.Path, location, StringComparison.OrdinalIgnoreCase)
+                                                || !Directory.Exists(r.Path) && !File.Exists(r.Path));
+            settings.RecentLabs.Insert(0, new RecentLab { Path = location, Title = title });
+            if (settings.RecentLabs.Count > MaxRecentLabs)
+                settings.RecentLabs.RemoveRange(MaxRecentLabs, settings.RecentLabs.Count - MaxRecentLabs);
+            settings.Save();
+            LoadRecentLabs();
         }
 
         /// <summary>Un nouvel exercice SMAR-X sur les serveurs d'exemple de SMAR-X (Linux et Windows).</summary>
@@ -483,6 +575,8 @@ namespace SMADX.Studio.ViewModels
                 return OpenLabFileAsync(path);
             if (path.EndsWith(SmarxLab.FileExtension, StringComparison.OrdinalIgnoreCase))
                 return OpenSmarxFileAsync(path);
+            if (path.EndsWith(SmagxLab.FileExtension, StringComparison.OrdinalIgnoreCase))
+                return OpenSmagxFileAsync(path);
             if (path.EndsWith(LabSubmissionService.FileExtension, StringComparison.OrdinalIgnoreCase))
                 return DropAsync([path]);
             if (!path.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
@@ -532,7 +626,10 @@ namespace SMADX.Studio.ViewModels
         {
             // Un exercice SMAR-X rangé par rôle : son dossier, ou l'un de ses dossiers par rôle
             foreach (var candidate in new[] { folder, Path.GetDirectoryName(Path.GetFullPath(folder)) })
+            {
                 if (candidate != null && SmarxLabProject.OfRoot(candidate)?.FindLab() is { } smarxLab) return OpenSmarxFileAsync(smarxLab);
+                if (candidate != null && SmagxLabProject.OfRoot(candidate)?.FindLab() is { } smagxLab) return OpenSmagxFileAsync(smagxLab);
+            }
             if (LabProject.Find(folder)?.FindLab() is { } lab) return OpenLabFileAsync(lab);
             if (Directory.Exists(folder) && Directory.GetFiles(folder, "*" + LabService.FileExtension) is [var single]) return OpenLabFileAsync(single);
             Status = string.Format(Text["Status.NotALabFolder"], folder);
@@ -577,7 +674,7 @@ namespace SMADX.Studio.ViewModels
         {
             if (recent == null) return Task.CompletedTask;
             if (Directory.Exists(recent.Path)) return OpenFolderPathAsync(recent.Path);
-            if (File.Exists(recent.Path)) return recent.IsSmarx ? OpenSmarxFileAsync(recent.Path) : OpenLabFileAsync(recent.Path);
+            if (File.Exists(recent.Path)) return recent.IsSmarx ? OpenSmarxFileAsync(recent.Path) : recent.IsSmagx ? OpenSmagxFileAsync(recent.Path) : OpenLabFileAsync(recent.Path);
             Status = string.Format(Text["Status.NotALabFolder"], recent.Path);
             LoadRecentLabs();
             return Task.CompletedTask;
@@ -592,12 +689,21 @@ namespace SMADX.Studio.ViewModels
         /// </summary>
         public async Task DropAsync(IReadOnlyList<string> paths)
         {
-            var labFolder = paths.FirstOrDefault(p => Directory.Exists(p) && (LabProject.Find(p)?.FindLab() != null || SmarxLabProject.OfRoot(p) != null) && !IsOpenProject(p));
+            var labFolder = paths.FirstOrDefault(p => Directory.Exists(p) && (LabProject.Find(p)?.FindLab() != null || SmarxLabProject.OfRoot(p) != null || SmagxLabProject.OfRoot(p) != null) && !IsOpenProject(p));
             var open = labFolder
                 ?? paths.FirstOrDefault(p => File.Exists(p) && p.EndsWith(LabService.FileExtension, StringComparison.OrdinalIgnoreCase))
                 ?? paths.FirstOrDefault(p => File.Exists(p) && p.EndsWith(SmarxLab.FileExtension, StringComparison.OrdinalIgnoreCase))
+                ?? paths.FirstOrDefault(p => File.Exists(p) && p.EndsWith(SmagxLab.FileExtension, StringComparison.OrdinalIgnoreCase))
                 ?? paths.FirstOrDefault(p => File.Exists(p) && p.EndsWith(".smad-x.json", StringComparison.OrdinalIgnoreCase));
             if (open != null) await OpenPathAsync(open);
+
+            // Les copies SMAG-X vont au scénario SMAG-X ouvert, corrigées avec lui
+            var smagxCopies = paths.Where(p => File.Exists(p) && p.EndsWith(SmagxSubmission.FileExtension, StringComparison.OrdinalIgnoreCase)).ToList();
+            if (smagxCopies.Count > 0 && Smagx != null)
+            {
+                Smagx.AddSubmissions(smagxCopies);
+                return;
+            }
 
             var submissions = paths.Where(p => File.Exists(p) && p.EndsWith(LabSubmissionService.FileExtension, StringComparison.OrdinalIgnoreCase)).ToList();
             var folders = paths.Where(p => Directory.Exists(p) && p != labFolder).ToList();
@@ -706,6 +812,7 @@ namespace SMADX.Studio.ViewModels
         private async Task SaveAsync()
         {
             if (Smarx != null) { await RunAsync(() => Smarx.SaveAsync(false)); RememberSmarxRecent(); return; }
+            if (Smagx != null) { await RunAsync(() => Smagx.SaveAsync(false)); RememberSmagxRecent(); return; }
             if (FilePath == null) { await PlaceInFolderAsync(); return; }
             await RunAsync(() => Save(FilePath));
         }
@@ -715,6 +822,7 @@ namespace SMADX.Studio.ViewModels
         private async Task SaveAsAsync()
         {
             if (Smarx != null) { await RunAsync(() => Smarx.SaveAsync(true)); RememberSmarxRecent(); return; }
+            if (Smagx != null) { await RunAsync(() => Smagx.SaveAsync(true)); RememberSmagxRecent(); return; }
             var start = Project is { } project ? Path.GetDirectoryName(project.Root) : StudioSettings.Load().LabsFolder;
             if (await _dialogs.PickFolderAsync(Text["Menu.SaveAs"], start) is not { } folder) return;
             await RunAsync(() => SaveToFolder(folder));
@@ -814,6 +922,7 @@ namespace SMADX.Studio.ViewModels
         private async Task ExportSubjectAsync()
         {
             if (Smarx != null) { await RunAsync(() => Smarx.ExportSubjectAsync()); return; }
+            if (Smagx != null) { await RunAsync(() => Smagx.ExportSubjectAsync()); return; }
             if (FilePath == null && !await PlaceInFolderAsync()) return;
             if (Project != null)
             {
@@ -902,6 +1011,7 @@ namespace SMADX.Studio.ViewModels
             Objectives.Clear();
             Questions.Clear();
             Smarx = null;
+            Smagx = null;
             Lab = lab;
             FilePath = path;
             Notes = notes;

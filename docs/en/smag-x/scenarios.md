@@ -1,0 +1,77 @@
+# Scenarios and exams
+
+A SMAG-X scenario is a mission on a prepared workstation: a repository already started, a project published on the forge by the trainer, files waiting. The learner types their commands; **Check** tells them what is reached. The same scenario serves as a lab or an exam, and the trainer creates, hands out and grades it with [SMAD-X Studio](../labs/studio.md#smag-x-scenarios).
+
+## The path
+
+**Scenarios…** opens the path: ten scenarios that come with SMAG-X, of increasing difficulty. The first seven are played **alone**: from the first commit to rewriting history, through branches, conflicts, the forge and SSH, then contributing to a project on GitHub. The last three are played **by two**: working at the same time on a project, a conflict between two learners, a branch reviewed then merged.
+
+![The scenario path](../assets/screens/smagx-parcours.png)
+
+Each scenario gives its level, its indicative duration and its statement. **Start** prepares fresh workstations, under your identity (or Alice's and Bob's for a pair scenario): your current workstations and the forge start over.
+
+## The scenario panel
+
+During a scenario, the left panel recalls the mission, the role played on the workstation shown, the time spent and the objectives.
+
+![A scenario in progress](../assets/screens/smagx-scenario.png)
+
+*Screenshot: a demonstration scenario, made for the documentation; "Check" has just been asked.*
+
+- **Check** compares the real state of the repositories, the workstations and the forge with each objective. SMAG-X only checks on request, like SMAD-X: nothing changes until you ask.
+- A missed objective gets a sober **finding** ("notes.txt is not ignored by Git"): what is missing, never the command to type.
+- **Hint** gives a lead, separately. Hints viewed are counted, and appear on the copy.
+- A **guard** (marked *guard*) is true at the start and earns nothing: breaking it cancels the objectives of the same role. It prevents succeeding by destroying the work already done.
+- **Restart** replays the setup; **Leave the scenario** goes back to free work.
+
+When every objective is reached, the panel congratulates the learner.
+
+## By two
+
+A pair scenario has two roles, **Alice** and **Bob**, each with their workstation, identity and SSH key. It is played in two ways, chosen in the path (**Where to play it?**):
+
+| Choice | What happens |
+|---|---|
+| **Both workstations on this SMAG-X** | a single learner, or two learners on the same computer: one tab per role |
+| **I play Alice and serve the forge** | on two computers: this SMAG-X plays Alice and starts its forge's server |
+| **I play Bob and join the forge** | the other SMAG-X, which first joined Alice's forge with **Pair work…**, once she has started the scenario |
+
+See [Pair work, on two computers](index.md#pair-work-on-two-computers) to link both SMAG-X.
+
+![A pair scenario on a single SMAG-X](../assets/screens/smagx-scenario-deux.png)
+
+*Screenshot: the demonstration pair scenario, at the start; the panel recalls the role of the workstation shown.*
+
+## A subject handed out by the trainer
+
+The trainer creates their labs and exams in [SMAD-X Studio](../labs/studio.md#smag-x-scenarios), then hands out the **subject**, a `.smagx-lab.json` file. In the path, **Open a lab file…** loads it: it joins the **Files** list and is played like the others.
+
+![A subject opened from its file](../assets/screens/smagx-fichier.png)
+
+SMAG-X refuses the **trainer's copy** of an exam, which holds the answer key or the checks: only the subject handed out opens.
+
+## Exam mode
+
+A subject marked as an exam by the trainer is played in **exam mode**:
+
+- no hint, no score;
+- **Check** shows only if the trainer allowed it: it then tells which objectives are reached, with no finding and no score. Without it, the subject does not even hold the checks;
+- **Restart** and **Leave the scenario** disappear; **Scenarios…**, **Identity…** and **New session** are disabled: you do not leave the exam;
+- the time spent is measured, against the planned duration.
+
+![An exam in progress](../assets/screens/smagx-examen.png)
+
+*Screenshot: the demonstration subject, handed out as an exam.*
+
+## Saving your copy
+
+**Save my copy…** asks for the learner's first and last name, and an optional ID (student number, email) that the grades will show, then where to save the file (`<scenario>.<name>.smagx-submission.json`).
+
+![Save my copy](../assets/screens/smagx-copie.png)
+
+The copy holds the scenario received, the work of this SMAG-X's workstations (their repositories, files and keys) and the state of the forge, the hints viewed and the time spent. It is **sealed**: a copy edited after it was saved shows at grading. Hand the file as it is to the trainer, who grades it in Studio.
+
+You can save your copy at any time, and again later, on the same file: hand in only the last one. Two copies of the same work session are flagged at grading as copies of each other. In a lab too, the button is there, for work to hand in.
+
+!!! note "By two, on two computers"
+    Each learner saves their copy on their SMAG-X: it holds their workstation and the shared forge. Studio grades each copy on the objectives of its role and those of the forge; the objectives of the other's workstation, absent from the copy, are not counted, and Studio says so.

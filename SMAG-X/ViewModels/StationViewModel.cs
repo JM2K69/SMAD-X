@@ -59,7 +59,21 @@ public partial class StationViewModel : ObservableObject
     public bool Removable { get; init; }
 
     /// <summary>Dans un scénario, le rôle joué sur ce poste (« moi », « alice », « bob ») ; null en travail libre.</summary>
-    public string? RoleId { get; init; }
+    public string? RoleId
+    {
+        get => _roleId;
+        init
+        {
+            _roleId = value;
+            if (Blocks.Count == 0) Explanation = StartText;
+        }
+    }
+
+    private readonly string? _roleId;
+
+    // Le premier encadré « Ce qui vient de se passer » : en travail libre, se présenter et créer un dépôt ; dans un
+    // scénario, dont le départ a souvent déjà préparé le dépôt, lire la mission
+    private string StartText => _roleId is null ? Text["Explain.Start"] : Text["Explain.ScenarioStart"];
 
     public event Action<StationViewModel>? RemoveRequested;
 
@@ -126,7 +140,7 @@ public partial class StationViewModel : ObservableObject
         _historyIndex = 0;
         Blocks.Clear();
         SelectedFile = null;
-        Explanation = Text["Explain.Start"];
+        Explanation = StartText;
         OnPropertyChanged(nameof(Login));
         OnPropertyChanged(nameof(FullName));
         OnPropertyChanged(nameof(IdentityText));
@@ -142,7 +156,7 @@ public partial class StationViewModel : ObservableObject
 
     public void LanguageChanged()
     {
-        if (Blocks.Count == 0) Explanation = Text["Explain.Start"];
+        if (Blocks.Count == 0) Explanation = StartText;
         Refresh();
     }
 

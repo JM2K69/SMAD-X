@@ -14,6 +14,19 @@ public static class SmagxLabSetup
 {
     public const string Trainer = "formateur";
 
+    /// <summary>
+    /// Le poste d'un rôle : l'identité du rôle (celle de l'élève pour « moi »), son dossier ~/projet, les forges qu'il
+    /// joint. C'est le poste que crée l'application ; le correcteur et les tests le créent de même.
+    /// </summary>
+    public static Workstation NewStation(SmagxRole role, IEnumerable<IForge> forges, string? name = null, string? email = null, string? login = null)
+    {
+        var ws = new Workstation(role.Login ?? login ?? "eleve", "poste") { FullName = role.Name ?? name, Email = role.Email ?? email };
+        ws.Network.AddRange(forges);
+        ws.EnsureDirectory(ws.Home + "/projet");
+        ws.Cwd = ws.Home + "/projet";
+        return ws;
+    }
+
     /// <param name="stations">Les postes des rôles présents sur ce SMAG-X.</param>
     /// <param name="forges">Les forges de ce SMAG-X, à préparer ; null s'il rejoint celles d'un camarade.</param>
     /// <returns>Les commandes du départ qui ont échoué (pour les tests des scénarios), avec leur sortie.</returns>

@@ -208,6 +208,75 @@ public class LabsTests
         Assert.Equal(lab.MaxPoints, end.Score);
     }
 
+    [Theory]
+    [MemberData(nameof(Labs))]
+    public void Lab_RoundTripsThroughItsFile_AndValidates(string id)
+    {
+        var lab = Lab(id);
+        var json = SmagxLabService.Serialize(lab);
+        Assert.Equal(json, SmagxLabService.Serialize(SmagxLabService.Parse(json)));
+        Assert.DoesNotContain(SmagxLabValidator.Check(lab, "fr-FR"), i => i.Level == SMADX.Services.Labs.LabIssueLevel.Error);
+    }
+
+    /// <summary>
+    /// Un examen de bout en bout : le formateur fait d'un scénario un examen, l'élève travaille sur le sujet (sans les
+    /// vérifications) et rend sa copie scellée, Studio la corrige avec l'exemplaire.
+    /// </summary>
+    [Fact]
+    public void Exam_SubjectHasNoChecks_AndTheSealedCopyIsGradedWithTheTrainerCopy()
+    {
+        var trainer = Lab("publier");
+        trainer.Exam = true;
+        var json = SmagxLabService.SerializeSubject(trainer);
+        var subject = SmagxLabService.Parse(json);
+        Assert.DoesNotContain("\"Check\"", json);
+        Assert.True(subject.ChecksWithheld);
+        Assert.False(subject.ChecksExposed || subject.IsTrainerCopy);
+        Assert.True(SmagxLabService.Parse(SmagxLabService.Serialize(trainer)).ChecksExposed); // SMAG-X refuse l'exemplaire
+
+        // L'élève joue le sujet : son départ est celui de l'exemplaire
+        var forges = Forges();
+        var stations = subject.Roles.ToDictionary(r => r.Id, r => Station(r, forges));
+        Assert.Empty(SmagxLabSetup.Apply(subject, stations, forges, Start));
+        Play(subject, Solutions["publier"], stations);
+
+        var folder = Directory.CreateTempSubdirectory("smagx-exam-").FullName;
+        try
+        {
+            var path = Path.Combine(folder, SmagxLabService.SubmissionFileName(subject.Id, "Alice Martin"));
+            Assert.EndsWith("publier.alice-martin.smagx-submission.json", path);
+            File.WriteAllText(path, SmagxLabService.SerializeSubmission(new SmagxSubmission
+            {
+                Student = "Alice Martin", LabId = subject.Id, SessionId = Guid.NewGuid(), StartedOn = new DateTime(2026, 11, 27, 9, 0, 0),
+                SavedAt = new DateTime(2026, 11, 27, 9, 20, 0), ElapsedMinutes = 20, Lab = subject, Work = SmagxWork.Capture(stations, forges)
+            }));
+
+            var graded = SmagxClassGrader.GradeAll(trainer, [path], "fr-FR").Single();
+            Assert.DoesNotContain(graded.Issues, i => i.Level == SMADX.Services.Labs.LabIssueLevel.Error);
+            Assert.Equal(trainer.MaxPoints, graded.Points);
+            Assert.Contains($"{SmagxClassGrader.Format(20, System.Globalization.CultureInfo.GetCultureInfo("fr-FR"))}", SmagxClassGrader.Csv(trainer, [graded], "fr-FR"));
+
+            // Avec le sujet, la correction est refusée ; une copie retouchée se voit
+            Assert.Null(SmagxClassGrader.GradeAll(subject, [path], "fr-FR").Single().Result);
+            File.WriteAllText(path, File.ReadAllText(path).Replace("Alice Martin", "Bob Durand"));
+            Assert.Contains(SmagxClassGrader.GradeAll(trainer, [path], "fr-FR").Single().Issues, i => i.Message.Contains("sceau rompu"));
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void Practice_AndExamsWithCheck_KeepTheirChecks()
+    {
+        var practice = Lab("premiers-pas");
+        Assert.False(SmagxLabService.Parse(SmagxLabService.SerializeSubject(practice)).ChecksWithheld);
+        practice.Exam = true;
+        practice.ExamCheck = true;
+        Assert.Contains("\"Check\"", SmagxLabService.SerializeSubject(practice));
+    }
+
     [Fact]
     public void Labs_FormAProgressivePath()
     {

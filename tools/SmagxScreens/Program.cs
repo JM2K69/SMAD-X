@@ -56,7 +56,9 @@ static void Capture(Window window, string path)
     Console.WriteLine(path);
 }
 
-// Une session d'Alice : présentation à Git, premier commit, une branche contact, un commit sur main, la fusion ;
+// Une session libre d'Alice, sur un carnet de recettes : jamais le projet d'un scénario, pour que les captures de la
+// documentation ne montrent pas leurs solutions. Présentation à Git, premier commit, une branche desserts, un commit sur
+// main, la fusion ;
 // sa clé SSH (ssh-keygen, ajoutée sur la forge : smagx-cles.png), le test de connexion pendant la question sur la clé
 // du serveur (smagx-ssh.png), le premier envoi, puis une page en préparation (index) et une feuille de style modifiée
 // (smagx-main.png). Puis le poste de Bob, sur la même forge : sa clé, le clone, une branche poussée (smagx-postes.png) ;
@@ -121,18 +123,18 @@ static void Session(string outDir)
     Type("git config --global user.email alice@lycee.example");
     Type("git config --global init.defaultBranch main");
     Type("git init");
-    Write("index.html", "<h1>Agence Méridien</h1>\n<p>Bienvenue</p>\n");
+    Write("index.html", "<h1>Carnet de recettes</h1>\n<p>Les recettes de la classe</p>\n");
     Write("style.css", "body {\n  margin: 0;\n}\n");
     Type("git add .");
-    Type("git commit -m \"Page d'accueil\"");
-    Type("git switch -c contact");
-    Write("contact.html", "<p>Contact : 01 02 03 04 05</p>\n");
-    Type("git add contact.html");
-    Type("git commit -m \"Page contact\"");
+    Type("git commit -m \"Sommaire du carnet\"");
+    Type("git switch -c desserts");
+    Write("desserts.html", "<h2>Desserts</h2>\n<p>Tarte aux pommes</p>\n");
+    Type("git add desserts.html");
+    Type("git commit -m \"Page des desserts\"");
     Type("git switch main");
-    Write("index.html", "<h1>Agence Méridien, voyages</h1>\n<p>Bienvenue</p>\n");
-    Type("git commit -am \"Titre de l'agence\"");
-    Type("git merge contact");
+    Write("index.html", "<h1>Carnet de recettes de la classe</h1>\n<p>Les recettes de la classe</p>\n");
+    Type("git commit -am \"Titre du carnet\"");
+    Type("git merge desserts");
 
     // La clé SSH d'Alice, puis le projet partagé sur la forge et le premier envoi
     Type("clear");
@@ -166,12 +168,12 @@ static void Session(string outDir)
     Capture(keysWindow, Path.Combine(outDir, "smagx-cles.png"));
     keysWindow.Close();
     Type("ssh -T git@gitlab.example", "smagx-ssh.png", "yes");
-    CreateProject("classe/agence");
-    Type("git remote add origin git@gitlab.example:classe/agence.git");
+    CreateProject("classe/recettes");
+    Type("git remote add origin git@gitlab.example:classe/recettes.git");
     Type("git push -u origin main");
     Type("git log --oneline");
-    Write("services.html", "<ul><li>Séjours</li></ul>\n");
-    Type("git add services.html");
+    Write("plats.html", "<ul><li>Gratin</li></ul>\n");
+    Type("git add plats.html");
     Write("style.css", "body {\n  margin: 0;\n  color: navy;\n}\n");
     // Un dossier vide, et un brouillon que .gitignore cache à Git : le panneau Fichiers les signale
     Type("mkdir images");
@@ -193,14 +195,14 @@ static void Session(string outDir)
     Type("ssh-keygen -t ed25519 -C \"bob@lycee.example\"", null, "", "", "");
     AddKey("Poste de Bob");
     Type("clear");
-    Type("git clone git@gitlab.example:classe/agence.git", null, "yes");
-    Type("cd agence");
-    Type("git switch -c tarifs");
-    Write("tarifs.html", "<h2>Tarifs</h2>\n<p>Séjour d'une semaine : 690 €</p>\n");
-    Type("git add tarifs.html");
-    Type("git commit -m \"Page des tarifs\"");
-    Type("git push -u origin tarifs");
-    vm.Current.SelectedFile = "tarifs.html";
+    Type("git clone git@gitlab.example:classe/recettes.git", null, "yes");
+    Type("cd recettes");
+    Type("git switch -c entrees");
+    Write("entrees.html", "<h2>Entrées</h2>\n<p>Velouté de potiron</p>\n");
+    Type("git add entrees.html");
+    Type("git commit -m \"Page des entrées\"");
+    Type("git push -u origin entrees");
+    vm.Current.SelectedFile = "entrees.html";
     Capture(window, Path.Combine(outDir, "smagx-postes.png"));
 
     // Alice publie aussi le projet sur GitHub : un autre serveur, une autre clé de serveur à accepter
@@ -208,9 +210,9 @@ static void Session(string outDir)
     vm.GitHubShown = true;
     Wait(vm.RefreshForgeAsync());
     AddKey("Poste du lycée");
-    CreateProject("agence");
+    CreateProject("recettes");
     Type("clear");
-    Type("git remote add github git@github.example:alice/agence.git");
+    Type("git remote add github git@github.example:alice/recettes.git");
     Type("git push github main", null, "yes");
     Type("ssh -T git@github.example");
     Type("git remote -v");
@@ -238,34 +240,41 @@ static void Session(string outDir)
 
     window.Width = 1920;
     window.Height = 1000;
-    Wait(vm.StartScenarioAsync(SmagxBuiltInLabs.ThreeAreas(), ScenarioMode.Here));
+    // Un scénario seul, commencé : l'élève regarde l'état du dépôt, puis « Vérifier » donne ses constats, sans la commande
+    Wait(vm.StartScenarioAsync(SmagxDocDemo.Solo(), ScenarioMode.Here));
     Station();
-    Type("git status");
-    Type("git add style.css");
-    Type("git commit -m \"Nouvelle couleur\"");
-    Type("git restore index.html");
     Type("git status");
     Wait(vm.CheckNowCommand.ExecuteAsync(null));
     Capture(window, Path.Combine(outDir, "smagx-scenario.png"));
 
-    Wait(vm.StartScenarioAsync(SmagxBuiltInLabs.PairWork(), ScenarioMode.Here));
+    // Un scénario à deux sur ce SMAG-X, au départ : un onglet par rôle
+    Wait(vm.StartScenarioAsync(SmagxDocDemo.Pair(), ScenarioMode.Here));
     Station();
-    Type("git clone git@gitlab.example:classe/agence.git");
-    Type("cd agence");
-    Write("equipe.html", "<h2>L'équipe</h2>\n");
-    Type("git add equipe.html");
-    Type("git commit -m \"Page équipe\"");
-    Type("git push");
-    vm.Current = vm.Stations[1];
-    Station();
-    Type("git clone git@gitlab.example:classe/agence.git");
-    Type("cd agence");
-    Write("tarifs.html", "<h2>Tarifs</h2>\n");
-    Type("git add tarifs.html");
-    Type("git commit -m \"Page tarifs\"");
-    Type("git push");
-    Wait(vm.CheckNowCommand.ExecuteAsync(null));
+    Type("ls");
     Capture(window, Path.Combine(outDir, "smagx-scenario-deux.png"));
+
+    // Un examen : le sujet distribué par le formateur (sans les vérifications), ouvert depuis son fichier
+    var trainer = SmagxDocDemo.Solo();
+    trainer.Id += SmagxText.Instance.T("-examen", "-exam");
+    trainer.Exam = true;
+    var subject = SmagxLabService.Parse(SmagxLabService.SerializeSubject(trainer));
+    var files = new ScenarioPickerViewModel(SmagxBuiltInLabs.All(), false);
+    var card = files.AddFile(subject);
+    var filePicker = new ScenarioPickerWindow { DataContext = files };
+    filePicker.Show();
+    Pump();
+    filePicker.GetVisualDescendants().OfType<ListBox>().First(l => l.Name == "FileList").SelectedItem = card;
+    Capture(filePicker, Path.Combine(outDir, "smagx-fichier.png"));
+    filePicker.Close();
+
+    Wait(vm.StartScenarioAsync(subject, ScenarioMode.Here));
+    Station();
+    Type("git log --oneline");
+    Capture(window, Path.Combine(outDir, "smagx-examen.png"));
+    var copy = new CopyWindow("Alice Martin");
+    copy.Show();
+    Capture(copy, Path.Combine(outDir, "smagx-copie.png"));
+    copy.Close();
     window.Close();
 }
 
@@ -330,4 +339,6 @@ sealed class AcceptingDialogs : IDialogs
     public Task CollaborateAsync(MainWindowViewModel vm) => Task.CompletedTask;
     public Task ManageKeysAsync(KeysViewModel keys) => Task.CompletedTask;
     public Task<(SmagxLab Lab, ScenarioMode Mode)?> ChooseScenarioAsync(bool joined) => Task.FromResult<(SmagxLab, ScenarioMode)?>(null);
+    public Task<(string Name, string? Id)?> AskStudentAsync(string name) => Task.FromResult<(string, string?)?>(null);
+    public Task<string?> SaveCopyFileAsync(string suggestedName) => Task.FromResult<string?>(null);
 }

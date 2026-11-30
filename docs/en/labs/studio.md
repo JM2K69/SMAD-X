@@ -1,12 +1,12 @@
 # SMAD-X Studio
 
-**SMAD-X Studio** is the trainer's tool of the [SMA-X](../index.md) suite: an executable shipped in its own archive, for teachers only (see [Installation](../installation.md)), that creates labs, checks them and produces the trainer sheet. It does, with a window, what the [how-to](create.md) describes by hand. It also creates SMAR-X labs and grades their copies (see [SMAR-X labs](#smar-x-labs)).
+**SMAD-X Studio** is the trainer's tool of the [SMA-X](../index.md) suite: an executable shipped in its own archive, for teachers only (see [Installation](../installation.md)), that creates labs, checks them and produces the trainer sheet. It does, with a window, what the [how-to](create.md) describes by hand. It also creates SMAR-X labs (see [SMAR-X labs](#smar-x-labs)), SMAG-X labs and exams (see [SMAG-X scenarios](#smag-x-scenarios)), and grades their copies.
 
 Studio does not replace SMAD-X: the domain is prepared and fixed in SMAD-X, the lab is shaped in Studio, the learner does it in SMAD-X and hands in a **submission**, which Studio grades with the rest of the class.
 
 ![SMAD-X Studio home](../assets/screens/studio-home.png)
 
-The **home screen** shows each way to start as a tile, under the tool of the lab: **SMAD-X** (an Active Directory domain) and **SMAR-X** (access rights). Each tile carries its tool's icon, and a small badge says what it does: **+** creates a lab, the **folder** opens one. The **recent labs**, below, also carry their tool's icon. The same commands stay in the **File** menu.
+The **home screen** shows each way to start as a tile, under the tool of the lab: **SMAD-X** (an Active Directory domain), **SMAR-X** (access rights) and **SMAG-X** (Git). Each tile carries its tool's icon, and a small badge says what it does: **+** creates a lab, the **folder** opens one. The **recent labs**, below, also carry their tool's icon. The same commands stay in the **File** menu.
 
 **View > Light theme** or **Dark theme** changes Studio's look; the choice is kept for the next session.
 
@@ -20,7 +20,7 @@ The **home screen** shows each way to start as a tile, under the tool of the lab
 | **New lab from a domain (.smad-x.json)...** | a domain prepared and saved in SMAD-X | the statement template and the objectives suggested by the audit and the attack paths |
 | **Convert a scenario into a lab...** | a `.smad-x.json` scenario whose description follows the *Context / The path / Fix it* outline | the statement taken from the context; the path and the fix go into the trainer notes |
 
-**Open a lab (its folder)...** (`Ctrl+O`) reopens a lab by its folder, or by one of its role folders, whether it is a SMAD-X or a SMAR-X lab: Studio finds there everything the creation laid out (your copy, the subject, the solution, the notes) and grades the submissions of `3-submissions` straight away. Dropping that folder on the Studio window does the same, and the start screen lists the **recent labs**, reopened in one click. **Open a lab file (.smadx-lab.json)...** resumes a lab saved on its own, with its notes. **Open a built-in SMAD-X lab** opens one of the labs of the SMAD-X **Labs** menu, to grade its submissions without the repository (see [Built-in SMAD-X labs](#built-in-smad-x-labs)).
+**Open a lab (its folder)...** (`Ctrl+O`) reopens a lab by its folder, or by one of its role folders, whether it is a SMAD-X, a SMAR-X or a SMAG-X lab: Studio finds there everything the creation laid out (your copy, the subject, the solution, the notes) and grades the submissions of `3-submissions` straight away. Dropping that folder on the Studio window does the same, and the start screen lists the **recent labs**, reopened in one click. **Open a lab file (.smadx-lab.json)...** resumes a lab saved on its own, with its notes. **Open a built-in SMAD-X lab** opens one of the labs of the SMAD-X **Labs** menu, to grade its submissions without the repository (see [Built-in SMAD-X labs](#built-in-smad-x-labs)).
 
 Studio can also be started with a file, as SMAD-X does to send it a domain. A lab folder or lab file opens, a `.smad-x.json` domain becomes the start of a new lab, and a submission for a built-in SMAD-X lab opens that lab and is graded. Any other file is ignored, and the status bar says so: "nothing is open".
 
@@ -370,6 +370,133 @@ The exports are those of a SMAD-X lab (see [Exporting the grades](#exporting-the
 | **Export class results (Markdown)...** | average, median, everyone's grade, success per objective and per question |
 
 In SMAR-X too, the learner can enter an **ID** beside their name: the exports use it. The [command line](#command-line) also grades the copies of a SMAR-X lab.
+
+---
+
+## SMAG-X scenarios
+
+Studio also creates the labs and exams of [SMAG-X](../smag-x/index.md), the Git simulator, from the scenarios that come with SMAG-X, and grades their copies. The **SMAG-X scenario** badge marks an open scenario.
+
+| **File** menu | What it does |
+|---|---|
+| **New SMAG-X lab or exam (Git)...** | a lab or an exam from a built-in scenario (see [From a built-in scenario](#from-a-built-in-scenario)) |
+| **Open a SMAG-X scenario (.smagx-lab.json)...** | reopens a scenario saved on its own |
+
+The home screen has the same commands in its **SMAG-X** card, and **Lab folder** reopens a scenario laid out by role. **Save** (`Ctrl+S`), **Save as** and **Export subject** apply to the open scenario.
+
+### From a built-in scenario
+
+The window lists the ten scenarios of the [SMAG-X path](../smag-x/scenarios.md#the-path), with their step, alone or by two, their level and duration, and the start of their statement. Then you choose:
+
+- **Practice**: the learner checks whenever they want, sees their points and can ask for hints;
+- **Exam**: no hint, no score, no **Restart**, and no other scenario can be opened; the time spent is measured. **Allow "Check"** lets the learner see which objectives are reached, with no finding and no score.
+
+![New SMAG-X lab or exam](../assets/screens/studio-smagx-scenario.png)
+
+Studio takes over the scenario's setup, objectives and texts, to adapt afterwards. An exam gets an ID of its own (`publier-exam`), so that its copies are not mixed up with those of the lab of the same name. Studio validates the scenario, then asks where to store it, in a folder by role:
+
+```
+publier-exam/
+├── README.md
+├── 1-trainer/        your copy: checks and hints
+├── 2-to-hand-out/    the subject, to open in SMAG-X (Scenarios… > Open a lab file…)
+├── 3-submissions/    the copies (.smagx-submission.json)
+└── 4-results/        grades.csv, grades-moodle.csv
+```
+
+The subject never has an exam's hints; for an exam without **Check**, it does not have the objectives' checks either, and SMAG-X refuses to open your copy. Hand out only `2-to-hand-out`.
+
+### The SMAG-X tabs
+
+| Tab | What you set there |
+|---|---|
+| **Lab** | the title, ID, level, duration; the roles (`moi`, the learner under their own identity, or Alice and Bob for a pair scenario); the total points; **Exam mode** and **Allow "Check"**, with what the subject handed out will hold |
+| **Statement** | the mission, in Markdown, in each language |
+| **Setup** | what is played before the learner takes over (see [The setup](#the-setup)) |
+| **Objectives** | what **Check** and grading verify (see below) |
+| **Validation** | the scenario's checks (see [Validating a scenario](#validating-a-scenario)) |
+| **Submissions** | grading a class's copies (see [Grading SMAG-X copies](#grading-smag-x-copies)) |
+
+There is no **Questions** tab: SMAG-X does not show questions, the learner could not answer them.
+
+#### The setup
+
+The setup prepares the workstations and the forge, one action per line:
+
+| Line | What it does |
+|---|---|
+| `@role` | moves to the role's workstation (`@moi`, `@alice`, `@bob`) |
+| `@formateur` | moves to a hidden workstation, the trainer's, which publishes on the forge |
+| `$ command` | runs a command on the current workstation, as in its terminal |
+| `write file content` | writes a file (`\n` for a line break) |
+| `append file content` | adds to the end of a file |
+| `delete file`, `mkdir folder` | deletes a file, creates a folder |
+| `forge [host:]project` | creates a project on the forge (`gitlab.example` by default, or `github.example:project`) |
+| `key` | gives the role its SSH key on the forge (after an `ssh-keygen`) |
+| `trust host` | accepts the server's key, as after a first connection |
+
+`{name}` and `{email}` stand for the role's identity: the one the learner chose when SMAG-X started, for `moi`.
+
+#### The objectives
+
+![Objectives of a SMAG-X scenario](../assets/screens/studio-smagx-objectives.png)
+
+*Screenshot: a demonstration scenario, made for the documentation.*
+
+Each objective has a title, a hint, points and a check. Only the fields the chosen check needs are shown: the role (its workstation), the repository (a folder relative to the home folder, `projet` by default), the branch (without a branch, HEAD), the file, the text, the project and the forge.
+
+| Check | What is true |
+|---|---|
+| Git configuration | a `git config` key has the given value (`{name}`, `{email}`: the role's identity); without a value, it is set |
+| Repository created | a repository exists in the folder |
+| Number of commits | the branch has at least this number of commits |
+| File in the last commit | the branch's last commit holds the file (and the text, if given) |
+| Working tree file | the file exists on the workstation (and holds the text) |
+| Nothing to commit | the index and the working directory are those of the last commit, with no merge in progress |
+| Ignored file (.gitignore) | the file, untracked, is ignored by a `.gitignore` |
+| Branch created, On the branch | the branch exists; HEAD is on it |
+| Merge commit | the branch's history holds a merge |
+| Last commit message, Commit in the history | the last commit, or a commit of the history, has this message |
+| Remote | the remote (`origin`) points to the forge's project |
+| Branch tracking the forge | the branch tracks a remote branch |
+| SSH key on the forge | the role's account has a key on the forge |
+| Server accepted (known_hosts) | the workstation accepted the server's key |
+| Branch on the forge, File on the forge, Merge on the forge | the forge's project has the branch, the file in its last commit, a merge |
+| Role's commit on the forge | the branch's history, on the forge, has a commit by the role's author |
+| Workstation and forge on the same commit | the workstation's branch and the forge's point to the same commit |
+
+**Invert the check** turns it around ("the file contains no conflict marker", "the branch no longer exists"). A **guard** is true at the start and earns nothing; broken, it cancels the objectives of the same role.
+
+#### Validating a scenario
+
+**Validate the lab** checks that the scenario has an ID, a title, a statement and objectives, that the roles are consistent (by two, only one serves the forge), that the setup plays without error on fresh workstations, that no scored objective is met at the start and that the guards hold. A file that holds questions is refused.
+
+### Grading SMAG-X copies
+
+The learner saves their copy in SMAG-X (see [Saving your copy](../smag-x/scenarios.md#saving-your-copy)). **Add submissions...** loads them, or drop them on the window: for a scenario laid out by role, they are first copied into `3-submissions`. Studio rebuilds each copy's workstations, repositories and forge, then checks them objective by objective, with the scenario as it is open here.
+
+![Copies of a SMAG-X exam](../assets/screens/studio-smagx-submissions.png)
+
+*Screenshot: the copies of fictitious learners, on the demonstration scenario.*
+
+Studio flags:
+
+- a copy edited after it was saved (broken seal), or without a seal;
+- the copy of another scenario;
+- two copies of the same work session: one is a copy of the other;
+- for an exam: a copy made outside exam mode, with other settings, on your copy instead of the subject, or on a subject that held the checks; the hints viewed; the time exceeded;
+- the objectives of another learner's workstation, when the pair scenario was played on two SMAG-X: they are not counted in this copy.
+
+Studio refuses to grade with the subject of an exam without **Check**, which does not have the checks: open your copy, in `1-trainer`.
+
+Each copy has its grade, the number of hints viewed, its badges (one per objective: green reached, red not reached; hovering gives the finding) and its remarks. **Success per objective** shows how many copies reach each objective. The **comment** of the selected copy is saved next to it (`<copy>.smagx-marks.json`) and goes into the grades export.
+
+| Button | Produces |
+|---|---|
+| **Export grades (CSV)...** | one line per copy: learner, ID, points, grade on the scale, hints, time, each objective's points, remarks, comment |
+| **Export for Moodle (CSV)...** | Moodle's grade import file |
+
+For a scenario laid out by role, the exports are written to `4-results` without asking. **Grade out of** sets the scale (20 by default).
 
 ---
 

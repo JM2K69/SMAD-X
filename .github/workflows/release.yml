@@ -60,7 +60,7 @@ jobs:
         with:
           dotnet-version: "10.0.x"
 
-      # Une application par dossier, donc par archive : SMAD-X, SMAD-X Studio et SMAR-X, chacune un exécutable
+      # Une application par dossier, donc par archive : SMAD-X, SMAD-X Studio, SMAR-X et SMAG-X, chacune un exécutable
       # autonome (un seul fichier). Le nom du dossier devient celui de l'archive : SMAD-X-Studio-win-x64.zip.
       # Studio, l'outil des formateurs, ne va pas dans la release publique : voir « Studio, dépôt privé ».
       - name: Publish
@@ -70,6 +70,7 @@ jobs:
             'SMAD-X'        = 'SMAD-X/SMAD-X.csproj'
             'SMAD-X-Studio' = 'SMAD-X.Studio/SMAD-X.Studio.csproj'
             'SMAR-X'        = 'SMAR-X/SMAR-X.csproj'
+            'SMAG-X'        = 'SMAG-X/SMAG-X.csproj'
           }
           foreach ($app in $apps.GetEnumerator()) {
             dotnet publish $app.Value -c Release -r ${{ matrix.rid }} --self-contained true `
@@ -110,6 +111,7 @@ jobs:
           Invoke-Published 'SMAD-X-Studio' 'SMAD-X.Studio' @('list-recipes')
           Invoke-Published 'SMAD-X-Studio' 'SMAD-X.Studio' @('validate', 'SMAD-X.Core/Labs/01-premier-audit.smadx-lab.json')
           Invoke-Published 'SMAR-X' 'SMAR-X' @('--self-test')
+          Invoke-Published 'SMAG-X' 'SMAG-X' @('--self-test')
 
       - name: Archive sizes
         shell: pwsh
@@ -118,7 +120,7 @@ jobs:
             ForEach-Object { "| ${{ matrix.rid }} | $($_.Directory.Name) | $($_.Name) | $([math]::Round($_.Length / 1MB, 1)) Mo |" } |
             Add-Content $env:GITHUB_STEP_SUMMARY
 
-      # Une archive par application : SMAD-X-<rid>.zip, SMAD-X-Studio-<rid>.zip, SMAR-X-<rid>.zip
+      # Une archive par application : SMAD-X-<rid>.zip, SMAD-X-Studio-<rid>.zip, SMAR-X-<rid>.zip, SMAG-X-<rid>.zip
       - name: Zip artifacts (Windows)
         if: matrix.rid == 'win-x64'
         shell: pwsh
@@ -153,7 +155,7 @@ jobs:
             echo "::warning::Secret STUDIO_RELEASE_TOKEN absent : SMAD-X Studio n'est pas publié dans $REPO."
             exit 0
           fi
-          notes="SMAD-X Studio $TAG, réservé aux enseignants : la création des exercices et des examens, et la correction des copies de SMAD-X et SMAR-X. Notes de version : https://github.com/${{ github.repository }}/releases/tag/$TAG"
+          notes="SMAD-X Studio $TAG, réservé aux enseignants : la création des exercices et des examens, et la correction des copies de SMAD-X, SMAR-X et SMAG-X. Notes de version : https://github.com/${{ github.repository }}/releases/tag/$TAG"
           # Les quatre plateformes publient en parallèle : la première crée la release, les autres y ajoutent leur archive
           for attempt in 1 2 3 4 5; do
             gh release view "$TAG" --repo "$REPO" > /dev/null 2>&1 \
@@ -171,6 +173,7 @@ jobs:
           path: |
             SMAD-X-${{ matrix.rid }}.zip
             SMAR-X-${{ matrix.rid }}.zip
+            SMAG-X-${{ matrix.rid }}.zip
           if-no-files-found: error
 
   release:
@@ -234,20 +237,20 @@ jobs:
 
             ### Téléchargements / Downloads
 
-            | Plateforme | SMAD-X | SMAR-X |
-            |---|---|---|
-            | 🪟 Windows x64       | `SMAD-X-win-x64.zip` | `SMAR-X-win-x64.zip` |
-            | 🐧 Linux x64         | `SMAD-X-linux-x64.zip` | `SMAR-X-linux-x64.zip` |
-            | 🍎 macOS x64 (Intel) | `SMAD-X-osx-x64.zip` | `SMAR-X-osx-x64.zip` |
-            | 🍎 macOS arm64 (M1–M5) | `SMAD-X-osx-arm64.zip` | `SMAR-X-osx-arm64.zip` |
+            | Plateforme | SMAD-X | SMAR-X | SMAG-X |
+            |---|---|---|---|
+            | 🪟 Windows x64       | `SMAD-X-win-x64.zip` | `SMAR-X-win-x64.zip` | `SMAG-X-win-x64.zip` |
+            | 🐧 Linux x64         | `SMAD-X-linux-x64.zip` | `SMAR-X-linux-x64.zip` | `SMAG-X-linux-x64.zip` |
+            | 🍎 macOS x64 (Intel) | `SMAD-X-osx-x64.zip` | `SMAR-X-osx-x64.zip` | `SMAG-X-osx-x64.zip` |
+            | 🍎 macOS arm64 (M1–M5) | `SMAD-X-osx-arm64.zip` | `SMAR-X-osx-arm64.zip` | `SMAG-X-osx-arm64.zip` |
 
-            Une archive par application, chacune avec un seul exécutable autonome : **SMAD-X** (le simulateur Active Directory), **SMAR-X** (le simulateur des droits d'accès aux fichiers, Linux et Windows).
-            One archive per application, each with a single standalone executable: **SMAD-X** (the Active Directory simulator), **SMAR-X** (the file access rights simulator, Linux and Windows).
+            Une archive par application, chacune avec un seul exécutable autonome : **SMAD-X** (le simulateur Active Directory), **SMAR-X** (le simulateur des droits d'accès aux fichiers, Linux et Windows), **SMAG-X** (le simulateur Git : terminal, graphe des commits, forges GitLab et GitHub, scénarios seul ou à deux).
+            One archive per application, each with a single standalone executable: **SMAD-X** (the Active Directory simulator), **SMAR-X** (the file access rights simulator, Linux and Windows), **SMAG-X** (the Git simulator: terminal, commit graph, GitLab and GitHub forges, scenarios alone or by two).
 
             **SMAD-X Studio**, l'outil des formateurs (création des exercices et des examens, correction des copies), est réservé aux enseignants : il est distribué à part. Enseignant ? Demandez l'accès au mainteneur.
             **SMAD-X Studio**, the trainers' tool (lab and exam authoring, grading), is for teachers only: it is distributed separately. Teacher? Ask the maintainer for access.
 
-            > **macOS** : si nécessaire, dans le dossier décompressé, exécutez `chmod +x SMAD-X && xattr -d com.apple.quarantine SMAD-X` (de même pour `SMAR-X`)
+            > **macOS** : si nécessaire, dans le dossier décompressé, exécutez `chmod +x SMAD-X && xattr -d com.apple.quarantine SMAD-X` (de même pour `SMAR-X` et `SMAG-X`)
           files: artifacts/**/*.zip
           draft: false
           prerelease: false

@@ -12,13 +12,14 @@
 
 > 🇫🇷 La documentation en français est disponible dans [ReadmeFR.md](./ReadmeFR.md).
 
-**SMA-X** (*Simulate, Model, Audit – eXpert*) is a suite of three applications to **learn systems security** without risking a real infrastructure. Each simulator reproduces its subject faithfully, explains why an access is granted or denied, and serves as the basis for automatically graded labs, for a whole class. Built with Avalonia UI and .NET 10, for Windows, Linux and macOS.
+**SMA-X** (*Simulate, Model, Audit – eXpert*) is a suite of four applications to **learn systems administration and security** without risking a real infrastructure. Each simulator reproduces its subject faithfully, explains why an access is granted or denied, and serves as the basis for automatically graded labs, for a whole class. Built with Avalonia UI and .NET 10, for Windows, Linux and macOS.
 
 | Tool | What it does | Documentation |
 |---|---|---|
 | 🛡️ **SMAD-X** | The **Active Directory** simulator: a domain identical to a fresh Windows Server 2019, 2022 or 2025 installation, audited against ANSSI, NIST, CIS and MITRE ATT&CK, its attack paths, the tier model, graded labs | [SMAD-X](https://jm2k69.github.io/SMAD-X/en/smad-x/) |
 | 🔐 **SMAR-X** | The **file access rights** simulator, on Linux and Windows, on the server and through a share (SMB, Samba): who can do what, on what, and why | [SMAR-X](https://jm2k69.github.io/SMAD-X/en/smar-x/) |
-| 🧑‍🏫 **SMAD-X Studio** | The **trainer's** tool, shared by both simulators: creates the labs, writes the subject and the trainer sheet, grades a whole class | [Studio](https://jm2k69.github.io/SMAD-X/en/labs/studio/) |
+| 🌿 **SMAG-X** | The **Git** simulator: a terminal with the real commands, the commit graph, the three areas, GitLab and GitHub forges with SSH keys, scenarios alone or by two, on one or two computers | [SMAG-X](https://jm2k69.github.io/SMAD-X/en/smag-x/) |
+| 🧑‍🏫 **SMAD-X Studio** | The **trainer's** tool, shared by the three simulators: creates the labs and exams, writes the subject and the trainer sheet, grades a whole class | [Studio](https://jm2k69.github.io/SMAD-X/en/labs/studio/) |
 
 > 📖 **Documentation**: [jm2k69.github.io/SMAD-X/en](https://jm2k69.github.io/SMAD-X/en/) (English) · [jm2k69.github.io/SMAD-X](https://jm2k69.github.io/SMAD-X/) (français)
 
@@ -28,6 +29,10 @@
 
 <p align="center">
   <img src="./docs/en/assets/screens/smarx-linux.png" alt="SMAR-X" width="900"/>
+</p>
+
+<p align="center">
+  <img src="./docs/en/assets/screens/smagx-main.png" alt="SMAG-X" width="900"/>
 </p>
 
 ## ✅ Tested on real systems
@@ -44,10 +49,12 @@ The simulators are not written "from memory". Their results were compared, one b
 | SMAR-X | Windows Server 2025, from a domain-joined **Windows 11** | 1,540 opens through the shares and 50 folders listed |
 | SMAR-X | Windows 11 **Explorer** and **icacls** | the Security tab (96 account views, 103 Advanced entries, 8 sequences of ticked boxes) and how icacls shows rights (16,383 combinations) |
 | SMAR-X | Windows 11 (PowerShell 5.1, NTFSSecurity) and Debian 13 | the 50 commands of the cheat sheet, replayed as they are written |
+| SMAG-X | **Git** 2.55 | 301 commands from 8 scenarios: the same output, colours, exit codes and commit identifiers |
+| SMAG-X | **OpenSSH** 10.3 | the messages of `ssh` and `ssh-keygen`, a key's fingerprint and drawing |
 
 ## 📦 Download
 
-Each release, on the [Releases](https://github.com/JM2K69/SMAD-X/releases/latest) page, has **one archive per application and per platform** (Windows x64, Linux x64, macOS Intel and Apple Silicon): `SMAD-X-<platform>.zip` and `SMAR-X-<platform>.zip`. Each holds a single standalone executable: nothing to install. A learner only needs the simulator of the lab.
+Each release, on the [Releases](https://github.com/JM2K69/SMAD-X/releases/latest) page, has **one archive per application and per platform** (Windows x64, Linux x64, macOS Intel and Apple Silicon): `SMAD-X-<platform>.zip`, `SMAR-X-<platform>.zip` and `SMAG-X-<platform>.zip`. Each holds a single standalone executable: nothing to install. A learner only needs the simulator of the lab.
 
 **SMAD-X Studio**, the trainers' tool (lab and exam authoring, grading), is for teachers only: it is distributed in a private GitHub repository. Teacher? Ask the maintainer for access.
 
@@ -174,11 +181,23 @@ Each release, on the [Releases](https://github.com/JM2K69/SMAD-X/releases/latest
   <img src="./docs/en/assets/screens/smarx-nesting.png" alt="SMAR-X accounts and groups" width="900"/>
 </p>
 
+## 🌿 SMAG-X — learning Git
+
+**SMAG-X** (*Simulate, Model and Audit Git eXpert*) teaches the Git commands on a simulated workstation: nothing to install, neither Git nor a server ([documentation](https://jm2k69.github.io/SMAD-X/en/smag-x/)).
+
+- **Terminal** with the real commands (`init`, `add`, `commit`, `branch`, `switch`, `merge` and conflicts, `restore`, `reset`, `remote`, `clone`, `fetch`, `pull`, `push`…), the real Git's output in colour, tab completion like bash, and an explanation of each command
+- **Commit graph**, the **three areas** (working directory, index, repository) and the **files** (empty folders, files ignored by `.gitignore`)
+- **Forges** `gitlab.example` and `github.example`: projects, **SSH keys** (`ssh-keygen`, the keys page, `ssh -T`, `known_hosts`)
+- **Several workstations** on the same forge, or **two SMAG-X** linked on the room's network (one serves its forge, the other joins it)
+- **Scenarios**: a path of ten, of increasing difficulty, seven alone then three by two; **Check** gives sober findings, hints apart; **exam mode** and sealed **copies**, graded in SMAD-X Studio
+- **Faithful**: 301 commands replayed on the real Git 2.55, the same output to the character, and the same commit identifiers
+
 ## 🧑‍🏫 SMAD-X Studio — lab authoring for trainers
 
-A third executable, shipped in its own archive ([documentation](https://jm2k69.github.io/SMAD-X/en/labs/studio/)), light or dark, for **SMAD-X and SMAR-X labs**:
+An executable shipped in its own archive ([documentation](https://jm2k69.github.io/SMAD-X/en/labs/studio/)), light or dark, for **SMAD-X, SMAR-X and SMAG-X labs**:
 - **New SMAD-X lab from a recommendation**: one recipe per audit rule / ANSSI control point, alone or **several combined** in the same domain; Studio builds a healthy, populated domain, injects only those misconfigurations, and produces the **fixed domain**, which gets all the points
 - **New SMAR-X lab from a recipe**: a company, its departments and the platform; the correct servers are the solution, a broken copy is the start
+- **New SMAG-X lab or exam** from one of the ten built-in scenarios: setup, objectives checked on the workstations and the forge, sealed copies replayed and graded
 - **Convert** a `.smad-x.json` scenario into a lab: the context becomes the statement, the path and the fix go into the trainer notes
 - **One folder per lab**, laid out by role as soon as it is created (trainer copy, subject to hand out, submissions, results): every export goes to its place, and the lab reopens from its folder or the recent list; drop the learners' submissions on the window and they are filed and graded
 - Markdown statement editor with preview, objective editor with **suggestions** from the audit and attack paths, and **guards** against brute-force fixes: a broken guard cancels the objectives that concerned the protected object
@@ -195,6 +214,7 @@ A third executable, shipped in its own archive ([documentation](https://jm2k69.g
 - **From source** (.NET 10 SDK, Windows, macOS or Linux): `dotnet build`, then
   - `dotnet run --project SMAD-X/SMAD-X.csproj`
   - `dotnet run --project SMAR-X/SMAR-X.csproj`
+  - `dotnet run --project SMAG-X/SMAG-X.csproj`
   - `dotnet run --project SMAD-X.Studio/SMAD-X.Studio.csproj`
 
 ---
@@ -325,6 +345,9 @@ Colors are configurable via `Settings > Tier Configuration`.
 | **SMAR-X.Core** | Access rights engines: Linux kernel, Samba, NTFS, SMB, explained step by step; SMAR-X labs and their grading |
 | **SMAR-X** | The access rights application |
 | **SMAR-X.Tests** | xUnit tests, with the measurements made on real systems (`Fidelity/`) |
+| **SMAG-X.Core** | Git engine (in memory), simulated SSH, forges and their network server, scenarios, copies and their grading |
+| **SMAG-X** | The Git application |
+| **SMAG-X.Tests** | xUnit tests, with the output of the real Git and OpenSSH (`Fidelity/`) |
 | **tools/** | Measurement tools (real systems), documentation screenshots, lab generators, the source sheets tool (`SmadxSources`) |
 | **sources/** | One sheet per item cited by the audit rules (ANSSI, NIST, CIS, MITRE ATT&CK, Microsoft, tiering models), in French and in English, with its provenance and licence; one PDF per sheet on demand |
 

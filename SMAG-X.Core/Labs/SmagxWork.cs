@@ -1,0 +1,183 @@
+using System.Text;
+using SMAGX.Forge;
+using SMAGX.Git;
+using SMAGX.Machine;
+
+namespace SMAGX.Labs;
+
+/// <summary>
+/// Le travail de l'élève, tel qu'il part dans sa copie : ses postes (fichiers, configuration, dépôts avec tous leurs
+/// objets) et l'état de la forge (projets, clés des comptes). À la correction, Studio les recrée à l'identique et y
+/// passe les vérifications de l'exercice du formateur.
+/// </summary>
+public sealed class SmagxWork
+{
+    public List<StationSnapshot> Stations { get; set; } = [];
+    public List<ForgeSnapshot> Forges { get; set; } = [];
+
+    /// <summary>Le travail de ces postes, et les forges qu'ils joignent (projets et clés de leurs comptes).</summary>
+    public static SmagxWork Capture(IReadOnlyDictionary<string, Workstation> stations, IReadOnlyList<IForge> forges)
+    {
+        var work = new SmagxWork();
+        foreach (var (role, ws) in stations) work.Stations.Add(StationSnapshot.Of(role, ws));
+        var accounts = stations.Values.Select(s => s.User).Distinct().ToList();
+        foreach (var forge in forges) work.Forges.Add(ForgeSnapshot.Of(forge, accounts));
+        return work;
+    }
+
+    /// <summary>Les postes recréés, par rôle, reliés aux forges recréées.</summary>
+    public (Dictionary<string, Workstation> Stations, List<IForge> Forges) Restore()
+    {
+        var forges = Forges.Select(f => (IForge)new SnapshotForge(f)).ToList();
+        var stations = Stations.ToDictionary(s => s.Role, s => s.Restore(forges));
+        return (stations, forges);
+    }
+}
+
+/// <summary>Un poste : son compte, ses fichiers (en base64), ses dossiers, sa configuration globale et ses dépôts.</summary>
+public sealed class StationSnapshot
+{
+    public string Role { get; set; } = "";
+    public string User { get; set; } = "";
+    public string Host { get; set; } = "poste";
+    public string? FullName { get; set; }
+    public string? Email { get; set; }
+    public string Cwd { get; set; } = "";
+    public SortedDictionary<string, string> Files { get; set; } = new(StringComparer.Ordinal);
+    public List<string> Directories { get; set; } = [];
+    public SortedDictionary<string, string> GlobalConfig { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+    public List<RepositorySnapshot> Repositories { get; set; } = [];
+
+    public static StationSnapshot Of(string role, Workstation ws) => new()
+    {
+        Role = role, User = ws.User, Host = ws.Host, FullName = ws.FullName, Email = ws.Email, Cwd = ws.Cwd,
+        Files = new(ws.Files.ToDictionary(f => f.Key, f => Convert.ToBase64String(f.Value)), StringComparer.Ordinal),
+        Directories = ws.Directories.Order(StringComparer.Ordinal).ToList(),
+        GlobalConfig = new(ws.GlobalConfig, StringComparer.OrdinalIgnoreCase),
+        Repositories = ws.Repositories.Values.OrderBy(r => r.Root, StringComparer.Ordinal).Select(RepositorySnapshot.Of).ToList()
+    };
+
+    public Workstation Restore(IEnumerable<IForge> forges)
+    {
+        var ws = new Workstation(User, Host) { FullName = FullName, Email = Email, Interactive = false };
+        foreach (var dir in Directories) ws.Directories.Add(dir);
+        foreach (var (path, data) in Files) ws.Files[path] = Convert.FromBase64String(data);
+        foreach (var (key, value) in GlobalConfig) ws.GlobalConfig[key] = value;
+        foreach (var repo in Repositories) ws.Repositories[repo.Root] = repo.Restore();
+        ws.Network.AddRange(forges);
+        ws.Cwd = Cwd.Length > 0 && ws.DirectoryExists(Cwd) ? Cwd : ws.Home;
+        return ws;
+    }
+}
+
+public sealed record ObjectSnapshot(string Id, string Type, string Data);
+
+public sealed record IndexEntrySnapshot(string Path, string Mode, string Id, int Stage);
+
+/// <summary>Un dépôt : ses objets (type et contenu brut, relus et vérifiés par leur identifiant), ses références, son index.</summary>
+public sealed class RepositorySnapshot
+{
+    public string Root { get; set; } = "";
+    public bool Bare { get; set; }
+    public string? HeadRef { get; set; }
+    public string? DetachedHead { get; set; }
+    public string? DetachedAt { get; set; }
+    public string? MergeHead { get; set; }
+    public string? MergeMessage { get; set; }
+    public string? PreviousBranch { get; set; }
+    public SortedDictionary<string, string> Refs { get; set; } = new(StringComparer.Ordinal);
+    public SortedDictionary<string, string> Config { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+    public SortedDictionary<string, string> RemoteHeads { get; set; } = new(StringComparer.Ordinal);
+    public List<IndexEntrySnapshot> Index { get; set; } = [];
+    public List<ObjectSnapshot> Objects { get; set; } = [];
+
+    public static RepositorySnapshot Of(Repository repo)
+    {
+        var snapshot = new RepositorySnapshot
+        {
+            Root = repo.Root, Bare = repo.Bare, HeadRef = repo.HeadRef, DetachedHead = repo.DetachedHead?.Hex, DetachedAt = repo.DetachedAt?.Hex,
+            MergeHead = repo.MergeHead?.Hex, MergeMessage = repo.MergeMessage, PreviousBranch = repo.PreviousBranch,
+            Refs = new(repo.Refs.ToDictionary(r => r.Key, r => r.Value.Hex), StringComparer.Ordinal),
+            Config = new(repo.Config, StringComparer.OrdinalIgnoreCase),
+            RemoteHeads = new(repo.RemoteHeads, StringComparer.Ordinal),
+            Index = repo.Index.Entries.Select(e => new IndexEntrySnapshot(e.Path, e.Mode, e.Id.Hex, 0)).ToList()
+        };
+        foreach (var (path, stages) in repo.Index.Conflicts)
+            for (var stage = 0; stage < stages.Length; stage++)
+                if (stages[stage] is { } entry) snapshot.Index.Add(new IndexEntrySnapshot(path, entry.Mode, entry.Id.Hex, stage + 1));
+        snapshot.Objects = repo.Objects.Ids.OrderBy(id => id.Hex, StringComparer.Ordinal)
+            .Select(id => repo.Objects.Get(id) is var o ? new ObjectSnapshot(id.Hex, o.TypeName, Convert.ToBase64String(o.Body())) : null!).ToList();
+        return snapshot;
+    }
+
+    public Repository Restore()
+    {
+        var repo = new Repository(Root, Bare)
+        {
+            HeadRef = HeadRef, DetachedHead = Id(DetachedHead), DetachedAt = Id(DetachedAt), MergeHead = Id(MergeHead),
+            MergeMessage = MergeMessage, PreviousBranch = PreviousBranch
+        };
+        foreach (var o in Objects)
+        {
+            var id = repo.Objects.Put(ObjectCodec.Decode(o.Type, Convert.FromBase64String(o.Data)));
+            if (id.Hex != o.Id) throw new InvalidDataException($"objet altéré : {o.Id}");
+        }
+        foreach (var (name, id) in Refs) repo.Refs[name] = new ObjectId(id);
+        foreach (var (key, value) in Config) repo.Config[key] = value;
+        foreach (var (key, value) in RemoteHeads) repo.RemoteHeads[key] = value;
+        repo.Index.Load(Index.Where(e => e.Stage == 0).Select(e => new IndexEntry(e.Path, e.Mode, new ObjectId(e.Id))));
+        foreach (var conflict in Index.Where(e => e.Stage > 0).GroupBy(e => e.Path))
+        {
+            IndexEntry? Stage(int n) => conflict.FirstOrDefault(e => e.Stage == n) is { } e ? new IndexEntry(e.Path, e.Mode, new ObjectId(e.Id), n) : null;
+            repo.Index.SetConflict(conflict.Key, Stage(1), Stage(2), Stage(3));
+        }
+        return repo;
+    }
+
+    private static ObjectId? Id(string? hex) => hex is null ? null : new ObjectId(hex);
+}
+
+/// <summary>Une forge : ses projets (copies des dépôts nus) et les clés SSH des comptes des postes.</summary>
+public sealed class ForgeSnapshot
+{
+    public string Host { get; set; } = "";
+    public ForgeKind Kind { get; set; }
+    public List<RepositorySnapshot> Projects { get; set; } = [];
+    public SortedDictionary<string, List<ForgeKey>> Keys { get; set; } = new(StringComparer.Ordinal);
+
+    public static ForgeSnapshot Of(IForge forge, IEnumerable<string> accounts)
+    {
+        var snapshot = new ForgeSnapshot { Host = forge.Host, Kind = forge.Kind };
+        foreach (var project in forge.Projects())
+            if (forge.Open(project.Path) is { } repo)
+            {
+                var copy = RepositorySnapshot.Of(repo);
+                copy.Root = project.Path;
+                snapshot.Projects.Add(copy);
+            }
+        foreach (var account in accounts)
+            if (forge.Keys(account) is { Count: > 0 } keys) snapshot.Keys[account] = keys.ToList();
+        return snapshot;
+    }
+}
+
+/// <summary>La forge recréée depuis une copie, en lecture seule : ce que le correcteur regarde (projets, clés).</summary>
+public sealed class SnapshotForge(ForgeSnapshot snapshot) : IForge
+{
+    private readonly Dictionary<string, Repository> _projects = snapshot.Projects.ToDictionary(p => p.Root, p => p.Restore(), StringComparer.Ordinal);
+
+    public string Host => snapshot.Host;
+    public ForgeKind Kind => snapshot.Kind;
+    public bool Ssh => true;
+    public void Ping() { }
+    public string? Authenticate(string publicKey) => null;
+    public IReadOnlyList<ForgeKey> Keys(string account) => snapshot.Keys.TryGetValue(account, out var keys) ? keys : [];
+    public string? AddKey(string account, string title, string publicKey) => "invalid";
+    public void RemoveKey(string account, string fingerprint) { }
+    public Repository? Open(string project) => _projects.GetValueOrDefault(project);
+    public IReadOnlyList<string> Push(string project, ObjectStore objects, IReadOnlyList<RefUpdate> updates) => updates.Select(u => u.Ref).ToList();
+    public string NewBranchMessage(RemoteUrl url, string branch) => "";
+    public IReadOnlyList<ProjectInfo> Projects() =>
+        _projects.Select(p => new ProjectInfo(p.Key, p.Value.Refs.Where(r => r.Key.StartsWith("refs/heads/")).Select(r => (r.Key["refs/heads/".Length..], r.Value.Short)).ToList())).ToList();
+    public bool Create(string project) => false;
+}

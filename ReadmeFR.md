@@ -12,13 +12,14 @@
 
 > 🇬🇧 English documentation is available in [README.md](./README.md).
 
-**SMA-X** (*Simuler, Modéliser, Auditer – eXpert*) est une suite de trois applications pour **apprendre la sécurité des systèmes** sans risquer une vraie infrastructure. Chaque simulateur reproduit son sujet fidèlement, explique pourquoi un accès est accordé ou refusé, et sert d'énoncé à des exercices corrigés automatiquement, pour toute une classe. Construite avec Avalonia UI et .NET 10, pour Windows, Linux et macOS.
+**SMA-X** (*Simuler, Modéliser, Auditer – eXpert*) est une suite de quatre applications pour **apprendre l'administration et la sécurité des systèmes** sans risquer une vraie infrastructure. Chaque simulateur reproduit son sujet fidèlement, explique pourquoi un accès est accordé ou refusé, et sert d'énoncé à des exercices corrigés automatiquement, pour toute une classe. Construite avec Avalonia UI et .NET 10, pour Windows, Linux et macOS.
 
 | Outil | Ce qu'il fait | Documentation |
 |---|---|---|
 | 🛡️ **SMAD-X** | Le simulateur d'**Active Directory** : un domaine identique à une installation neuve de Windows Server 2019, 2022 ou 2025, audité selon l'ANSSI, le NIST, le CIS et MITRE ATT&CK, ses chemins d'attaque, le modèle en tiers, des exercices corrigés | [SMAD-X](https://jm2k69.github.io/SMAD-X/smad-x/) |
 | 🔐 **SMAR-X** | Le simulateur des **droits d'accès aux fichiers**, sous Linux et sous Windows, sur le serveur et par un partage (SMB, Samba) : qui peut faire quoi, sur quoi, et pourquoi | [SMAR-X](https://jm2k69.github.io/SMAD-X/smar-x/) |
-| 🧑‍🏫 **SMAD-X Studio** | L'outil du **formateur**, commun aux deux simulateurs : crée les exercices, écrit le sujet et la fiche formateur, corrige toute une classe | [Studio](https://jm2k69.github.io/SMAD-X/exercices/studio/) |
+| 🌿 **SMAG-X** | Le simulateur **Git** : un terminal aux vraies commandes, le graphe des commits, les trois zones, les forges GitLab et GitHub avec les clés SSH, des scénarios seul ou à deux, sur un ou deux ordinateurs | [SMAG-X](https://jm2k69.github.io/SMAD-X/smag-x/) |
+| 🧑‍🏫 **SMAD-X Studio** | L'outil du **formateur**, commun aux trois simulateurs : crée les exercices et les examens, écrit le sujet et la fiche formateur, corrige toute une classe | [Studio](https://jm2k69.github.io/SMAD-X/exercices/studio/) |
 
 > 📖 **Documentation** : [jm2k69.github.io/SMAD-X](https://jm2k69.github.io/SMAD-X/) (français) · [jm2k69.github.io/SMAD-X/en](https://jm2k69.github.io/SMAD-X/en/) (English)
 
@@ -28,6 +29,10 @@
 
 <p align="center">
   <img src="./docs/fr/assets/screens/smarx-linux.png" alt="SMAR-X" width="900"/>
+</p>
+
+<p align="center">
+  <img src="./docs/fr/assets/screens/smagx-main.png" alt="SMAG-X" width="900"/>
 </p>
 
 ## ✅ Testé sur de vrais systèmes
@@ -44,10 +49,12 @@ Les simulateurs ne sont pas écrits « de mémoire ». Leurs résultats ont ét�
 | SMAR-X | Windows Server 2025, depuis un **Windows 11** du domaine | 1 540 ouvertures par les partages et 50 dossiers listés |
 | SMAR-X | l'**Explorateur** et **icacls** de Windows 11 | l'onglet Sécurité (96 vues de comptes, 103 entrées de la fenêtre Avancé, 8 séquences de cases cochées) et l'affichage des droits par icacls (16 383 combinaisons) |
 | SMAR-X | Windows 11 (PowerShell 5.1, NTFSSecurity) et Debian 13 | les 50 commandes de l'aide-mémoire, rejouées telles qu'elles sont écrites |
+| SMAG-X | **Git** 2.55 | 301 commandes de 8 scénarios : même sortie, mêmes couleurs, mêmes codes de retour et mêmes identifiants de commit |
+| SMAG-X | **OpenSSH** 10.3 | les messages de `ssh` et `ssh-keygen`, l'empreinte et le dessin d'une clé |
 
 ## 📦 Téléchargement
 
-Chaque version, sur la page [Releases](https://github.com/JM2K69/SMAD-X/releases/latest), a **une archive par application et par plateforme** (Windows x64, Linux x64, macOS Intel et Apple Silicon) : `SMAD-X-<plateforme>.zip` et `SMAR-X-<plateforme>.zip`. Chacune contient un seul exécutable autonome : rien à installer. Un apprenant n'a besoin que du simulateur de l'exercice.
+Chaque version, sur la page [Releases](https://github.com/JM2K69/SMAD-X/releases/latest), a **une archive par application et par plateforme** (Windows x64, Linux x64, macOS Intel et Apple Silicon) : `SMAD-X-<plateforme>.zip`, `SMAR-X-<plateforme>.zip` et `SMAG-X-<plateforme>.zip`. Chacune contient un seul exécutable autonome : rien à installer. Un apprenant n'a besoin que du simulateur de l'exercice.
 
 **SMAD-X Studio**, l'outil des formateurs (création des exercices et des examens, correction des copies), est réservé aux enseignants : il est distribué dans un dépôt GitHub privé. Enseignant ? Demandez l'accès au mainteneur.
 
@@ -174,11 +181,23 @@ Chaque version, sur la page [Releases](https://github.com/JM2K69/SMAD-X/releases
   <img src="./docs/fr/assets/screens/smarx-nesting.png" alt="Comptes et groupes de SMAR-X" width="900"/>
 </p>
 
+## 🌿 SMAG-X — apprendre Git
+
+**SMAG-X** (*Simulate, Model and Audit Git eXpert*) fait apprendre les commandes Git sur un poste simulé : rien à installer, ni Git ni serveur ([documentation](https://jm2k69.github.io/SMAD-X/smag-x/)).
+
+- **Terminal** aux vraies commandes (`init`, `add`, `commit`, `branch`, `switch`, `merge` et les conflits, `restore`, `reset`, `remote`, `clone`, `fetch`, `pull`, `push`…), les sorties du vrai Git en couleur, la tabulation comme bash, et l'explication de chaque commande
+- **Graphe des commits**, les **trois zones** (répertoire de travail, index, dépôt) et les **fichiers** (dossiers vides, fichiers ignorés par `.gitignore`)
+- **Forges** `gitlab.example` et `github.example` : projets, **clés SSH** (`ssh-keygen`, la page des clés, `ssh -T`, `known_hosts`)
+- **Plusieurs postes** sur la même forge, ou **deux SMAG-X** reliés sur le réseau de la salle (l'un sert sa forge, l'autre la rejoint)
+- **Scénarios** : un parcours de dix, de difficulté croissante, sept seul puis trois à deux ; **Vérifier** donne des constats sobres, les indices à part ; **mode examen** et **copies** scellées, corrigées dans SMAD-X Studio
+- **Fidèle** : 301 commandes rejouées sur le vrai Git 2.55, même sortie au caractère près, et mêmes identifiants de commit
+
 ## 🧑‍🏫 SMAD-X Studio — création d'exercices pour les formateurs
 
-Un troisième exécutable, livré dans sa propre archive ([documentation](https://jm2k69.github.io/SMAD-X/exercices/studio/)), clair ou sombre, pour les **exercices SMAD-X et SMAR-X** :
+Un exécutable livré dans sa propre archive ([documentation](https://jm2k69.github.io/SMAD-X/exercices/studio/)), clair ou sombre, pour les **exercices SMAD-X, SMAR-X et SMAG-X** :
 - **Nouvel exercice SMAD-X à partir d'une recommandation** : une recette par règle d'audit / point de contrôle ANSSI, seule ou **plusieurs réunies** dans le même domaine ; Studio construit un domaine sain et peuplé, n'y injecte que ces manques, et produit le **domaine corrigé**, qui obtient tous les points
 - **Nouvel exercice SMAR-X à partir d'une recette** : une entreprise, ses services et la plateforme ; les serveurs corrects sont la solution, une copie abîmée est le départ
+- **Nouvel exercice ou examen SMAG-X** à partir de l'un des dix scénarios fournis : départ, objectifs vérifiés sur les postes et la forge, copies scellées rejouées et corrigées
 - **Convertir** un scénario `.smad-x.json` en exercice : le contexte devient l'énoncé, le chemin et la correction vont dans les notes du formateur
 - **Un dossier par exercice**, rangé par rôle dès sa création (exemplaire du formateur, sujet à distribuer, copies, résultats) : chaque export va à sa place, et l'exercice se rouvre par son dossier ou la liste des récents ; les copies glissées sur la fenêtre sont rangées et corrigées
 - Éditeur d'énoncé Markdown avec aperçu, éditeur d'objectifs avec **suggestions** tirées de l'audit et des chemins d'attaque, et **gardes** contre les corrections brutales : une garde violée annule les objectifs qui concernaient l'objet protégé
@@ -195,6 +214,7 @@ Un troisième exécutable, livré dans sa propre archive ([documentation](https:
 - **Depuis les sources** (.NET 10 SDK, Windows, macOS ou Linux) : `dotnet build`, puis
   - `dotnet run --project SMAD-X/SMAD-X.csproj`
   - `dotnet run --project SMAR-X/SMAR-X.csproj`
+  - `dotnet run --project SMAG-X/SMAG-X.csproj`
   - `dotnet run --project SMAD-X.Studio/SMAD-X.Studio.csproj`
 
 ---
@@ -325,6 +345,9 @@ Les couleurs sont configurables via `Paramètres > Configuration des tiers`.
 | **SMAR-X.Core** | Moteurs des droits d'accès : noyau Linux, Samba, NTFS, SMB, expliqués étape par étape ; exercices SMAR-X et leur correction |
 | **SMAR-X** | L'application des droits d'accès |
 | **SMAR-X.Tests** | Tests xUnit, avec les relevés faits sur de vrais systèmes (`Fidelity/`) |
+| **SMAG-X.Core** | Moteur Git (en mémoire), SSH simulé, forges et leur serveur réseau, scénarios, copies et leur correction |
+| **SMAG-X** | L'application Git |
+| **SMAG-X.Tests** | Tests xUnit, avec les sorties du vrai Git et d'OpenSSH (`Fidelity/`) |
 | **tools/** | Outils de mesure (vrais systèmes), captures de la documentation, générateurs d'exercices, l'outil des fiches de sources (`SmadxSources`) |
 | **sources/** | Une fiche par élément cité par les règles d'audit (ANSSI, NIST, CIS, MITRE ATT&CK, Microsoft, modèles de cloisonnement), en français et en anglais, avec sa provenance et sa licence ; un PDF par fiche à la demande |
 

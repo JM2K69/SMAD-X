@@ -13,6 +13,8 @@
         <!-- Les icônes des outils, celles de leur propre fenêtre : l'annuaire de SMAD-X, le bouclier de SMAR-X -->
         <StreamGeometry x:Key="SmadxIcon">M9,2 L15,2 L15,7.5 L9,7.5 Z M11.25,7.5 L12.75,7.5 L12.75,10.5 L11.25,10.5 Z M4.25,10.25 L19.75,10.25 L19.75,11.75 L4.25,11.75 Z M4.25,11 L5.75,11 L5.75,15 L4.25,15 Z M11.25,11 L12.75,11 L12.75,15 L11.25,15 Z M18.25,11 L19.75,11 L19.75,15 L18.25,15 Z M2,15 L8,15 L8,21 L2,21 Z M9,15 L15,15 L15,21 L9,21 Z M16,15 L22,15 L22,21 L16,21 Z</StreamGeometry>
         <StreamGeometry x:Key="SmarxIcon">M12,2 L20,5 L20,11 C20,16 16.6,20.4 12,22 C7.4,20.4 4,16 4,11 L4,5 Z</StreamGeometry>
+        <!-- SMAG-X : trois commits et leurs branches -->
+        <StreamGeometry x:Key="SmagxIcon">M3.5,5 A2.5,2.5 0 1 0 8.5,5 A2.5,2.5 0 1 0 3.5,5 Z M3.5,19 A2.5,2.5 0 1 0 8.5,19 A2.5,2.5 0 1 0 3.5,19 Z M15.5,7 A2.5,2.5 0 1 0 20.5,7 A2.5,2.5 0 1 0 15.5,7 Z M5.1,7.5 L6.9,7.5 L6.9,16.5 L5.1,16.5 Z M17.1,9.5 L18.9,9.5 C18.9,13 15,14.6 6.9,15.3 L6.9,13.5 C14,12.9 17.1,11.8 17.1,9.5 Z</StreamGeometry>
         <!-- Ce que fait une tuile : créer (plus) ou ouvrir (dossier) -->
         <StreamGeometry x:Key="NewIcon">M10.5,4 L13.5,4 L13.5,10.5 L20,10.5 L20,13.5 L13.5,13.5 L13.5,20 L10.5,20 L10.5,13.5 L4,13.5 L4,10.5 L10.5,10.5 Z</StreamGeometry>
         <!-- Une fiche : la page, son coin plié et deux lignes de texte -->
@@ -25,6 +27,10 @@
         <LinearGradientBrush x:Key="SmarxBrush" StartPoint="0%,0%" EndPoint="100%,100%">
             <GradientStop Color="#4C9AFF" Offset="0"/>
             <GradientStop Color="#8250DF" Offset="1"/>
+        </LinearGradientBrush>
+        <LinearGradientBrush x:Key="SmagxBrush" StartPoint="0%,0%" EndPoint="100%,100%">
+            <GradientStop Color="#F05033" Offset="0"/>
+            <GradientStop Color="#F2994A" Offset="1"/>
         </LinearGradientBrush>
     </Application.Resources>
 

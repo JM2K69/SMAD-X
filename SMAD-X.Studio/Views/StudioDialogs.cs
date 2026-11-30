@@ -75,5 +75,8 @@ namespace SMADX.Studio.Views
 
         public Task<SmarxRecipeRequest?> ChooseSmarxRecipeAsync() =>
             new SmarxRecipeWindow { DataContext = new SmarxRecipePickerViewModel() }.ShowDialog<SmarxRecipeRequest?>(owner);
+
+        public Task<SMAGX.Labs.SmagxLab?> ChooseSmagxScenarioAsync() =>
+            new SmagxScenarioWindow { DataContext = new SmagxScenarioPickerViewModel() }.ShowDialog<SMAGX.Labs.SmagxLab?>(owner);
     }
 }

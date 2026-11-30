@@ -87,11 +87,11 @@
                     </Button>
                 </StackPanel>
                 <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                    <Button Classes="header" Content="{DynamicResource Button.Scenarios}" Command="{Binding ChooseScenarioCommand}"/>
+                    <Button Classes="header" Content="{DynamicResource Button.Scenarios}" Command="{Binding ChooseScenarioCommand}" IsEnabled="{Binding !InExam}"/>
                     <Button Classes="header" Content="{DynamicResource Button.Collaborate}" Command="{Binding CollaborateCommand}"/>
                     <Button Classes="header" Content="{DynamicResource Button.Identity}" Command="{Binding ChangeIdentityCommand}"
                             IsEnabled="{Binding !InScenario}"/>
-                    <Button Classes="header" Content="{DynamicResource Button.NewSession}" Command="{Binding StartSessionCommand}"/>
+                    <Button Classes="header" Content="{DynamicResource Button.NewSession}" Command="{Binding StartSessionCommand}" IsEnabled="{Binding !InExam}"/>
                     <Button Classes="header" Content="{DynamicResource Button.Language}" Command="{Binding ToggleLanguageCommand}"/>
                     <Button Classes="header" Content="{DynamicResource Button.Theme}" Click="OnToggleTheme"/>
                 </StackPanel>
@@ -154,6 +154,12 @@
                             <TextBlock Text="{Binding DurationLabel}" FontSize="12"/>
                         </Border>
                     </WrapPanel>
+                    <DockPanel>
+                        <TextBlock Classes="muted" Text="{Binding ElapsedLabel}" FontSize="12"/>
+                    </DockPanel>
+                    <Border Background="{DynamicResource DangerSoft}" CornerRadius="8" Padding="10,6" IsVisible="{Binding IsExam}">
+                        <TextBlock Text="{Binding ExamNotice}" TextWrapping="Wrap" FontWeight="SemiBold"/>
+                    </Border>
                     <Border Background="#1F27AE60" CornerRadius="8" Padding="10,6" IsVisible="{Binding IsCompleted}">
                         <TextBlock Text="{DynamicResource Scenario.Completed}" Foreground="#27AE60" FontWeight="SemiBold" TextWrapping="Wrap"/>
                     </Border>
@@ -166,8 +172,11 @@
                             IsVisible="{Binding CanCheck}" Margin="0,0,8,4"/>
                     <Button Classes="tool" Content="{DynamicResource Scenario.Restart}" Command="{ReflectionBinding DataContext.RestartScenarioCommand, ElementName=Root}"
                             IsVisible="{Binding ShowGrading}" Margin="0,0,8,4"/>
-                    <Button Classes="danger" Content="{DynamicResource Scenario.Quit}" Command="{ReflectionBinding DataContext.QuitScenarioCommand, ElementName=Root}"
+                    <Button Classes="tool" Content="{DynamicResource Scenario.SaveCopy}" Command="{ReflectionBinding DataContext.SaveCopyCommand, ElementName=Root}"
                             Margin="0,0,8,4"/>
+                    <Button Classes="danger" Content="{DynamicResource Scenario.Quit}" Command="{ReflectionBinding DataContext.QuitScenarioCommand, ElementName=Root}"
+                            IsVisible="{Binding !IsExam}" Margin="0,0,8,4"/>
+                    <TextBlock Text="{Binding CopyStatus}" TextWrapping="Wrap" FontSize="12" Foreground="#27AE60" IsVisible="{Binding HasCopyStatus}"/>
                 </WrapPanel>
                 <ScrollViewer Padding="16,0">
                     <StackPanel Spacing="10">

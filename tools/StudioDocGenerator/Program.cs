@@ -18,6 +18,8 @@ using SMADX.Studio.Views;
 using SMARX.Models;
 using SMARX.Samples;
 using SMARX.Services.Labs;
+using SMAGX.Labs;
+using SMAGX.Machine;
 
 var repo = Path.GetFullPath(args.Length > 0 ? args[0] : ".");
 
@@ -147,7 +149,28 @@ foreach (var (culture, lang) in new[] { ("fr-FR", "fr"), ("en-US", "en") })
     smarx.Comment = T(culture, "Bien vu : x sans r, c'est traverser sans lister.", "Well spotted: x without r means crossing without listing.");
     Tab(main, 5);
     Capture(main, Out("studio-smarx-submissions"));
+
+    // ─── Un examen SMAG-X : le scénario de démonstration de la documentation ───
+    // Jamais un scénario fourni (tools/SmagxScreens/SmagxDocDemo.cs). Les copies sont celles d'élèves fictifs, jouées
+    // ici ; la capture ne montre que les notes, pas les commandes
+    var demoSmagx = SmagxDocDemo.Solo();
+    demoSmagx.Id += T(culture, "-examen", "-exam");
+    demoSmagx.Exam = true;
+    vm.LoadSmagx(demoSmagx, null);
+    var smagx = vm.Smagx!;
+    vm.Status = string.Format(StudioText.Instance["Status.Opened"], smagx.Lab.Id + SmagxLab.FileExtension);
+    Tab(main, 3);
+    smagx.SelectedObjective = smagx.Objectives.First(o => o.Model.Check.Type == SmagxCheckType.Ignored);
+    Capture(main, Out("studio-smagx-objectives"));
+    smagx.AddSubmissions(SmagxClassSubmissions(SmagxLabService.Parse(SmagxLabService.SerializeSubject(smagx.Lab))));
+    smagx.SelectedSubmission = smagx.Submissions.First();
+    Tab(main, 5);
+    Capture(main, Out("studio-smagx-submissions"));
     main.Close();
+
+    // La fenêtre « Nouvel exercice ou examen SMAG-X » : le parcours de SMAG-X, pris en examen
+    var smagxPicker = new SmagxScenarioPickerViewModel { IsExam = true };
+    Capture(new SmagxScenarioWindow { DataContext = smagxPicker, Width = 900, Height = 640 }, Out("studio-smagx-scenario"));
 
     // La fenêtre des recettes SMAR-X : l'arborescence d'une entreprise, sur Windows et Linux
     var smarxPicker = new SmarxRecipePickerViewModel
@@ -162,6 +185,56 @@ foreach (var (culture, lang) in new[] { ("fr-FR", "fr"), ("en-US", "en") })
 }
 
 static string T(string culture, string fr, string en) => culture == "fr-FR" ? fr : en;
+
+// Les copies d'un examen SMAG-X (la démonstration) : trois élèves fictifs, plus ou moins avancés, chacun sur un poste neuf
+static IReadOnlyList<string> SmagxClassSubmissions(SmagxLab subject)
+{
+    var folder = Path.Combine(Path.GetTempPath(), "smadx-studio-captures", "smagx-" + subject.Id);
+    if (Directory.Exists(folder)) Directory.Delete(folder, recursive: true);
+    Directory.CreateDirectory(folder);
+    var start = new DateTimeOffset(2026, 11, 30, 9, 0, 0, TimeSpan.FromHours(1));
+    var paths = new List<string>();
+    foreach (var (student, steps, minutes) in new[] { ("Camille Martin", 2, 14), ("Léo Bernard", 1, 20), ("Inès Moreau", 0, 20) })
+    {
+        var forges = new List<SMAGX.Forge.Forge> { new("gitlab.example"), new("github.example", SMAGX.Forge.ForgeKind.GitHub) };
+        var stations = subject.Roles.ToDictionary(r => r.Id, r =>
+        {
+            var ws = SmagxLabSetup.NewStation(r, forges, student, "eleve@lycee.example", "eleve");
+            ws.Interactive = false;
+            ws.Ask = (_, _) => "yes";
+            ws.Random = new Random(student.Length);
+            return ws;
+        });
+        SmagxLabSetup.Apply(subject, stations, forges, start);
+        var me = stations[subject.Roles[0].Id];
+        var shell = new Shell(me);
+        var minute = 0;
+        var work = new Action[]
+        {
+            () =>
+            {
+                me.WriteText(me.Cwd + "/desserts.html", "<h2>Desserts</h2>\n");
+                shell.Run("git add desserts.html");
+                shell.Run("git commit -m \"Page des desserts\"");
+            },
+            () => me.WriteText(me.Cwd + "/.gitignore", "notes.txt\n")
+        };
+        foreach (var step in work.Take(steps))
+        {
+            var date = start.AddMinutes(10 + minute++);
+            me.Clock = () => date;
+            step();
+        }
+        var path = Path.Combine(folder, SmagxLabService.SubmissionFileName(subject.Id, student));
+        File.WriteAllText(path, SmagxLabService.SerializeSubmission(new SmagxSubmission
+        {
+            Student = student, LabId = subject.Id, SessionId = Guid.NewGuid(), StartedOn = start.DateTime,
+            SavedAt = start.DateTime.AddMinutes(minutes), ElapsedMinutes = minutes, Lab = subject, Work = SmagxWork.Capture(stations, forges)
+        }));
+        paths.Add(path);
+    }
+    return paths;
+}
 
 // Exercice SMAR-X de démonstration : dave, stagiaire, lit budget.ods et rien d'autre de la comptabilité. Il n'est
 // pas fourni avec SMAR-X ; sa solution n'apparaît dans aucune capture.
@@ -348,4 +421,5 @@ sealed class CaptureDialogs : IStudioDialogs
     public Task<string?> SaveFileAsync(string title, string suggestedName, string filterName, string pattern) => Task.FromResult<string?>(null);
     public Task<RecipeRequest?> ChooseRecipeAsync() => Task.FromResult(Recipe);
     public Task<SmarxRecipeRequest?> ChooseSmarxRecipeAsync() => Task.FromResult<SmarxRecipeRequest?>(null);
+    public Task<SMAGX.Labs.SmagxLab?> ChooseSmagxScenarioAsync() => Task.FromResult<SMAGX.Labs.SmagxLab?>(null);
 }

@@ -30,6 +30,7 @@ public class StudioSmarxTests
         public SmarxRecipeRequest? SmarxRecipe { get; set; }
         public string? Folder { get; set; }
         public Task<SmarxRecipeRequest?> ChooseSmarxRecipeAsync() => Task.FromResult(SmarxRecipe);
+        public Task<SMAGX.Labs.SmagxLab?> ChooseSmagxScenarioAsync() => Task.FromResult<SMAGX.Labs.SmagxLab?>(null);
         public Task<UnsavedChoice> AskUnsavedAsync() => Task.FromResult(UnsavedChoice.Cancel);
         public Task ShowFolderAsync(string folder) => Task.CompletedTask;
     }

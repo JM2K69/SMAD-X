@@ -1,0 +1,330 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="SMADX.Studio.Views.SmagxLabView"
+             x:Name="SmagxRoot">
+
+    <!-- Un scénario SMAG-X : mêmes onglets qu'un exercice SMAR-X, objectifs vérifiés sur les postes et la forge -->
+    <DockPanel>
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="20,14,20,0" Spacing="10">
+            <Border Background="{DynamicResource AccentSoft}" CornerRadius="999" Padding="10,3" VerticalAlignment="Center">
+                <TextBlock Text="{Binding [Smagx.Badge], Source={StaticResource S}}" Foreground="{DynamicResource Accent}" FontWeight="SemiBold" FontSize="12"/>
+            </Border>
+            <TextBlock Classes="label" VerticalAlignment="Center" Margin="0" Text="{Binding [Lab.EditCulture], Source={StaticResource S}}"/>
+            <ComboBox Width="140" ItemsSource="{Binding EditCultures}" SelectedItem="{Binding EditCultureChoice}"/>
+            <TextBlock Classes="mono" VerticalAlignment="Center" Margin="16,0,0,0" FontSize="12" Foreground="{DynamicResource TextMuted}" Text="{Binding FilePath}"/>
+        </StackPanel>
+
+        <TabControl Classes="suite" Margin="16,4,16,12">
+            <!-- ═══ Exercice ═══ -->
+            <TabItem Header="{Binding [Tab.Lab], Source={StaticResource S}}">
+                <Border Classes="card" Margin="0,10,0,0" Padding="16">
+                    <ScrollViewer>
+                        <StackPanel MaxWidth="780" HorizontalAlignment="Left">
+                            <TextBlock Classes="label" Text="{Binding [Lab.Title], Source={StaticResource S}}"/>
+                            <TextBox Text="{Binding LabTitle}"/>
+                            <TextBlock Classes="label" Text="{Binding [Lab.Id], Source={StaticResource S}}"/>
+                            <TextBox Text="{Binding LabId}"/>
+                            <Grid ColumnDefinitions="*,16,*">
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Classes="label" Text="{Binding [Lab.Level], Source={StaticResource S}}"/>
+                                    <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding Levels}" SelectedItem="{Binding Level}"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Classes="label" Text="{Binding [Lab.Duration], Source={StaticResource S}}"/>
+                                    <NumericUpDown Minimum="1" Maximum="600" Increment="5" FormatString="0" Value="{Binding Duration}"/>
+                                </StackPanel>
+                            </Grid>
+                            <TextBlock Classes="label" Text="{Binding [Smagx.Roles], Source={StaticResource S}}"/>
+                            <TextBlock Text="{Binding RolesSummary}" TextWrapping="Wrap"/>
+                            <TextBlock Classes="label" Text="{Binding [Lab.Points], Source={StaticResource S}}"/>
+                            <TextBlock Text="{Binding TotalPoints}"/>
+                            <CheckBox Margin="0,16,0,2" IsChecked="{Binding IsExam}" Content="{Binding [Lab.Exam], Source={StaticResource S}}"/>
+                            <TextBlock Classes="hint" Text="{Binding [Smagx.Exam.Hint], Source={StaticResource S}}"/>
+                            <StackPanel Margin="24,6,0,0" Spacing="2" IsVisible="{Binding IsExam}">
+                                <CheckBox IsChecked="{Binding ExamCheck}" Content="{Binding [Lab.ExamCheck], Source={StaticResource S}}"/>
+                                <TextBlock Classes="hint" Text="{Binding [Lab.ExamCheck.Hint], Source={StaticResource S}}"/>
+                            </StackPanel>
+                            <!-- Ce que contiendra le sujet distribué -->
+                            <Border Margin="0,12,0,0" Padding="10,8" CornerRadius="8" Background="{DynamicResource AccentSoft}">
+                                <TextBlock Text="{Binding SubjectNote}" TextWrapping="Wrap"/>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Border>
+            </TabItem>
+
+            <!-- ═══ Énoncé ═══ -->
+            <TabItem Header="{Binding [Tab.Statement], Source={StaticResource S}}">
+                <Border Classes="card" Margin="0,10,0,0" Padding="16">
+                    <Grid ColumnDefinitions="*,12,*">
+                        <TextBox Grid.Column="0" Classes="code" Text="{Binding Statement}" VerticalAlignment="Stretch"/>
+                        <GridSplitter Grid.Column="1" ResizeDirection="Columns" Background="Transparent"/>
+                        <DockPanel Grid.Column="2">
+                            <TextBlock DockPanel.Dock="Top" Classes="hint" Margin="8,0,0,6" Text="{Binding [Statement.Preview], Source={StaticResource S}}"/>
+                            <Border Padding="12" CornerRadius="8" Background="{DynamicResource CodeBg}">
+                                <ScrollViewer>
+                                    <ContentControl Content="{Binding Statement, Converter={StaticResource MarkdownConverter}}"/>
+                                </ScrollViewer>
+                            </Border>
+                        </DockPanel>
+                    </Grid>
+                </Border>
+            </TabItem>
+
+            <!-- ═══ Départ : ce qui est joué avant l'élève ═══ -->
+            <TabItem Header="{Binding [Smagx.Setup], Source={StaticResource S}}">
+                <Border Classes="card" Margin="0,10,0,0" Padding="16">
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Top" Classes="hint" Margin="0,0,0,8" Text="{Binding [Smagx.Setup.Hint], Source={StaticResource S}}"/>
+                        <TextBox Classes="code" Text="{Binding Setup}" AcceptsReturn="True" VerticalAlignment="Stretch"/>
+                    </DockPanel>
+                </Border>
+            </TabItem>
+
+            <!-- ═══ Objectifs ═══ -->
+            <TabItem Header="{Binding [Tab.Objectives], Source={StaticResource S}}">
+                <Border Classes="card" Margin="0,10,0,0" Padding="16">
+                    <Grid ColumnDefinitions="380,12,*">
+                        <DockPanel Grid.Column="0">
+                            <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                                <Button Classes="accent" Command="{Binding AddObjectiveCommand}" Content="{Binding [Objectives.Add], Source={StaticResource S}}"/>
+                                <Button Classes="tool" Command="{Binding RemoveObjectiveCommand}" Content="{Binding [Objectives.Remove], Source={StaticResource S}}"/>
+                                <Button Classes="tool" Command="{Binding MoveObjectiveUpCommand}" Content="▲"/>
+                                <Button Classes="tool" Command="{Binding MoveObjectiveDownCommand}" Content="▼"/>
+                            </WrapPanel>
+                            <TextBlock DockPanel.Dock="Bottom" Margin="0,6,0,0">
+                                <Run Text="{Binding [Lab.Points], Source={StaticResource S}}"/><Run Text=" : "/><Run Text="{Binding TotalPoints}"/>
+                            </TextBlock>
+                            <ListBox Classes="plain" Background="{DynamicResource CodeBg}" CornerRadius="8" ItemsSource="{Binding Objectives}" SelectedItem="{Binding SelectedObjective}">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Summary}" TextWrapping="Wrap"/>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </DockPanel>
+
+                        <GridSplitter Grid.Column="1" ResizeDirection="Columns" Background="Transparent"/>
+
+                        <ScrollViewer Grid.Column="2">
+                            <StackPanel Margin="8,0,8,8" DataContext="{Binding SelectedObjective}" IsVisible="{Binding $self.DataContext, Converter={x:Static ObjectConverters.IsNotNull}}">
+                                <TextBlock Classes="label" Text="{Binding [Objective.Title], Source={StaticResource S}}"/>
+                                <TextBox Text="{Binding Title}"/>
+                                <TextBlock Classes="label" Text="{Binding [Objective.Hint], Source={StaticResource S}}"/>
+                                <TextBox Text="{Binding Hint}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="50"/>
+                                <Grid ColumnDefinitions="120,16,*">
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Classes="label" Text="{Binding [Objective.Points], Source={StaticResource S}}"/>
+                                        <NumericUpDown Minimum="0" Maximum="50" FormatString="0" Value="{Binding Points}" IsEnabled="{Binding IsScored}"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Classes="label" Text="{Binding [Smagx.Kind], Source={StaticResource S}}"/>
+                                        <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding #SmagxRoot.DataContext.CheckTypes}" SelectedItem="{Binding TypeChoice}"/>
+                                    </StackPanel>
+                                </Grid>
+                                <CheckBox Margin="0,10,0,0" IsChecked="{Binding Guard}">
+                                    <TextBlock Text="{Binding [Smagx.Guard], Source={StaticResource S}}" TextWrapping="Wrap"/>
+                                </CheckBox>
+                                <CheckBox Margin="0,4,0,0" IsChecked="{Binding Not}">
+                                    <TextBlock Text="{Binding [Smagx.Not], Source={StaticResource S}}" TextWrapping="Wrap"/>
+                                </CheckBox>
+
+                                <!-- Rôle, dépôt, projet, forge : deux par ligne, les champs masqués ne laissent pas de case vide -->
+                                <UniformGrid Columns="2" Margin="0,0,-12,0">
+                                    <StackPanel Margin="0,0,12,0" IsVisible="{Binding ShowRole}">
+                                        <TextBlock Classes="label" Text="{Binding [Smagx.Role], Source={StaticResource S}}"/>
+                                        <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding #SmagxRoot.DataContext.Roles}" SelectedItem="{Binding Role}"/>
+                                    </StackPanel>
+                                    <StackPanel Margin="0,0,12,0" IsVisible="{Binding ShowRepo}">
+                                        <TextBlock Classes="label" Text="{Binding [Smagx.Repo], Source={StaticResource S}}"/>
+                                        <TextBox Classes="mono" Text="{Binding Repo}" PlaceholderText="projet"/>
+                                    </StackPanel>
+                                    <StackPanel Margin="0,0,12,0" IsVisible="{Binding ShowProject}">
+                                        <TextBlock Classes="label" Text="{Binding [Smagx.Project], Source={StaticResource S}}"/>
+                                        <TextBox Classes="mono" Text="{Binding Project}" PlaceholderText="classe/agence"/>
+                                    </StackPanel>
+                                    <StackPanel Margin="0,0,12,0" IsVisible="{Binding ShowHost}">
+                                        <TextBlock Classes="label" Text="{Binding [Smagx.Host], Source={StaticResource S}}"/>
+                                        <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding #SmagxRoot.DataContext.Hosts}" SelectedItem="{Binding Host}"/>
+                                    </StackPanel>
+                                </UniformGrid>
+                                <StackPanel IsVisible="{Binding ShowBranch}">
+                                    <TextBlock Classes="label" Text="{Binding [Smagx.Branch], Source={StaticResource S}}"/>
+                                    <TextBox Classes="mono" Text="{Binding Branch}" PlaceholderText="main"/>
+                                </StackPanel>
+                                <StackPanel IsVisible="{Binding ShowFile}">
+                                    <TextBlock Classes="label" Text="{Binding [Smagx.File], Source={StaticResource S}}"/>
+                                    <TextBox Classes="mono" Text="{Binding File}" PlaceholderText="index.html"/>
+                                </StackPanel>
+                                <StackPanel IsVisible="{Binding ShowText}">
+                                    <TextBlock Classes="label" Text="{Binding [Smagx.Text], Source={StaticResource S}}"/>
+                                    <TextBox Classes="mono" Text="{Binding TextValue}"/>
+                                </StackPanel>
+                                <Grid ColumnDefinitions="*,12,*" IsVisible="{Binding ShowKey}">
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Classes="label" Text="{Binding [Smagx.Key], Source={StaticResource S}}"/>
+                                        <TextBox Classes="mono" Text="{Binding Key}" PlaceholderText="user.name"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Classes="label" Text="{Binding [Smagx.Value], Source={StaticResource S}}"/>
+                                        <TextBox Classes="mono" Text="{Binding Value}" PlaceholderText="{}{name}"/>
+                                    </StackPanel>
+                                </Grid>
+                                <StackPanel IsVisible="{Binding ShowCount}">
+                                    <TextBlock Classes="label" Text="{Binding [Smagx.Count], Source={StaticResource S}}"/>
+                                    <NumericUpDown Minimum="1" Maximum="100" FormatString="0" Value="{Binding Count}" Width="120" HorizontalAlignment="Left"/>
+                                </StackPanel>
+                                <StackPanel IsVisible="{Binding ShowRemote}">
+                                    <TextBlock Classes="label" Text="{Binding [Smagx.Remote], Source={StaticResource S}}"/>
+                                    <TextBox Classes="mono" Text="{Binding Remote}" PlaceholderText="origin"/>
+                                </StackPanel>
+                                <TextBlock Classes="hint" Margin="0,10,0,0" Text="{Binding [Smagx.Fields.Hint], Source={StaticResource S}}"/>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Grid>
+                </Border>
+            </TabItem>
+
+            <!-- ═══ Validation ═══ -->
+            <TabItem Header="{Binding [Tab.Validation], Source={StaticResource S}}">
+                <Border Classes="card" Margin="0,10,0,0" Padding="16">
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="0,0,0,10">
+                            <TextBlock Classes="hint" Text="{Binding [Smagx.Validation.Intro], Source={StaticResource S}}"/>
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <Button Classes="accent" Command="{Binding ValidateCommand}" Content="{Binding [Validation.Run], Source={StaticResource S}}"/>
+                            </StackPanel>
+                        </StackPanel>
+                        <ScrollViewer>
+                            <ItemsControl ItemsSource="{Binding Issues}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid ColumnDefinitions="24,*" Margin="0,2">
+                                            <TextBlock Grid.Column="0" Text="{Binding Icon}" Foreground="{Binding Color}" FontWeight="Bold"/>
+                                            <TextBlock Grid.Column="1" Text="{Binding Text}" TextWrapping="Wrap"/>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </DockPanel>
+                </Border>
+            </TabItem>
+
+            <!-- ═══ Copies : corriger une classe ═══ -->
+            <TabItem Header="{Binding [Tab.Submissions], Source={StaticResource S}}">
+                <Border Classes="card" Margin="0,10,0,0" Padding="16">
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="0,0,0,10">
+                            <TextBlock Classes="hint" Text="{Binding [Smagx.Submissions.Intro], Source={StaticResource S}}"/>
+                            <WrapPanel>
+                                <Button Classes="accent" Command="{Binding AddSubmissionsCommand}" Content="{Binding [Submissions.Add], Source={StaticResource S}}"/>
+                                <Button Classes="tool" Command="{Binding RegradeCommand}" Content="{Binding [Submissions.Regrade], Source={StaticResource S}}"/>
+                                <Button Classes="tool" Command="{Binding ExportGradesCommand}" Content="{Binding [Submissions.ExportCsv], Source={StaticResource S}}"/>
+                                <Button Classes="tool" Command="{Binding ExportMoodleCommand}" Content="{Binding [Submissions.ExportMoodle], Source={StaticResource S}}"/>
+                                <Button Classes="tool" Command="{Binding ClearSubmissionsCommand}" Content="{Binding [Submissions.Clear], Source={StaticResource S}}"/>
+                                <StackPanel Orientation="Horizontal" Spacing="6" Margin="12,0,0,0" VerticalAlignment="Center">
+                                    <TextBlock Classes="label" VerticalAlignment="Center" Margin="0" Text="{Binding [Submissions.Scale], Source={StaticResource S}}"/>
+                                    <NumericUpDown Minimum="1" Maximum="1000" FormatString="0" Value="{Binding Scale}" Width="110"/>
+                                </StackPanel>
+                            </WrapPanel>
+                            <TextBlock FontWeight="SemiBold" TextWrapping="Wrap" Text="{Binding ClassSummary}"/>
+                        </StackPanel>
+                        <Grid ColumnDefinitions="*,12,400">
+                            <DockPanel Grid.Column="0">
+                                <Grid DockPanel.Dock="Top" ColumnDefinitions="190,80,55,55,170,130,*" Margin="12,0,12,4">
+                                    <TextBlock Grid.Column="0" Classes="hint" FontWeight="SemiBold" Text="{Binding [Submissions.Student], Source={StaticResource S}}"/>
+                                    <TextBlock Grid.Column="1" Classes="hint" FontWeight="SemiBold" Text="{Binding [Submissions.Grade], Source={StaticResource S}}"/>
+                                    <TextBlock Grid.Column="2" Classes="hint" FontWeight="SemiBold" Text="%"/>
+                                    <TextBlock Grid.Column="3" Classes="hint" FontWeight="SemiBold" Text="{Binding [Submissions.Hints], Source={StaticResource S}}"/>
+                                    <TextBlock Grid.Column="4" Classes="hint" FontWeight="SemiBold" Text="{Binding [Submissions.Objectives], Source={StaticResource S}}"/>
+                                    <TextBlock Grid.Column="5" Classes="hint" FontWeight="SemiBold" Text="{Binding [Submissions.SavedAt], Source={StaticResource S}}"/>
+                                    <TextBlock Grid.Column="6" Classes="hint" FontWeight="SemiBold" Text="{Binding [Submissions.Remarks], Source={StaticResource S}}"/>
+                                </Grid>
+                                <ListBox Classes="plain" Background="{DynamicResource CodeBg}" CornerRadius="8" ItemsSource="{Binding Submissions}" SelectedItem="{Binding SelectedSubmission}">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid ColumnDefinitions="190,80,55,55,170,130,*">
+                                                <TextBlock Grid.Column="0" Text="{Binding Student}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding FileName}"/>
+                                                <TextBlock Grid.Column="1" Text="{Binding Grade}" FontWeight="SemiBold"/>
+                                                <TextBlock Grid.Column="2" Text="{Binding Percent}"/>
+                                                <TextBlock Grid.Column="3" Text="{Binding Hints}"/>
+                                                <ItemsControl Grid.Column="4" ItemsSource="{Binding Marks}" VerticalAlignment="Top" Margin="0,3,0,0">
+                                                    <ItemsControl.ItemsPanel>
+                                                        <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+                                                    </ItemsControl.ItemsPanel>
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate>
+                                                            <Border Width="11" Height="11" Margin="0,1,3,1" CornerRadius="2" Background="{Binding Color}" ToolTip.Tip="{Binding Tip}"/>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                                <TextBlock Grid.Column="5" Text="{Binding SavedAt}" Foreground="{DynamicResource TextMuted}"/>
+                                                <TextBlock Grid.Column="6" Text="{Binding Remarks}" Foreground="{Binding RemarksColor}" TextWrapping="Wrap"/>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                            </DockPanel>
+                            <GridSplitter Grid.Column="1" ResizeDirection="Columns" Background="Transparent"/>
+                            <TabControl Grid.Column="2" Classes="suite">
+                                <!-- Copie sélectionnée : les réponses, les points donnés à la main, l'appréciation -->
+                                <TabItem Header="{Binding [Submissions.Selected], Source={StaticResource S}}">
+                                    <ScrollViewer>
+                                        <StackPanel Spacing="6">
+                                            <TextBlock Classes="hint" TextWrapping="Wrap" IsVisible="{Binding !HasSelectedSubmission}" Text="{Binding [Submissions.NoSelection], Source={StaticResource S}}"/>
+                                            <StackPanel Spacing="6" IsVisible="{Binding HasSelectedSubmission}">
+                                                <TextBlock FontWeight="SemiBold" Text="{Binding SelectedSubmission.Student}"/>
+                                                <TextBlock Text="{Binding SelectedSubmission.Grade}"/>
+                                                <ItemsControl ItemsSource="{Binding SelectedAnswers}">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate>
+                                                            <Border Margin="0,0,0,8" Padding="8" CornerRadius="8" Background="{DynamicResource CodeBg}">
+                                                                <StackPanel Spacing="3">
+                                                                    <TextBlock Text="{Binding Label}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                                                    <TextBlock TextWrapping="Wrap">
+                                                                        <Run Text="{Binding [Submissions.Answer], Source={StaticResource S}}"/><Run Text=" : "/><Run Text="{Binding Answer}"/>
+                                                                    </TextBlock>
+                                                                    <TextBlock Classes="hint">
+                                                                        <Run Text="{Binding [Submissions.Automatic], Source={StaticResource S}}"/><Run Text=" : "/><Run Text="{Binding Automatic}"/>
+                                                                    </TextBlock>
+                                                                    <TextBlock Classes="hint" Text="{Binding [Submissions.Manual], Source={StaticResource S}}" TextWrapping="Wrap"/>
+                                                                    <NumericUpDown Minimum="0" Maximum="{Binding Max}" Increment="0.5" FormatString="0.##" Value="{Binding Points}" Width="120" HorizontalAlignment="Left"/>
+                                                                </StackPanel>
+                                                            </Border>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                                <TextBlock Classes="label" Text="{Binding [Smagx.Comment], Source={StaticResource S}}"/>
+                                                <TextBox Text="{Binding Comment}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="70"/>
+                                                <Button Classes="accent" Command="{Binding SaveMarksCommand}" Content="{Binding [Submissions.SaveMarks], Source={StaticResource S}}"/>
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </ScrollViewer>
+                                </TabItem>
+                                <!-- Réussite de la classe, objectif par objectif puis question par question -->
+                                <TabItem Header="{Binding [Submissions.Rates], Source={StaticResource S}}">
+                                    <ScrollViewer>
+                                        <ItemsControl ItemsSource="{Binding ObjectiveRates}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <StackPanel Margin="0,0,0,10" Spacing="3">
+                                                        <TextBlock Text="{Binding Label}" TextWrapping="Wrap"/>
+                                                        <Grid ColumnDefinitions="*,Auto">
+                                                            <ProgressBar Grid.Column="0" Minimum="0" Maximum="100" Value="{Binding Percent}" Height="8" MinWidth="0" VerticalAlignment="Center"/>
+                                                            <TextBlock Grid.Column="1" Margin="8,0,0,0" Text="{Binding Rate}" Classes="hint"/>
+                                                        </Grid>
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </ScrollViewer>
+                                </TabItem>
+                            </TabControl>
+                        </Grid>
+                    </DockPanel>
+                </Border>
+            </TabItem>
+        </TabControl>
+    </DockPanel>
+</UserControl>

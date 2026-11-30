@@ -333,7 +333,7 @@
                                                 <TextBlock Grid.Column="1" Text="{Binding Grade}" FontWeight="SemiBold"/>
                                                 <TextBlock Grid.Column="2" Text="{Binding Percent}"/>
                                                 <TextBlock Grid.Column="3" Text="{Binding Hints}"/>
-                                                <ItemsControl Grid.Column="4" ItemsSource="{Binding Marks}" VerticalAlignment="Center">
+                                                <ItemsControl Grid.Column="4" ItemsSource="{Binding Marks}" VerticalAlignment="Top" Margin="0,3,0,0">
                                                     <ItemsControl.ItemsPanel>
                                                         <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
                                                     </ItemsControl.ItemsPanel>

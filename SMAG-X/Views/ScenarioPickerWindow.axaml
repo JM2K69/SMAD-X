@@ -35,6 +35,13 @@
         <Border Classes="card" Padding="12">
             <ScrollViewer>
                 <StackPanel Spacing="6">
+                    <!-- Un sujet distribué par le formateur (exercice ou examen) -->
+                    <Button Classes="tool" Content="{DynamicResource Scenario.OpenFile}" Click="OnOpenFile" HorizontalAlignment="Stretch" Margin="0,0,0,6"/>
+                    <TextBlock Foreground="{DynamicResource Danger}" Text="{Binding FileError}" TextWrapping="Wrap" FontSize="12" IsVisible="{Binding HasFileError}"/>
+                    <StackPanel Spacing="6" IsVisible="{Binding HasFiles}">
+                        <TextBlock Classes="h" FontSize="15" Text="{DynamicResource Scenario.Files}" Margin="4,0,0,2"/>
+                        <ListBox x:Name="FileList" Classes="plain path" ItemsSource="{Binding Files}" SelectionChanged="OnSelect"/>
+                    </StackPanel>
                     <TextBlock Classes="h" FontSize="15" Text="{DynamicResource Scenario.Solo}" Margin="4,0,0,2"/>
                     <ListBox x:Name="SoloList" Classes="plain path" ItemsSource="{Binding Solo}" SelectionChanged="OnSelect"/>
                     <TextBlock Classes="h" FontSize="15" Text="{DynamicResource Scenario.Pair}" Margin="4,12,0,2"/>

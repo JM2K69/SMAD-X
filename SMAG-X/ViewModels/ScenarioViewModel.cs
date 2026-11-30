@@ -1,3 +1,4 @@
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SMADX.Models;
@@ -59,16 +60,39 @@ public sealed partial class ScenarioViewModel : ObservableObject
 {
     private static SmagxText Text => SmagxText.Instance;
 
+    private readonly DispatcherTimer _clock = new() { Interval = TimeSpan.FromSeconds(20) };
+
     public ScenarioViewModel(SmagxLab lab, ScenarioMode mode)
     {
         Lab = lab;
         Mode = mode;
         Build();
+        _clock.Tick += (_, _) => OnPropertyChanged(nameof(ElapsedLabel));
+        _clock.Start();
     }
 
     public SmagxLab Lab { get; }
     public ScenarioMode Mode { get; }
     public DateTime StartedOn { get; } = DateTime.Now;
+
+    /// <summary>La session de travail, écrite dans la copie : deux copies de la même session se repèrent à la correction.</summary>
+    public Guid SessionId { get; } = Guid.NewGuid();
+
+    public int ElapsedMinutes => (int)Math.Round((DateTime.Now - StartedOn).TotalMinutes);
+
+    /// <summary>« 12 min / 25 » : le temps passé et la durée prévue.</summary>
+    public string ElapsedLabel => Text.T($"Temps : {ElapsedMinutes} min / {Lab.DurationMinutes}", $"Time: {ElapsedMinutes} min / {Lab.DurationMinutes}");
+
+    public string ExamNotice => Text.T("Mode examen : ni indice ni score. Enregistrez votre copie, puis rendez le fichier à votre formateur.",
+        "Exam mode: no hints and no score. Save your copy, then hand the file to your trainer.");
+
+    /// <summary>« Copie enregistrée : … », après « Enregistrer ma copie ».</summary>
+    [ObservableProperty] private string _copyStatus = "";
+
+    public bool HasCopyStatus => CopyStatus.Length > 0;
+    partial void OnCopyStatusChanged(string value) => OnPropertyChanged(nameof(HasCopyStatus));
+
+    public void Stop() => _clock.Stop();
 
     public bool IsExam => Lab.Exam;
     public bool ShowGrading => !Lab.Exam;
@@ -84,7 +108,7 @@ public sealed partial class ScenarioViewModel : ObservableObject
             return text.StartsWith("# ") && text.IndexOf('\n') is var end and > 0 ? text[(end + 1)..].TrimStart() : text;
         }
     }
-    public string StepLabel => Text.T($"Scénario {Lab.Step}", $"Scenario {Lab.Step}");
+    public string StepLabel => Lab.Step > 0 ? Text.T($"Scénario {Lab.Step}", $"Scenario {Lab.Step}") : Text.T("Scénario", "Scenario");
 
     public string LevelLabel => Lab.Level switch
     {
@@ -129,7 +153,7 @@ public sealed partial class ScenarioViewModel : ObservableObject
     {
         Build();
         IsCompleted = false;
-        foreach (var name in new[] { nameof(Title), nameof(Statement), nameof(StepLabel), nameof(LevelLabel), nameof(ModeLabel), nameof(DurationLabel) })
+        foreach (var name in new[] { nameof(Title), nameof(Statement), nameof(StepLabel), nameof(LevelLabel), nameof(ModeLabel), nameof(DurationLabel), nameof(ElapsedLabel), nameof(ExamNotice) })
             OnPropertyChanged(name);
     }
 
