@@ -169,11 +169,13 @@ namespace SMADX.Graph
             }
 
             var focus = filter.FocusId is { } focusId ? Nodes.FirstOrDefault(n => n.Id == focusId) : null;
+            // Les objets toujours dessinés : l'objet du focus, et les étapes du chemin d'attaque surligné
+            var kept = Nodes.Where(n => n == focus || filter.KeptIds.Contains(n.Id)).ToHashSet();
 
-            // Les types d'objets et les tiers masqués (l'objet du focus reste, même s'il en fait partie)
+            // Les types d'objets et les tiers masqués (les objets toujours dessinés restent, même s'ils en font partie)
             if (filter.HiddenTypes.Count > 0 || filter.HiddenTiers.Count > 0)
             {
-                bool Hidden(GraphNode n) => n != focus &&
+                bool Hidden(GraphNode n) => !kept.Contains(n) &&
                     (filter.HiddenTypes.Contains(n.NodeType == ADObjectType.Domain ? ADObjectType.OrganizationalUnit : n.NodeType)
                      || filter.HiddenTiers.Contains(n.Tier ?? ""));
                 var hidden = Nodes.Where(Hidden).ToHashSet();
@@ -201,16 +203,19 @@ namespace SMADX.Graph
                 if (filter.ShowGpoInheritance && !filter.GpoInheritanceEverywhere)
                     foreach (var edge in InheritanceOfNode(focus))
                         reached.Add(edge.Source == focus ? edge.Target : edge.Source);
+                // Le chemin d'attaque reste entier, même si ses étapes ne sont pas voisines de l'objet du focus
+                reached.UnionWith(kept);
                 Nodes.RemoveAll(n => !reached.Contains(n));
                 Edges.RemoveAll(e => !reached.Contains(e.Source) || !reached.Contains(e.Target));
                 FocusNode = focus;
             }
 
-            // Supprimer les nœuds isolés si le filtre le demande (le focus reste toujours)
+            // Supprimer les nœuds isolés si le filtre le demande (le focus et le chemin d'attaque restent toujours)
             if (!filter.ShowIsolated)
             {
                 var connected = new HashSet<GraphNode>(
                     Edges.SelectMany(e => new[] { e.Source, e.Target }));
+                connected.UnionWith(kept);
                 if (FocusNode is not null)
                 {
                     connected.Add(FocusNode);

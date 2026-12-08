@@ -319,13 +319,12 @@ namespace SMADX.ViewModels
         }
 
         /// <summary>
-        /// Graphe ouvert depuis la fenêtre des chemins d'attaque : le chemin (identifiants des objets,
-        /// dans l'ordre) est surligné, et les objets isolés sont affichés pour qu'aucune étape ne manque.
+        /// Graphe ouvert depuis la fenêtre des chemins d'attaque : le chemin (identifiants des objets, dans l'ordre) est
+        /// surligné, et ses étapes restent dessinées quels que soient les filtres et le focus (BuildFilter : KeptIds).
         /// </summary>
         public GraphViewModel(System.Func<ADObject?> getRoot, IReadOnlyList<string> highlightedPath) : this(getRoot)
         {
             HighlightedPath = highlightedPath;
-            _showIsolated = true;
         }
 
         /// <summary>Objets du chemin d'attaque à surligner (vide = aucun).</summary>
@@ -349,6 +348,7 @@ namespace SMADX.ViewModels
         {
             foreach (var type in _hiddenTypes) f.HiddenTypes.Add(type);
             foreach (var tier in Tiers.Where(t => !t.IsChecked)) f.HiddenTiers.Add(tier.Key);
+            foreach (var id in HighlightedPath) f.KeptIds.Add(id);
         });
 
         private Graph.GraphNode? _selectedNode;

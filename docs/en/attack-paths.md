@@ -11,7 +11,7 @@ The audit lists weaknesses one by one. An attacker **chains** them. **Analysis >
 - **Sources, on the left**: every account, group or machine that can reach domain control, with its number of steps. **Any domain user** stands for an attacker with nothing but an ordinary account: a path from this source is the most severe, and it comes first.
 - **Steps, on the right**: the shortest path, each step with its technique and explanation.
 - **Include Tier 0 accounts**: these accounts control the domain by definition, so they are hidden by default. What remains is what needs fixing.
-- **Show in tree** selects the step's object; **Show in graph** highlights the whole path.
+- **Show in tree** selects the step's object; **Show in graph** highlights the whole path. In the graph, focusing on the starting point (double-click) keeps only the path and its surroundings ([Graph](graph.md#an-attack-path-in-the-graph)).
 
 ![Path highlighted in the graph](assets/screens/graph-attack-path.png)
 

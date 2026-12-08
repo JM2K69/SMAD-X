@@ -85,3 +85,9 @@ The focused object stays shown, even if its type or tier is hidden, and it is se
 From the [Attack paths](attack-paths.md) window, **Show in graph** opens the graph with the path highlighted in red: arrows in the direction of the attack and rings around the objects it goes through. Once the layout settles, the view automatically frames the path.
 
 ![Highlighted attack path](assets/screens/graph-attack-path.png)
+
+The objects of the path are always drawn and never dimmed, whatever the filters, the selection and the focus: a step with no link in the graph (an owner, an open session) does not disappear. To isolate the path, focus on its starting point (double-click): only that starting point, its neighbours and the whole path remain.
+
+![Focus on the starting point of the path](assets/screens/graph-attack-path-focus.png)
+
+*Screenshot: focus on GG-HelpDesk, the starting point of the path: the path up to the domain, without the rest of the domain.*

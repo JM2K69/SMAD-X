@@ -38,5 +38,12 @@ namespace SMADX.Graph
         public string? FocusId { get; set; }
 
         public int FocusDepth { get; set; } = 1;
+
+        /// <summary>
+        /// Les objets toujours dessinés (leurs identifiants), quels que soient les types, les tiers, le focus et les
+        /// objets isolés : les étapes d'un chemin d'attaque, dont certains liens (un propriétaire, une session) ne sont
+        /// pas des arêtes du graphe.
+        /// </summary>
+        public HashSet<string> KeptIds { get; } = new(StringComparer.Ordinal);
     }
 }

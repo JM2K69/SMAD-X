@@ -106,6 +106,10 @@ foreach (var (culture, lang) in new[] { ("fr-FR", "fr"), ("en-US", "en") })
     Capture(new AttackPathsWindow { DataContext = paths, Width = 1400, Height = 760 }, Out("attack-paths"));
     paths.ShowInGraphCommand.Execute(null);
     CaptureGraph(dialogs.Graph!, Out("graph-attack-path"));
+    // Le focus sur le point de départ : le chemin entier et ses abords, sans le reste du domaine
+    dialogs.Graph!.SearchText = "GG-HelpDesk";
+    dialogs.Graph.FocusSearchCommand.Execute(null);
+    CaptureGraph(dialogs.Graph, Out("graph-attack-path-focus"));
 
     demoGroup.Owner = "Domain Admins";
     vm.ShowComparisonCommand.Execute(null);

@@ -110,6 +110,40 @@ public class GraphFilterTests
         Assert.Equal("Domain Admins", Build(domain, hidden).FocusNode?.Label);
     }
 
+    [Fact]
+    public void AttackPath_StaysWhole_WithFocusFiltersAndWithoutIsolatedObjects()
+    {
+        // Le chemin de la démonstration de la doc : GG-HelpDesk, propriétaire de Schema Admins, atteint le domaine.
+        // La propriété n'est pas une arête du graphe : sans KeptIds, le focus et les filtres couperaient le chemin.
+        var domain = new ADDataService().CreateSampleStructure();
+        ADDataService.RestoreParentReferences(domain, null);
+        static IEnumerable<ADObject> Flatten(ADObject o) => new[] { o }.Concat(o.Children.SelectMany(Flatten));
+        Flatten(domain).First(o => o.Type == ADObjectType.Group && o.Name == "Schema Admins").Owner = "GG-HelpDesk";
+        var path = new AttackPathsViewModel(() => domain, _ => { }, new NullDialogService()).Paths.First(p => p.Label == "GG-HelpDesk").Path;
+        var ids = new[] { path.Start }.Concat(path.Steps.Select(s => s.To)).Where(n => n.Object != null).Select(n => n.Id).ToList();
+        Assert.True(ids.Count >= 3);
+
+        var vm = new GraphViewModel(() => domain, ids);
+        Assert.False(vm.ShowIsolated);
+        void AssertWhole(GraphFilter filter) => Assert.All(ids, id => Assert.Contains(Build(domain, filter).Nodes, n => n.Id == id));
+
+        AssertWhole(vm.BuildFilter());
+        vm.ShowGroups = false;
+        AssertWhole(vm.BuildFilter());
+        vm.ShowGroups = true;
+
+        // Le focus sur le point de départ : le chemin entier, et peu d'objets en plus
+        vm.UpdateObjects(Build(domain, vm.BuildFilter()).AllObjects);
+        vm.SearchText = "GG-HelpDesk";
+        vm.FocusSearchCommand.Execute(null);
+        AssertWhole(vm.BuildFilter());
+        Assert.True(Build(domain, vm.BuildFilter()).Nodes.Count < 10);
+
+        // Sans chemin, le même focus garde le seul voisinage
+        var plain = new GraphFilter { FocusId = ids[0] };
+        Assert.DoesNotContain(Build(domain, plain).Nodes, n => n.Id == ids[^1]);
+    }
+
     [Theory]
     [InlineData("contoso")]
     [InlineData("hardenad")]

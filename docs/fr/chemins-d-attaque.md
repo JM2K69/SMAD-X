@@ -11,7 +11,7 @@ L'audit liste des faiblesses une par une. Un attaquant, lui, les **enchaîne**. 
 - **À gauche, les sources** : chaque compte, groupe ou machine qui peut atteindre le contrôle du domaine, avec le nombre d'étapes. **N'importe quel utilisateur du domaine** représente un attaquant qui n'a qu'un compte ordinaire : un chemin depuis cette source est le plus grave, et il apparaît en tête.
 - **À droite, les étapes** du chemin le plus court, chacune avec sa technique et son explication.
 - **Inclure les comptes de Tier 0** : ces comptes contrôlent le domaine par définition, ils sont donc masqués par défaut. Ce qui reste est ce qu'il faut corriger.
-- **Afficher dans l'arbre** sélectionne l'objet de l'étape ; **Afficher dans le graphe** surligne tout le chemin.
+- **Afficher dans l'arbre** sélectionne l'objet de l'étape ; **Afficher dans le graphe** surligne tout le chemin. Dans le graphe, le focus sur le point de départ (double-clic) ne garde que le chemin et ses abords ([Graphe](graphe.md#un-chemin-dattaque-dans-le-graphe)).
 
 ![Chemin surligné dans le graphe](assets/screens/graph-attack-path.png)
 

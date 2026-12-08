@@ -85,3 +85,9 @@ L'objet du focus reste affiché, même si son type ou son tier est masqué, et i
 Depuis la fenêtre [Chemins d'attaque](chemins-d-attaque.md), **Afficher dans le graphe** ouvre le graphe avec le chemin surligné en rouge : flèches dans le sens de l'attaque et cercles autour des objets traversés. Une fois la disposition stabilisée, la vue se cadre automatiquement sur le chemin.
 
 ![Chemin d'attaque surligné](assets/screens/graph-attack-path.png)
+
+Les objets du chemin restent toujours dessinés et jamais grisés, quels que soient les filtres, la sélection et le focus : une étape sans lien dans le graphe (un propriétaire, une session ouverte) ne disparaît pas. Pour isoler le chemin, faites le focus sur son point de départ (double-clic) : il ne reste que ce point de départ, ses voisins et le chemin entier.
+
+![Le focus sur le point de départ du chemin](assets/screens/graph-attack-path-focus.png)
+
+*Capture : le focus sur GG-HelpDesk, le point de départ du chemin : le chemin jusqu'au domaine, sans le reste du domaine.*

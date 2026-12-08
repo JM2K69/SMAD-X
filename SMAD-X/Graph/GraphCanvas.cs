@@ -420,6 +420,8 @@ namespace SMADX.Graph
                     if (e.Source == _selectedNode) connected.Add(e.Target);
                     if (e.Target == _selectedNode) connected.Add(e.Source);
                 }
+                // Les étapes du chemin d'attaque ne sont jamais grisées : le chemin reste lisible quelle que soit la sélection
+                connected.UnionWith(_highlightedPath);
             }
 
             // Dessiner d'abord les nœuds non-sélectionnés
