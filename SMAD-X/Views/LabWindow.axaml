@@ -1,6 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:SMADX.ViewModels"
+        xmlns:ui="using:SMADX.Controls"
         x:Class="SMADX.Views.LabWindow"
         x:Name="LabWindowRoot"
         x:DataType="vm:LabViewModel"
@@ -151,28 +152,31 @@
 
         <!-- ═══ Actions ═══ -->
         <Border Grid.Row="2" Classes="card" Padding="16,12" Margin="0,12,0,0">
-        <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto">
-            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8">
-                <TextBlock Classes="label" Text="{Binding Source={StaticResource Loc}, Path=LabStudentName}" VerticalAlignment="Center"/>
-                <TextBox Text="{Binding StudentName}" Width="220"/>
-                <TextBlock Classes="label" Text="{Binding Source={StaticResource Loc}, Path=LabStudentId}" VerticalAlignment="Center" Margin="8,0,0,0"
-                           ToolTip.Tip="{Binding Source={StaticResource Loc}, Path=LabStudentIdTip}"/>
-                <TextBox Text="{Binding StudentId}" Width="160" ToolTip.Tip="{Binding Source={StaticResource Loc}, Path=LabStudentIdTip}"/>
-            </StackPanel>
-            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
-                <Button Content="{Binding Source={StaticResource Loc}, Path=LabRestart}" Command="{Binding RestartCommand}" Classes="tool"
-                        IsVisible="{Binding ShowGrading}"/>
-                <Button Content="{Binding Source={StaticResource Loc}, Path=LabExportResult}" Command="{Binding ExportResultCommand}" Classes="tool"
-                        IsVisible="{Binding ShowGrading}"/>
-                <Button Content="{Binding Source={StaticResource Loc}, Path=LabSaveSubmission}" Command="{Binding SaveSubmissionCommand}" Classes="tool"/>
-                <Button Content="{Binding Source={StaticResource Loc}, Path=LabCheck}" Command="{Binding CheckCommand}" Classes="accent"
-                        FontWeight="SemiBold" IsVisible="{Binding CanCheck}"/>
-            </StackPanel>
-            <TextBlock Grid.Row="1" Grid.ColumnSpan="3" Margin="0,8,0,0" Classes="muted"
+        <StackPanel>
+            <!-- Le nom et les boutons sur une ligne ; les boutons passent dessous quand la fenêtre est trop étroite -->
+            <ui:SplitBar x:Name="ActionsBar">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock Classes="label" Text="{Binding Source={StaticResource Loc}, Path=LabStudentName}" VerticalAlignment="Center"/>
+                    <TextBox Text="{Binding StudentName}" Width="220"/>
+                    <TextBlock Classes="label" Text="{Binding Source={StaticResource Loc}, Path=LabStudentId}" VerticalAlignment="Center" Margin="8,0,0,0"
+                               ToolTip.Tip="{Binding Source={StaticResource Loc}, Path=LabStudentIdTip}"/>
+                    <TextBox Text="{Binding StudentId}" Width="160" ToolTip.Tip="{Binding Source={StaticResource Loc}, Path=LabStudentIdTip}"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button Content="{Binding Source={StaticResource Loc}, Path=LabRestart}" Command="{Binding RestartCommand}" Classes="tool"
+                            IsVisible="{Binding ShowGrading}"/>
+                    <Button Content="{Binding Source={StaticResource Loc}, Path=LabExportResult}" Command="{Binding ExportResultCommand}" Classes="tool"
+                            IsVisible="{Binding ShowGrading}"/>
+                    <Button Content="{Binding Source={StaticResource Loc}, Path=LabSaveSubmission}" Command="{Binding SaveSubmissionCommand}" Classes="tool"/>
+                    <Button Content="{Binding Source={StaticResource Loc}, Path=LabCheck}" Command="{Binding CheckCommand}" Classes="accent"
+                            FontWeight="SemiBold" IsVisible="{Binding CanCheck}"/>
+                </StackPanel>
+            </ui:SplitBar>
+            <TextBlock Margin="0,8,0,0" Classes="muted"
                        Text="{Binding Source={StaticResource Loc}, Path=LabSubmissionNeedName}" IsVisible="{Binding !HasStudentName}"/>
-            <TextBlock Grid.Row="1" Grid.ColumnSpan="3" Margin="0,6,0,0" FontSize="12" Foreground="#27AE60" TextWrapping="Wrap"
+            <TextBlock Margin="0,6,0,0" FontSize="12" Foreground="#27AE60" TextWrapping="Wrap"
                        Text="{Binding SubmissionStatus}" IsVisible="{Binding HasStudentName}"/>
-        </Grid>
+        </StackPanel>
         </Border>
     </Grid>
 </Window>

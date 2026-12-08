@@ -27,6 +27,8 @@ L'ouverture remplace le domaine actuel par le domaine de départ de l'exercice. 
 - **Exporter le résultat** produit un compte rendu Markdown (objectifs, résultat, indices consultés, nom de l'apprenant).
 - **Enregistrer ma copie** écrit votre travail dans un fichier `.smadx-submission.json`, à rendre au formateur (voir plus bas). Il faut d'abord indiquer votre nom ; l'**identifiant** (votre numéro ou votre adresse), facultatif, sert au formateur pour reporter la note dans l'ENT ou Moodle.
 
+Quand la fenêtre est trop étroite pour le nom et les boutons sur une même ligne, les boutons passent dessous, à droite.
+
 Si la fenêtre est fermée, **Exercices > Afficher l'exercice** la rouvre.
 
 ## La correction

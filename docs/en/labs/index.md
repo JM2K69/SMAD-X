@@ -27,6 +27,8 @@ Opening a lab replaces the current domain with the lab's starting domain. Its da
 - **Export result** produces a Markdown report (objectives, result, hints viewed, learner name).
 - **Save my submission** writes your work to a `.smadx-submission.json` file, to hand in to the trainer (see below). Enter your name first; the optional **ID** (your number or address) lets the trainer report the grade in the school platform or Moodle.
 
+When the window is too narrow for the name and the buttons on one line, the buttons move below, on the right.
+
 If the window is closed, **Labs > Show the lab** opens it again.
 
 ## Grading
