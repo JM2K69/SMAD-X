@@ -25,9 +25,13 @@ namespace SMADX.ViewModels
         /// <summary>Exercices généraux fournis avec l'application.</summary>
         public ObservableCollection<LabMenuItem> BuiltInLabs => LabMenu(category: null);
 
+        /// <summary>Exercices de la série « Découverte d'AD » (AD1 à AD6), pour débuter.</summary>
+        public ObservableCollection<LabMenuItem> DiscoveryLabs => LabMenu(DiscoveryCategory);
+
         /// <summary>Exercices de la série « Chemins d'attaque ».</summary>
         public ObservableCollection<LabMenuItem> AttackPathLabs => LabMenu(AttackPathCategory);
 
+        public const string DiscoveryCategory = "discovery";
         public const string AttackPathCategory = "attack-paths";
 
         /// <summary>
@@ -63,6 +67,7 @@ namespace SMADX.ViewModels
         private void RefreshLabMenus()
         {
             OnPropertyChanged(nameof(BuiltInLabs));
+            OnPropertyChanged(nameof(DiscoveryLabs));
             OnPropertyChanged(nameof(AttackPathLabs));
             OnPropertyChanged(nameof(WindowTitle));
         }

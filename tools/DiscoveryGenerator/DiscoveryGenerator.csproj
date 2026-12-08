@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Génère la série « Découverte d'AD » SMAD-X.Core/Labs/{decouverte,discovery}-*.smadx-lab.json ; commande : voir docs/fr/exercices/creer.md -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\SMAD-X.Core\SMAD-X.Core.csproj" />
+  </ItemGroup>
+</Project>

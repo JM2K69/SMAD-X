@@ -88,7 +88,7 @@ The file is still readable JSON (see § 3). Do not edit `Start` by hand: rebuild
 | `Id` | Stable identifier, no spaces. Also used for the report file name. |
 | `Title`, `Statement` | Texts per language (`fr-FR`, `en-US`). When the interface language is missing, SMAD-X falls back to French, then to the first text. |
 | `Language` | Optional. Set it when the **domain** is written in one language only (OU and account names…): the menu then only offers the lab in that language. Leave it empty for a bilingual lab. |
-| `Category` | Optional. `"attack-paths"` puts the lab under **Labs > Attack paths**; empty, it goes under **Built-in labs**. |
+| `Category` | Optional. `"attack-paths"` puts the lab under **Labs > Attack paths**, `"discovery"` under **Labs > AD discovery**; empty, it goes under **Built-in labs**. |
 | `Level` | `Beginner`, `Intermediate` or `Advanced`. |
 | `DurationMinutes` | Indicative duration. |
 | `ReferenceDate` | Date at which the domain's dates were frozen. When the lab opens, every date is shifted by "today − ReferenceDate": an account that logged on "yesterday" still did, whatever day the lab is taken. |
@@ -146,6 +146,11 @@ Each objective has a unique `Id` (`o1`, `o2`…), `Points`, a `Title`, a `Hint` 
 | `DelegationExists` | `Trustee`, `Target`, `RightCategory` | the trustee has a direct delegation of that category on the target |
 | `DelegationOnly` | `Trustee`, `AllowedCategories` | the trustee has at least one delegation, all in the allowed categories |
 | `NotModified` | `Object` | the object has not changed since the start |
+| `InContainer` | `Object`, `Container`, `Effective`, `ObjectType` (optional) | the object is in the OU, container or domain `Container`; `Effective: true` (the default) also accepts an OU below it, `false` requires it to be directly inside |
+| `GroupScopeIs` | `Object`, `Scope` (`DomainLocal`, `Global`, `Universal`) | the group has this scope |
+| `GroupCategoryIs` | `Object`, `Category` (`Security`, `Distribution`) | the group is of this type (security or distribution) |
+| `GpoLinked` | `Object`, `Container` | the GPO is linked to this OU or to the domain |
+| `PsoAppliesTo` | `Object`, `Target` | the PSO applies directly to this user or group |
 
 Audit rule identifiers (`KRB-01`, `DLG-01`, `PRIV-04`…) are the ones shown in the Audit window; each sheet lists its ANSSI, NIST and MITRE references. `Object` names an object, which must be unique in the lab's domain.
 
@@ -165,6 +170,22 @@ Also consider the "**no path left outside Tier 0**" objective (`NoAttackPath` wi
 - **Partial credit** (`"Partial": true`) for an objective that can be counted (a rule's findings over the whole domain, severity, score, paths outside Tier 0): when several accounts need fixing, a learner who fixes some of them earns the matching share of the points.
 - One hint per objective, pointing in the right direction without giving the exact action: "Look at which groups X itself belongs to" rather than "Remove X from Domain Admins".
 
+### 5.4 Discovery labs
+
+To discover Active Directory, the `InContainer`, `GroupScopeIs`, `GroupCategoryIs`, `GpoLinked` and `PsoAppliesTo` checks ask the learner to organise the domain rather than secure it: put accounts in an OU, choose a group's scope and type, link a GPO, apply a PSO. They combine with `ObjectExists` and `MemberOf`.
+
+```json
+{ "Type": "InContainer", "Object": "alice", "Container": "Accounting", "Effective": false }
+```
+
+- **An object to create**: an objective may name an object missing from the starting domain, such as the OU or group the learner must create. Validation accepts it with a warning, to flag a possible typo; the learner must create it with this exact name. A guard, however, must name an object that already exists.
+- **`Container`** names an OU, a container or the domain by its name (`Accounting`, `corp.local`). If two OUs share the name, the check accepts them all and validation reports it: then give the distinguished name (`OU=Accounting,OU=Paris,DC=corp,DC=local`).
+- **Scope and type**: a group whose scope or type is not set counts as global and security, as SMAD-X shows it.
+- **Linked, not inherited**: `GpoLinked` looks at the links of the named OU. A GPO linked to an OU also applies to its child OUs, but it is not linked to them.
+- **Applied directly**: `PsoAppliesTo` looks at whom the PSO is applied to. Applied to a group, it reaches its members, but it is not applied to them directly.
+- **Guards**: these checks can be guards, for instance so that a user stays in their OU while being added to a group.
+- **Format**: a lab that uses one of these checks is written in format v4. SMAD-X versions older than these checks cannot read it and ask to be updated. Other labs stay in format v3, which those versions read.
+
 ---
 
 ## 6. Method B: a lab shipped with the application
@@ -174,6 +195,7 @@ Shipped labs live in `SMAD-X.Core/Labs/` and are embedded in the exe (see `SMAD-
 | Generator | Labs | Command |
 |---|---|---|
 | `tools/LabGenerator` | general bilingual labs (`01-premier-audit`…) | `dotnet run --project tools/LabGenerator -- SMAD-X.Core/Labs` |
+| `tools/DiscoveryGenerator` | the "AD discovery" series, one file per language (`decouverte-*`, `discovery-*`) | `dotnet run --project tools/DiscoveryGenerator -- SMAD-X.Core/Labs` |
 | `tools/SampleGenerator` | the "Attack paths" series, one file per language (`chemin-*`, `path-*`), plus the samples in `Samples/AttackPaths` | `dotnet run --project tools/SampleGenerator -- Samples/AttackPaths SMAD-X.Core/Labs` |
 
 To add an attack-path scenario in `tools/SampleGenerator/Program.cs`:
@@ -185,8 +207,10 @@ To add an attack-path scenario in `tools/SampleGenerator/Program.cs`:
 
 The generator is **deterministic**: identifiers derived from the DN, dates frozen before the reference date, language set per file. Regenerating only changes what really changed. The starting domain is checked: the generator stops if the "healthy" domain, before the weakness is added, reports an audit finding.
 
+The "AD discovery" series (`tools/DiscoveryGenerator/Program.cs`) follows a first-year course on one domain, `contoso.local`: each lab starts from the domain the previous one leaves once solved (`Start(n)`), and the names of each language are gathered in `Names`. For each lab, the generator stops if the start reports a finding other than the expected ones, if the proposed solution (Studio's) does not meet every objective or lowers the score, or if validation finds an error.
+
 ### Automated tests
-Every shipped lab must have tests (models: `SMAD-X.Tests/LabTests.cs` and `SMAD-X.Tests/AttackPathLabTests.cs`):
+Every shipped lab must have tests (models: `SMAD-X.Tests/LabTests.cs`, `SMAD-X.Tests/AttackPathLabTests.cs` and, for a series where each lab starts from the previous one, `SMAD-X.Tests/DiscoverySeriesTests.cs`):
 - **not solved at start**: main objectives fail, guards pass;
 - **the shortcut does not pay**: deleting the object a guard protects earns at most half the points;
 - **the solution gets all points**;

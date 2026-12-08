@@ -15,9 +15,18 @@ namespace SMADX.Models
         /// <summary>
         /// Version du format des exercices écrite par cette version de SMAD-X. v2 : gardes explicites
         /// (<see cref="LabObjective.Guard"/>), réglages d'examen et version du moteur. v3 : questions de
-        /// compréhension (<see cref="Questions"/>) et crédit partiel (<see cref="LabObjective.Partial"/>).
+        /// compréhension (<see cref="Questions"/>) et crédit partiel (<see cref="LabObjective.Partial"/>). v4 : vérifications de
+        /// découverte (<see cref="LabCheckType.InContainer"/> et suivantes).
         /// </summary>
-        public const int CurrentFormatVersion = 3;
+        public const int CurrentFormatVersion = 4;
+
+        /// <summary>
+        /// Plus ancien format qui sait lire ces vérifications : v4 seulement si l'une est une vérification de découverte,
+        /// v3 sinon. Un exercice qui n'en emploie pas reste lisible par les versions précédentes de SMAD-X ; un exercice
+        /// qui en emploie leur demande d'être mises à jour au lieu d'échouer sur un type inconnu.
+        /// </summary>
+        public static int RequiredFormatVersion(IEnumerable<LabCheck> checks) =>
+            checks.Any(c => c.Type >= LabCheckType.InContainer) ? CurrentFormatVersion : 3;
 
         public string Format { get; set; } = "smadx-lab";
         public int FormatVersion { get; set; } = CurrentFormatVersion;
@@ -185,10 +194,26 @@ namespace SMADX.Models
         /// Plus aucun chemin d'attaque vers le contrôle du domaine depuis Object (« any-domain-user » :
         /// n'importe quel utilisateur), ou, sans Object, depuis aucune source hors Tier 0.
         /// </summary>
-        NoAttackPath
+        NoAttackPath,
+        /// <summary>
+        /// Object se trouve dans l'OU, le conteneur ou le domaine Container : n'importe où dessous si Effective (une
+        /// OU enfant compte), directement dedans sinon.
+        /// </summary>
+        InContainer,
+        /// <summary>Le groupe Object a l'étendue Scope (domaine local, globale, universelle).</summary>
+        GroupScopeIs,
+        /// <summary>Le groupe Object est du type Category (sécurité ou distribution).</summary>
+        GroupCategoryIs,
+        /// <summary>La GPO Object est liée à l'OU ou au domaine Container.</summary>
+        GpoLinked,
+        /// <summary>La PSO Object s'applique directement à l'utilisateur ou au groupe Target.</summary>
+        PsoAppliesTo
     }
 
-    /// <summary>Vérification déclarative ; seuls les champs utiles au type sont renseignés.</summary>
+    /// <summary>
+    /// Vérification déclarative ; seuls les champs utiles au type sont renseignés. Les champs des vérifications de découverte ne
+    /// s'écrivent que s'ils sont remplis : les exercices existants gardent le même fichier.
+    /// </summary>
     public sealed class LabCheck
     {
         public LabCheckType Type { get; set; }
@@ -207,5 +232,17 @@ namespace SMADX.Models
         public string? Target { get; set; }
         public RightCategory? RightCategory { get; set; }
         public List<RightCategory>? AllowedCategories { get; set; }
+
+        /// <summary>L'OU, le conteneur ou le domaine visé (son nom) : InContainer, GpoLinked.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? Container { get; set; }
+
+        /// <summary>L'étendue attendue d'un groupe : GroupScopeIs.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public ADGroupScope? Scope { get; set; }
+
+        /// <summary>Le type attendu d'un groupe (sécurité ou distribution) : GroupCategoryIs.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public ADGroupCategory? Category { get; set; }
     }
 }

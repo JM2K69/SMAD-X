@@ -196,6 +196,7 @@ namespace SMADX.Helpers
         public string MenuLabs => _localizationService["Menu.Labs"];
         public string MenuLabsOpen => _localizationService["Menu.Labs.Open"];
         public string MenuLabsBuiltIn => _localizationService["Menu.Labs.BuiltIn"];
+        public string MenuLabsDiscovery => _localizationService["Menu.Labs.Discovery"];
         public string MenuLabsAttackPaths => _localizationService["Menu.Labs.AttackPaths"];
         public string MenuLabsShowCurrent => _localizationService["Menu.Labs.ShowCurrent"];
         public string MenuLabsSaveSubmission => _localizationService["Menu.Labs.SaveSubmission"];

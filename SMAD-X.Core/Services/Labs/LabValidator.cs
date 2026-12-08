@@ -16,7 +16,7 @@ namespace SMADX.Services.Labs
 
     /// <summary>
     /// Vérifie un exercice avant de le distribuer, comme le font les tests des exercices fournis :
-    /// objectifs non atteints au départ, gardes atteintes et efficaces, objets cités qui existent,
+    /// objectifs non atteints au départ, gardes atteintes et efficaces, objets cités qui existent (ou que l'apprenant doit créer),
     /// textes présents, aucune solution dans l'énoncé ni dans le domaine, questions qui ont leur corrigé,
     /// et solution du formateur qui obtient tous les points des objectifs.
     /// </summary>
@@ -148,15 +148,55 @@ namespace SMADX.Services.Labs
             }
 
             // ─── Objets cités ────────────────────────────────────────────────────
-            var names = AllObjects(start).Select(o => o.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            // Un objectif peut nommer un objet que l'apprenant doit créer (« créez l'OU Comptabilité ») : c'est un
+            // avertissement, pour une faute de frappe. Une garde, elle, protège un objet qui existe déjà.
+            var objects = AllObjects(start).ToList();
+            var names = objects.Select(o => o.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
             foreach (var o in lab.Objectives)
             {
                 var c = o.Check;
                 foreach (var name in new[] { c.Object, c.Group, c.Trustee, c.Target }.OfType<string>().Where(n => n != AttackPathService.AnyUserId))
                     if (!names.Contains(name) && !(c.Type == LabCheckType.ObjectAbsent && name == c.Object))
-                        Add(LabIssueLevel.Error, $"« {name} » n'existe pas dans le domaine de départ.", $"\"{name}\" does not exist in the starting domain.", o.Id);
+                        AddMissing(o, name);
                 if (c.Type == LabCheckType.RuleClear && Audit.AuditRules.All.All(r => r.Id != c.RuleId))
                     Add(LabIssueLevel.Error, $"Règle d'audit inconnue : {c.RuleId}.", $"Unknown audit rule: {c.RuleId}.", o.Id);
+                CheckDiscovery(o);
+            }
+
+            void AddMissing(LabObjective o, string name)
+            {
+                if (o.Guard)
+                    Add(LabIssueLevel.Error, $"« {name} » n'existe pas dans le domaine de départ.", $"\"{name}\" does not exist in the starting domain.", o.Id);
+                else
+                    Add(LabIssueLevel.Warning, $"« {name} » n'existe pas dans le domaine de départ : l'apprenant doit le créer sous ce nom exact.",
+                        $"\"{name}\" does not exist in the starting domain: the learner must create it with this exact name.", o.Id);
+            }
+
+            // Vérifications de découverte : les champs qu'elles demandent, et le conteneur qu'elles désignent
+            void CheckDiscovery(LabObjective o)
+            {
+                var c = o.Check;
+                if (c.Type < LabCheckType.InContainer) return;
+                if (string.IsNullOrWhiteSpace(c.Object))
+                    Add(LabIssueLevel.Error, "Précisez l'objet vérifié.", "Specify the object to check.", o.Id);
+                if (c.Type is LabCheckType.InContainer or LabCheckType.GpoLinked && string.IsNullOrWhiteSpace(c.Container))
+                    Add(LabIssueLevel.Error, "Précisez l'OU, le conteneur ou le domaine.", "Specify the OU, container or domain.", o.Id);
+                if (c.Type == LabCheckType.GroupScopeIs && c.Scope is null)
+                    Add(LabIssueLevel.Error, "Précisez l'étendue attendue.", "Specify the expected scope.", o.Id);
+                if (c.Type == LabCheckType.GroupCategoryIs && c.Category is null)
+                    Add(LabIssueLevel.Error, "Précisez le type attendu (sécurité ou distribution).", "Specify the expected type (security or distribution).", o.Id);
+                if (c.Type == LabCheckType.PsoAppliesTo && string.IsNullOrWhiteSpace(c.Target))
+                    Add(LabIssueLevel.Error, "Précisez l'utilisateur ou le groupe.", "Specify the user or group.", o.Id);
+                if (string.IsNullOrWhiteSpace(c.Container) || c.Type is not (LabCheckType.InContainer or LabCheckType.GpoLinked)) return;
+
+                var containers = LabGrader.FindContainers(objects, c.Container);
+                if (containers.Count > 1)
+                    Add(LabIssueLevel.Warning, $"{containers.Count} conteneurs s'appellent « {c.Container} » : la vérification les accepte tous. Pour en désigner un seul, donnez son nom distinctif ({containers[0].DistinguishedName}).",
+                        $"{containers.Count} containers are named \"{c.Container}\": the check accepts them all. To name only one, give its distinguished name ({containers[0].DistinguishedName}).", o.Id);
+                else if (containers.Count == 0 && names.Contains(c.Container))
+                    Add(LabIssueLevel.Error, $"« {c.Container} » n'est ni une OU, ni un conteneur, ni le domaine.", $"\"{c.Container}\" is neither an OU, a container nor the domain.", o.Id);
+                else if (containers.Count == 0)
+                    AddMissing(o, c.Container);
             }
 
             // ─── Au départ : objectifs non atteints, gardes atteintes ───────────

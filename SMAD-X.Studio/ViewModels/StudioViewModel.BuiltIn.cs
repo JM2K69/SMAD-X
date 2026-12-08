@@ -19,6 +19,7 @@ namespace SMADX.Studio.ViewModels
     // Exercices fournis avec SMAD-X : les ouvrir sans le dépôt, pour corriger les copies des apprenants
     public sealed partial class StudioViewModel
     {
+        private const string DiscoveryCategory = "discovery";
         private const string AttackPathCategory = "attack-paths";
 
         /// <summary>Lus une fois, pour le menu seulement : un exercice ouvert est relu à neuf (voir <see cref="LabService.BuiltInLab"/>).</summary>
@@ -26,6 +27,12 @@ namespace SMADX.Studio.ViewModels
 
         /// <summary>Exercices généraux fournis avec SMAD-X (menu Exercices > Exercices fournis de SMAD-X), bilingues.</summary>
         public IReadOnlyList<BuiltInLabItem> BuiltInLabs => BuiltInMenu(category: null, language: null);
+
+        /// <summary>Série « Découverte d'AD » en français (decouverte-01 à decouverte-06).</summary>
+        public IReadOnlyList<BuiltInLabItem> FrenchDiscoveryLabs => BuiltInMenu(DiscoveryCategory, "fr-FR");
+
+        /// <summary>Série « Découverte d'AD » en anglais (discovery-01 à discovery-06).</summary>
+        public IReadOnlyList<BuiltInLabItem> EnglishDiscoveryLabs => BuiltInMenu(DiscoveryCategory, "en-US");
 
         /// <summary>Série « Chemins d'attaque » en français (chemin-01 à chemin-15).</summary>
         public IReadOnlyList<BuiltInLabItem> FrenchAttackPathLabs => BuiltInMenu(AttackPathCategory, "fr-FR");

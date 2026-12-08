@@ -54,6 +54,8 @@
                         </Style>
                     </MenuItem.Styles>
                     <MenuItem Classes="builtin" Header="{Binding [Menu.BuiltIn.General], Source={StaticResource S}}" ItemsSource="{Binding BuiltInLabs}"/>
+                    <MenuItem Classes="builtin" Header="{Binding [Menu.BuiltIn.DiscoveryFr], Source={StaticResource S}}" ItemsSource="{Binding FrenchDiscoveryLabs}"/>
+                    <MenuItem Classes="builtin" Header="{Binding [Menu.BuiltIn.DiscoveryEn], Source={StaticResource S}}" ItemsSource="{Binding EnglishDiscoveryLabs}"/>
                     <MenuItem Classes="builtin" Header="{Binding [Menu.BuiltIn.AttackPathsFr], Source={StaticResource S}}" ItemsSource="{Binding FrenchAttackPathLabs}"/>
                     <MenuItem Classes="builtin" Header="{Binding [Menu.BuiltIn.AttackPathsEn], Source={StaticResource S}}" ItemsSource="{Binding EnglishAttackPathLabs}"/>
                 </MenuItem>
@@ -582,6 +584,24 @@
                                             <TextBlock Classes="label" Text="{Binding [Objective.Right], Source={StaticResource S}}"/>
                                             <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding #Root.DataContext.RightCategories}" SelectedItem="{Binding RightCategory}"/>
                                         </StackPanel>
+                                        <StackPanel IsVisible="{Binding ShowContainer}">
+                                            <TextBlock Classes="label" TextWrapping="Wrap" Text="{Binding [Objective.Container], Source={StaticResource S}}"/>
+                                            <AutoCompleteBox Text="{Binding Container}" FilterMode="ContainsOrdinal" ItemsSource="{Binding #Root.DataContext.ObjectNames}"/>
+                                            <CheckBox Margin="0,4,0,0" IsVisible="{Binding ShowContainerEffective}" IsChecked="{Binding Effective}" Content="{Binding [Objective.ContainerEffective], Source={StaticResource S}}"/>
+                                        </StackPanel>
+                                        <StackPanel IsVisible="{Binding ShowScope}">
+                                            <TextBlock Classes="label" Text="{Binding [Objective.Scope], Source={StaticResource S}}"/>
+                                            <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding #Root.DataContext.Scopes}" SelectedItem="{Binding Scope}"/>
+                                        </StackPanel>
+                                        <StackPanel IsVisible="{Binding ShowCategory}">
+                                            <TextBlock Classes="label" Text="{Binding [Objective.Category], Source={StaticResource S}}"/>
+                                            <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding #Root.DataContext.GroupCategories}" SelectedItem="{Binding Category}"/>
+                                        </StackPanel>
+                                        <StackPanel IsVisible="{Binding ShowAppliesTo}">
+                                            <TextBlock Classes="label" Text="{Binding [Objective.AppliesTo], Source={StaticResource S}}"/>
+                                            <AutoCompleteBox Text="{Binding Target}" FilterMode="ContainsOrdinal" ItemsSource="{Binding #Root.DataContext.ObjectNames}"/>
+                                        </StackPanel>
+                                        <TextBlock Classes="hint" IsVisible="{Binding ShowCreateHint}" Text="{Binding [Objective.Create], Source={StaticResource S}}"/>
 
                                         <Border Margin="0,14,0,0" Padding="10" CornerRadius="8" Background="{DynamicResource ChipBg}">
                                             <StackPanel Spacing="4">

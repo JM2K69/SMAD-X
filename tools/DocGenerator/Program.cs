@@ -315,20 +315,27 @@ static void WriteLabCatalog(string repo, string culture, string lang)
         "!!! info \"Page générée\"\n    Liste produite à partir des exercices embarqués dans SMAD-X (`tools/DocGenerator`).",
         "!!! info \"Generated page\"\n    List produced from the labs embedded in SMAD-X (`tools/DocGenerator`).")).AppendLine();
 
-    void Table(string heading, string menu, IEnumerable<LabDefinition> items)
+    // Les questions ont leur colonne dans une série qui en pose
+    void Table(string heading, string menu, IEnumerable<LabDefinition> items, bool questions = false)
     {
         sb.AppendLine($"## {heading}").AppendLine();
         sb.AppendLine(menu).AppendLine();
-        sb.AppendLine(T(culture, "| Exercice | Niveau | Durée | Domaine | Objectifs |", "| Lab | Level | Duration | Domain | Objectives |"));
-        sb.AppendLine("|---|---|---|---|---|");
+        sb.AppendLine(T(culture, "| Exercice | Niveau | Durée | Domaine | Objectifs |", "| Lab | Level | Duration | Domain | Objectives |")
+            + (questions ? " Questions |" : ""));
+        sb.AppendLine("|---|---|---|---|---|" + (questions ? "---|" : ""));
         foreach (var lab in items)
-            sb.AppendLine($"| {lab.Title.Resolve(culture)} | {loc.Translate($"Lab.Level.{lab.Level}", culture)} | {lab.DurationMinutes} min | `{lab.Start.Domain.Name}` | {lab.Objectives.Count} ({lab.MaxPoints} pts) |");
+            sb.AppendLine($"| {lab.Title.Resolve(culture)} | {loc.Translate($"Lab.Level.{lab.Level}", culture)} | {lab.DurationMinutes} min | `{lab.Start.Domain.Name}` | {lab.Objectives.Count} ({lab.MaxPoints} pts) |"
+                + (questions ? $" {lab.Questions.Count} |" : ""));
         sb.AppendLine();
     }
 
     Table(T(culture, "Exercices généraux", "General labs"),
         T(culture, "Menu **Exercices > Exercices fournis**. Ces exercices sont bilingues.", "**Labs > Built-in labs** menu. These labs are bilingual."),
         labs.Where(l => l.Category == null));
+    Table(T(culture, "Découverte d'AD", "AD discovery"),
+        T(culture, "Menu **Exercices > Découverte d'AD**. Six exercices pour débuter, à faire dans l'ordre sur le même domaine : chacun part de l'état où le précédent laisse le domaine une fois résolu. Chaque exercice pose aussi des questions de cours, notées avec les objectifs. La version anglaise garde le domaine et la trame, avec d'autres noms.",
+                   "**Labs > AD discovery** menu. Six labs to get started, to be done in order on the same domain: each one starts from the state the previous one leaves the domain in once solved. Each lab also asks course questions, graded with the objectives. The French version keeps the domain and the storyline, with other names."),
+        labs.Where(l => l.Category == MainWindowViewModel.DiscoveryCategory).OrderBy(l => l.Id), questions: true);
     Table(T(culture, "Chemins d'attaque", "Attack paths"),
         T(culture, "Menu **Exercices > Chemins d'attaque**. Chaque exercice a son organisation et son domaine ; la version anglaise utilise d'autres domaines.",
                    "**Labs > Attack paths** menu. Each lab has its own organisation and domain; the French version uses other domains."),

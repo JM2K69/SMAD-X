@@ -78,7 +78,8 @@ namespace SMADX.Studio.ViewModels
                 Changed();
                 foreach (var name in new[] { nameof(ShowObject), nameof(ShowObjectType), nameof(ShowGroup), nameof(ShowRule), nameof(ShowSeverity),
                                              nameof(ShowScore), nameof(ShowFlag), nameof(ShowTier), nameof(ShowTrustee), nameof(ShowTarget),
-                                             nameof(ShowRight), nameof(ShowAnyUserHint), nameof(CanBeGuard), nameof(CanBePartial) })
+                                             nameof(ShowRight), nameof(ShowAnyUserHint), nameof(ShowContainer), nameof(ShowContainerEffective),
+                                             nameof(ShowScope), nameof(ShowCategory), nameof(ShowAppliesTo), nameof(ShowCreateHint), nameof(CanBeGuard), nameof(CanBePartial) })
                     OnPropertyChanged(name);
             }
         }
@@ -96,10 +97,14 @@ namespace SMADX.Studio.ViewModels
         public string Trustee { get => Check.Trustee ?? ""; set { Check.Trustee = Empty(value); Changed(); } }
         public string Target { get => Check.Target ?? ""; set { Check.Target = Empty(value); Changed(); } }
         public RightCategory? RightCategory { get => Check.RightCategory; set { Check.RightCategory = value; Changed(); } }
+        public string Container { get => Check.Container ?? ""; set { Check.Container = Empty(value); Changed(); } }
+        public ADGroupScope? Scope { get => Check.Scope; set { Check.Scope = value; Changed(); } }
+        public ADGroupCategory? Category { get => Check.Category; set { Check.Category = value; Changed(); } }
 
         public bool ShowObject => CheckType is LabCheckType.RuleClear or LabCheckType.NoAttackPath or LabCheckType.ObjectExists or LabCheckType.ObjectAbsent
-            or LabCheckType.MemberOf or LabCheckType.NotMemberOf or LabCheckType.HasFlag or LabCheckType.NotHasFlag or LabCheckType.TierIs or LabCheckType.NotModified;
-        public bool ShowObjectType => CheckType is LabCheckType.ObjectExists or LabCheckType.ObjectAbsent or LabCheckType.NotModified;
+            or LabCheckType.MemberOf or LabCheckType.NotMemberOf or LabCheckType.HasFlag or LabCheckType.NotHasFlag or LabCheckType.TierIs or LabCheckType.NotModified
+            or LabCheckType.InContainer or LabCheckType.GroupScopeIs or LabCheckType.GroupCategoryIs or LabCheckType.GpoLinked or LabCheckType.PsoAppliesTo;
+        public bool ShowObjectType => CheckType is LabCheckType.ObjectExists or LabCheckType.ObjectAbsent or LabCheckType.NotModified or LabCheckType.InContainer;
         public bool ShowGroup => CheckType is LabCheckType.MemberOf or LabCheckType.NotMemberOf;
         public bool ShowRule => CheckType == LabCheckType.RuleClear;
         public bool ShowSeverity => CheckType == LabCheckType.NoFindingAtOrAbove;
@@ -110,6 +115,15 @@ namespace SMADX.Studio.ViewModels
         public bool ShowTarget => CheckType == LabCheckType.DelegationExists;
         public bool ShowRight => CheckType == LabCheckType.DelegationExists;
         public bool ShowAnyUserHint => CheckType == LabCheckType.NoAttackPath;
+        public bool ShowContainer => CheckType is LabCheckType.InContainer or LabCheckType.GpoLinked;
+        public bool ShowContainerEffective => CheckType == LabCheckType.InContainer;
+        public bool ShowScope => CheckType == LabCheckType.GroupScopeIs;
+        public bool ShowCategory => CheckType == LabCheckType.GroupCategoryIs;
+        /// <summary>L'utilisateur ou le groupe auquel la PSO s'applique (le champ Cible de la vérification).</summary>
+        public bool ShowAppliesTo => CheckType == LabCheckType.PsoAppliesTo;
+        /// <summary>Vérifications qui peuvent nommer un objet à créer par l'apprenant (une OU, un groupe, une GPO…).</summary>
+        public bool ShowCreateHint => CheckType is LabCheckType.ObjectExists or LabCheckType.MemberOf or LabCheckType.InContainer
+            or LabCheckType.GroupScopeIs or LabCheckType.GroupCategoryIs or LabCheckType.GpoLinked or LabCheckType.PsoAppliesTo;
         public bool CanBeGuard => LabAuthoring.CanBeGuard(Check);
 
         /// <summary>Ligne de la liste : points (ou « garde »), titre et vérification lisible.</summary>

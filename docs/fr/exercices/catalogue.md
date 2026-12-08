@@ -15,6 +15,19 @@ Menu **Exercices > Exercices fournis**. Ces exercices sont bilingues.
 | Kerberoasting et AS-REP roasting | Intermédiaire | 30 min | `contoso.local` | 5 (9 pts) |
 | Cloisonnement en tiers | Avancé | 40 min | `contoso.local` | 6 (8 pts) |
 
+## Découverte d'AD
+
+Menu **Exercices > Découverte d'AD**. Six exercices pour débuter, à faire dans l'ordre sur le même domaine : chacun part de l'état où le précédent laisse le domaine une fois résolu. Chaque exercice pose aussi des questions de cours, notées avec les objectifs. La version anglaise garde le domaine et la trame, avec d'autres noms.
+
+| Exercice | Niveau | Durée | Domaine | Objectifs | Questions |
+|---|---|---|---|---|---|
+| AD1 : Visite d'un domaine tout neuf | Débutant | 25 min | `contoso.local` | 3 (17 pts) | 11 |
+| AD2 : Utilisateurs, groupes et ordinateurs | Débutant | 30 min | `contoso.local` | 10 (18 pts) | 5 |
+| AD3 : Les étendues de groupe et la méthode AGDLP | Débutant | 35 min | `contoso.local` | 10 (20 pts) | 5 |
+| AD4 : Concevoir les unités d'organisation | Débutant | 40 min | `contoso.local` | 25 (30 pts) | 5 |
+| AD5 : Les mots de passe des administrateurs (PSO) | Intermédiaire | 30 min | `contoso.local` | 6 (12 pts) | 5 |
+| AD6 : Bilan : l'agence de Londres | Intermédiaire | 50 min | `contoso.local` | 17 (29 pts) | 8 |
+
 ## Chemins d'attaque
 
 Menu **Exercices > Chemins d'attaque**. Chaque exercice a son organisation et son domaine ; la version anglaise utilise d'autres domaines.

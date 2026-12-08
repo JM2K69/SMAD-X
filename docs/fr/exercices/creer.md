@@ -88,7 +88,7 @@ Le fichier reste du JSON lisible (voir § 3). Ne modifiez pas `Start` à la main
 | `Id` | Identifiant stable, sans espace. Il sert aussi au nom du compte rendu. |
 | `Title`, `Statement` | Textes par langue (`fr-FR`, `en-US`). Si la langue de l'interface manque, SMAD-X prend le français, puis le premier texte. |
 | `Language` | Facultatif. À renseigner quand le **domaine** est écrit dans une seule langue (noms d'OU, de comptes…) : le menu ne propose alors l'exercice que dans cette langue. Laisser vide pour un exercice bilingue. |
-| `Category` | Facultatif. `"attack-paths"` range l'exercice dans **Exercices > Chemins d'attaque** ; vide, il va dans **Exercices fournis**. |
+| `Category` | Facultatif. `"attack-paths"` range l'exercice dans **Exercices > Chemins d'attaque**, `"discovery"` dans **Exercices > Découverte d'AD** ; vide, il va dans **Exercices fournis**. |
 | `Level` | `Beginner`, `Intermediate` ou `Advanced`. |
 | `DurationMinutes` | Durée indicative. |
 | `ReferenceDate` | Date à laquelle les dates du domaine ont été figées. À l'ouverture, toutes les dates sont décalées de « aujourd'hui − ReferenceDate » : un compte connecté « hier » le restera, quel que soit le jour où l'exercice est fait. |
@@ -147,6 +147,11 @@ Chaque objectif a un `Id` unique (`o1`, `o2`…), des `Points`, un `Title`, un `
 | `DelegationExists` | `Trustee`, `Target`, `RightCategory` | le mandataire a une délégation directe de cette catégorie sur la cible |
 | `DelegationOnly` | `Trustee`, `AllowedCategories` | le mandataire a au moins une délégation, toutes dans les catégories autorisées |
 | `NotModified` | `Object` | l'objet n'a subi aucun changement par rapport au départ |
+| `InContainer` | `Object`, `Container`, `Effective`, `ObjectType` (facultatif) | l'objet se trouve dans l'OU, le conteneur ou le domaine `Container` ; `Effective: true` (par défaut) accepte aussi une OU en dessous, `false` demande qu'il y soit directement |
+| `GroupScopeIs` | `Object`, `Scope` (`DomainLocal`, `Global`, `Universal`) | le groupe a cette étendue |
+| `GroupCategoryIs` | `Object`, `Category` (`Security`, `Distribution`) | le groupe est de ce type (sécurité ou distribution) |
+| `GpoLinked` | `Object`, `Container` | la GPO est liée à cette OU ou au domaine |
+| `PsoAppliesTo` | `Object`, `Target` | la PSO s'applique directement à cet utilisateur ou à ce groupe |
 
 Les identifiants de règles d'audit (`KRB-01`, `DLG-01`, `PRIV-04`…) sont ceux de la fenêtre Audit ; chaque fiche y donne ses références ANSSI, NIST et MITRE. `Object` désigne un objet par son nom, qui doit être unique dans le domaine de l'exercice.
 
@@ -166,6 +171,22 @@ Pensez aussi à l'objectif « **plus aucun chemin hors Tier 0** » (`NoAttackPat
 - **Crédit partiel** (`"Partial": true`) pour un objectif qui se compte (constats d'une règle sur tout le domaine, gravité, score, chemins hors Tier 0) : quand il y a plusieurs comptes à corriger, l'apprenant qui en corrige une partie obtient la part correspondante des points.
 - Un indice par objectif, qui met sur la piste sans donner la manipulation exacte : « Regardez de quels groupes X est lui-même membre » plutôt que « Retirez X de Domain Admins ».
 
+### 5.4 Les exercices de découverte
+
+Pour découvrir Active Directory, les vérifications `InContainer`, `GroupScopeIs`, `GroupCategoryIs`, `GpoLinked` et `PsoAppliesTo` demandent d'organiser le domaine plutôt que de le sécuriser : ranger des comptes dans une OU, choisir l'étendue et le type d'un groupe, lier une GPO, appliquer une PSO. Elles se combinent avec `ObjectExists` et `MemberOf`.
+
+```json
+{ "Type": "InContainer", "Object": "alice", "Container": "Comptabilité", "Effective": false }
+```
+
+- **Un objet à créer** : un objectif peut nommer un objet absent du domaine de départ, par exemple l'OU ou le groupe que l'apprenant doit créer. La validation l'accepte avec un avertissement, pour signaler une faute de frappe éventuelle ; l'apprenant doit le créer sous ce nom exact. Une garde, elle, doit nommer un objet qui existe déjà.
+- **`Container`** désigne une OU, un conteneur ou le domaine par son nom (`Comptabilité`, `corp.local`). Si deux OU portent le même nom, la vérification les accepte toutes et la validation le signale : donnez alors le nom distinctif (`OU=Comptabilité,OU=Paris,DC=corp,DC=local`).
+- **Étendue et type** : un groupe dont l'étendue ou le type n'est pas renseigné compte comme global et de sécurité, comme SMAD-X l'affiche.
+- **Lié, pas hérité** : `GpoLinked` regarde les liens de l'OU nommée. Une GPO liée à une OU s'applique aussi à ses OU enfants, mais elle n'y est pas liée.
+- **Appliquée directement** : `PsoAppliesTo` regarde à qui la PSO est appliquée. Appliquée à un groupe, elle atteint ses membres, mais elle ne leur est pas appliquée directement.
+- **Gardes** : ces vérifications peuvent servir de garde, par exemple pour qu'un utilisateur reste dans son OU pendant qu'on l'ajoute à un groupe.
+- **Format** : un exercice qui emploie l'une de ces vérifications est écrit au format v4. Les versions de SMAD-X antérieures à ces vérifications ne savent pas le lire et demandent d'être mises à jour. Les autres exercices restent au format v3, lisible par ces versions.
+
 ---
 
 ## 6. Méthode B : un exercice fourni avec l'application
@@ -175,6 +196,7 @@ Les exercices fournis sont dans `SMAD-X.Core/Labs/`, embarqués dans l'exe (voir
 | Générateur | Exercices | Commande |
 |---|---|---|
 | `tools/LabGenerator` | exercices généraux bilingues (`01-premier-audit`…) | `dotnet run --project tools/LabGenerator -- SMAD-X.Core/Labs` |
+| `tools/DiscoveryGenerator` | série « Découverte d'AD », un fichier par langue (`decouverte-*`, `discovery-*`) | `dotnet run --project tools/DiscoveryGenerator -- SMAD-X.Core/Labs` |
 | `tools/SampleGenerator` | série « Chemins d'attaque », un fichier par langue (`chemin-*`, `path-*`), plus les exemples de `Samples/AttackPaths` | `dotnet run --project tools/SampleGenerator -- Samples/AttackPaths SMAD-X.Core/Labs` |
 
 Pour ajouter un scénario de chemin d'attaque dans `tools/SampleGenerator/Program.cs` :
@@ -186,8 +208,10 @@ Pour ajouter un scénario de chemin d'attaque dans `tools/SampleGenerator/Progra
 
 Le générateur est **déterministe** : identifiants tirés du DN, dates figées avant la date de référence, langue fixée par fichier. Une régénération ne modifie donc que ce qui a réellement changé. Le domaine de départ est vérifié : le générateur s'arrête si le domaine « sain », avant ajout de la faiblesse, remonte un constat d'audit.
 
+La série « Découverte d'AD » (`tools/DiscoveryGenerator/Program.cs`) suit un cours de première année sur un même domaine, `contoso.local` : chaque exercice part du domaine que le précédent laisse une fois résolu (`Start(n)`), et les noms de chaque langue sont réunis dans `Names`. Pour chaque exercice, le générateur s'arrête si le départ remonte un autre constat que ceux attendus, si la solution proposée (celle de Studio) ne remplit pas tous les objectifs ou fait baisser le score, ou si la validation trouve une erreur.
+
 ### Tests automatiques
-Chaque exercice fourni doit avoir ses tests (modèles : `SMAD-X.Tests/LabTests.cs` et `SMAD-X.Tests/AttackPathLabTests.cs`) :
+Chaque exercice fourni doit avoir ses tests (modèles : `SMAD-X.Tests/LabTests.cs`, `SMAD-X.Tests/AttackPathLabTests.cs` et, pour une série dont chaque exercice part du précédent, `SMAD-X.Tests/DiscoverySeriesTests.cs`) :
 - **non résolu au départ** : les objectifs principaux échouent, les gardes réussissent ;
 - **le raccourci ne paie pas** : supprimer l'objet qu'une garde protège rapporte au plus la moitié des points ;
 - **la solution obtient tous les points** ;

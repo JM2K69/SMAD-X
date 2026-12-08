@@ -274,6 +274,7 @@ namespace SMADX.Services.Labs
         public static string Describe(LabCheck check, string culture)
         {
             string Obj() => check.Object ?? "?";
+            string Label(string prefix, Enum? value) => value is null ? "?" : LocalizationService.Instance.Translate($"{prefix}.{value}", culture);
             return check.Type switch
             {
                 LabCheckType.RuleClear => T(culture, $"plus de constat {check.RuleId}{(check.Object != null ? $" sur « {check.Object} »" : "")}", $"no {check.RuleId} finding{(check.Object != null ? $" on \"{check.Object}\"" : "")}"),
@@ -292,11 +293,16 @@ namespace SMADX.Services.Labs
                 LabCheckType.DelegationExists => T(culture, $"« {check.Trustee} » garde {check.RightCategory} sur « {check.Target} »", $"\"{check.Trustee}\" keeps {check.RightCategory} on \"{check.Target}\""),
                 LabCheckType.DelegationOnly => T(culture, $"« {check.Trustee} » n'a que {string.Join(", ", check.AllowedCategories ?? [])}", $"\"{check.Trustee}\" only has {string.Join(", ", check.AllowedCategories ?? [])}"),
                 LabCheckType.NotModified => T(culture, $"« {Obj()} » inchangé", $"\"{Obj()}\" unchanged"),
+                LabCheckType.InContainer when check.Effective => T(culture, $"« {Obj()} » sous « {check.Container} »", $"\"{Obj()}\" under \"{check.Container}\""),
+                LabCheckType.InContainer => T(culture, $"« {Obj()} » directement dans « {check.Container} »", $"\"{Obj()}\" directly in \"{check.Container}\""),
+                LabCheckType.GroupScopeIs => T(culture, $"étendue de « {Obj()} » : {Label("GroupScope", check.Scope)}", $"scope of \"{Obj()}\": {Label("GroupScope", check.Scope)}"),
+                LabCheckType.GroupCategoryIs => T(culture, $"type de « {Obj()} » : {Label("GroupCategory", check.Category)}", $"type of \"{Obj()}\": {Label("GroupCategory", check.Category)}"),
+                LabCheckType.GpoLinked => T(culture, $"GPO « {Obj()} » liée à « {check.Container} »", $"GPO \"{Obj()}\" linked to \"{check.Container}\""),
+                LabCheckType.PsoAppliesTo => T(culture, $"PSO « {Obj()} » appliquée à « {check.Target} »", $"PSO \"{Obj()}\" applied to \"{check.Target}\""),
                 _ => check.Type.ToString()
             };
         }
 
-        /// <summary>Vérification qui peut servir de garde : déjà atteinte au départ, elle refuse une solution brutale.</summary>
         /// <summary>
         /// Vérification qui se compte, et peut donc rapporter une part des points : les constats d'une règle sur tout
         /// le domaine, les constats d'une gravité, le score d'audit, les chemins hors Tier 0 ou depuis n'importe quel
@@ -310,8 +316,14 @@ namespace SMADX.Services.Labs
             _ => false
         };
 
+        /// <summary>
+        /// Vérification qui peut servir de garde : déjà atteinte au départ, elle refuse une solution brutale. Les
+        /// vérifications de découverte en sont : l'utilisateur reste dans son OU, le groupe garde son étendue, la GPO reste liée.
+        /// </summary>
         public static bool CanBeGuard(LabCheck check) =>
-            check.Type is LabCheckType.ObjectExists or LabCheckType.MemberOf or LabCheckType.DelegationExists or LabCheckType.NotModified or LabCheckType.TierIs or LabCheckType.HasFlag;
+            check.Type is LabCheckType.ObjectExists or LabCheckType.MemberOf or LabCheckType.DelegationExists or LabCheckType.NotModified
+                or LabCheckType.TierIs or LabCheckType.HasFlag or LabCheckType.InContainer or LabCheckType.GroupScopeIs
+                or LabCheckType.GroupCategoryIs or LabCheckType.GpoLinked or LabCheckType.PsoAppliesTo;
 
         internal static IEnumerable<ADObject> AllObjects(ADObject root) => new[] { root }.Concat(root.Children.SelectMany(AllObjects));
     }

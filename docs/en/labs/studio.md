@@ -80,7 +80,7 @@ The sheets come from the retrieval shipped with Studio, whose date shows under t
 
 ![Lab tab](../assets/screens/studio-lab.png)
 
-Title, identifier (the file name), language, menu series (general labs or attack paths), level and duration. The starting domain summary gives the Windows Server version that promoted it, the number of objects, the attack paths outside Tier 0 and the audit score.
+Title, identifier (the file name), language, menu series (general labs, AD discovery or attack paths), level and duration. The starting domain summary gives the Windows Server version that promoted it, the number of objects, the attack paths outside Tier 0 and the audit score.
 
 A lab is either **bilingual** or exists in **one language** only. The *Language of the texts being edited* list, at the top of the window, chooses which texts you edit.
 
@@ -106,7 +106,7 @@ The statement is written in Markdown, with a preview as the learner will see it.
 
 ![Objectives tab](../assets/screens/studio-objectives.png)
 
-On the left, the objectives and the total points; on the right, the selected objective: title, hint, points and check. Only the fields the chosen check needs are shown, and object names autocomplete from the starting domain. The available checks are described in the [how-to](create.md).
+On the left, the objectives and the total points; on the right, the selected objective: title, hint, points and check. Only the fields the chosen check needs are shown, and object names autocomplete from the starting domain. A name missing from the starting domain is an object the learner must create, with this exact name: validation flags it with a warning. The available checks are described in the [how-to](create.md), including those for [discovery labs](create.md#54-discovery-labs): an object in an OU, a group's scope or type, a linked GPO, an applied PSO.
 
 **Suggest objectives** analyses the starting domain and suggests what the lab does not contain yet:
 
@@ -146,7 +146,7 @@ The answer key stays in your copy. The exported subject holds neither the right 
 
 - texts present in every language of the lab, unique ids, positive points;
 - no main objective met at start, every guard met, each guard actually effective, and the shortcut it refuses earns no more than half the points;
-- cited objects and rules exist in the starting domain;
+- cited objects and rules exist in the starting domain: a missing object is a warning (the learner must create it), an error for a guard; for discovery checks, the fields are filled in and the container is not ambiguous;
 - no solution visible to the learner, neither in the statement nor in the domain descriptions;
 - complete questions: texts, at least two choices, a right answer (exactly one for single choice or yes / no), each matching item linked to a proposal.
 
@@ -157,7 +157,7 @@ Validation also checks the solution, the **fixed domain**: it must get all the o
 | How | What Studio does |
 |---|---|
 | the lab comes from recommendations | it produces the fixed domain with the lab: the expected fix of each recommendation |
-| **Suggest a solution** | for any lab: it fixes each finding of the starting audit as its rule sheet describes, deleting nothing (it disables, removes a membership or a delegation, renews a password), the most severe first; then it fulfils the objectives the audit does not see: a delegation to give, a membership, an account option, a tier. A fix that would break a guard is set aside. |
+| **Suggest a solution** | for any lab: it fixes each finding of the starting audit as its rule sheet describes, deleting nothing (it disables, removes a membership or a delegation, renews a password), the most severe first; then it fulfils the objectives the audit does not see: a delegation to give, a membership, an account option, a tier, an object to put in an OU, a group's scope or type, a GPO to link, a PSO to apply. It also creates the objects the lab asks to create (an OU, a group, an account whose objective gives its type), in the OU where an objective puts them, otherwise in their default place (Users, Computers, Policies…). A PSO it creates is set as the learner should set it: a strong policy (at least 12 characters, complexity, a history of 24, expiry after one year) and a higher priority than the PSOs that already exist. A fix that would break a guard is set aside. |
 | **Choose the fixed domain (solution)...** | your own fix, made in SMAD-X as a learner would and saved as `.smad-x.json`: Studio brings it back to the dates of the start |
 
 In all three cases, the fixed domain is kept with the lab, in `1-trainer`, and the trainer sheet lists what it changes. What a suggested solution does not reach shows in the validation ("The solution fails"). To finish it: save, open `1-trainer/fixed-domain.smad-x.json` in SMAD-X, do the rest, save, then **Choose the fixed domain (solution)...**.
@@ -209,10 +209,10 @@ Red remarks need your attention; the grade stays displayed. Two identical soluti
 
 ### Built-in SMAD-X labs
 
-The labs of the SMAD-X **Labs** menu (**Built-in labs** and **Attack paths**, see the [catalog](catalog.md)) are embedded in Studio: their submissions are graded without the repository or any lab file.
+The labs of the SMAD-X **Labs** menu (**Built-in labs**, **AD discovery** and **Attack paths**, see the [catalog](catalog.md)) are embedded in Studio: their submissions are graded without the repository or any lab file.
 
 - **Drop the submissions on the window**, or their folder, with no lab open: Studio reads in the submissions the lab they name, opens the built-in lab that has this identifier and grades them. The status bar says so: "Submissions for the built-in SMAD-X lab *title*: Studio opened it." Submissions for several labs are sorted by lab (see [A homework folder: several labs](#a-homework-folder-several-labs)). Starting Studio with a submission (`SMAD-X.Studio submission.smadx-submission.json`) does the same.
-- **File > Open a built-in SMAD-X lab** opens the lab of your choice, in one of three submenus: **Built-in labs** (bilingual), **Attack paths, in French** (`chemin-01` to `chemin-15`) and **Attack paths, in English** (`path-01` to `path-15`). Both series are offered whatever the interface language. Each entry gives *identifier · title*, sorted by identifier: it is the start of the submission's file name, `<identifier>_<First Last>.smadx-submission.json`. For the submission `path-04-write-members_Lou Martin.smadx-submission.json`, pick **path-04-write-members · …**. Then add the submissions: drop them on the window, or use the buttons of the **Submissions** tab.
+- **File > Open a built-in SMAD-X lab** opens the lab of your choice, in one of five submenus: **Built-in labs** (bilingual), **AD discovery, in French** (`decouverte-01` to `decouverte-06`), **AD discovery, in English** (`discovery-01` to `discovery-06`), **Attack paths, in French** (`chemin-01` to `chemin-15`) and **Attack paths, in English** (`path-01` to `path-15`). The series are offered in both languages whatever the interface language. Each entry gives *identifier · title*, sorted by identifier: it is the start of the submission's file name, `<identifier>_<First Last>.smadx-submission.json`. For the submission `path-04-write-members_Lou Martin.smadx-submission.json`, pick **path-04-write-members · …**. Then add the submissions: drop them on the window, or use the buttons of the **Submissions** tab.
 
 Next to the submissions, a learner sometimes hands in a `<identifier>_<First Last>_<date>_<time>.md` file: it is the report they exported from SMAD-X (**Export result**), with the score shown in their window. Studio does not use it and ignores it when it is dropped with the submissions: it grades the `.smadx-submission.json`.
 

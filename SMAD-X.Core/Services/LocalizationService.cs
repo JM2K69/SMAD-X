@@ -292,6 +292,7 @@ namespace SMADX.Services
                 ["Menu.Labs"] = "Exercices",
                 ["Menu.Labs.Open"] = "Ouvrir un exercice...",
                 ["Menu.Labs.BuiltIn"] = "Exercices fournis",
+                ["Menu.Labs.Discovery"] = "Découverte d'AD",
                 ["Menu.Labs.AttackPaths"] = "Chemins d'attaque",
                 ["Menu.Labs.ShowCurrent"] = "Afficher l'exercice",
                 ["Menu.Labs.SaveSubmission"] = "Enregistrer ma copie...",
@@ -367,6 +368,12 @@ namespace SMADX.Services
                 ["Lab.Feedback.Removed"] = "supprimé",
                 ["Lab.Feedback.UnknownCheck"] = "Vérification inconnue : {0}.",
                 ["Lab.Feedback.AttackPathRemaining"] = "Il reste un chemin vers le contrôle du domaine depuis « {0} » : {1}.",
+                ["Lab.Feedback.NotInContainer"] = "« {0} » n'est pas dans « {1} » : son emplacement est « {2} ».",
+                ["Lab.Feedback.NotDirectlyInContainer"] = "« {0} » est sous « {1} », mais pas directement : son emplacement est « {2} ».",
+                ["Lab.Feedback.GroupScope"] = "L'étendue de « {0} » est « {1} », attendu : « {2} ».",
+                ["Lab.Feedback.GroupCategory"] = "Le type de « {0} » est « {1} », attendu : « {2} ».",
+                ["Lab.Feedback.GpoNotLinked"] = "La GPO « {0} » n'est pas liée à « {1} ».",
+                ["Lab.Feedback.PsoNotApplied"] = "La PSO « {0} » ne s'applique pas directement à « {1} ».",
 
                 // Erreur inattendue
                 ["Error.Title"] = "Erreur inattendue",
@@ -1357,6 +1364,7 @@ namespace SMADX.Services
                 ["Menu.Labs"] = "Labs",
                 ["Menu.Labs.Open"] = "Open a lab...",
                 ["Menu.Labs.BuiltIn"] = "Built-in labs",
+                ["Menu.Labs.Discovery"] = "AD discovery",
                 ["Menu.Labs.AttackPaths"] = "Attack paths",
                 ["Menu.Labs.ShowCurrent"] = "Show the lab",
                 ["Menu.Labs.SaveSubmission"] = "Save my submission...",
@@ -1432,6 +1440,12 @@ namespace SMADX.Services
                 ["Lab.Feedback.Removed"] = "deleted",
                 ["Lab.Feedback.UnknownCheck"] = "Unknown check: {0}.",
                 ["Lab.Feedback.AttackPathRemaining"] = "A path to domain control remains from \"{0}\": {1}.",
+                ["Lab.Feedback.NotInContainer"] = "\"{0}\" is not in \"{1}\": it is in \"{2}\".",
+                ["Lab.Feedback.NotDirectlyInContainer"] = "\"{0}\" is under \"{1}\", but not directly: it is in \"{2}\".",
+                ["Lab.Feedback.GroupScope"] = "The scope of \"{0}\" is \"{1}\", expected: \"{2}\".",
+                ["Lab.Feedback.GroupCategory"] = "The type of \"{0}\" is \"{1}\", expected: \"{2}\".",
+                ["Lab.Feedback.GpoNotLinked"] = "GPO \"{0}\" is not linked to \"{1}\".",
+                ["Lab.Feedback.PsoNotApplied"] = "PSO \"{0}\" does not apply directly to \"{1}\".",
 
                 // Unexpected error
                 ["Error.Title"] = "Unexpected error",

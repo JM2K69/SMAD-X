@@ -147,7 +147,7 @@ namespace SMADX.Services.Labs
 
             public HashSet<string> Involved(LabCheck check)
             {
-                var names = new[] { check.Object, check.Group, check.Trustee, check.Target }.OfType<string>()
+                var names = new[] { check.Object, check.Group, check.Trustee, check.Target, check.Container }.OfType<string>()
                     .ToHashSet(StringComparer.OrdinalIgnoreCase);
                 switch (check.Type)
                 {
@@ -198,6 +198,15 @@ namespace SMADX.Services.Labs
                 LabCheckType.DelegationOnly => DelegationOnly(check, context),
                 LabCheckType.NotModified => NotModified(check, start, changes.Value),
                 LabCheckType.NoAttackPath => NoAttackPath(check, context, attackPaths.Value),
+                LabCheckType.InContainer => InContainer(check, context),
+                LabCheckType.GroupScopeIs => FindOfType(context, check.Object, ADObjectType.Group) is not { } g ? Fail("Lab.Feedback.Missing", check.Object!)
+                    : (g.GroupScope ?? ADGroupScope.Global) == check.Scope ? Ok()
+                    : Fail("Lab.Feedback.GroupScope", g.Name, Loc[$"GroupScope.{g.GroupScope ?? ADGroupScope.Global}"], Loc[$"GroupScope.{check.Scope}"]),
+                LabCheckType.GroupCategoryIs => FindOfType(context, check.Object, ADObjectType.Group) is not { } g ? Fail("Lab.Feedback.Missing", check.Object!)
+                    : (g.GroupCategory ?? ADGroupCategory.Security) == check.Category ? Ok()
+                    : Fail("Lab.Feedback.GroupCategory", g.Name, Loc[$"GroupCategory.{g.GroupCategory ?? ADGroupCategory.Security}"], Loc[$"GroupCategory.{check.Category}"]),
+                LabCheckType.GpoLinked => GpoLinked(check, context),
+                LabCheckType.PsoAppliesTo => PsoAppliesTo(check, context),
                 _ => Fail("Lab.Feedback.UnknownCheck", check.Type)
             };
         }
@@ -210,6 +219,58 @@ namespace SMADX.Services.Labs
             context.Objects.FirstOrDefault(o =>
                 string.Equals(o.Name, name ?? check.Object, StringComparison.OrdinalIgnoreCase) &&
                 (check.ObjectType is null || name != null || o.Type == check.ObjectType));
+
+        /// <summary>Objet de ce nom et de ce type (une GPO, une PSO, un groupe), quel que soit le type précisé par la vérification.</summary>
+        private static ADObject? FindOfType(AuditContext context, string? name, ADObjectType type) =>
+            context.Objects.FirstOrDefault(o => o.Type == type && string.Equals(o.Name, name, StringComparison.OrdinalIgnoreCase));
+
+        /// <summary>Domaine, OU ou conteneur : ce qui peut contenir des objets et recevoir des GPO.</summary>
+        public static bool IsContainer(ADObject o) => o.Type is ADObjectType.Domain or ADObjectType.OrganizationalUnit or ADObjectType.Container;
+
+        /// <summary>
+        /// Les conteneurs que désigne un nom : par leur nom distinctif (« OU=Paris,OU=Sites,DC=corp,DC=local »), ou par leur
+        /// nom. Deux OU peuvent porter le même nom : toutes comptent alors (le validateur le signale au formateur).
+        /// </summary>
+        public static List<ADObject> FindContainers(IEnumerable<ADObject> objects, string? name) =>
+            objects.Where(o => IsContainer(o) && name != null && (string.Equals(o.Name, name, StringComparison.OrdinalIgnoreCase)
+                                                                   || string.Equals(o.DistinguishedName, name, StringComparison.OrdinalIgnoreCase)))
+                   .ToList();
+
+        private static (bool, string) InContainer(LabCheck check, AuditContext context)
+        {
+            if (Find(context, check) is not { } o) return Fail("Lab.Feedback.Missing", check.Object!);
+            var containers = FindContainers(context.Objects, check.Container);
+            if (containers.Count == 0) return Fail("Lab.Feedback.Missing", check.Container!);
+
+            // Le parent de chaque objet, tiré de l'arbre : Parent n'est pas toujours rétabli sur un domaine en cours de correction
+            var parents = context.Objects.SelectMany(p => p.Children.Select(c => (Child: c, Parent: p)))
+                .GroupBy(x => x.Child).ToDictionary(g => g.Key, g => g.First().Parent);
+            var parent = parents.GetValueOrDefault(o);
+            if (parent != null && containers.Contains(parent)) return Ok();
+            for (var above = parent; above != null; above = parents.GetValueOrDefault(above))
+                if (containers.Contains(above))
+                    return check.Effective ? Ok() : Fail("Lab.Feedback.NotDirectlyInContainer", o.Name, check.Container!, parent!.Name);
+            return Fail("Lab.Feedback.NotInContainer", o.Name, check.Container!, parent?.Name ?? "—");
+        }
+
+        private static (bool, string) GpoLinked(LabCheck check, AuditContext context)
+        {
+            if (FindOfType(context, check.Object, ADObjectType.Policy) is not { } gpo) return Fail("Lab.Feedback.Missing", check.Object!);
+            var containers = FindContainers(context.Objects, check.Container);
+            if (containers.Count == 0) return Fail("Lab.Feedback.Missing", check.Container!);
+            return containers.Any(c => c.LinkedGPOs.Contains(gpo.Name, StringComparer.OrdinalIgnoreCase))
+                ? Ok()
+                : Fail("Lab.Feedback.GpoNotLinked", gpo.Name, check.Container!);
+        }
+
+        private static (bool, string) PsoAppliesTo(LabCheck check, AuditContext context)
+        {
+            if (FindOfType(context, check.Object, ADObjectType.PasswordSettingsObject) is not { } pso) return Fail("Lab.Feedback.Missing", check.Object!);
+            if (Find(context, check, check.Target) is not { } target) return Fail("Lab.Feedback.Missing", check.Target!);
+            return pso.PSOAppliesTo.Contains(target.Name, StringComparer.OrdinalIgnoreCase)
+                ? Ok()
+                : Fail("Lab.Feedback.PsoNotApplied", pso.Name, target.Name);
+        }
 
         private static (bool, string) RuleClear(LabCheck check, AuditReport audit)
         {

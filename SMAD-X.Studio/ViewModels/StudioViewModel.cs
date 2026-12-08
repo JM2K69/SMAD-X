@@ -447,7 +447,7 @@ namespace SMADX.Studio.ViewModels
         }
 
         public IReadOnlyList<Choice<string?>> Categories =>
-            [new(null, Text["Lab.Category.General"]), new("attack-paths", Text["Lab.Category.AttackPaths"])];
+            [new(null, Text["Lab.Category.General"]), new(DiscoveryCategory, Text["Lab.Category.Discovery"]), new(AttackPathCategory, Text["Lab.Category.AttackPaths"])];
 
         public Choice<string?>? CategoryChoice
         {
@@ -471,6 +471,8 @@ namespace SMADX.Studio.ViewModels
         public IReadOnlyList<AuditSeverity> Severities { get; } = Enum.GetValues<AuditSeverity>();
         public IReadOnlyList<ADObjectType> ObjectTypes { get; } = Enum.GetValues<ADObjectType>();
         public IReadOnlyList<RightCategory> RightCategories { get; } = Enum.GetValues<RightCategory>();
+        public IReadOnlyList<ADGroupScope> Scopes { get; } = Enum.GetValues<ADGroupScope>();
+        public IReadOnlyList<ADGroupCategory> GroupCategories { get; } = Enum.GetValues<ADGroupCategory>();
         public IReadOnlyList<ADAccountFlags> Flags { get; } = Enum.GetValues<ADAccountFlags>().Where(f => f != ADAccountFlags.None).ToList();
         public IReadOnlyList<string> RuleIds { get; } = AuditRules.All.Select(r => r.Id).ToList();
 
@@ -1319,7 +1321,7 @@ namespace SMADX.Studio.ViewModels
             if (ready) Status = Text["Status.Ready"];
             _questionKinds = null;
             foreach (var name in new[] { nameof(Levels), nameof(Level), nameof(Languages), nameof(LanguageChoice), nameof(Categories), nameof(CategoryChoice), nameof(DomainSummary), nameof(QuestionKinds),
-                                         nameof(BuiltInLabs), nameof(FrenchAttackPathLabs), nameof(EnglishAttackPathLabs) })
+                                         nameof(BuiltInLabs), nameof(FrenchDiscoveryLabs), nameof(EnglishDiscoveryLabs), nameof(FrenchAttackPathLabs), nameof(EnglishAttackPathLabs) })
                 OnPropertyChanged(name);
             foreach (var q in Questions) q.Refresh();
             if (Lab?.Language == null) EditCulture = culture;

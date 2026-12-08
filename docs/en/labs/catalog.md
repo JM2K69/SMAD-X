@@ -15,6 +15,19 @@
 | Kerberoasting and AS-REP roasting | Intermediate | 30 min | `contoso.local` | 5 (9 pts) |
 | Tiering | Advanced | 40 min | `contoso.local` | 6 (8 pts) |
 
+## AD discovery
+
+**Labs > AD discovery** menu. Six labs to get started, to be done in order on the same domain: each one starts from the state the previous one leaves the domain in once solved. Each lab also asks course questions, graded with the objectives. The French version keeps the domain and the storyline, with other names.
+
+| Lab | Level | Duration | Domain | Objectives | Questions |
+|---|---|---|---|---|---|
+| AD1: Touring a brand-new domain | Beginner | 25 min | `contoso.local` | 3 (17 pts) | 11 |
+| AD2: Users, groups and computers | Beginner | 30 min | `contoso.local` | 10 (18 pts) | 5 |
+| AD3: Group scopes and the AGDLP method | Beginner | 35 min | `contoso.local` | 10 (20 pts) | 5 |
+| AD4: Designing organizational units | Beginner | 40 min | `contoso.local` | 25 (30 pts) | 5 |
+| AD5: Administrator passwords (PSO) | Intermediate | 30 min | `contoso.local` | 6 (12 pts) | 5 |
+| AD6: Review: the London office | Intermediate | 50 min | `contoso.local` | 17 (29 pts) | 8 |
+
 ## Attack paths
 
 **Labs > Attack paths** menu. Each lab has its own organisation and domain; the French version uses other domains.

@@ -133,9 +133,9 @@ public class LabAuthoringTests
     public void ProposedSolution_LeavesWhatItCannotDo_ToTheValidation()
     {
         var lab = LabRecipes.CreateLab(LabRecipes.All.Single(r => r.RuleId == "KRB-02"), "fr-FR", "contoso.local", Reference).Lab;
-        // Un objectif qu'aucune correction ne remplit : il reste à faire à la main
+        // Un objectif qu'aucune correction ne remplit : un objet à créer dont le type n'est pas donné reste à faire à la main
         lab.Objectives.Add(new LabObjective { Id = "o99", Points = 1, Title = LocalizedText.Of("Les assistants gèrent l'OU Serveurs", "Assistants manage the Servers OU"),
-                                              Check = new LabCheck { Type = LabCheckType.ObjectExists, Object = "GG-Assistants", ObjectType = ADObjectType.Group } });
+                                              Check = new LabCheck { Type = LabCheckType.ObjectExists, Object = "GG-Assistants" } });
 
         var solution = new LabService().PrepareSolution(lab, LabSolver.Propose(lab).Solution, Now).Domain;
         var report = LabValidator.Validate(lab, "fr-FR", Now, solution);

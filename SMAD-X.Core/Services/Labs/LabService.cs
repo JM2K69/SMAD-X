@@ -70,12 +70,12 @@ namespace SMADX.Services.Labs
         public LabDefinition LoadFile(string path) => Parse(File.ReadAllText(path));
 
         /// <summary>
-        /// Écrit l'exercice complet, avec la version du moteur : c'est l'exemplaire du formateur, indices et corrigé
-        /// des questions compris. Un examen se distribue sous forme de sujet (<see cref="SerializeSubject"/>).
+        /// Écrit l'exercice complet, avec la version du moteur et le plus ancien format qui sait le lire : c'est
+        /// l'exemplaire du formateur, indices et corrigé des questions compris. Un examen se distribue sous forme de sujet (<see cref="SerializeSubject"/>).
         /// </summary>
         public string Serialize(LabDefinition lab)
         {
-            lab.FormatVersion = LabDefinition.CurrentFormatVersion;
+            lab.FormatVersion = LabDefinition.RequiredFormatVersion(lab.Objectives.Select(o => o.Check));
             lab.EngineVersion = EngineInfo.Version;
             return JsonSerializer.Serialize(lab, Options);
         }
@@ -112,6 +112,7 @@ namespace SMADX.Services.Labs
                 foreach (var objective in node["Objectives"]!.AsArray().OfType<JsonObject>())
                     objective.Remove("Check");
                 node["ChecksWithheld"] = true;
+                node["FormatVersion"] = LabDefinition.RequiredFormatVersion([]);
             }
             return node.ToJsonString(Options);
         }

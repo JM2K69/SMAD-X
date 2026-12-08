@@ -342,7 +342,7 @@ public class LabQuestionTests
     [Fact]
     public void OlderLabsAndSubmissions_StillLoad_WithoutQuestions()
     {
-        var builtIn = _labs.BuiltInLabs().First();
+        var builtIn = _labs.BuiltInLabs().First(l => l.Category == null); // un exercice général, sans questions
         Assert.Empty(builtIn.Questions);
         var node = JsonNode.Parse(_labs.Serialize(builtIn))!.AsObject();
         node["FormatVersion"] = 2;

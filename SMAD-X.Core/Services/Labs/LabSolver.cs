@@ -81,6 +81,9 @@ namespace SMADX.Services.Labs
                 if (!applied) break;
             }
 
+            // Les objets que l'exercice demande de créer (une OU, un groupe, un compte), comme l'apprenant les crée dans SMAD-X
+            fixes += CreateMissing(lab.Objectives.Where(o => !o.Guard).Select(o => o.Check).ToList(), document.Domain, now);
+
             // Puis ce que demandent les objectifs et que l'audit ne corrige pas : une délégation à donner, une appartenance, une option
             foreach (var objective in lab.Objectives.Where(o => !o.Guard))
             {
@@ -96,6 +99,119 @@ namespace SMADX.Services.Labs
             }
             var remaining = new ADSecurityAuditService().Run(document.Domain, now).FailedRules.Select(r => r.Id).ToList();
             return new ProposedSolution(document, fixes, remaining);
+        }
+
+        /// <summary>
+        /// Crée les objets que nomment les objectifs et que le domaine n'a pas encore, avec leur type : l'objet d'un
+        /// « existe » ou d'un « se trouve dans » qui précise son type, l'OU ou le conteneur visé, le groupe d'une appartenance,
+        /// d'une étendue ou d'un type, la GPO et la PSO. Chacun est créé comme dans SMAD-X (étendue et type par défaut,
+        /// tier de son conteneur ; une PSO forte et prioritaire sur les autres, comme l'apprenant la règle), dans le
+        /// conteneur où un objectif le range s'il existe déjà, sinon à sa place par défaut
+        /// (Users, Computers, Policies…). Les OU d'abord, les parents avant les enfants ; un objectif « se trouve dans » range
+        /// ensuite ce qui n'est pas à sa place. Rend le nombre d'objets créés.
+        /// </summary>
+        private static int CreateMissing(IReadOnlyList<LabCheck> checks, ADObject domain, DateTime now)
+        {
+            var objects = LabAuthoring.AllObjects(domain).ToList();
+            bool Exists(string name) => objects.Any(o => string.Equals(o.Name, name, StringComparison.OrdinalIgnoreCase)
+                                                         || string.Equals(o.DistinguishedName, name, StringComparison.OrdinalIgnoreCase));
+
+            // Le type de chaque nom à créer, et le conteneur où un objectif le range
+            var wanted = new List<(string Name, ADObjectType Type)>();
+            var placeOf = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            void Want(string? name, ADObjectType? type)
+            {
+                if (string.IsNullOrWhiteSpace(name) || type is null || name.Contains('=') || Exists(name)) return;
+                if (wanted.All(w => !string.Equals(w.Name, name, StringComparison.OrdinalIgnoreCase))) wanted.Add((name, type.Value));
+            }
+            foreach (var c in checks)
+                switch (c.Type)
+                {
+                    case LabCheckType.ObjectExists:
+                        Want(c.Object, c.ObjectType);
+                        break;
+                    case LabCheckType.InContainer:
+                        Want(c.Container, ADObjectType.OrganizationalUnit);
+                        Want(c.Object, c.ObjectType);
+                        if (c.Object != null && c.Container != null) placeOf.TryAdd(c.Object, c.Container);
+                        break;
+                    case LabCheckType.MemberOf:
+                        Want(c.Group, ADObjectType.Group);
+                        Want(c.Object, c.ObjectType);
+                        break;
+                    case LabCheckType.GroupScopeIs or LabCheckType.GroupCategoryIs:
+                        Want(c.Object, ADObjectType.Group);
+                        break;
+                    case LabCheckType.GpoLinked:
+                        Want(c.Object, ADObjectType.Policy);
+                        Want(c.Container, ADObjectType.OrganizationalUnit);
+                        break;
+                    case LabCheckType.PsoAppliesTo:
+                        Want(c.Object, ADObjectType.PasswordSettingsObject);
+                        break;
+                }
+            // Un nom vu d'abord sans type (le conteneur d'un objet) prend le type que précise un « existe »
+            foreach (var c in checks.Where(c => c.Type == LabCheckType.ObjectExists && c.Object != null && c.ObjectType != null))
+            {
+                var i = wanted.FindIndex(w => string.Equals(w.Name, c.Object, StringComparison.OrdinalIgnoreCase));
+                if (i >= 0) wanted[i] = (wanted[i].Name, c.ObjectType!.Value);
+            }
+
+            ADObject? Child(ADObject parent, string name) => parent.Children.FirstOrDefault(o => string.Equals(o.Name, name, StringComparison.OrdinalIgnoreCase));
+            ADObject DefaultPlace(ADObjectType type) => type switch
+            {
+                ADObjectType.User or ADObjectType.Group => Child(domain, "Users"),
+                ADObjectType.Computer => Child(domain, "Computers"),
+                ADObjectType.GMSA => Child(domain, "Managed Service Accounts"),
+                ADObjectType.Policy => Child(domain, "System") is { } system ? Child(system, "Policies") : null,
+                ADObjectType.PasswordSettingsObject => Child(domain, "System") is { } system ? Child(system, "Password Settings Container") : null,
+                _ => null
+            } ?? domain;
+
+            var created = 0;
+            // Les OU et conteneurs d'abord, un parent avant ses enfants : on crée ce dont le conteneur voulu existe
+            var pending = wanted.OrderBy(w => w.Type is ADObjectType.OrganizationalUnit or ADObjectType.Container ? 0 : 1).ToList();
+            while (pending.Count > 0)
+            {
+                var progress = false;
+                foreach (var (name, type) in pending.ToList())
+                {
+                    ADObject? parent = DefaultPlace(type);
+                    if (placeOf.TryGetValue(name, out var place))
+                    {
+                        var targets = LabGrader.FindContainers(objects, place);
+                        var waiting = targets.Count == 0 && pending.Any(p => string.Equals(p.Name, place, StringComparison.OrdinalIgnoreCase));
+                        if (waiting) continue;
+                        if (targets.Count > 0) parent = targets[0];
+                    }
+                    var o = new ADObject(name, type)
+                    {
+                        Parent = parent,
+                        Tier = type is ADObjectType.Policy or ADObjectType.PasswordSettingsObject ? null : parent.Tier,
+                        CreatedDate = now,
+                        ModifiedDate = now
+                    };
+                    // Une PSO se règle comme le ferait l'apprenant : forte, et prioritaire sur celles qui existent déjà
+                    if (type == ADObjectType.PasswordSettingsObject)
+                    {
+                        var precedences = objects.Where(x => x.Type == ADObjectType.PasswordSettingsObject && x.PSOPrecedence != null).Select(x => x.PSOPrecedence!.Value);
+                        o.PSOPrecedence = Math.Max(1, precedences.DefaultIfEmpty(11).Min() - 1);
+                        o.PSOComplexityEnabled = true;
+                        o.PSOPasswordHistoryCount = 24;
+                        Strengthen(o);
+                    }
+                    parent.Children.Add(o);
+                    o.UpdateDistinguishedName();
+                    objects.Add(o);
+                    pending.Remove((name, type));
+                    created++;
+                    progress = true;
+                }
+                // Des conteneurs qui s'attendent l'un l'autre : le premier est créé à sa place par défaut
+                if (!progress)
+                    placeOf.Remove(pending[0].Name);
+            }
+            return created;
         }
 
         /// <summary>Atteint directement un objectif déclaratif ; faux s'il est déjà atteint ou ne se fait pas ainsi.</summary>
@@ -136,6 +252,31 @@ namespace SMADX.Services.Labs
                 // L'objectif demande que l'objet disparaisse : c'est la seule suppression que fait Studio
                 case LabCheckType.ObjectAbsent when o?.Parent != null:
                     return o.Parent.Children.Remove(o);
+                // Découverte : l'objet va dans l'OU, le groupe change d'étendue ou de type, la GPO se lie, la PSO s'applique
+                // (ce qui manquait a été créé avant, voir CreateMissing)
+                case LabCheckType.InContainer when o != null && LabGrader.FindContainers(c.Objects, check.Container) is [var container, ..]:
+                    // Ni déjà atteint, ni une OU qu'on mettrait dans elle-même ou sous l'une de ses OU
+                    for (var above = container; above != null; above = above.Parent)
+                        if (above == o) return false;
+                    if (LabGrader.IsMet(check, domain, now) || o.Parent == null) return false;
+                    TierMigrationService.Move(o, container);
+                    return true;
+                case LabCheckType.GroupScopeIs when Find(check.Object, ADObjectType.Group) is { } g && check.Scope is { } scope:
+                    if ((g.GroupScope ?? ADGroupScope.Global) == scope) return false;
+                    g.GroupScope = scope;
+                    return true;
+                case LabCheckType.GroupCategoryIs when Find(check.Object, ADObjectType.Group) is { } g && check.Category is { } groupCategory:
+                    if ((g.GroupCategory ?? ADGroupCategory.Security) == groupCategory) return false;
+                    g.GroupCategory = groupCategory;
+                    return true;
+                case LabCheckType.GpoLinked when Find(check.Object, ADObjectType.Policy) is { } gpo && LabGrader.FindContainers(c.Objects, check.Container) is [var linkTo, ..] containers:
+                    if (containers.Any(x => x.LinkedGPOs.Contains(gpo.Name, StringComparer.OrdinalIgnoreCase))) return false;
+                    linkTo.LinkedGPOs.Add(gpo.Name);
+                    return true;
+                case LabCheckType.PsoAppliesTo when Find(check.Object, ADObjectType.PasswordSettingsObject) is { } pso && Find(check.Target) is { } appliesTo:
+                    if (pso.PSOAppliesTo.Contains(appliesTo.Name, StringComparer.OrdinalIgnoreCase)) return false;
+                    pso.PSOAppliesTo.Add(appliesTo.Name);
+                    return true;
                 default:
                     return false;
             }

@@ -80,7 +80,7 @@ Les fiches viennent du relevé livré avec Studio, dont la date s'affiche sous l
 
 ![Onglet Exercice](../assets/screens/studio-lab.png)
 
-Titre, identifiant (le nom du fichier), langue, série du menu (exercices généraux ou chemins d'attaque), niveau et durée. Le résumé du domaine de départ indique la version de Windows Server qui l'a promu, le nombre d'objets, les chemins d'attaque hors Tier 0 et le score d'audit.
+Titre, identifiant (le nom du fichier), langue, série du menu (exercices généraux, découverte d'AD ou chemins d'attaque), niveau et durée. Le résumé du domaine de départ indique la version de Windows Server qui l'a promu, le nombre d'objets, les chemins d'attaque hors Tier 0 et le score d'audit.
 
 Un exercice est **bilingue** ou n'existe que dans **une langue**. La liste *Langue des textes en cours d'édition*, en haut de la fenêtre, choisit les textes que vous modifiez.
 
@@ -106,7 +106,7 @@ L'énoncé s'écrit en Markdown, avec un aperçu tel que l'apprenant le verra. *
 
 ![Onglet Objectifs](../assets/screens/studio-objectives.png)
 
-À gauche, la liste des objectifs et le total des points ; à droite, l'objectif sélectionné : titre, indice, points et vérification. Seuls les champs utiles à la vérification choisie s'affichent, et les noms d'objets se complètent à partir du domaine de départ. Les vérifications disponibles sont décrites dans le [mode opératoire](creer.md).
+À gauche, la liste des objectifs et le total des points ; à droite, l'objectif sélectionné : titre, indice, points et vérification. Seuls les champs utiles à la vérification choisie s'affichent, et les noms d'objets se complètent à partir du domaine de départ. Un nom absent du domaine de départ désigne un objet que l'apprenant doit créer, sous ce nom exact : la validation le signale par un avertissement. Les vérifications disponibles sont décrites dans le [mode opératoire](creer.md), dont celles des [exercices de découverte](creer.md#54-les-exercices-de-decouverte) : un objet dans une OU, l'étendue ou le type d'un groupe, une GPO liée, une PSO appliquée.
 
 **Proposer des objectifs** analyse le domaine de départ et propose ce qui n'est pas encore dans l'exercice :
 
@@ -146,7 +146,7 @@ Le corrigé reste dans votre exemplaire. Le sujet exporté ne contient ni les bo
 
 - textes présents dans chaque langue de l'exercice, identifiants uniques, points positifs ;
 - aucun objectif principal atteint au départ, toutes les gardes atteintes, chaque garde réellement efficace, et le raccourci qu'elle refuse ne rapporte pas plus de la moitié des points ;
-- objets et règles cités qui existent dans le domaine de départ ;
+- objets et règles cités qui existent dans le domaine de départ : un objet absent est un avertissement (l'apprenant doit le créer), une erreur pour une garde ; pour les vérifications de découverte, les champs remplis et un conteneur qui n'est pas ambigu ;
 - aucune solution visible par l'apprenant, ni dans l'énoncé, ni dans les descriptions du domaine ;
 - questions complètes : textes, au moins deux choix, une bonne réponse (exactement une pour un choix unique ou un oui / non), chaque élément d'une association relié à une proposition.
 
@@ -157,7 +157,7 @@ La validation vérifie aussi la solution, le **domaine corrigé** : il doit obte
 | Comment | Ce que fait Studio |
 |---|---|
 | l'exercice vient de recommandations | il produit le domaine corrigé avec l'exercice : la correction attendue de chaque recommandation |
-| **Proposer une solution** | pour n'importe quel exercice : il corrige chaque constat de l'audit du départ comme le décrit la fiche de sa règle, sans rien supprimer (il désactive, retire une appartenance ou une délégation, renouvelle un mot de passe), la plus grave d'abord ; puis il remplit les objectifs que l'audit ne voit pas : une délégation à donner, une appartenance, une option de compte, un tier. Une correction qui ferait tomber une garde est écartée. |
+| **Proposer une solution** | pour n'importe quel exercice : il corrige chaque constat de l'audit du départ comme le décrit la fiche de sa règle, sans rien supprimer (il désactive, retire une appartenance ou une délégation, renouvelle un mot de passe), la plus grave d'abord ; puis il remplit les objectifs que l'audit ne voit pas : une délégation à donner, une appartenance, une option de compte, un tier, un objet à ranger dans une OU, l'étendue ou le type d'un groupe, une GPO à lier, une PSO à appliquer. Il crée aussi les objets que l'exercice demande de créer (une OU, un groupe, un compte dont l'objectif précise le type), dans l'OU où un objectif les range, sinon à leur place par défaut (Users, Computers, Policies…). Une PSO qu'il crée est réglée comme l'apprenant devrait le faire : une stratégie forte (12 caractères au moins, complexité, historique de 24, expiration à un an) et une priorité plus forte que celle des PSO qui existent déjà. Une correction qui ferait tomber une garde est écartée. |
 | **Choisir le domaine corrigé (solution)...** | votre propre correction, faite dans SMAD-X comme le ferait un apprenant et enregistrée en `.smad-x.json` : Studio la ramène aux dates du départ |
 
 Dans les trois cas, le domaine corrigé est gardé avec l'exercice, dans `1-formateur`, et la fiche formateur liste ce qu'il change. Ce qu'une solution proposée n'atteint pas s'affiche dans la validation (« La solution échoue »). Pour la terminer : enregistrez, ouvrez `1-formateur/domaine-corrige.smad-x.json` dans SMAD-X, faites le reste, enregistrez, puis **Choisir le domaine corrigé (solution)...**.
@@ -209,10 +209,10 @@ Les remarques en rouge demandent votre attention ; la note reste affichée. Deux
 
 ### Les exercices fournis avec SMAD-X
 
-Les exercices du menu **Exercices** de SMAD-X (**Exercices fournis** et **Chemins d'attaque**, voir le [catalogue](catalogue.md)) sont embarqués dans Studio : leurs copies se corrigent sans le dépôt ni aucun fichier d'exercice.
+Les exercices du menu **Exercices** de SMAD-X (**Exercices fournis**, **Découverte d'AD** et **Chemins d'attaque**, voir le [catalogue](catalogue.md)) sont embarqués dans Studio : leurs copies se corrigent sans le dépôt ni aucun fichier d'exercice.
 
 - **Glissez les copies sur la fenêtre**, ou leur dossier, sans exercice ouvert : Studio lit dans les copies l'exercice qu'elles rappellent, ouvre l'exercice fourni qui porte cet identifiant et les corrige. La barre d'état le dit : « Copies de l'exercice fourni avec SMAD-X *titre* : Studio l'a ouvert. » Des copies de plusieurs exercices sont rangées par exercice (voir [Un dossier de devoirs : plusieurs exercices](#un-dossier-de-devoirs-plusieurs-exercices)). Lancer Studio avec une copie (`SMAD-X.Studio copie.smadx-submission.json`) fait de même.
-- **Fichier > Ouvrir un exercice fourni avec SMAD-X** ouvre l'exercice de votre choix, dans l'un de trois sous-menus : **Exercices fournis** (bilingues), **Chemins d'attaque, en français** (`chemin-01` à `chemin-15`) et **Chemins d'attaque, en anglais** (`path-01` à `path-15`). Les deux séries sont proposées quelle que soit la langue de l'interface. Chaque entrée donne *identifiant · titre*, triée par identifiant : c'est le début du nom de la copie, `<identifiant>_<Prénom Nom>.smadx-submission.json`. Pour la copie `chemin-04-write-members_Lou Martin.smadx-submission.json`, choisissez donc **chemin-04-write-members · …**. Ajoutez ensuite les copies : glissez-les sur la fenêtre, ou utilisez les boutons de l'onglet **Copies**.
+- **Fichier > Ouvrir un exercice fourni avec SMAD-X** ouvre l'exercice de votre choix, dans l'un de cinq sous-menus : **Exercices fournis** (bilingues), **Découverte d'AD, en français** (`decouverte-01` à `decouverte-06`), **Découverte d'AD, en anglais** (`discovery-01` à `discovery-06`), **Chemins d'attaque, en français** (`chemin-01` à `chemin-15`) et **Chemins d'attaque, en anglais** (`path-01` à `path-15`). Les séries sont proposées dans les deux langues quelle que soit celle de l'interface. Chaque entrée donne *identifiant · titre*, triée par identifiant : c'est le début du nom de la copie, `<identifiant>_<Prénom Nom>.smadx-submission.json`. Pour la copie `chemin-04-write-members_Lou Martin.smadx-submission.json`, choisissez donc **chemin-04-write-members · …**. Ajoutez ensuite les copies : glissez-les sur la fenêtre, ou utilisez les boutons de l'onglet **Copies**.
 
 À côté des copies, un apprenant rend parfois un fichier `<identifiant>_<Prénom Nom>_<date>_<heure>.md` : c'est le compte rendu qu'il a exporté depuis SMAD-X (**Exporter le résultat**), avec le score affiché dans sa fenêtre. Studio ne s'en sert pas et l'ignore s'il est déposé avec les copies : il corrige le `.smadx-submission.json`.
 
