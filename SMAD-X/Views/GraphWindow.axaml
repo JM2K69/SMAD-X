@@ -2,6 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:SMADX.ViewModels"
         xmlns:graph="using:SMADX.Graph"
+        xmlns:ui="using:SMADX.Controls"
         x:Class="SMADX.Views.GraphWindow"
         x:Name="GraphWindowRoot"
         Title="{Binding Source={StaticResource Loc}, Path=GraphTitle}"
@@ -22,12 +23,8 @@
         <Border Grid.Row="0" Classes="header" Padding="14,10">
             <StackPanel Orientation="Vertical" Spacing="8">
 
-                <!-- Ligne 1 : boutons de contrôle + stats -->
-                <DockPanel>
-                    <TextBlock DockPanel.Dock="Right"
-                               Text="{Binding StatsText}"
-                               Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center"
-                               FontSize="11" Margin="0,0,4,0"/>
+                <!-- Ligne 1 : boutons de contrôle + stats (dessous, à droite, s'ils ne tiennent pas sur la ligne) -->
+                <ui:SplitBar RowSpacing="6">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <Button x:Name="BtnFitView"
                                 Content="{Binding Source={StaticResource Loc}, Path=GraphFitView, Converter={StaticResource GraphLabel}}"
@@ -47,8 +44,35 @@
                                 Content="{Binding Source={StaticResource Loc}, Path=GraphReload, Converter={StaticResource GraphLabel}}"
                                 ToolTip.Tip="{Binding Source={StaticResource Loc}, Path=GraphReloadTooltip}"
                                 Click="OnRefresh" Classes="tool"/>
+
+                        <ToggleButton Content="{Binding Source={StaticResource Loc}, Path=GraphList, Converter={StaticResource GraphLabel}}"
+                                      ToolTip.Tip="{Binding Source={StaticResource Loc}, Path=GraphListTooltip}"
+                                      IsChecked="{Binding #GraphWindowRoot.DataContext.ShowList, Mode=TwoWay}" Classes="tool"/>
+
+                        <!-- Le focus : un objet et ses voisins, jusqu'à la profondeur choisie (double-clic sur un nœud : de même) -->
+                        <AutoCompleteBox x:Name="SearchBox" Width="240" Margin="18,0,0,0" VerticalAlignment="Center"
+                                         ItemsSource="{Binding #GraphWindowRoot.DataContext.SearchItems}"
+                                         Text="{Binding #GraphWindowRoot.DataContext.SearchText, Mode=TwoWay}"
+                                         FilterMode="ContainsOrdinal" MinimumPrefixLength="1"
+                                         PlaceholderText="{Binding Source={StaticResource Loc}, Path=GraphSearch}"
+                                         KeyDown="OnSearchKeyDown"/>
+                        <TextBlock Text="{Binding Source={StaticResource Loc}, Path=GraphDepth}" Classes="label"
+                                   VerticalAlignment="Center" Margin="6,0,0,0"/>
+                        <ComboBox ItemsSource="{Binding #GraphWindowRoot.DataContext.FocusDepths}"
+                                  SelectedItem="{Binding #GraphWindowRoot.DataContext.FocusDepth, Mode=TwoWay}"
+                                  ToolTip.Tip="{Binding Source={StaticResource Loc}, Path=GraphDepthTooltip}"
+                                  VerticalAlignment="Center" MinWidth="56"/>
+                        <Button Content="{Binding Source={StaticResource Loc}, Path=GraphFocus, Converter={StaticResource GraphLabel}}"
+                                ToolTip.Tip="{Binding Source={StaticResource Loc}, Path=GraphFocusTooltip}"
+                                Command="{Binding #GraphWindowRoot.DataContext.FocusSearchCommand}" Classes="tool"/>
+                        <Button Content="{Binding Source={StaticResource Loc}, Path=GraphShowAll}"
+                                Command="{Binding #GraphWindowRoot.DataContext.ClearFocusCommand}"
+                                IsEnabled="{Binding #GraphWindowRoot.DataContext.IsFocused}" Classes="tool"/>
                     </StackPanel>
-                </DockPanel>
+                    <TextBlock Text="{Binding StatsText}"
+                               Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center"
+                               FontSize="11" Margin="0,0,4,0"/>
+                </ui:SplitBar>
 
                 <!-- Ligne 2 : filtres (wrap automatique) -->
                 <WrapPanel Orientation="Horizontal">
@@ -61,12 +85,20 @@
                     <CheckBox Content="{Binding Source={StaticResource Loc}, Path=GraphFilterGroupNesting, Converter={StaticResource GraphLabel}}"
                               IsChecked="{Binding #GraphWindowRoot.DataContext.ShowGroupNesting, Mode=TwoWay}"
                               Foreground="#E040FB" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                    <CheckBox Content="{Binding Source={StaticResource Loc}, Path=GraphFilterTransitive, Converter={StaticResource GraphLabel}}"
+                              IsChecked="{Binding #GraphWindowRoot.DataContext.ShowTransitive, Mode=TwoWay}" Foreground="#C9A0FF" ToolTip.Tip="{Binding Source={StaticResource Loc}, Path=GraphFilterTransitiveTooltip}"
+                              VerticalAlignment="Center" Margin="0,0,10,0"/>
                     <CheckBox Content="{Binding Source={StaticResource Loc}, Path=GraphFilterGpoLinks, Converter={StaticResource GraphLabel}}"
                               IsChecked="{Binding #GraphWindowRoot.DataContext.ShowGpoLinks, Mode=TwoWay}"
                               Foreground="#FFB347" VerticalAlignment="Center" Margin="0,0,10,0"/>
                     <CheckBox Content="{Binding Source={StaticResource Loc}, Path=GraphFilterGpoInheritance, Converter={StaticResource GraphLabel}}"
                               IsChecked="{Binding #GraphWindowRoot.DataContext.ShowGpoInheritance, Mode=TwoWay}"
-                              Foreground="#D08000" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                              ToolTip.Tip="{Binding Source={StaticResource Loc}, Path=GraphFilterGpoInheritanceTooltip}"
+                              Foreground="#D08000" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                    <CheckBox Content="{Binding Source={StaticResource Loc}, Path=GraphFilterEverywhere, Converter={StaticResource GraphLabel}}"
+                              IsChecked="{Binding #GraphWindowRoot.DataContext.ShowGpoInheritanceEverywhere, Mode=TwoWay}" Foreground="#D08000" ToolTip.Tip="{Binding Source={StaticResource Loc}, Path=GraphFilterEverywhereTooltip}"
+                              IsEnabled="{Binding #GraphWindowRoot.DataContext.ShowGpoInheritance}"
+                              VerticalAlignment="Center" Margin="0,0,10,0"/>
                     <CheckBox Content="{Binding Source={StaticResource Loc}, Path=GraphFilterPso, Converter={StaticResource GraphLabel}}"
                               IsChecked="{Binding #GraphWindowRoot.DataContext.ShowPsoLinks, Mode=TwoWay}"
                               Foreground="#FF6B6B" VerticalAlignment="Center" Margin="0,0,10,0"/>
@@ -81,13 +113,94 @@
                               Foreground="#AAAAAA" VerticalAlignment="Center"/>
                 </WrapPanel>
 
+                <!-- Ligne 3 : les types d'objets montrés -->
+                <WrapPanel Orientation="Horizontal">
+                    <TextBlock Text="{Binding Source={StaticResource Loc}, Path=GraphObjects}"
+                               Classes="label" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                    <CheckBox Content="{Binding Source={StaticResource Loc}, Path=GraphTypeOu, Converter={StaticResource GraphLabel}}"
+                              IsChecked="{Binding #GraphWindowRoot.DataContext.ShowOus, Mode=TwoWay}"
+                              VerticalAlignment="Center" Margin="0,0,10,0"/>
+                    <CheckBox Content="{Binding Source={StaticResource Loc}, Path=GraphTypeUsers, Converter={StaticResource GraphLabel}}"
+                              IsChecked="{Binding #GraphWindowRoot.DataContext.ShowUsers, Mode=TwoWay}"
+                              VerticalAlignment="Center" Margin="0,0,10,0"/>
+                    <CheckBox Content="{Binding Source={StaticResource Loc}, Path=GraphTypeServiceAccounts, Converter={StaticResource GraphLabel}}"
+                              IsChecked="{Binding #GraphWindowRoot.DataContext.ShowServiceAccounts, Mode=TwoWay}"
+                              VerticalAlignment="Center" Margin="0,0,10,0"/>
+                    <CheckBox Content="{Binding Source={StaticResource Loc}, Path=GraphTypeGroups, Converter={StaticResource GraphLabel}}"
+                              IsChecked="{Binding #GraphWindowRoot.DataContext.ShowGroups, Mode=TwoWay}"
+                              VerticalAlignment="Center" Margin="0,0,10,0"/>
+                    <CheckBox Content="{Binding Source={StaticResource Loc}, Path=GraphTypeComputers, Converter={StaticResource GraphLabel}}"
+                              IsChecked="{Binding #GraphWindowRoot.DataContext.ShowComputers, Mode=TwoWay}"
+                              VerticalAlignment="Center" Margin="0,0,10,0"/>
+                    <CheckBox Content="{Binding Source={StaticResource Loc}, Path=GraphTypeGpos, Converter={StaticResource GraphLabel}}"
+                              IsChecked="{Binding #GraphWindowRoot.DataContext.ShowGpos, Mode=TwoWay}"
+                              VerticalAlignment="Center" Margin="0,0,10,0"/>
+                    <CheckBox Content="{Binding Source={StaticResource Loc}, Path=GraphTypePsos, Converter={StaticResource GraphLabel}}"
+                              IsChecked="{Binding #GraphWindowRoot.DataContext.ShowPsos, Mode=TwoWay}"
+                              VerticalAlignment="Center" Margin="0,0,10,0"/>
+                    <CheckBox Content="{Binding Source={StaticResource Loc}, Path=GraphTypeContainers, Converter={StaticResource GraphLabel}}"
+                              IsChecked="{Binding #GraphWindowRoot.DataContext.ShowContainers, Mode=TwoWay}"
+                              VerticalAlignment="Center" Margin="0,0,10,0"/>
+                </WrapPanel>
+
+                <!-- Ligne 4 : les tiers du domaine ouvert, quel que soit le modèle ; absente sans tiering -->
+                <WrapPanel Orientation="Horizontal" IsVisible="{Binding #GraphWindowRoot.DataContext.HasTiers}">
+                    <TextBlock Text="{Binding Source={StaticResource Loc}, Path=GraphTiers}"
+                               Classes="label" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                    <ItemsControl ItemsSource="{Binding #GraphWindowRoot.DataContext.Tiers}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><WrapPanel Orientation="Horizontal"/></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:GraphTierFilter">
+                                <CheckBox Content="{Binding Label}" IsChecked="{Binding IsChecked, Mode=TwoWay}"
+                                          VerticalAlignment="Center" Margin="0,0,10,0"/>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </WrapPanel>
+
             </StackPanel>
         </Border>
 
-        <!-- ═══ CANVAS GRAPHE ═══ -->
-        <Border Grid.Row="1" Background="{DynamicResource CodeBg}" ClipToBounds="True">
-            <ContentControl x:Name="GraphHost" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
-        </Border>
+        <!-- ═══ CANVAS GRAPHE, et la liste des objets affichés ═══ -->
+        <Grid Grid.Row="1" ColumnDefinitions="*,Auto">
+            <Border Background="{DynamicResource CodeBg}" ClipToBounds="True">
+                <ContentControl x:Name="GraphHost" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
+            </Border>
+
+            <!-- Les objets du graphe, filtrés par leur nom : un clic centre la vue sur l'objet, un double-clic le met en focus -->
+            <Border Grid.Column="1" Width="270" Padding="10,10,10,6" BorderThickness="1,0,0,0" BorderBrush="#33FFFFFF"
+                    IsVisible="{Binding #GraphWindowRoot.DataContext.ShowList}">
+                <DockPanel>
+                    <TextBox DockPanel.Dock="Top" Text="{Binding #GraphWindowRoot.DataContext.ListFilter, Mode=TwoWay}"
+                             PlaceholderText="{Binding Source={StaticResource Loc}, Path=GraphListFilter}"/>
+                    <TextBlock DockPanel.Dock="Top" Text="{Binding #GraphWindowRoot.DataContext.ListCount}"
+                               Foreground="{DynamicResource TextMuted}" FontSize="11" Margin="2,6,0,4"/>
+                    <TextBlock DockPanel.Dock="Bottom" Text="{Binding Source={StaticResource Loc}, Path=GraphListHint}"
+                               Foreground="{DynamicResource TextMuted}" FontSize="11" TextWrapping="Wrap" Margin="2,6,0,0"/>
+                    <ListBox x:Name="NodeList" ItemsSource="{Binding #GraphWindowRoot.DataContext.ListItems}"
+                             SelectionChanged="OnListSelectionChanged" DoubleTapped="OnListDoubleTapped" Background="Transparent">
+                        <ListBox.Styles>
+                            <Style Selector="ListBoxItem">
+                                <Setter Property="Padding" Value="6,3"/>
+                                <Setter Property="MinHeight" Value="0"/>
+                            </Style>
+                        </ListBox.Styles>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:GraphListItem">
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Right" Text="{Binding Tier}" Foreground="{DynamicResource TextMuted}"
+                                               FontSize="10" VerticalAlignment="Center" Margin="6,0,0,0"/>
+                                    <ContentControl Content="{Binding Display, Converter={StaticResource GraphLabel}}" FontSize="12"
+                                                    VerticalAlignment="Center"/>
+                                </DockPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </DockPanel>
+            </Border>
+        </Grid>
 
         <!-- ═══ BARRE D'INFO NŒUD SÉLECTIONNÉ ═══ -->
         <Border Grid.Row="2" Classes="footer" Padding="16,8">

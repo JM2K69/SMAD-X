@@ -16,6 +16,7 @@ using SMADX.Services;
 using SMADX.Services.AttackPaths;
 using SMADX.Services.Audit;
 using SMADX.Services.Labs;
+using SMADX.Services.Tiering;
 using SMADX.ViewModels;
 using SMADX.Views;
 
@@ -51,6 +52,27 @@ foreach (var (culture, lang) in new[] { ("fr-FR", "fr"), ("en-US", "en") })
     // ─── Graphe des relations ──────────────────────────────────────────────────
     vm.ShowGraphViewCommand.Execute(null);
     CaptureGraph(dialogs.Graph!, Out("graph"));
+
+    // Le focus : un objet et ses voisins (la recherche, ou un double-clic sur le nœud)
+    var focused = dialogs.Graph!;
+    focused.SearchText = "Domain Admins";
+    focused.FocusSearchCommand.Execute(null);
+    focused.ListFilter = "admin";
+    CaptureGraph(focused, Out("graph-focus"));
+
+    // Les filtres sur un grand domaine : un domaine neuf cloisonné selon HardenAD, le Tier 0 seul, sans GPO ni conteneurs
+    var hardened = new ADDataService().CreateFreshDomainStructure("corp.local");
+    TierModelService.Apply(hardened, TierModelCatalog.Find("hardenad")!, new DateTime(2026, 10, 22));
+    // Le domaine entier : les noms des objets les plus reliés seulement, en vue d'ensemble, et la liste des objets
+    CaptureGraph(new GraphViewModel(hardened), Out("graph-hardenad"));
+    var tiered = new GraphViewModel(hardened) { ShowGpos = false, ShowContainers = false };
+    var tieredWindow = new GraphWindow(tiered) { Width = 1400, Height = 860 };
+    tieredWindow.Show();
+    foreach (var tier in tiered.Tiers.Where(t => t.Key != "Tier 0")) tier.IsChecked = false;
+    Pump(6000);
+    tieredWindow.GetVisualDescendants().OfType<GraphCanvas>().Single().FitView();
+    Capture(tieredWindow, Out("graph-tier0"));
+    TierConfigurationService.Instance.ResetToDefaults();
 
     // ─── Délégations et sites ──────────────────────────────────────────────────
     vm.ShowDelegationsCommand.Execute(null);

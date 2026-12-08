@@ -364,6 +364,34 @@ namespace SMADX.Helpers
         public string GraphRelayoutTooltip => _localizationService["Graph.RelayoutTooltip"];
         public string GraphReloadTooltip => _localizationService["Graph.ReloadTooltip"];
         public string GraphClose => _localizationService["Graph.Close"];
+        public string GraphList => _localizationService["Graph.List"];
+        public string GraphListTooltip => _localizationService["Graph.ListTooltip"];
+        public string GraphListFilter => _localizationService["Graph.ListFilter"];
+        public string GraphListCount => _localizationService["Graph.ListCount"];
+        public string GraphListHint => _localizationService["Graph.ListHint"];
+        public string GraphObjects => _localizationService["Graph.Objects"];
+        public string GraphTiers => _localizationService["Graph.Tiers"];
+        public string GraphNoTier => _localizationService["Graph.NoTier"];
+        public string GraphFilterEverywhere => _localizationService["Graph.FilterEverywhere"];
+        public string GraphFilterGpoInheritanceTooltip => _localizationService["Graph.FilterGpoInheritanceTooltip"];
+        public string GraphFilterEverywhereTooltip => _localizationService["Graph.FilterEverywhereTooltip"];
+        public string GraphFilterTransitive => _localizationService["Graph.FilterTransitive"];
+        public string GraphFilterTransitiveTooltip => _localizationService["Graph.FilterTransitiveTooltip"];
+        public string GraphTypeOu => _localizationService["Graph.TypeOu"];
+        public string GraphTypeUsers => _localizationService["Graph.TypeUsers"];
+        public string GraphTypeServiceAccounts => _localizationService["Graph.TypeServiceAccounts"];
+        public string GraphTypeGroups => _localizationService["Graph.TypeGroups"];
+        public string GraphTypeComputers => _localizationService["Graph.TypeComputers"];
+        public string GraphTypeGpos => _localizationService["Graph.TypeGpos"];
+        public string GraphTypePsos => _localizationService["Graph.TypePsos"];
+        public string GraphTypeContainers => _localizationService["Graph.TypeContainers"];
+        public string GraphSearch => _localizationService["Graph.Search"];
+        public string GraphFocus => _localizationService["Graph.Focus"];
+        public string GraphFocusTooltip => _localizationService["Graph.FocusTooltip"];
+        public string GraphDepth => _localizationService["Graph.Depth"];
+        public string GraphDepthTooltip => _localizationService["Graph.DepthTooltip"];
+        public string GraphShowAll => _localizationService["Graph.ShowAll"];
+        public string GraphFocusStats => _localizationService["Graph.FocusStats"];
 
         // About
         public string AboutTitle => _localizationService["About.Title"];

@@ -88,7 +88,32 @@ namespace SMADX.Graph
         private readonly DispatcherTimer _timer;
         private int _simStepsRemaining;
 
+        // Recadrer quand la disposition est stabilisée (un focus : le petit graphe remplit la vue)
+        private bool _fitWhenSettled;
+
+        // Les liens montrés pour l'objet sélectionné seulement (l'héritage des GPO), hors de la disposition
+        private IReadOnlyList<GraphEdge> _selectionEdges = Array.Empty<GraphEdge>();
+
+        // Le nombre de liens de chaque nœud, et les repères : les plus reliés, nommés même en vue d'ensemble
+        private Dictionary<GraphNode, int> _degree = new();
+        private HashSet<GraphNode> _landmarks = new();
+
+        /// <summary>Taille à l'écran (px) à partir de laquelle tous les noms sont dessinés, s'ils ne se chevauchent pas.</summary>
+        private const double ReadableLabelSize = 7.5;
+
+        /// <summary>Taille à l'écran (px) des noms mis en avant en vue d'ensemble (sélection, voisins, repères, chemin).</summary>
+        private const double OverviewLabelSize = 10.5;
+
         public event Action<GraphNode?>? NodeSelected;
+
+        /// <summary>Double-clic sur un nœud : le focus sur lui et ses voisins.</summary>
+        public event Action<GraphNode>? NodeFocusRequested;
+
+        /// <summary>
+        /// Les liens à montrer quand un objet est sélectionné, sans peser sur la disposition : l'héritage des GPO de
+        /// l'objet (ou, pour une GPO, les objets qui la reçoivent).
+        /// </summary>
+        public Func<GraphNode, IReadOnlyList<GraphEdge>>? SelectionEdges { get; set; }
 
         public GraphCanvas()
         {
@@ -107,8 +132,8 @@ namespace SMADX.Graph
                 else
                 {
                     _timer.Stop();
-                    // Mise en place terminée : un chemin d'attaque surligné est recadré pour être lisible
-                    if (_highlightedPath.Count > 0)
+                    // Mise en place terminée : un chemin d'attaque surligné, ou un focus, est recadré pour être lisible
+                    if (_highlightedPath.Count > 0 || _fitWhenSettled)
                         FitView();
                 }
             };
@@ -136,16 +161,47 @@ namespace SMADX.Graph
 
         // ── API publique ──────────────────────────────────────────────────────
 
-        public void LoadGraph(List<GraphNode> nodes, List<GraphEdge> edges)
+        public void LoadGraph(List<GraphNode> nodes, List<GraphEdge> edges, bool fitWhenSettled = false)
         {
             _nodes = nodes;
             _edges = edges;
             _selectedNode = null;
+            _selectionEdges = Array.Empty<GraphEdge>();
             _hoveredNode = null;
+            _fitWhenSettled = fitWhenSettled;
+            _degree = _nodes.ToDictionary(n => n, _ => 0);
+            foreach (var edge in _edges)
+            {
+                if (_degree.ContainsKey(edge.Source)) _degree[edge.Source]++;
+                if (_degree.ContainsKey(edge.Target)) _degree[edge.Target]++;
+            }
+            var landmarks = Math.Clamp(_nodes.Count / 20, 5, 12);
+            _landmarks = _nodes.Where(n => _degree[n] > 0).OrderByDescending(n => _degree[n]).ThenBy(n => n.Label, StringComparer.Ordinal)
+                .Take(landmarks).ToHashSet();
             _simulation = new ForceSimulation(_nodes, _edges);
             _simStepsRemaining = 300;
             _timer.Start();
             FitView();
+            InvalidateVisual();
+        }
+
+        /// <summary>Centre la vue sur un nœud, à un zoom où les noms se lisent, et le sélectionne (la liste des objets).</summary>
+        public void CenterOn(GraphNode node)
+        {
+            double bw = Bounds.Width > 0 ? Bounds.Width : 800;
+            double bh = Bounds.Height > 0 ? Bounds.Height : 600;
+            _scale = Math.Max(_scale, 0.9);
+            _offsetX = bw / 2.0 - node.X * _scale;
+            _offsetY = bh / 2.0 - node.Y * _scale;
+            Select(node);
+        }
+
+        /// <summary>Sélectionne un nœud (le focus, après un rechargement) : ses liens et son héritage de GPO sont montrés.</summary>
+        public void Select(GraphNode? node)
+        {
+            _selectedNode = node;
+            _selectionEdges = node is not null && SelectionEdges is { } edges ? edges(node) : Array.Empty<GraphEdge>();
+            NodeSelected?.Invoke(node);
             InvalidateVisual();
         }
 
@@ -235,7 +291,9 @@ namespace SMADX.Graph
 
         private void DrawEdges(DrawingContext ctx)
         {
-            foreach (var edge in _edges)
+            // Les noms des liens de la sélection (droits délégués, GPO héritées) : lisibles et sans se chevaucher
+            var edgeLabels = new List<(string Text, Point At, Color Color)>();
+            foreach (var edge in _edges.Concat(_selectionEdges))
             {
                 var color = EdgeColors.TryGetValue(edge.Type, out var c) ? c : Colors.Gray;
                 bool highlighted = _selectedNode != null &&
@@ -285,8 +343,20 @@ namespace SMADX.Graph
                     string label = isInherited && !string.IsNullOrEmpty(edge.GpoName)
                         ? $"⬇ {edge.GpoName}"
                         : edge.Label;
-                    DrawEdgeLabel(ctx, label, (start.X + end.X) / 2, (start.Y + end.Y) / 2, color);
+                    edgeLabels.Add((label, new Point((start.X + end.X) / 2, (start.Y + end.Y) / 2), color));
                 }
+            }
+
+            if (9 * _scale < 6.5) return;
+            var placed = new List<Rect>();
+            foreach (var (text, at, color) in edgeLabels)
+            {
+                var ft = MakeFT(text, 9, Color.FromArgb(220, color.R, color.G, color.B));
+                var rect = new Rect(at.X - ft.Width / 2 - 3, at.Y - ft.Height / 2 - 2, ft.Width + 6, ft.Height + 4);
+                if (placed.Any(r => r.Intersects(rect))) continue;
+                placed.Add(rect);
+                ctx.DrawRectangle(new SolidColorBrush(Color.FromArgb(160, 18, 20, 26)), null, rect);
+                ctx.DrawText(ft, new Point(rect.X + 3, rect.Y + 2));
             }
         }
 
@@ -337,14 +407,6 @@ namespace SMADX.Graph
             ctx.DrawLine(pen, tip, new Point(tip.X - nx * size - px * size * 0.4, tip.Y - ny * size - py * size * 0.4));
         }
 
-        private void DrawEdgeLabel(DrawingContext ctx, string text, double x, double y, Color color)
-        {
-            var ft = MakeFT(text, 9, Color.FromArgb(220, color.R, color.G, color.B));
-            double w = ft.Width, h = ft.Height;
-            ctx.DrawRectangle(new SolidColorBrush(Color.FromArgb(160, 18, 20, 26)), null,
-                new Rect(x - w / 2 - 3, y - h / 2 - 2, w + 6, h + 4));
-            ctx.DrawText(ft, new Point(x - w / 2, y - h / 2));
-        }
 
         private void DrawNodes(DrawingContext ctx)
         {
@@ -353,7 +415,7 @@ namespace SMADX.Graph
             if (_selectedNode != null)
             {
                 connected = new HashSet<GraphNode> { _selectedNode };
-                foreach (var e in _edges)
+                foreach (var e in _edges.Concat(_selectionEdges))
                 {
                     if (e.Source == _selectedNode) connected.Add(e.Target);
                     if (e.Target == _selectedNode) connected.Add(e.Source);
@@ -370,6 +432,50 @@ namespace SMADX.Graph
             // Dessiner le nœud sélectionné en dernier (toujours au-dessus)
             if (_selectedNode != null)
                 DrawNode(ctx, _selectedNode, connected);
+
+            DrawLabels(ctx, connected);
+        }
+
+        /// <summary>
+        /// Les noms des nœuds, par-dessus les nœuds. Au zoom où ils se lisent, tous ; en vue d'ensemble, seulement
+        /// l'objet sélectionné et ses voisins, le nœud survolé, le chemin d'attaque et les objets les plus reliés,
+        /// à une taille lisible à l'écran. Un nom n'en recouvre jamais un autre : les plus importants passent d'abord,
+        /// les autres attendent le zoom (le survol donne toujours le nom).
+        /// </summary>
+        private void DrawLabels(DrawingContext ctx, HashSet<GraphNode>? connected)
+        {
+            bool readable = 11 * _scale >= ReadableLabelSize;
+            var path = _highlightedPath.ToHashSet();
+            int Rank(GraphNode n) =>
+                n == _selectedNode ? 0 : n == _hoveredNode ? 1 : path.Contains(n) ? 2
+                : connected?.Contains(n) == true ? 3 : _landmarks.Contains(n) ? 4 : 5;
+            var candidates = _nodes
+                .Where(n => connected == null || connected.Contains(n) || n == _hoveredNode)
+                .Select(n => (Node: n, Rank: Rank(n)))
+                .Where(c => readable || c.Rank <= 4)
+                .OrderBy(c => c.Rank).ThenByDescending(c => _degree.GetValueOrDefault(c.Node)).ToList();
+
+            // Le nœud sélectionné et le nœud survolé restent visibles : aucun autre nom ne passe sur eux (ni sur le halo)
+            var placed = new List<Rect>();
+            foreach (var node in new[] { _selectedNode, _hoveredNode }.OfType<GraphNode>())
+            {
+                double halo = node.Radius + 18;
+                placed.Add(new Rect(node.X - halo, node.Y - halo, 2 * halo, 2 * halo));
+            }
+            foreach (var (node, rank) in candidates)
+            {
+                bool isSel = node == _selectedNode;
+                // En vue d'ensemble, un nom mis en avant garde une taille lisible à l'écran
+                double size = readable ? 11 : OverviewLabelSize / _scale;
+                var color = isSel ? Colors.White : Color.FromArgb(225, 225, 225, 225);
+                var ft = MakeFTWith(Truncate(node.Label, 22), size, new SolidColorBrush(color), isSel ? BoldTypeface : DefaultTypeface);
+                double pad = size * 0.27;
+                var rect = new Rect(node.X - ft.Width / 2 - pad, node.Y + node.Radius + size * 0.4, ft.Width + 2 * pad, ft.Height + pad * 0.6);
+                if (rank > 1 && placed.Any(r => r.Intersects(rect))) continue;
+                placed.Add(rect);
+                ctx.DrawRectangle(new SolidColorBrush(Color.FromArgb(165, 18, 20, 26)), null, rect);
+                ctx.DrawText(ft, new Point(rect.X + pad, rect.Y + pad * 0.3));
+            }
         }
 
         private void DrawNode(DrawingContext ctx, GraphNode node, HashSet<GraphNode>? connected)
@@ -418,25 +524,10 @@ namespace SMADX.Graph
             var ift = MakeFT(icon, iconSize, iconBrush);
             ctx.DrawText(ift, new Point(node.X - ift.Width / 2, node.Y - ift.Height / 2));
 
-            // ── Label sous le nœud ───────────────────────────────────────────
-            var labelTypeface = isSel ? BoldTypeface : DefaultTypeface;
-            var lColor = isSel
-                ? Colors.White
-                : isDim
-                    ? Color.FromArgb(60, 180, 180, 180)
-                    : Color.FromArgb(220, 220, 220, 220);
-            var lft = MakeFTWith(Truncate(node.Label, 22), 11, new SolidColorBrush(lColor), labelTypeface);
-            double lx = node.X - lft.Width / 2;
-            double ly = node.Y + node.Radius + 5;
-            if (!isDim)
-            {
-                ctx.DrawRectangle(new SolidColorBrush(Color.FromArgb(150, 18, 20, 26)), null,
-                    new Rect(lx - 3, ly - 1, lft.Width + 6, lft.Height + 2));
-            }
-            ctx.DrawText(lft, new Point(lx, ly));
+            // Le nom est dessiné à part, par-dessus tous les nœuds (DrawLabels)
 
-            // ── Tier badge ───────────────────────────────────────────────────
-            if (!string.IsNullOrEmpty(node.Tier) && !isDim)
+            // ── Tier badge, seulement si le nœud est assez grand à l'écran pour le porter ──
+            if (!string.IsNullOrEmpty(node.Tier) && !isDim && (node.Radius * _scale >= 12 || isSel))
             {
                 var tft = MakeFT(node.Tier, 8, Colors.White);
                 double bx = node.X + node.Radius * 0.55 - tft.Width / 2;
@@ -461,6 +552,8 @@ namespace SMADX.Graph
                 ADObjectType.Computer,
                 ADObjectType.Policy,
                 ADObjectType.PasswordSettingsObject,
+                ADObjectType.GMSA,
+                ADObjectType.Container,
             }.Select(type => (type, text: MakeFT(loc[$"ObjectType.{type}"], 11, labelColor))).ToArray();
 
             // Arêtes de légende (trait plein + pointillé pour héritage)
@@ -635,20 +728,25 @@ namespace SMADX.Graph
             var world = ScreenToWorld(pos);
             var hit = HitTest(world);
 
+            if (hit != null && e.ClickCount == 2)
+            {
+                // Double-clic : le focus sur ce nœud (la fenêtre recharge le graphe autour de lui)
+                e.Handled = true;
+                NodeFocusRequested?.Invoke(hit);
+                return;
+            }
             if (hit != null)
             {
                 _dragNode = hit;
                 _dragOffset = new Point(hit.X - world.X, hit.Y - world.Y);
                 hit.IsDragging = true;
-                _selectedNode = hit;
-                NodeSelected?.Invoke(hit);
+                Select(hit);
             }
             else
             {
                 _isPanning = true;
                 _panStart  = new Point(pos.X - _offsetX, pos.Y - _offsetY);
-                _selectedNode = null;
-                NodeSelected?.Invoke(null);
+                Select(null);
             }
             e.Handled = true;
             InvalidateVisual();
