@@ -114,6 +114,16 @@ namespace SMARX.Services.Labs
                         return q;
                     }).ToList()
                 };
+            // Entraînement : le réglage des vérifications des questions, et pas plus de vérifications qu'il n'en permet
+            if (!lab.Exam && lab.Questions.Count > 0)
+            {
+                if (submission.Lab.QuestionCheckLimit != lab.QuestionCheckLimit)
+                    issues.Add(new(LabIssueLevel.Warning, T(culture, "Le nombre de vérifications du QCM de l'exercice reçu n'est pas le vôtre : il a été modifié.",
+                                                                     "The number of question checks in the lab received is not yours: it was changed.")));
+                if (lab.QuestionCheckLimit is { } limit && submission.QuestionChecksUsed > limit)
+                    issues.Add(new(LabIssueLevel.Error, T(culture, $"QCM vérifié {submission.QuestionChecksUsed} fois pour {limit} permises.",
+                                                                   $"Questions checked {submission.QuestionChecksUsed} times, {limit} allowed.")));
+            }
             var toReview = result.Questions.Count(q => q.NeedsReview);
             if (toReview > 0)
                 issues.Add(new(LabIssueLevel.Warning, T(culture, $"{toReview} réponse(s) à noter à la main.", $"{toReview} answer(s) to grade by hand.")));
@@ -146,6 +156,8 @@ namespace SMARX.Services.Labs
                 sb.Append($"- **{T(culture, "Note provisoire", "Provisional grade")}** : {T(culture, $"{row.ToReview} réponse(s) reste(nt) à noter par le formateur.", $"{row.ToReview} answer(s) still to be graded by the trainer.")}\n");
             if (row.HintsUsed > 0 && !lab.Exam)
                 sb.Append($"- **{T(culture, "Indices consultés", "Hints viewed")}** : {row.HintsUsed}\n");
+            if (row.Submission is { QuestionChecksUsed: > 0 and var used } && !lab.Exam)
+                sb.Append($"- **{T(culture, "Vérifications du QCM", "Question checks")}** : {used}{(lab.QuestionCheckLimit is { } most ? $" / {most}" : "")}\n");
             sb.Append('\n');
 
             sb.Append($"## {T(culture, "Objectifs", "Objectives")}\n\n");

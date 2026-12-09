@@ -101,6 +101,13 @@ namespace SMADX.ViewModels
         [ObservableProperty]
         private string _text;
 
+        /// <summary>Réponse figée : l'apprenant a fait sa dernière vérification du QCM.</summary>
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(IsEditable))]
+        private bool _isLocked;
+
+        public bool IsEditable => !IsLocked;
+
         [ObservableProperty]
         private bool _isHintVisible;
 

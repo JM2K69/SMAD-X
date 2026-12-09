@@ -42,7 +42,7 @@ During an exam, the menu offers only **Show the current lab**: neither **Leave t
 
 ## Checking
 
-**Check** grades all the objectives and questions on the servers as they are:
+**Check** grades all the objectives on the servers as they are, as often as you like. When the lab has questions, the button reads **Check objectives**: it does not look at your answers.
 
 | Sign | Meaning |
 |---|---|
@@ -54,8 +54,18 @@ During an exam, the menu offers only **Show the current lab**: neither **Leave t
 Each objective says why: the access tested and its result, the accesses too many or missing, the rule that is not met. The score shows at the top right.
 
 - **Hint** opens the hint of an objective or a question. The hints viewed are recorded in the copy.
-- **Restart** puts back the starting servers.
-- The comprehension **questions** (choices, matching, written answer) are graded with the objectives.
+- **Restart** puts back the starting servers. Your answers to the questions stay, with their last check.
+
+### Checking your answers to the questions
+
+The comprehension **questions** (choices, matching, written answer) have their own button, **Check my answers**, under the questions. Each question is then marked right, wrong or incomplete; the right answer is never given. A written answer SMAR-X does not recognise is left to the trainer.
+
+This button works a limited number of times: **twice** by default, or the number the trainer chose. With no limit, trying every answer would be enough. Before each check, SMAR-X says how many are left and asks you to confirm: declining costs nothing. After the **last check, your answers are locked**: they can no longer be changed, and your copy keeps the answers that were checked.
+
+- **Check objectives** stays available with no limit: only the questions are counted.
+- The score counts checked answers only: changing an answer does not change the score until the next check.
+- **Restart** and switching the language do not give checks back. The number of checks done is written in the copy.
+- The trainer may allow no check at all. The text under the questions then says so: your answers will be graded by the trainer. The same goes when the file you received is a subject without the answer key, and in an exam.
 
 ## The copy
 

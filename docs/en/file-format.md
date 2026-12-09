@@ -44,6 +44,8 @@ Format v3 (SMAD-X 0.10) adds:
 - the answer key, which only exists in the trainer's copy: `Correct` on the right choices, `Match` on each matching item (the `Id` of its proposal), `AcceptedAnswers` for a written answer;
 - `Partial` on an objective: partial credit.
 
+`QuestionChecks` (in a SMAD-X lab as in a SMAR-X lab) gives the number of answer checks allowed in practice: `0` for none, `-1` for no limit. The key is written only when it differs from the default. When it is absent, the value is `2`.
+
 The **subject** is the same file without the answer key and, for an exam, without the hints; a matching question's proposals are shuffled in it. An exam that still holds hints or an answer key is the trainer's copy: SMAD-X refuses to open it.
 
 ## The submission: `.smadx-submission.json`
@@ -53,6 +55,8 @@ A learner's submission (`"Format": "smadx-submission"`) holds their name (`Stude
 `ElapsedMinutes` gives the time spent on the lab, resumed sessions included; `EngineVersion` and `RulesVersion`, the SMAD-X version that wrote the submission and the fingerprint of its audit rules: Studio warns when they differ from its own. These three fields exist since format v2 (SMAD-X 0.9).
 
 Format v3 (SMAD-X 0.10) adds `Answers`, the answers to the questions by question id (`Choices`, the ticked choices; `Matches`, each item and the proposal chosen; or `Text`), and `StudentId`, the learner's optional ID.
+
+`QuestionChecksUsed` (in a SMAD-X submission as in a SMAR-X copy) counts the answer checks already done. The key is written only after the first one.
 
 `SessionId` identifies the work session, drawn at random when the lab opens: the identifiers (`Id`) of the objects in the working domain are derived from it. `Seal` is the seal: the SHA-256, in hexadecimal, of the submission without the `Seal` key, written as compact JSON. It does not depend on the layout, only on content: the slightest change breaks it.
 

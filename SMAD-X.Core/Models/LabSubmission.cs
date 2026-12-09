@@ -54,6 +54,13 @@ namespace SMADX.Models
         /// <summary>Réponses aux questions, par identifiant de question.</summary>
         public Dictionary<string, LabAnswer> Answers { get; set; } = new();
 
+        /// <summary>
+        /// Vérifications du QCM déjà faites (entraînement) : reprendre la copie ne les rend pas. Quand elles atteignent
+        /// la limite de l'exercice (<see cref="LabDefinition.QuestionCheckLimit"/>), les réponses sont figées.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public int QuestionChecksUsed { get; set; }
+
         /// <summary>Exercice reçu par l'apprenant (pour reprendre le travail ; la correction utilise celui du formateur).</summary>
         public LabDefinition Lab { get; set; } = null!;
 

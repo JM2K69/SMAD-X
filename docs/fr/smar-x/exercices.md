@@ -42,7 +42,7 @@ Pendant un examen, le menu ne propose que **Afficher l'exercice en cours** : ni 
 
 ## Vérifier
 
-**Vérifier** corrige tous les objectifs et les questions sur les serveurs tels qu'ils sont :
+**Vérifier** corrige tous les objectifs sur les serveurs tels qu'ils sont, autant de fois que vous voulez. Quand l'exercice a des questions, le bouton s'appelle **Vérifier les objectifs** : il ne regarde pas vos réponses.
 
 | Signe | Sens |
 |---|---|
@@ -54,12 +54,22 @@ Pendant un examen, le menu ne propose que **Afficher l'exercice en cours** : ni 
 Chaque objectif dit pourquoi : l'accès testé et son résultat, les accès en trop ou qui manquent, la règle qui n'est pas respectée. Le score s'affiche en haut à droite.
 
 - **Indice** ouvre l'indice d'un objectif ou d'une question. Les indices consultés sont notés dans la copie.
-- **Recommencer** remet les serveurs de départ.
-- Les **questions** de compréhension (choix, association, réponse écrite) sont corrigées avec les objectifs.
+- **Recommencer** remet les serveurs de départ. Vos réponses aux questions restent, avec leur dernière vérification.
+
+### Vérifier ses réponses aux questions
+
+Les **questions** de compréhension (choix, association, réponse écrite) ont leur propre bouton, **Vérifier mes réponses**, sous les questions. Chaque question est alors marquée juste, inexacte ou incomplète, sans que la bonne réponse soit donnée. Une réponse écrite que SMAR-X ne reconnaît pas est laissée au formateur.
+
+Ce bouton ne sert qu'un nombre limité de fois : **deux** par défaut, ou le nombre choisi par le formateur. Sans limite, il n'y aurait qu'à essayer toutes les réponses. Avant chaque vérification, SMAR-X dit combien il en reste et demande de confirmer : refuser ne coûte rien. Après la **dernière vérification, vos réponses sont figées** : elles ne se modifient plus, et votre copie garde celles qui ont été vérifiées.
+
+- **Vérifier les objectifs** reste disponible sans limite : seules les questions sont comptées.
+- Le score ne tient compte que des réponses vérifiées : changer une réponse ne change pas le score avant la vérification suivante.
+- **Recommencer** et le changement de langue ne rendent pas de vérification. Le nombre de vérifications faites est écrit dans la copie.
+- Le formateur peut ne permettre aucune vérification. Le texte sous les questions l'indique alors : vos réponses seront corrigées par le formateur. C'est aussi le cas quand le fichier reçu est un sujet sans corrigé, et en examen.
 
 ## La copie
 
-Avec son nom et, s'il le veut, son **identifiant** (son numéro ou son adresse, repris par les exports de notes), l'apprenant enregistre sa copie : **Enregistrer ma copie…** écrit un fichier `.smarx-submission.json`. Il contient l'exercice reçu, les serveurs de l'apprenant, ses réponses, les indices consultés, et la date de début et d'enregistrement. La copie est **scellée** : le sceau couvre tout son contenu, si bien qu'une copie retouchée à la main se repère à la correction. Le formateur crée les exercices et corrige les copies d'une classe dans [SMAD-X Studio](../exercices/studio.md#exercices-smar-x).
+Avec son nom et, s'il le veut, son **identifiant** (son numéro ou son adresse, repris par les exports de notes), l'apprenant enregistre sa copie : **Enregistrer ma copie…** écrit un fichier `.smarx-submission.json`. Il contient l'exercice reçu, les serveurs de l'apprenant, ses réponses, le nombre de vérifications de ses réponses, les indices consultés, et la date de début et d'enregistrement. La copie est **scellée** : le sceau couvre tout son contenu, si bien qu'une copie retouchée à la main se repère à la correction. Le formateur crée les exercices et corrige les copies d'une classe dans [SMAD-X Studio](../exercices/studio.md#exercices-smar-x).
 
 ## Le mode examen
 

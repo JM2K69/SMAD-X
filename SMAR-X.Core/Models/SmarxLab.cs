@@ -29,6 +29,16 @@ namespace SMARX.Models
         /// <summary>En examen, « Vérifier » reste disponible, sans score ni explication.</summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         public bool ExamCheck { get; set; }
+        /// <summary>
+        /// Vérifications des questions permises en entraînement (voir <see cref="LabQuestionChecks"/>) : absent = 2,
+        /// 0 = aucune, -1 = sans limite. Après la dernière, les réponses sont figées ; les objectifs, eux, se vérifient
+        /// sans limite. Écrit seulement s'il diffère du défaut.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public int? QuestionChecks { get; set; }
+        /// <summary>Nombre de vérifications des questions permises ; null = sans limite.</summary>
+        [JsonIgnore]
+        public int? QuestionCheckLimit => LabQuestionChecks.Limit(QuestionChecks);
         /// <summary>Version de SMAR-X qui a écrit l'exercice.</summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public string? EngineVersion { get; set; }
@@ -189,6 +199,9 @@ namespace SMARX.Models
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? EngineVersion { get; set; }
         public List<string> HintsUsed { get; set; } = new();
         public Dictionary<string, LabAnswer> Answers { get; set; } = new();
+        /// <summary>Vérifications des questions déjà faites ; écrit seulement après la première.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public int QuestionChecksUsed { get; set; }
         public SmarxLab Lab { get; set; } = new();
         public SmarxDocument Work { get; set; } = new();
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Seal { get; set; }

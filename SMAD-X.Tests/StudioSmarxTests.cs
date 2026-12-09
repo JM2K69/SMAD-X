@@ -47,6 +47,26 @@ public class StudioSmarxTests
     private static SmarxStudioViewModel Open(SmarxLab lab, Dialogs? dialogs = null, string? path = null) =>
         new(lab, path, dialogs ?? new Dialogs(), _ => { }, "fr-FR");
 
+    [Fact]
+    public void QuestionChecks_AreSetPerLab_TwoByDefault_NoneOrNoLimit()
+    {
+        var vm = Open(SmarxBuiltInLabs.All().Single(l => l.Id == "samba-carol-ecrit"));
+        Assert.Equal(LabQuestionChecks.Default, vm.QuestionChecks);
+        Assert.False(vm.QuestionChecksUnlimited);
+
+        vm.QuestionChecks = 0;
+        Assert.Equal(0, vm.Lab.QuestionChecks);
+        vm.QuestionChecks = 2;
+        Assert.Null(vm.Lab.QuestionChecks); // le défaut ne s'écrit pas dans le fichier
+
+        vm.QuestionChecks = 4;
+        vm.QuestionChecksUnlimited = true;
+        Assert.Equal(LabQuestionChecks.Unlimited, vm.Lab.QuestionChecks);
+        Assert.Null(vm.Lab.QuestionCheckLimit);
+        vm.QuestionChecksUnlimited = false;
+        Assert.Equal(4, vm.QuestionChecks);
+    }
+
     /// <summary>La solution du dossier d'équipe, comme le formateur l'enregistrerait depuis SMAR-X.</summary>
     private static SmarxDocument TeamFolderSolution(SmarxLab lab)
     {

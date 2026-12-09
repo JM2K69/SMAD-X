@@ -159,24 +159,153 @@ public class LabViewModelTests
         Assert.False(next.HasUnsavedChanges);
     }
 
-    [Fact]
-    public async Task Check_GradesTheQuestions_OutsideAnExamOnly()
+    /// <summary>Ouvre un exercice dans une fenêtre principale neuve : son exemplaire complet, ou le sujet qu'exporte Studio.</summary>
+    private static async Task<(LabViewModel Lab, MainWindowViewModel Main, FakeDialogService Dialogs)> OpenLabFile(LabDefinition definition, bool subject = false)
     {
         var file = TempFile(LabService.FileExtension);
-        new LabService().SaveFile(HygieneWithQuestions(exam: false), file);
-        await _main.OpenStartupFileAsync(file);
-        var lab = _dialogs.LastLab!;
+        if (subject) new LabService().SaveSubject(definition, file);
+        else new LabService().SaveFile(definition, file);
+        var dialogs = new FakeDialogService();
+        var main = new MainWindowViewModel(dialogs);
+        await main.OpenStartupFileAsync(file);
+        return (dialogs.LastLab!, main, dialogs);
+    }
+
+    [Fact]
+    public async Task Check_LooksAtTheObjectivesOnly_AndCheckMyAnswers_GradesTheQuestions()
+    {
+        var (lab, _, dialogs) = await OpenLabFile(HygieneWithQuestions(exam: false));
         lab.Questions[0].Choices[0].IsSelected = true;
         lab.Questions[1].Prompts[0].Selected = lab.Questions[1].Prompts[0].Options.Single(o => o.Id == "a");
         lab.Questions[2].Text = "autre chose";
 
         lab.CheckCommand.Execute(null);
+        Assert.Equal(LocalizationService.Instance["Lab.CheckObjectives"], lab.CheckLabel);
+        Assert.All(lab.Questions, q => Assert.Null(q.Passed)); // « Vérifier » ne dit rien des réponses
+        Assert.Equal(0, lab.Points);
+        Assert.Equal(0, lab.QuestionChecksUsed);
+
+        dialogs.ConfirmAnswer = true;
+        await lab.CheckQuestionsCommand.ExecuteAsync(null);
 
         Assert.True(lab.Questions[0].Passed);
         Assert.False(lab.Questions[1].Passed);
         Assert.False(lab.Questions[2].Passed);
         Assert.Equal(2, lab.Points); // q1 seulement : aucun objectif atteint
         Assert.Equal(lab.Lab.ObjectivePoints + 5, lab.MaxPoints);
+    }
+
+    [Fact]
+    public async Task CheckMyAnswers_WorksTwice_ThenLocksTheAnswers_WhileTheObjectivesStayCheckable()
+    {
+        var loc = LocalizationService.Instance;
+        var (lab, _, dialogs) = await OpenLabFile(HygieneWithQuestions(exam: false));
+        Assert.Equal(2, lab.QuestionChecksLeft);
+        Assert.Equal(string.Format(loc["Lab.QuestionChecks.Left"], 2), lab.QuestionChecksStatus);
+
+        // Refuser la confirmation ne coûte pas de vérification
+        dialogs.ConfirmAnswer = false;
+        await lab.CheckQuestionsCommand.ExecuteAsync(null);
+        Assert.Equal(0, lab.QuestionChecksUsed);
+        Assert.All(lab.Questions, q => Assert.Null(q.Passed));
+
+        dialogs.ConfirmAnswer = true;
+        lab.Questions[0].Choices[1].IsSelected = true;
+        await lab.CheckQuestionsCommand.ExecuteAsync(null);
+        Assert.Equal(string.Format(loc["Lab.QuestionChecks.Confirm.Message"], 2), dialogs.Confirmations[^1]);
+        Assert.False(lab.Questions[0].Passed);
+        Assert.False(lab.AnswersLocked);
+        Assert.Equal(loc["Lab.QuestionChecks.Last"], lab.QuestionChecksStatus);
+
+        lab.Questions[0].Choices[0].IsSelected = true;
+        await lab.CheckQuestionsCommand.ExecuteAsync(null);
+        Assert.Equal(loc["Lab.QuestionChecks.Confirm.Last"], dialogs.Confirmations[^1]);
+        Assert.True(lab.Questions[0].Passed);
+        Assert.True(lab.AnswersLocked);
+        Assert.All(lab.Questions, q => Assert.True(q.IsLocked));
+        Assert.False(lab.CheckQuestionsCommand.CanExecute(null));
+        Assert.Equal(loc["Lab.QuestionChecks.Spent"], lab.QuestionChecksStatus);
+
+        // Une réponse changée malgré tout ne compte pas : la copie garde celle qui a été vérifiée
+        lab.Questions[0].Choices[1].IsSelected = true;
+        Assert.Equal(["a"], lab.Answers()["q1"].Choices);
+        await lab.CheckQuestionsCommand.ExecuteAsync(null);
+        Assert.Equal(2, lab.QuestionChecksUsed);
+
+        // Les objectifs se vérifient toujours ; « Recommencer » ne rend pas de vérification
+        Assert.True(lab.CheckCommand.CanExecute(null));
+        lab.CheckCommand.Execute(null);
+        lab.CheckCommand.Execute(null);
+        Assert.Equal(2, lab.Points);
+        lab.RestartCommand.Execute(null);
+        Assert.Equal(2, lab.QuestionChecksUsed);
+        Assert.True(lab.Questions[0].Passed);
+        Assert.Equal(2, lab.Points);
+    }
+
+    [Fact]
+    public async Task QuestionChecks_AreKeptInTheSubmission_AndAResumedCopyStaysLocked()
+    {
+        var (lab, main, dialogs) = await OpenLabFile(HygieneWithQuestions(exam: false));
+        lab.StudentName = "Lou";
+        var path = TempFile(LabSubmissionService.FileExtension);
+        dialogs.SavePath = path;
+        await lab.SaveSubmissionCommand.ExecuteAsync(null);
+
+        dialogs.ConfirmAnswer = true;
+        lab.Questions[0].Choices[0].IsSelected = true;
+        await lab.CheckQuestionsCommand.ExecuteAsync(null);
+        // La copie déjà enregistrée est réécrite : rouvrir l'ancienne version ne rendrait pas la vérification
+        Assert.Equal(1, new LabSubmissionService().LoadFile(path).QuestionChecksUsed);
+        Assert.False(main.HasUnsavedChanges);
+
+        await lab.CheckQuestionsCommand.ExecuteAsync(null);
+        var saved = new LabSubmissionService().LoadFile(path);
+        Assert.Equal(2, saved.QuestionChecksUsed);
+        Assert.Equal(SubmissionSeal.Valid, saved.SealCheck);
+
+        var nextDialogs = new FakeDialogService();
+        var next = new MainWindowViewModel(nextDialogs) { RecoveryFolder = main.RecoveryFolder };
+        await next.OpenStartupFileAsync(path);
+        var resumed = nextDialogs.LastLab!;
+        Assert.True(resumed.AnswersLocked);
+        Assert.All(resumed.Questions, q => Assert.True(q.IsLocked));
+        Assert.True(resumed.Questions[0].Passed); // le résultat déjà vu
+        Assert.False(resumed.CheckQuestionsCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task TheTrainerChoosesHowManyChecks_AndASubjectWithoutTheKeyLeavesTheAnswersToTheTrainer()
+    {
+        var loc = LocalizationService.Instance;
+
+        var none = HygieneWithQuestions(exam: false);
+        none.QuestionChecks = 0;
+        var (noCheck, _, _) = await OpenLabFile(none);
+        Assert.False(noCheck.CanCheckQuestions);
+        Assert.Equal(loc["Lab.QuestionChecks.Trainer"], noCheck.QuestionChecksStatus);
+
+        // Sans limite : pas de confirmation, jamais figées
+        var unlimited = HygieneWithQuestions(exam: false);
+        unlimited.QuestionChecks = LabDefinition.UnlimitedQuestionChecks;
+        var (free, _, dialogs) = await OpenLabFile(unlimited);
+        for (var i = 0; i < 3; i++)
+            await free.CheckQuestionsCommand.ExecuteAsync(null);
+        Assert.Equal(3, free.QuestionChecksUsed);
+        Assert.Empty(dialogs.Confirmations);
+        Assert.False(free.AnswersLocked);
+        Assert.Null(free.QuestionChecksLeft);
+        Assert.False(free.HasQuestionChecksStatus);
+
+        // Le sujet exporté par Studio n'a pas le corrigé : rien à vérifier, le formateur corrige
+        var (subject, _, _) = await OpenLabFile(HygieneWithQuestions(exam: false), subject: true);
+        Assert.False(subject.CanCheckQuestions);
+        Assert.Equal(loc["Lab.QuestionChecks.Trainer"], subject.QuestionChecksStatus);
+
+        // En examen, les questions ne se vérifient jamais
+        var (exam, _, _) = await OpenLabFile(HygieneWithQuestions(exam: true), subject: true);
+        Assert.False(exam.CanCheckQuestions);
+        Assert.False(exam.HasQuestionChecksStatus);
     }
 
     [Fact]

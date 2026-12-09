@@ -23,7 +23,8 @@ Opening a lab replaces the current domain with the lab's starting domain. Its da
 - **On the left, the statement**: the context, your mission and your tools. It does not give the answer away.
 - **On the right, the objectives**, with their points, then the comprehension **questions** if there are any: tick a choice, match each item with a proposal from the list, or write your answer.
 - **Hint** reveals a lead for the objective; a hint that was viewed counts, even if hidden again.
-- **Check** grades every objective against the current state of the domain.
+- **Check** grades every objective against the current state of the domain, as often as you like. When the lab has questions, the button reads **Check objectives**: it does not look at your answers.
+- **Check my answers**, under the questions, grades your answers. It works a limited number of times, twice by default (see below).
 - **Start over** reloads the starting domain.
 - **Export result** produces a Markdown report (objectives, result, hints viewed, learner name).
 - **Save my submission** writes your work to a `.smadx-submission.json` file, to hand in to the trainer (see below). Enter your name first; the optional **ID** (your number or address) lets the trainer report the grade in the school platform or Moodle.
@@ -38,7 +39,16 @@ If the window is closed, **Labs > Show the lab** opens it again.
 
 Each objective is an automatic check. An objective that is not met explains what is missing. For an attack path, it shows the **remaining path**, step by step. An objective with **partial credit** (◐) already earns the share of the work done: 3 findings cleared out of 4 give 75 % of its points.
 
-The questions are graded with the objectives. A written answer SMAD-X does not recognise is left to the trainer, who will read it.
+### Checking your answers to the questions
+
+The questions have their own button, **Check my answers**. Each question is then marked right, wrong or incomplete; the right answer is never given. A written answer SMAD-X does not recognise is left to the trainer, who will read it.
+
+This button works a limited number of times: **twice** by default, or the number the trainer chose. With no limit, trying every answer would be enough. Before each check, SMAD-X says how many are left and asks you to confirm: declining costs nothing. After the **last check, your answers are locked**: they can no longer be changed, and your submission keeps the answers that were checked.
+
+- **Check objectives** stays available with no limit: only the questions are counted.
+- The score counts checked answers only: changing an answer does not change the score until the next check.
+- The number of checks is kept in your submission. Resuming it does not give checks back, and neither does **Start over**. A submission already saved is rewritten at every check.
+- The trainer may allow no check at all. The text under the questions then says so: your answers will be graded by the trainer. The same goes when the file you received is a subject without the answer key, and in an exam.
 
 The screenshots show a demo lab built for this documentation and absent from the application. The solutions of the shipped labs are not published.
 
@@ -56,7 +66,7 @@ Opened directly on a lab or a submission (double-click, or file name after `SMAD
 
 - the lab as you received it;
 - your domain as you left it;
-- your answers to the questions, the hints viewed and the date of your work.
+- your answers to the questions, the number of answer checks, the hints viewed and the date of your work.
 
 Each save **seals** the submission: a SHA-256 fingerprint of all its content (name, dates, hints, domain). The domain also carries the mark of **your work session**, drawn at random when the lab opens. A submission edited by hand, handed in under another name or whose domain comes from a classmate is usually reported to the trainer (see the limits of these checks in [SMAD-X Studio](studio.md)). Two identical solutions, each done on its own, are not.
 

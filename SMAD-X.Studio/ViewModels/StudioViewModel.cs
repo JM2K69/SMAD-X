@@ -96,7 +96,7 @@ namespace SMADX.Studio.ViewModels
 
         [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(HasLab), nameof(IsEmpty), nameof(LabId), nameof(LabTitle), nameof(Statement), nameof(Level), nameof(Duration), nameof(IsExam), nameof(ExamCheck),
-            nameof(ExamCloseAudit), nameof(ExamCloseFixGuidance), nameof(ExamCloseAttackPaths), nameof(ExamCloseComparison),
+            nameof(ExamCloseAudit), nameof(ExamCloseFixGuidance), nameof(ExamCloseAttackPaths), nameof(ExamCloseComparison), nameof(QuestionChecks), nameof(QuestionChecksUnlimited),
                                   nameof(LanguageChoice), nameof(CategoryChoice), nameof(DomainSummary), nameof(TotalPoints))]
         [NotifyCanExecuteChangedFor(nameof(SaveCommand), nameof(SaveAsCommand), nameof(ExportSheetCommand), nameof(ExportSubjectCommand), nameof(ValidateCommand),
                                     nameof(SuggestCommand), nameof(AddObjectiveCommand), nameof(AddQuestionCommand), nameof(InsertTemplateCommand), nameof(ChooseSolutionCommand), nameof(ProposeSolutionCommand),
@@ -416,6 +416,45 @@ namespace SMADX.Studio.ViewModels
         {
             get => Lab?.ExamCheck ?? false;
             set { if (Lab == null) return; Lab.ExamCheck = value; OnPropertyChanged(); RefreshSheet(); }
+        }
+
+        /// <summary>
+        /// En entraînement, vérifications du QCM permises à l'apprenant (2 par défaut, 0 = aucune). Le défaut n'est pas
+        /// écrit dans le fichier ; une valeur affichée sans limite garde le nombre précédent pour quand on la remet.
+        /// </summary>
+        public int QuestionChecks
+        {
+            get => Lab?.QuestionCheckLimit ?? _questionChecksBeforeUnlimited;
+            set
+            {
+                if (Lab == null) return;
+                var checks = Math.Clamp(value, 0, 99);
+                Lab.QuestionChecks = checks == LabDefinition.DefaultQuestionChecks ? null : checks;
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(QuestionChecksUnlimited));
+            }
+        }
+
+        /// <summary>Nombre affiché quand « Sans limite » est coché, et repris quand on le décoche.</summary>
+        private int _questionChecksBeforeUnlimited = LabDefinition.DefaultQuestionChecks;
+
+        /// <summary>Vérifications du QCM sans limite.</summary>
+        public bool QuestionChecksUnlimited
+        {
+            get => Lab != null && Lab.QuestionCheckLimit == null;
+            set
+            {
+                if (Lab == null || value == QuestionChecksUnlimited) return;
+                if (value)
+                {
+                    _questionChecksBeforeUnlimited = Lab.QuestionCheckLimit ?? LabDefinition.DefaultQuestionChecks;
+                    Lab.QuestionChecks = LabDefinition.UnlimitedQuestionChecks;
+                }
+                else
+                    Lab.QuestionChecks = _questionChecksBeforeUnlimited == LabDefinition.DefaultQuestionChecks ? null : _questionChecksBeforeUnlimited;
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(QuestionChecks));
+            }
         }
 
         public bool ExamCloseAudit { get => IsClosedInExam(LabTools.Audit); set => CloseInExam(LabTools.Audit, value); }

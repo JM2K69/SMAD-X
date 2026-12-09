@@ -24,6 +24,8 @@ namespace SMADX.Services.Labs
         public bool Graded => Result != null;
         public double Points => Result?.Points ?? 0;
         public int HintsUsed => Submission?.HintsUsed.Count ?? 0;
+        /// <summary>Vérifications du QCM faites par l'apprenant (entraînement).</summary>
+        public int QuestionChecksUsed => Submission?.QuestionChecksUsed ?? 0;
         public int? ElapsedMinutes => Submission?.ElapsedMinutes;
         public bool Passed(LabObjective objective) => Result?.Objectives.FirstOrDefault(o => o.Objective == objective)?.Passed ?? false;
         public bool Passed(LabQuestion question) => Result?.Questions.FirstOrDefault(q => q.Question == question)?.Passed ?? false;
@@ -52,6 +54,10 @@ namespace SMADX.Services.Labs
     /// </summary>
     public static class SubmissionGrader
     {
+        /// <summary>Réglages d'examen d'un exercice SMAD-X, pour le contrôle commun (les outils fermés en plus).</summary>
+        private static ExamSettings Settings(LabDefinition lab) =>
+            new(lab.Exam, lab.ExamCheck, lab.IsTrainerCopy, lab.ChecksExposed, lab.ExamClosedTools.ToString());
+
         /// <summary>Barème par défaut des notes exportées.</summary>
         public const int DefaultScale = 20;
 
@@ -144,27 +150,19 @@ namespace SMADX.Services.Labs
                 Add(LabIssueLevel.Warning, "Faite sur un autre domaine de départ que votre exemplaire de l'exercice : la note peut être fausse.",
                                            "Done on another starting domain than your copy of the lab: the grade may be wrong.");
 
-            // Examen : l'exercice reçu ne doit pas avoir été rouvert hors mode examen, ni être votre exemplaire
-            if (lab.Exam)
+            // Examen : copie faite hors mode examen, réglages modifiés, exemplaire au lieu du sujet, indices, temps (contrôle
+            // commun aux trois correcteurs)
+            issues.AddRange(ExamIntegrity.Check(Settings(lab), Settings(submission.Lab), submission.HintsUsed, submission.ElapsedMinutes,
+                                                lab.DurationMinutes, culture));
+            // Entraînement : les vérifications du QCM sont comptées ; plus que permis, c'est un exercice reçu retouché
+            if (!lab.Exam && lab.Questions.Count > 0)
             {
-                if (!submission.Lab.Exam)
-                    Add(LabIssueLevel.Error, "Copie d'examen faite hors mode examen : l'exercice reçu a été modifié pour retrouver vérification et « Recommencer ».",
-                                             "Exam submission made outside exam mode: the lab received was changed to get Check and Restart back.");
-                else if (submission.Lab.ExamCheck != lab.ExamCheck || submission.Lab.ExamClosedTools != lab.ExamClosedTools)
-                    Add(LabIssueLevel.Error, "Les réglages d'examen de l'exercice reçu ne sont pas les vôtres : il a été modifié.",
-                                             "The exam settings of the lab received are not yours: it was changed.");
-                if (submission.Lab.IsTrainerCopy)
-                    Add(LabIssueLevel.Error, "Copie faite sur un exercice qui contenait les indices ou les réponses : l'apprenant a reçu votre exemplaire au lieu du sujet.",
-                                             "Submission made on a lab that contained the hints or the answers: the learner received your copy instead of the subject.");
-                else if (submission.Lab.ChecksExposed)
-                    Add(LabIssueLevel.Warning, "Copie faite sur un sujet qui contenait les vérifications des objectifs (exporté par une version plus ancienne de Studio) : l'apprenant pouvait corriger sa copie avant de la rendre.",
-                                               "Submission made on a subject that contained the objective checks (exported by an older version of Studio): the learner could grade the copy before handing it in.");
-                if (submission.HintsUsed.Count > 0)
-                    Add(LabIssueLevel.Error, $"Indices consultés pendant l'examen : {string.Join(", ", submission.HintsUsed)}.",
-                                             $"Hints viewed during the exam: {string.Join(", ", submission.HintsUsed)}.");
-                if (submission.ElapsedMinutes is { } elapsed && elapsed > lab.DurationMinutes)
-                    Add(LabIssueLevel.Warning, $"Temps dépassé : {elapsed} min pour {lab.DurationMinutes} prévues.",
-                                               $"Time exceeded: {elapsed} min for {lab.DurationMinutes} planned.");
+                if (submission.Lab.QuestionCheckLimit != lab.QuestionCheckLimit)
+                    Add(LabIssueLevel.Warning, "Le nombre de vérifications du QCM de l'exercice reçu n'est pas le vôtre : il a été modifié.",
+                                               "The number of question checks in the lab received is not yours: it was changed.");
+                if (lab.QuestionCheckLimit is { } limit && submission.QuestionChecksUsed > limit)
+                    Add(LabIssueLevel.Error, $"QCM vérifié {submission.QuestionChecksUsed} fois pour {limit} permises.",
+                                             $"Questions checked {submission.QuestionChecksUsed} times, {limit} allowed.");
             }
             foreach (var q in lab.Questions.Where(q => !q.HasAnswerKey && q.Kind != LabQuestionKind.Text))
                 Add(LabIssueLevel.Warning, $"La question {q.Id} n'a pas de corrigé dans votre exercice : ouvrez votre exemplaire, pas le sujet.",
@@ -447,6 +445,8 @@ namespace SMADX.Services.Labs
                 sb.AppendLine($"- **{T(culture, "Note provisoire", "Provisional grade")}** : {T(culture, $"{row.ToReview} réponse(s) reste(nt) à noter par le formateur.", $"{row.ToReview} answer(s) still to be graded by the trainer.")}");
             if (row.HintsUsed > 0 && !lab.Exam)
                 sb.AppendLine($"- **{T(culture, "Indices consultés", "Hints viewed")}** : {row.HintsUsed}");
+            if (row.QuestionChecksUsed > 0 && !lab.Exam)
+                sb.AppendLine($"- **{T(culture, "Vérifications du QCM", "Question checks")}** : {row.QuestionChecksUsed}{(lab.QuestionCheckLimit is { } most ? $" / {most}" : "")}");
             sb.AppendLine();
 
             sb.AppendLine($"## {T(culture, "Objectifs", "Objectives")}").AppendLine();

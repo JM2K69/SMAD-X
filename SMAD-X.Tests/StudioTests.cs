@@ -87,6 +87,27 @@ public class StudioTests
     }
 
     [Fact]
+    public async Task QuestionChecks_AreSetPerLab_TwoByDefault_NoneOrNoLimit()
+    {
+        var vm = await FromRecipe("KRB-01");
+        Assert.Equal(LabDefinition.DefaultQuestionChecks, vm.QuestionChecks);
+        Assert.False(vm.QuestionChecksUnlimited);
+
+        vm.QuestionChecks = 0;
+        Assert.Equal(0, vm.Lab!.QuestionChecks);
+        vm.QuestionChecks = 2;
+        Assert.Null(vm.Lab.QuestionChecks); // le défaut ne s'écrit pas dans le fichier
+
+        vm.QuestionChecks = 3;
+        vm.QuestionChecksUnlimited = true;
+        Assert.Equal(LabDefinition.UnlimitedQuestionChecks, vm.Lab.QuestionChecks);
+        Assert.Null(vm.Lab.QuestionCheckLimit);
+        vm.QuestionChecksUnlimited = false;
+        Assert.Equal(3, vm.QuestionChecks);
+        Assert.Equal(3, vm.Lab.QuestionChecks);
+    }
+
+    [Fact]
     public async Task NewFromRecipe_LoadsAValidLabWithItsNotes()
     {
         var vm = await FromRecipe("KRB-01");

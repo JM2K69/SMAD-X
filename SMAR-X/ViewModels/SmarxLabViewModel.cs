@@ -4,6 +4,7 @@ using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SMADX.Models;
+using SMADX.Services.Labs;
 using SMADX.ViewModels;
 using SMARX.Models;
 using SMARX.Services.Labs;
@@ -55,12 +56,27 @@ namespace SMARX.ViewModels
     /// Fenêtre « Exercice » de SMAR-X : énoncé, objectifs, questions, « Vérifier » (le correcteur sur les serveurs de
     /// l'apprenant), indices, « Recommencer » et copie scellée à rendre au formateur. En examen : ni indice, ni
     /// score, ni « Recommencer » ; « Vérifier », si le formateur l'a permis, dit seulement ce qui est atteint.
+    /// <para>
+    /// Comme dans SMAD-X, les objectifs se vérifient sans limite, et les questions ont leur propre bouton, « Vérifier
+    /// mes réponses », qui ne sert qu'un nombre limité de fois en entraînement (<see cref="SmarxLab.QuestionCheckLimit"/>,
+    /// 2 par défaut) : après la dernière vérification, les réponses sont figées. Le score ne compte que les réponses
+    /// vérifiées, et le compte des vérifications part dans la copie.
+    /// </para>
     /// </summary>
     public sealed partial class SmarxLabViewModel : ObservableObject
     {
         private static SmarxText Text => SmarxText.Instance;
         private readonly Func<SmarxDocument> _work;
         private readonly Action _restart;
+
+        /// <summary>Objectifs à leur dernière vérification ; null avant la première, ou à refaire.</summary>
+        private IReadOnlyList<SmarxObjectiveResult>? _objectiveResults;
+
+        /// <summary>Questions à leur dernière vérification ; null avant la première.</summary>
+        private IReadOnlyList<LabQuestionResult>? _questionResults;
+
+        /// <summary>Réponses figées par la dernière vérification permise ; null tant qu'elles se modifient.</summary>
+        private Dictionary<string, LabAnswer>? _frozenAnswers;
 
         public SmarxLabViewModel(SmarxLab lab, Func<SmarxDocument> work, Action restart)
         {
@@ -104,66 +120,161 @@ namespace SMARX.ViewModels
         public bool HasStudentName => !string.IsNullOrWhiteSpace(StudentName);
         partial void OnStudentNameChanged(string value) => OnPropertyChanged(nameof(HasStudentName));
 
-        /// <summary>Les réponses telles qu'elles s'enregistrent dans la copie.</summary>
-        public Dictionary<string, LabAnswer> Answers => Questions.ToDictionary(q => q.Id, q => q.Answer);
+        /// <summary>Les réponses telles qu'elles s'enregistrent dans la copie ; celles de la dernière vérification une fois figées.</summary>
+        public Dictionary<string, LabAnswer> Answers => _frozenAnswers != null ? new(_frozenAnswers) : Questions.ToDictionary(q => q.Id, q => q.Answer);
 
         public List<string> HintsUsed =>
             Objectives.Where(o => o.HintSeen).Select(o => o.Id).Concat(Questions.Where(q => q.HintSeen).Select(q => q.Id)).ToList();
 
-        /// <summary>Construit les objectifs et les questions dans la langue courante, en gardant les réponses données.</summary>
+        // ─── Vérifications des questions ─────────────────────────────────────────
+
+        /// <summary>« Vérifier » ne regarde que les objectifs : quand il y a des questions, le bouton le dit.</summary>
+        public string CheckLabel => HasQuestions ? Text.T("Vérifier les objectifs", "Check objectives") : Text["Lab.Check"];
+
+        /// <summary>Vérifications des questions permises par l'exercice ; null = sans limite.</summary>
+        public int? QuestionCheckLimit => Lab.QuestionCheckLimit;
+
+        /// <summary>Vérifications des questions déjà faites.</summary>
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(QuestionChecksLeft), nameof(AnswersLocked), nameof(CanRunQuestionCheck), nameof(QuestionChecksStatus),
+                                  nameof(HasQuestionChecksStatus), nameof(QuestionCheckConfirmation))]
+        private int _questionChecksUsed;
+
+        /// <summary>Vérifications des questions qui restent ; null = sans limite.</summary>
+        public int? QuestionChecksLeft => QuestionCheckLimit is { } most ? Math.Max(0, most - QuestionChecksUsed) : null;
+
+        /// <summary>
+        /// « Vérifier mes réponses » : en entraînement, si le formateur le permet et que l'exercice a le corrigé des
+        /// questions (le sujet exporté par Studio ne l'a pas : ses réponses sont corrigées par le formateur).
+        /// </summary>
+        public bool CanCheckQuestions => !Lab.Exam && QuestionCheckLimit != 0 && Lab.Questions.Any(q => q.HasAnswerKey);
+
+        /// <summary>Plus de vérification des questions : les réponses sont figées.</summary>
+        public bool AnswersLocked => CanCheckQuestions && QuestionChecksLeft == 0;
+
+        public bool CanRunQuestionCheck => CanCheckQuestions && !AnswersLocked;
+
+        /// <summary>À côté du bouton : vérifications restantes, réponses figées, ou correction par le formateur.</summary>
+        public string QuestionChecksStatus =>
+            !HasQuestions || Lab.Exam ? string.Empty
+            : !CanCheckQuestions ? Text.T("Vos réponses seront corrigées par le formateur.", "Your answers will be graded by the trainer.")
+            : QuestionChecksLeft switch
+            {
+                null => string.Empty,
+                0 => Text.T("Vérifications épuisées : vos réponses sont figées.", "No checks left: your answers are locked."),
+                1 => Text.T("Dernière vérification : vos réponses seront ensuite figées.", "Last check: your answers will then be locked."),
+                var left => Text.T($"{left} vérifications restantes", $"{left} checks left")
+            };
+
+        public bool HasQuestionChecksStatus => QuestionChecksStatus.Length > 0;
+
+        public string QuestionCheckConfirmationTitle => Text["Lab.CheckQuestions"];
+
+        /// <summary>La question posée avant une vérification ; null sans limite, où rien n'est demandé.</summary>
+        public string? QuestionCheckConfirmation => QuestionChecksLeft switch
+        {
+            null => null,
+            1 => Text.T("C'est votre dernière vérification : ensuite, vos réponses ne pourront plus être modifiées.\n\nVérifier maintenant ?",
+                        "This is your last check: after it, your answers can no longer be changed.\n\nCheck now?"),
+            var left => Text.T($"Il vous reste {left} vérifications de vos réponses. Après la dernière, vos réponses seront figées.\n\nVérifier maintenant ?",
+                               $"You have {left} answer checks left. After the last one, your answers will be locked.\n\nCheck now?")
+        };
+
+        /// <summary>Construit les objectifs et les questions dans la langue courante, en gardant les réponses et les indices vus.</summary>
         private void Build(IReadOnlyDictionary<string, LabAnswer>? answers)
         {
             var culture = Text.Culture;
-            var seen = Objectives.Where(o => o.HintSeen).Select(o => o.Id).ToHashSet();
+            var seen = HintsUsed.ToHashSet();
             Objectives = Lab.Objectives.Select(o => new SmarxObjectiveItem(o, culture, !Lab.Exam) { HintSeen = seen.Contains(o.Id) }).ToList();
-            Questions = Lab.Questions.Select(q => new LabQuestionItem(q, culture, !Lab.Exam, answers?.GetValueOrDefault(q.Id))).ToList();
-            ScoreLabel = Text.T($"0 / {Lab.MaxPoints} points", $"0 / {Lab.MaxPoints} points");
+            Questions = Lab.Questions.Select(q => new LabQuestionItem(q, culture, !Lab.Exam, answers?.GetValueOrDefault(q.Id)) { HintSeen = seen.Contains(q.Id) }).ToList();
             OnPropertyChanged(nameof(Objectives));
             OnPropertyChanged(nameof(Questions));
             OnPropertyChanged(nameof(HasQuestions));
+            ShowQuestionResults();
+            RefreshScore();
         }
 
-        /// <summary>La langue a changé : les textes de l'exercice suivent ; les réponses restent, la vérification est à refaire.</summary>
+        /// <summary>
+        /// La langue a changé : les textes de l'exercice suivent. Les réponses et leur dernière vérification restent ;
+        /// la vérification des objectifs est à refaire.
+        /// </summary>
         public void Relabel()
         {
+            _objectiveResults = null;
+            // Le même résultat, dit dans la nouvelle langue : ce n'est pas une vérification de plus
+            _questionResults = _questionResults?.Select(r => LabQuestionGrader.Grade(r.Question, r.Answer)).ToList();
             Build(Answers);
-            IsCompleted = false;
-            foreach (var name in new[] { nameof(Title), nameof(Statement), nameof(LevelLabel), nameof(DurationLabel), nameof(ExamNotice) })
+            foreach (var name in new[] { nameof(Title), nameof(Statement), nameof(LevelLabel), nameof(DurationLabel), nameof(ExamNotice), nameof(CheckLabel),
+                                         nameof(QuestionChecksStatus), nameof(QuestionCheckConfirmation), nameof(QuestionCheckConfirmationTitle) })
                 OnPropertyChanged(name);
         }
 
+        /// <summary>Vérifie les objectifs, sans limite. Les questions gardent le résultat de leur dernière vérification.</summary>
         [RelayCommand]
         private void Check()
         {
             if (!CanCheck) return;
-            var result = SmarxLabGrader.Grade(Lab, _work(), Answers, Text.Culture);
+            _objectiveResults = SmarxLabGrader.Grade(Lab, _work(), null, Text.Culture).Objectives;
             foreach (var item in Objectives)
             {
-                var r = result.Objectives.Single(o => o.Objective == item.Objective);
+                var r = _objectiveResults.Single(o => o.Objective == item.Objective);
                 item.Passed = r.Passed;
                 item.IsPartial = !r.Passed && r.Fraction > 0;
                 // En examen, « Vérifier » dit seulement ce qui est atteint
                 item.Feedback = Lab.Exam ? string.Empty : r.Feedback;
             }
-            foreach (var item in Questions)
-            {
-                var r = result.Questions.Single(q => q.Question == item.Question);
-                item.Passed = r.Fraction == null ? null : r.Passed;
-                item.IsPartial = r.Fraction is > 0 and < 1;
-                item.Feedback = Lab.Exam ? string.Empty : r.Feedback;
-            }
-            ScoreLabel = Text.T($"{result.Score:0.##} / {result.MaxPoints} points", $"{result.Score:0.##} / {result.MaxPoints} points");
-            IsCompleted = !Lab.Exam && result.Completed && result.Questions.All(q => q.Passed);
+            RefreshScore();
         }
 
+        /// <summary>
+        /// Vérifie les réponses aux questions : une des vérifications permises. La fenêtre demande confirmation avant
+        /// (<see cref="QuestionCheckConfirmation"/>). Après la dernière, les réponses sont figées.
+        /// </summary>
+        public void CheckQuestions()
+        {
+            if (!CanRunQuestionCheck) return;
+            var answers = Answers;
+            _questionResults = Lab.Questions.Select(q => LabQuestionGrader.Grade(q, answers.GetValueOrDefault(q.Id))).ToList();
+            QuestionChecksUsed++;
+            if (AnswersLocked) _frozenAnswers = answers;
+            ShowQuestionResults();
+            RefreshScore();
+        }
+
+        /// <summary>Montre le résultat de la dernière vérification de chaque question, et fige les réponses s'il le faut.</summary>
+        private void ShowQuestionResults()
+        {
+            foreach (var item in Questions)
+            {
+                item.IsLocked = _frozenAnswers != null;
+                if (_questionResults?.FirstOrDefault(r => r.Question == item.Question) is not { } r) continue;
+                item.Passed = r.Fraction == null ? null : r.Passed;
+                item.IsPartial = r.Fraction is > 0 and < 1;
+                item.Feedback = r.Feedback;
+            }
+        }
+
+        /// <summary>Score : objectifs à leur dernière vérification, questions à la leur.</summary>
+        private void RefreshScore()
+        {
+            var score = Math.Round((_objectiveResults?.Sum(o => o.EarnedPoints) ?? 0) + (_questionResults?.Sum(q => q.EarnedPoints) ?? 0), 2);
+            ScoreLabel = Text.T($"{score:0.##} / {Lab.MaxPoints} points", $"{score:0.##} / {Lab.MaxPoints} points");
+            IsCompleted = !Lab.Exam && _objectiveResults != null && _objectiveResults.All(o => o.Passed)
+                          && (!CanCheckQuestions || _questionResults?.All(q => q.Passed) == true);
+        }
+
+        /// <summary>
+        /// Remet les serveurs de départ. Les réponses et leur dernière vérification restent : recommencer ne rend pas
+        /// de vérification.
+        /// </summary>
         [RelayCommand]
         private void Restart()
         {
             if (Lab.Exam) return;
             _restart();
             StartedOn = DateTime.Now;
-            Build(null);
-            IsCompleted = false;
+            _objectiveResults = null;
+            Build(Answers);
         }
 
         /// <summary>La copie à enregistrer : l'exercice reçu, les serveurs de l'apprenant, ses réponses, ses indices.</summary>
@@ -181,6 +292,7 @@ namespace SMARX.ViewModels
                 ElapsedMinutes = (int)Math.Round((now - StartedOn).TotalMinutes),
                 HintsUsed = HintsUsed,
                 Answers = Answers,
+                QuestionChecksUsed = QuestionChecksUsed,
                 Lab = Lab,
                 Work = SmarxLabGrader.Clone(_work())
             };

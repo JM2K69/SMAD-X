@@ -44,6 +44,8 @@ Le format v3 (SMAD-X 0.10) ajoute :
 - le corrigé des questions, qui n'existe que dans l'exemplaire du formateur : `Correct` sur les bons choix, `Match` sur chaque élément d'une association (l'`Id` de sa proposition), `AcceptedAnswers` pour une réponse écrite ;
 - `Partial` sur un objectif : le crédit partiel.
 
+`QuestionChecks` (dans un exercice SMAD-X comme dans un exercice SMAR-X) donne le nombre de vérifications des réponses permises en entraînement : `0` pour aucune, `-1` pour sans limite. La clé n'est écrite que si elle diffère du défaut. Absente, elle vaut `2`.
+
 Le **sujet** est le même fichier sans le corrigé des questions et, pour un examen, sans les indices ; les propositions d'une association y sont mélangées. Un examen qui contient encore des indices ou un corrigé est l'exemplaire du formateur : SMAD-X refuse de l'ouvrir.
 
 ## La copie : `.smadx-submission.json`
@@ -53,6 +55,8 @@ La copie d'un apprenant (`"Format": "smadx-submission"`) contient son nom (`Stud
 `ElapsedMinutes` donne le temps passé sur l'exercice, séances reprises comprises ; `EngineVersion` et `RulesVersion`, la version de SMAD-X qui a écrit la copie et l'empreinte de ses règles d'audit : Studio prévient si elles diffèrent des siennes. Ces trois champs existent depuis le format v2 (SMAD-X 0.9).
 
 Le format v3 (SMAD-X 0.10) ajoute `Answers`, les réponses aux questions par identifiant de question (`Choices`, les choix cochés ; `Matches`, l'élément et la proposition choisie ; ou `Text`), et `StudentId`, l'identifiant facultatif de l'apprenant.
+
+`QuestionChecksUsed` (dans une copie SMAD-X comme dans une copie SMAR-X) compte les vérifications des réponses déjà faites. La clé n'est écrite qu'après la première.
 
 `SessionId` identifie la session de travail, tirée au hasard à l'ouverture de l'exercice : les identifiants (`Id`) des objets du domaine de travail en sont dérivés. `Seal` est le sceau : le SHA-256, en hexadécimal, de la copie sans la clé `Seal`, écrite en JSON compact. Il ne dépend pas de la mise en page, mais du moindre changement de contenu.
 

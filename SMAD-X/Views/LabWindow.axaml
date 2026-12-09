@@ -96,7 +96,8 @@
                                                        FontSize="18" FontWeight="Bold" Margin="0,0,10,0" VerticalAlignment="Top"/>
                                             <StackPanel Grid.Column="1" Spacing="4">
                                                 <TextBlock Text="{Binding Title}" TextWrapping="Wrap" FontWeight="SemiBold"/>
-                                                <ItemsControl ItemsSource="{Binding Choices}" IsVisible="{Binding IsSingleChoice}">
+                                                <!-- Réponses figées après la dernière vérification du QCM : IsEditable -->
+                                                <ItemsControl ItemsSource="{Binding Choices}" IsVisible="{Binding IsSingleChoice}" IsEnabled="{Binding IsEditable}">
                                                     <ItemsControl.ItemTemplate>
                                                         <DataTemplate x:DataType="vm:LabChoiceItem">
                                                             <RadioButton GroupName="{Binding GroupName}" IsChecked="{Binding IsSelected}">
@@ -105,7 +106,7 @@
                                                         </DataTemplate>
                                                     </ItemsControl.ItemTemplate>
                                                 </ItemsControl>
-                                                <ItemsControl ItemsSource="{Binding Choices}" IsVisible="{Binding IsMultipleChoice}">
+                                                <ItemsControl ItemsSource="{Binding Choices}" IsVisible="{Binding IsMultipleChoice}" IsEnabled="{Binding IsEditable}">
                                                     <ItemsControl.ItemTemplate>
                                                         <DataTemplate x:DataType="vm:LabChoiceItem">
                                                             <CheckBox IsChecked="{Binding IsSelected}">
@@ -114,7 +115,7 @@
                                                         </DataTemplate>
                                                     </ItemsControl.ItemTemplate>
                                                 </ItemsControl>
-                                                <ItemsControl ItemsSource="{Binding Prompts}" IsVisible="{Binding IsMatching}">
+                                                <ItemsControl ItemsSource="{Binding Prompts}" IsVisible="{Binding IsMatching}" IsEnabled="{Binding IsEditable}">
                                                     <ItemsControl.ItemTemplate>
                                                         <DataTemplate x:DataType="vm:LabPromptItem">
                                                             <Grid ColumnDefinitions="*,Auto,*" Margin="0,2">
@@ -125,7 +126,7 @@
                                                         </DataTemplate>
                                                     </ItemsControl.ItemTemplate>
                                                 </ItemsControl>
-                                                <TextBox Text="{Binding Text}" IsVisible="{Binding IsText}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="50"
+                                                <TextBox Text="{Binding Text}" IsVisible="{Binding IsText}" IsReadOnly="{Binding IsLocked}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="50"
                                                          PlaceholderText="{Binding Source={StaticResource Loc}, Path=LabAnswerWatermark}"/>
                                                 <TextBlock Text="{Binding Feedback}" TextWrapping="Wrap" FontSize="12"
                                                            Foreground="{Binding StatusColor}" IsVisible="{Binding Feedback, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
@@ -145,6 +146,15 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
+
+                        <!-- Vérifier mes réponses : un nombre limité de fois en entraînement, puis les réponses sont figées -->
+                        <Grid ColumnDefinitions="Auto,*" Margin="4,12,0,0" IsVisible="{Binding HasQuestions}">
+                            <Button Grid.Column="0" Classes="accent" FontWeight="SemiBold" Margin="0,0,12,0"
+                                    Content="{Binding Source={StaticResource Loc}, Path=LabCheckQuestions}" Command="{Binding CheckQuestionsCommand}"
+                                    IsVisible="{Binding CanCheckQuestions}"/>
+                            <TextBlock Grid.Column="1" Classes="muted" VerticalAlignment="Center" TextWrapping="Wrap"
+                                       Text="{Binding QuestionChecksStatus}" IsVisible="{Binding HasQuestionChecksStatus}"/>
+                        </Grid>
                     </StackPanel>
                 </ScrollViewer>
             </Border>
@@ -168,7 +178,7 @@
                     <Button Content="{Binding Source={StaticResource Loc}, Path=LabExportResult}" Command="{Binding ExportResultCommand}" Classes="tool"
                             IsVisible="{Binding ShowGrading}"/>
                     <Button Content="{Binding Source={StaticResource Loc}, Path=LabSaveSubmission}" Command="{Binding SaveSubmissionCommand}" Classes="tool"/>
-                    <Button Content="{Binding Source={StaticResource Loc}, Path=LabCheck}" Command="{Binding CheckCommand}" Classes="accent"
+                    <Button Content="{Binding CheckLabel}" Command="{Binding CheckCommand}" Classes="accent"
                             FontWeight="SemiBold" IsVisible="{Binding CanCheck}"/>
                 </StackPanel>
             </ui:SplitBar>

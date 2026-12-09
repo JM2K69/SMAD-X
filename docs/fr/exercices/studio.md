@@ -89,6 +89,12 @@ Un exercice est **bilingue** ou n'existe que dans **une langue**. La liste *Lang
 - **Autoriser « Vérifier »** : l'apprenant voit quels objectifs sont atteints, sans score ni explication ;
 - **Outils fermés pendant l'examen** : audit de sécurité, section « Comment corriger » des fiches, chemins d'attaque, comparaison avant / après. Tous sont ouverts par défaut : ils aident à analyser, mais ils montrent aussi ce que la correction vérifie.
 
+**Vérifications du QCM permises à l'apprenant** (hors examen) : combien de fois l'apprenant peut utiliser **Vérifier mes réponses** dans SMAD-X. Par défaut, c'est **2**. **0** n'en permet aucune, et **Sans limite** les permet toutes. Après la dernière vérification, ses réponses sont figées. Les objectifs, eux, se vérifient sans limite. Le défaut n'est pas écrit dans le fichier : un exercice d'une version précédente en permet donc deux.
+
+L'apprenant ne peut vérifier ses réponses que si son fichier contient le corrigé des questions. Le sujet de `2-a-distribuer` ne le contient pas : avec lui, aucune vérification n'est possible, et c'est vous qui corrigez les réponses. Le compte des vérifications faites est gardé dans la copie. À la correction, une copie qui en compte plus que votre réglage est signalée en erreur. Un exercice reçu dont le réglage diffère du vôtre est signalé aussi.
+
+Ce n'est pas un verrou de sécurité. L'exemplaire distribué en entraînement contient le corrigé, et le sceau de la copie ne protège pas d'un apprenant qui la réécrit avec soin. La limite sert à apprendre, pas à surveiller. Pour une évaluation, utilisez le mode examen.
+
 **Votre exemplaire et le sujet** : le fichier que Studio enregistre dans `1-formateur` est **votre exemplaire**, avec les indices et le corrigé des questions ; c'est avec lui que les copies se corrigent. On ne le distribue pas : pour un examen, SMAD-X refuse de l'ouvrir. À chaque enregistrement, Studio écrit aussi le **sujet**, sous le même nom, dans `2-a-distribuer` : sans le corrigé des questions et, pour un examen, sans les indices. C'est lui qu'on distribue. Pour un examen où **Vérifier** n'est pas permis, le sujet n'a pas non plus les vérifications des objectifs : seuls leurs titres et leurs points y restent, si bien qu'un apprenant ne peut pas corriger sa copie avant de la rendre, même avec Studio. En entraînement, ou si l'examen permet **Vérifier**, les vérifications restent : le bouton en a besoin. Ouvert dans Studio, ce sujet le signale, et la correction des copies le refuse : on corrige avec l'exemplaire. **Exporter le sujet pour les apprenants...** (menu **Fichier**, ou le bouton de l'onglet Exercice) enregistre l'exercice et réécrit le sujet dans `2-a-distribuer`, sans rien demander : le sujet et l'exemplaire qui corrigera les copies restent identiques. Pour un exercice enregistré seul par une version précédente, il demande où écrire le sujet, et refuse de l'écrire par-dessus votre exemplaire.
 
 Fermer Studio avec un exercice ou des notes non enregistrés demande d'enregistrer.
@@ -319,7 +325,7 @@ Les notes du formateur donnent les commandes qui mènent des serveurs de départ
 
 ### Les onglets
 
-Les onglets **Exercice**, **Énoncé** et **Questions** sont ceux d'un exercice SMAD-X. L'onglet **Objectifs** propose les vérifications de SMAR-X :
+Les onglets **Exercice**, **Énoncé** et **Questions** sont ceux d'un exercice SMAD-X, avec le même réglage des [vérifications du QCM](#exercice) : 2 par défaut, 0 pour aucune, ou sans limite. L'onglet **Objectifs** propose les vérifications de SMAR-X :
 
 ![Objectifs d'un exercice SMAR-X](../assets/screens/studio-smarx-objectives.png)
 

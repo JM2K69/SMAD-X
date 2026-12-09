@@ -212,6 +212,37 @@ public class LabQuestionTests
     }
 
     [Fact]
+    public void QuestionChecks_AreWrittenOnlyWhenSet_AndTheGraderSpotsMoreThanAllowed()
+    {
+        var lab = ExamWithQuestions();
+        lab.Exam = false;
+        Assert.DoesNotContain("QuestionChecks", _labs.Serialize(lab));
+        Assert.Equal(LabDefinition.DefaultQuestionChecks, lab.QuestionCheckLimit);
+        lab.QuestionChecks = LabDefinition.UnlimitedQuestionChecks;
+        Assert.Null(_labs.Parse(_labs.Serialize(lab)).QuestionCheckLimit);
+        lab.QuestionChecks = null;
+
+        // Une copie sans vérification n'écrit rien de plus, et rien n'est signalé
+        var plain = Submit(lab, "Lou", []);
+        Assert.DoesNotContain("QuestionChecksUsed", File.ReadAllText(plain));
+        Assert.DoesNotContain(SubmissionGrader.Grade(lab, plain, "fr-FR").Issues, i => i.Message.Contains("QCM"));
+
+        // Trois vérifications pour deux permises : la copie a été retouchée
+        var session = LabSession.Begin(lab, Reference);
+        var tampered = TempFile(LabSubmissionService.FileExtension);
+        new LabSubmissionService().SaveFile(session.ToSubmission("Lou", session.NewWorkingCopy(), [], Reference.AddMinutes(30), questionChecksUsed: 3), tampered);
+        var row = SubmissionGrader.Grade(lab, tampered, "fr-FR");
+        Assert.Contains(row.Issues, i => i.Level == LabIssueLevel.Error && i.Message.Contains("QCM vérifié 3 fois pour 2 permises"));
+        Assert.Contains("**Vérifications du QCM** : 3 / 2", SubmissionGrader.StudentReport(lab, row, "fr-FR"));
+
+        // L'exercice reçu permettait plus de vérifications que le vôtre
+        var received = _labs.Parse(_labs.Serialize(lab));
+        received.QuestionChecks = 10;
+        Assert.Contains(SubmissionGrader.Grade(lab, Submit(received, "Lou", []), "fr-FR").Issues,
+                        i => i.Level == LabIssueLevel.Warning && i.Message.Contains("nombre de vérifications du QCM"));
+    }
+
+    [Fact]
     public void SubmissionOnTheTrainerCopy_IsReported()
     {
         var master = ExamWithQuestions();

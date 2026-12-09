@@ -66,6 +66,25 @@ namespace SMADX.Models
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         public LabTools ExamClosedTools { get; set; }
 
+        /// <summary>Vérifications du QCM qu'un exercice d'entraînement permet quand il ne précise rien.</summary>
+        public const int DefaultQuestionChecks = LabQuestionChecks.Default;
+
+        /// <summary>Valeur de <see cref="QuestionChecks"/> qui lève la limite.</summary>
+        public const int UnlimitedQuestionChecks = LabQuestionChecks.Unlimited;
+
+        /// <summary>
+        /// Vérifications des questions permises à l'apprenant en entraînement : absent = <see cref="DefaultQuestionChecks"/>,
+        /// 0 = aucune (le formateur corrige les réponses), <see cref="UnlimitedQuestionChecks"/> = sans limite. Après la
+        /// dernière, les réponses sont figées. Les objectifs, eux, se vérifient sans limite ; en examen, les questions ne se
+        /// vérifient jamais. Écrit seulement s'il diffère du défaut.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public int? QuestionChecks { get; set; }
+
+        /// <summary>Nombre de vérifications du QCM permises ; null = sans limite.</summary>
+        [JsonIgnore]
+        public int? QuestionCheckLimit => LabQuestionChecks.Limit(QuestionChecks);
+
         /// <summary>Version de SMAD-X qui a écrit l'exercice (null avant la 0.9).</summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public string? EngineVersion { get; set; }

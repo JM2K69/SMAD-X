@@ -331,6 +331,42 @@ namespace SMADX.Studio.ViewModels
         public bool IsExam { get => Lab.Exam; set { Lab.Exam = value; if (!value) Lab.ExamCheck = false; OnPropertyChanged(); OnPropertyChanged(nameof(ExamCheck)); } }
         public bool ExamCheck { get => Lab.ExamCheck; set { Lab.ExamCheck = value && Lab.Exam; OnPropertyChanged(); } }
 
+        /// <summary>
+        /// En entraînement, vérifications des questions permises à l'apprenant (2 par défaut, 0 = aucune). Le défaut
+        /// n'est pas écrit dans le fichier ; « Sans limite » garde le nombre précédent pour quand on le décoche.
+        /// </summary>
+        public int QuestionChecks
+        {
+            get => Lab.QuestionCheckLimit ?? _questionChecksBeforeUnlimited;
+            set
+            {
+                Lab.QuestionChecks = LabQuestionChecks.Setting(Math.Clamp(value, 0, 99));
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(QuestionChecksUnlimited));
+            }
+        }
+
+        private int _questionChecksBeforeUnlimited = LabQuestionChecks.Default;
+
+        /// <summary>Vérifications des questions sans limite.</summary>
+        public bool QuestionChecksUnlimited
+        {
+            get => Lab.QuestionCheckLimit == null;
+            set
+            {
+                if (value == QuestionChecksUnlimited) return;
+                if (value)
+                {
+                    _questionChecksBeforeUnlimited = Lab.QuestionCheckLimit ?? LabQuestionChecks.Default;
+                    Lab.QuestionChecks = LabQuestionChecks.Unlimited;
+                }
+                else
+                    Lab.QuestionChecks = LabQuestionChecks.Setting(_questionChecksBeforeUnlimited);
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(QuestionChecks));
+            }
+        }
+
         public int TotalPoints => Lab.Objectives.Where(o => !o.Guard).Sum(o => o.Points) + Lab.Questions.Sum(q => q.Points);
 
         /// <summary>Les serveurs de départ : comptes, objets, partages.</summary>

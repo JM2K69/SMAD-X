@@ -457,6 +457,17 @@
                                     <CheckBox IsChecked="{Binding ExamCloseComparison}" Content="{Binding [Lab.ExamTools.Comparison], Source={StaticResource S}}"/>
                                     <TextBlock Classes="hint" Text="{Binding [Lab.ExamTools.Hint], Source={StaticResource S}}"/>
                                 </StackPanel>
+                                <!-- Entraînement : vérifications du QCM permises, puis réponses figées (en examen, les questions ne se vérifient pas) -->
+                                <StackPanel Margin="0,16,0,0" Spacing="2" IsVisible="{Binding !IsExam}">
+                                    <TextBlock Classes="label" Text="{Binding [Lab.QuestionChecks], Source={StaticResource S}}"/>
+                                    <StackPanel Orientation="Horizontal" Spacing="16">
+                                        <NumericUpDown Width="140" Minimum="0" Maximum="99" Increment="1" FormatString="0" Value="{Binding QuestionChecks}"
+                                                       IsEnabled="{Binding !QuestionChecksUnlimited}"/>
+                                        <CheckBox VerticalAlignment="Center" IsChecked="{Binding QuestionChecksUnlimited}"
+                                                  Content="{Binding [Lab.QuestionChecks.Unlimited], Source={StaticResource S}}"/>
+                                    </StackPanel>
+                                    <TextBlock Classes="hint" Text="{Binding [Lab.QuestionChecks.Hint], Source={StaticResource S}}"/>
+                                </StackPanel>
                                 <!-- Le sujet : ce qui se distribue, sans indices (examen) ni corrigé des questions -->
                                 <Button Classes="tool" Margin="0,16,0,2" Command="{Binding ExportSubjectCommand}" Content="{Binding [Menu.ExportSubject], Source={StaticResource S}}"/>
                                 <TextBlock Classes="hint" Text="{Binding [Lab.Subject.Hint], Source={StaticResource S}}"/>

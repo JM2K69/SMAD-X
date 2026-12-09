@@ -255,6 +255,10 @@ namespace SMADX.Studio
             ["Lab.ExamTools.Comparison"] = ("Comparaison avant / après", "Before / after comparison"),
             ["Lab.ExamTools.Hint"] = ("Tous les outils sont ouverts par défaut : ils aident l'apprenant à analyser, mais ils montrent aussi ce que la correction vérifie.",
                                       "All tools are open by default: they help the learner analyse, but they also show what grading checks."),
+            ["Lab.QuestionChecks"] = ("Vérifications du QCM permises à l'apprenant", "Question checks allowed to the learner"),
+            ["Lab.QuestionChecks.Unlimited"] = ("Sans limite", "No limit"),
+            ["Lab.QuestionChecks.Hint"] = ("En entraînement, « Vérifier mes réponses » sert ce nombre de fois (2 par défaut, 0 = jamais) ; après la dernière, les réponses sont figées. Les objectifs, eux, se vérifient sans limite. L'apprenant doit avoir le corrigé des questions : le sujet n'en a pas, et ses réponses vous reviennent à corriger.",
+                                           "In training, \"Check my answers\" works this many times (2 by default, 0 = never); after the last one, the answers are locked. Objectives can be checked with no limit. The learner needs the answer key: the subject has none, and its answers are yours to grade."),
 
             ["Statement.Template"] = ("Insérer le modèle", "Insert the template"),
             ["Statement.Preview"] = ("Aperçu, tel que l'apprenant le verra", "Preview, as the learner will see it"),

@@ -213,6 +213,7 @@ namespace SMADX.Helpers
         public string LabStudentIdTip => _localizationService["Lab.StudentId.Tip"];
         public string LabHint => _localizationService["Lab.Hint"];
         public string LabCheck => _localizationService["Lab.Check"];
+        public string LabCheckQuestions => _localizationService["Lab.CheckQuestions"];
         public string LabRestart => _localizationService["Lab.Restart"];
         public string LabExportResult => _localizationService["Lab.ExportResult"];
         public string LabStudentName => _localizationService["Lab.StudentName"];

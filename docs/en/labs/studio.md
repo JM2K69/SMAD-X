@@ -89,6 +89,12 @@ A lab is either **bilingual** or exists in **one language** only. The *Language 
 - **Allow "Check"**: the learner sees which objectives are met, with no score and no explanation;
 - **Tools closed during the exam**: security audit, the "How to fix" section of the sheets, attack paths, before / after comparison. All are open by default: they help analyse, but they also show what grading checks.
 
+**Question checks allowed to the learner** (outside exams): how many times the learner can use **Check my answers** in SMAD-X. The default is **2**. **0** allows none, and **No limit** allows any number. After the last check, the learner's answers are locked. Objectives can still be checked with no limit. The default is not written to the file, so a lab from an earlier version allows two.
+
+The learner can check answers only if their file holds the answer key. The subject in `2-to-hand-out` does not: with it, no check is possible, and you grade the answers. The number of checks done is kept in the submission. When grading, a submission with more checks than your setting is reported as an error. A received lab whose setting differs from yours is reported too.
+
+This is not a security lock. The copy handed out in practice holds the answer key, and the submission seal does not stop a learner who carefully rewrites it. The limit is there to support learning, not to police it. For an assessment, use exam mode.
+
 **Your copy and the subject**: the file Studio saves in `1-trainer` is **your copy**, with the hints and the answer key of the questions; submissions are graded with it. It is not handed out: for an exam, SMAD-X refuses to open it. At every save, Studio also writes the **subject**, under the same name, in `2-to-hand-out`: without the answer key and, for an exam, without the hints. That is the file to hand out. For an exam where **Check** is not allowed, the subject has no objective checks either: only their titles and points remain, so a learner cannot grade the submission before handing it in, even with Studio. In practice, or when the exam allows **Check**, the checks stay: the button needs them. Opened in Studio, such a subject says so, and grading refuses it: grade with your copy. **Export the subject for learners...** (**File** menu, or the button in the Lab tab) saves the lab and rewrites the subject in `2-to-hand-out`, without asking: the subject and the copy that will grade the submissions stay identical. For a lab saved on its own by an earlier version, it asks where to write the subject, and refuses to write it over your copy.
 
 Closing Studio with an unsaved lab or notes asks you to save.
@@ -319,7 +325,7 @@ The trainer notes give the commands that take the starting servers to the fixed 
 
 ### The tabs
 
-The **Lab**, **Statement** and **Questions** tabs are those of a SMAD-X lab. The **Objectives** tab offers SMAR-X's checks:
+The **Lab**, **Statement** and **Questions** tabs are those of a SMAD-X lab, with the same setting for [question checks](#lab): 2 by default, 0 for none, or no limit. The **Objectives** tab offers SMAR-X's checks:
 
 ![Objectives of a SMAR-X lab](../assets/screens/studio-smarx-objectives.png)
 

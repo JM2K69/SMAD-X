@@ -81,7 +81,7 @@ public class SmarxIntegrityTests
     {
         var trainer = Trainer();
         Assert.True(trainer.IsTrainerCopy);
-        Assert.Contains(Issues(trainer, Copy(trainer)), i => i.Level == LabIssueLevel.Error && i.Message == "Copie faite sur votre exemplaire (indices ou corrigé) au lieu du sujet.");
+        Assert.Contains(Issues(trainer, Copy(trainer)), i => i.Level == LabIssueLevel.Error && i.Message.EndsWith("l'apprenant a reçu votre exemplaire au lieu du sujet."));
 
         var subject = Subject(trainer);
         Assert.Contains(Issues(trainer, Copy(subject, change: s => s.HintsUsed = ["q1"])),

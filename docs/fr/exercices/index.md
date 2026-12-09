@@ -23,7 +23,8 @@ L'ouverture remplace le domaine actuel par le domaine de départ de l'exercice. 
 - **À gauche, l'énoncé** : le contexte, votre mission et vos outils. Il ne donne pas la réponse.
 - **À droite, les objectifs**, avec leurs points, puis les **questions** de compréhension s'il y en a : cocher un choix, associer chaque élément à une proposition dans la liste, ou écrire sa réponse.
 - **Indice** révèle une piste pour l'objectif ; un indice consulté compte, même masqué ensuite.
-- **Vérifier** corrige tous les objectifs sur l'état actuel du domaine.
+- **Vérifier** corrige tous les objectifs sur l'état actuel du domaine, autant de fois que vous voulez. Quand l'exercice a des questions, le bouton s'appelle **Vérifier les objectifs** : il ne regarde pas vos réponses.
+- **Vérifier mes réponses**, sous les questions, corrige vos réponses. Il sert un nombre limité de fois, deux par défaut (voir plus bas).
 - **Recommencer** recharge le domaine de départ.
 - **Exporter le résultat** produit un compte rendu Markdown (objectifs, résultat, indices consultés, nom de l'apprenant).
 - **Enregistrer ma copie** écrit votre travail dans un fichier `.smadx-submission.json`, à rendre au formateur (voir plus bas). Il faut d'abord indiquer votre nom ; l'**identifiant** (votre numéro ou votre adresse), facultatif, sert au formateur pour reporter la note dans l'ENT ou Moodle.
@@ -38,7 +39,16 @@ Si la fenêtre est fermée, **Exercices > Afficher l'exercice** la rouvre.
 
 Chaque objectif est une vérification automatique. Un objectif non atteint explique ce qui manque. Pour un chemin d'attaque, il montre le **chemin restant**, étape par étape. Un objectif à **crédit partiel** (◐) rapporte déjà la part du travail faite : 3 constats levés sur 4 donnent 75 % de ses points.
 
-Les questions sont corrigées avec les objectifs. Une réponse écrite que SMAD-X ne reconnaît pas est laissée au formateur, qui la lira.
+### Vérifier ses réponses aux questions
+
+Les questions ont leur propre bouton, **Vérifier mes réponses**. Chaque question est alors marquée juste, inexacte ou incomplète, sans que la bonne réponse soit donnée. Une réponse écrite que SMAD-X ne reconnaît pas est laissée au formateur, qui la lira.
+
+Ce bouton ne sert qu'un nombre limité de fois : **deux** par défaut, ou le nombre choisi par le formateur. Sans limite, il n'y aurait qu'à essayer toutes les réponses. Avant chaque vérification, SMAD-X dit combien il en reste et demande de confirmer : refuser ne coûte rien. Après la **dernière vérification, vos réponses sont figées** : elles ne se modifient plus, et votre copie garde celles qui ont été vérifiées.
+
+- **Vérifier les objectifs** reste disponible sans limite : seules les questions sont comptées.
+- Le score ne tient compte que des réponses vérifiées : changer une réponse ne change pas le score avant la vérification suivante.
+- Le compte des vérifications est gardé dans votre copie. Le reprendre ne rend pas de vérification, et **Recommencer** non plus. Une copie déjà enregistrée est réécrite à chaque vérification.
+- Le formateur peut ne permettre aucune vérification. Le texte sous les questions l'indique alors : vos réponses seront corrigées par le formateur. C'est aussi le cas quand le fichier reçu est un sujet sans corrigé, et en examen.
 
 Les captures montrent un exercice de démonstration, construit pour la documentation et absent de l'application. Les solutions des exercices fournis ne sont pas publiées.
 
@@ -56,7 +66,7 @@ Ouvert directement sur un exercice ou une copie (double-clic, ou nom du fichier 
 
 - l'exercice tel que vous l'avez reçu ;
 - votre domaine dans l'état où vous l'avez laissé ;
-- vos réponses aux questions, les indices consultés et la date de votre travail.
+- vos réponses aux questions, le nombre de vérifications de vos réponses, les indices consultés et la date de votre travail.
 
 Chaque enregistrement **scelle** la copie : une empreinte SHA-256 de tout son contenu (nom, dates, indices, domaine). Le domaine porte aussi la marque de **votre session de travail**, tirée au hasard à l'ouverture de l'exercice. Une copie retouchée à la main, rendue sous un autre nom ou dont le domaine vient d'un camarade est en général signalée au formateur (voir les limites de ces contrôles dans [SMAD-X Studio](studio.md)). Deux solutions identiques, faites chacun de son côté, ne le sont pas.
 

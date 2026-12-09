@@ -41,8 +41,8 @@ namespace SMADX.Services.Labs
                 Add(LabIssueLevel.Error, "Les réglages d'examen de l'exercice reçu ne sont pas les vôtres : il a été modifié.",
                     "The exam settings of the lab received are not yours: it was changed.");
             if (received.IsTrainerCopy)
-                Add(LabIssueLevel.Error, "Copie faite sur votre exemplaire (indices ou corrigé) au lieu du sujet.",
-                    "Copy made on your copy (hints or answer key) instead of the subject.");
+                Add(LabIssueLevel.Error, "Copie faite sur un exercice qui contenait les indices ou le corrigé : l'apprenant a reçu votre exemplaire au lieu du sujet.",
+                    "Copy made on a lab that held the hints or the answer key: the learner received your copy instead of the subject.");
             else if (received.ChecksExposed)
                 Add(LabIssueLevel.Warning, "Copie faite sur un sujet qui contenait les vérifications des objectifs (exporté par une version plus ancienne de Studio) : l'apprenant pouvait corriger sa copie avant de la rendre.",
                     "Copy made on a subject that contained the objective checks (exported by an older version of Studio): the learner could grade the copy before handing it in.");

@@ -81,7 +81,8 @@ namespace SMADX.Services.Labs
         }
 
         public LabSubmission ToSubmission(string student, ADRootDocument work, IEnumerable<string> hintsUsed, DateTime now,
-                                          IReadOnlyDictionary<string, LabAnswer>? answers = null, string? studentId = null) => new()
+                                          IReadOnlyDictionary<string, LabAnswer>? answers = null, string? studentId = null,
+                                          int questionChecksUsed = 0) => new()
         {
             Student = SafeText.Name(student),
             StudentId = string.IsNullOrWhiteSpace(studentId) ? null : SafeText.Name(studentId),
@@ -95,6 +96,7 @@ namespace SMADX.Services.Labs
             RulesVersion = EngineInfo.RulesVersion,
             HintsUsed = hintsUsed.Distinct().ToList(),
             Answers = (answers ?? new Dictionary<string, LabAnswer>()).Where(a => !a.Value.IsEmpty).ToDictionary(a => a.Key, a => a.Value),
+            QuestionChecksUsed = Math.Max(0, questionChecksUsed),
             Lab = Lab,
             Work = work
         };

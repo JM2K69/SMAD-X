@@ -77,6 +77,12 @@ namespace SMADX.ViewModels
     /// compte rendu Markdown et copie (.smadx-submission.json) à rendre au formateur. En mode examen,
     /// il n'y a ni indice, ni score, ni « Recommencer » : la copie est enregistrée, et « Vérifier », si le
     /// formateur l'a permis, montre seulement les objectifs atteints. Le temps passé est mesuré.
+    /// <para>
+    /// Les objectifs se vérifient sans limite. Les questions ont leur propre bouton, « Vérifier mes réponses », qui
+    /// ne sert qu'un nombre limité de fois en entraînement (<see cref="LabDefinition.QuestionCheckLimit"/>, 2 par
+    /// défaut) : après la dernière vérification, les réponses sont figées. Le compte est gardé dans la copie, et le
+    /// score ne reflète que les réponses vérifiées : vérifier les objectifs ne dit rien des réponses changées depuis.
+    /// </para>
     /// </summary>
     public sealed partial class LabViewModel : ViewModelBase
     {
@@ -89,6 +95,12 @@ namespace SMADX.ViewModels
         private readonly LabGrader _grader = new();
         private LabResult? _lastResult;
         private string? _submissionPath;
+
+        /// <summary>Questions à leur dernière vérification ; null avant la première.</summary>
+        private IReadOnlyList<LabQuestionResult>? _questionResults;
+
+        /// <summary>Réponses figées par la dernière vérification permise ; null tant qu'elles se modifient.</summary>
+        private IReadOnlyDictionary<string, LabAnswer>? _frozenAnswers;
 
         private static LocalizationService Loc => LocalizationService.Instance;
 
@@ -122,6 +134,14 @@ namespace SMADX.ViewModels
                 });
             _studentName = resumed?.Student ?? string.Empty;
             _studentId = resumed?.StudentId ?? string.Empty;
+            _questionChecksUsed = Math.Max(0, resumed?.QuestionChecksUsed ?? 0);
+            // Copie reprise après la dernière vérification : les réponses restent figées, avec le résultat déjà vu
+            if (AnswersLocked)
+            {
+                ShowQuestionResults();
+                Lock();
+                RefreshScore();
+            }
         }
 
         public string Title { get; }
@@ -139,19 +159,22 @@ namespace SMADX.ViewModels
         /// <summary>Après chaque enregistrement réussi de la copie.</summary>
         public event Action? Saved;
 
-        /// <summary>Réponses actuelles, par question.</summary>
-        public IReadOnlyDictionary<string, LabAnswer> Answers() => Questions.ToDictionary(q => q.Id, q => q.Answer);
+        /// <summary>Réponses actuelles, par question ; celles de la dernière vérification une fois figées.</summary>
+        public IReadOnlyDictionary<string, LabAnswer> Answers() => _frozenAnswers ?? Questions.ToDictionary(q => q.Id, q => q.Answer);
 
-        /// <summary>Réponses et identité en une ligne : sert à savoir si la copie a des modifications non enregistrées.</summary>
+        /// <summary>
+        /// Réponses, vérifications du QCM et identité en une ligne : sert à savoir si la copie a des modifications non
+        /// enregistrées. Une vérification compte : fermer sans enregistrer ne doit pas la faire oublier sans prévenir.
+        /// </summary>
         public string AnswersState() =>
-            string.Join("\u001f", Questions.Select(q => $"{q.Id}={q.Answer.Signature()}")) + "\u001f" + StudentName + "\u001f" + StudentId;
+            string.Join("\u001f", Answers().Select(a => $"{a.Key}={a.Value.Signature()}")) + "\u001f" + QuestionChecksUsed + "\u001f" + StudentName + "\u001f" + StudentId;
 
         private IEnumerable<string> HintsSeen() =>
             Objectives.Where(o => o.HintSeen).Select(o => o.Objective.Id).Concat(Questions.Where(q => q.HintSeen).Select(q => q.Id));
 
         /// <summary>La copie dans son état actuel (copie de secours), sans l'écrire dans le fichier de l'apprenant.</summary>
         public LabSubmission Snapshot(ADRootDocument work, DateTime now) =>
-            _session.ToSubmission(StudentName, work, HintsSeen(), now, Answers(), StudentId);
+            _session.ToSubmission(StudentName, work, HintsSeen(), now, Answers(), StudentId, QuestionChecksUsed);
 
         public bool IsExam => _lab.Exam;
 
@@ -160,6 +183,46 @@ namespace SMADX.ViewModels
 
         /// <summary>« Vérifier » : hors examen, ou en examen si le formateur l'a permis (objectifs atteints, sans score ni explication).</summary>
         public bool CanCheck => !IsExam || _lab.ExamCheck;
+
+        /// <summary>« Vérifier » ne regarde que les objectifs : quand il y a des questions, le bouton le dit.</summary>
+        public string CheckLabel => HasQuestions ? Loc["Lab.CheckObjectives"] : Loc["Lab.Check"];
+
+        /// <summary>Vérifications du QCM permises par l'exercice ; null = sans limite.</summary>
+        public int? QuestionCheckLimit => _lab.QuestionCheckLimit;
+
+        /// <summary>Vérifications du QCM déjà faites, séances reprises comprises.</summary>
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(QuestionChecksLeft), nameof(AnswersLocked), nameof(QuestionChecksStatus), nameof(HasQuestionChecksStatus))]
+        [NotifyCanExecuteChangedFor(nameof(CheckQuestionsCommand))]
+        private int _questionChecksUsed;
+
+        /// <summary>Vérifications du QCM qui restent ; null = sans limite.</summary>
+        public int? QuestionChecksLeft => QuestionCheckLimit is { } most ? Math.Max(0, most - QuestionChecksUsed) : null;
+
+        /// <summary>
+        /// « Vérifier mes réponses » : en entraînement, si le formateur le permet et que l'exercice a le corrigé des
+        /// questions (un sujet exporté par Studio ne l'a pas : ses réponses sont corrigées par le formateur).
+        /// </summary>
+        public bool CanCheckQuestions => !IsExam && QuestionCheckLimit != 0 && _lab.Questions.Any(q => q.HasAnswerKey);
+
+        /// <summary>Plus de vérification du QCM : les réponses sont figées.</summary>
+        public bool AnswersLocked => CanCheckQuestions && QuestionChecksLeft == 0;
+
+        private bool CanRunQuestionCheck => CanCheckQuestions && !AnswersLocked;
+
+        /// <summary>À côté du bouton : vérifications restantes, réponses figées, ou correction par le formateur.</summary>
+        public string QuestionChecksStatus =>
+            !HasQuestions || IsExam ? string.Empty
+            : !CanCheckQuestions ? Loc["Lab.QuestionChecks.Trainer"]
+            : QuestionChecksLeft switch
+            {
+                null => string.Empty,
+                0 => Loc["Lab.QuestionChecks.Spent"],
+                1 => Loc["Lab.QuestionChecks.Last"],
+                var left => string.Format(Loc["Lab.QuestionChecks.Left"], left)
+            };
+
+        public bool HasQuestionChecksStatus => QuestionChecksStatus.Length > 0;
 
         /// <summary>Temps passé, séances reprises comprises ; rafraîchi par la fenêtre.</summary>
         public int ElapsedMinutes => _session.ElapsedMinutes(_clock());
@@ -205,12 +268,13 @@ namespace SMADX.ViewModels
         public string ScoreLabel => string.Format(Loc["Lab.Score"], SubmissionGrader.Format(Points, Loc.CurrentCulture), MaxPoints);
         public int HintsUsed => HintsSeen().Count();
 
+        /// <summary>Vérifie les objectifs, sans limite. Les questions gardent le résultat de leur dernière vérification.</summary>
         [RelayCommand(CanExecute = nameof(CanCheck))]
         private void Check()
         {
             if (_getCurrent()?.Domain is not { } current) return;
 
-            _lastResult = _grader.Grade(_lab, _session.Start.Domain, current, _clock(), Answers());
+            _lastResult = _grader.Grade(_lab, _session.Start.Domain, current, _clock()) with { Questions = QuestionResults() };
             foreach (var result in _lastResult.Objectives)
             {
                 var item = Objectives.First(o => o.Objective == result.Objective);
@@ -219,19 +283,76 @@ namespace SMADX.ViewModels
                 item.IsPartial = !IsExam && result.EarnedPoints > 0;
                 item.Feedback = IsExam ? string.Empty : result.Feedback;
             }
-            // En examen, le sujet n'a pas le corrigé : les questions ne se vérifient pas
-            foreach (var result in _lastResult.Questions)
-            {
-                var item = Questions.First(q => q.Question == result.Question);
-                item.Passed = IsExam || result.Fraction is null ? null : result.Passed;
-                item.IsPartial = !IsExam && result.EarnedPoints > 0;
-                item.Feedback = IsExam ? string.Empty : result.Feedback;
-            }
-            Points = _lastResult.Points;
-            IsCompleted = _lastResult.Completed;
             HasBeenChecked = true;
+            RefreshScore();
         }
 
+        /// <summary>
+        /// Vérifie les réponses aux questions : une des vérifications permises, demandée après confirmation. Après la
+        /// dernière, les réponses sont figées. Une copie déjà enregistrée est réécrite aussitôt : rouvrir l'ancienne
+        /// version ne rendrait pas la vérification.
+        /// </summary>
+        [RelayCommand(CanExecute = nameof(CanRunQuestionCheck))]
+        private async Task CheckQuestions()
+        {
+            if (!CanRunQuestionCheck) return;
+            if (QuestionChecksLeft is { } left)
+            {
+                var message = left == 1 ? Loc["Lab.QuestionChecks.Confirm.Last"] : string.Format(Loc["Lab.QuestionChecks.Confirm.Message"], left);
+                if (!await _dialogs.ConfirmAsync(Loc["Lab.QuestionChecks.Confirm.Title"], message,
+                                                 Loc["Lab.QuestionChecks.Confirm.Yes"], Loc["Lab.QuestionChecks.Confirm.No"]))
+                    return;
+            }
+
+            ShowQuestionResults();
+            QuestionChecksUsed++;
+            if (AnswersLocked) Lock();
+            if (_lastResult != null) _lastResult = _lastResult with { Questions = QuestionResults() };
+            RefreshScore();
+            if (_submissionPath != null && HasStudentName) await SaveSubmission();
+        }
+
+        /// <summary>Corrige les réponses actuelles et montre le résultat de chaque question.</summary>
+        private void ShowQuestionResults()
+        {
+            var answers = Answers();
+            _questionResults = _lab.Questions.Select(q => LabQuestionGrader.Grade(q, answers.GetValueOrDefault(q.Id))).ToList();
+            foreach (var result in _questionResults)
+            {
+                var item = Questions.First(q => q.Question == result.Question);
+                item.Passed = result.Fraction is null ? null : result.Passed;
+                item.IsPartial = result.EarnedPoints > 0;
+                item.Feedback = result.Feedback;
+            }
+        }
+
+        /// <summary>Fige les réponses telles qu'elles viennent d'être vérifiées.</summary>
+        private void Lock()
+        {
+            _frozenAnswers = Questions.ToDictionary(q => q.Id, q => q.Answer);
+            foreach (var item in Questions)
+                item.IsLocked = true;
+        }
+
+        /// <summary>Questions à leur dernière vérification, ou « pas encore vérifiée » avec la réponse actuelle.</summary>
+        private IReadOnlyList<LabQuestionResult> QuestionResults()
+        {
+            if (_questionResults != null) return _questionResults;
+            var answers = Answers();
+            return _lab.Questions.Select(q => new LabQuestionResult(q, answers.GetValueOrDefault(q.Id), null, Loc["Lab.Report.NotChecked"])).ToList();
+        }
+
+        /// <summary>Score : objectifs à leur dernière vérification, questions à la leur.</summary>
+        private void RefreshScore()
+        {
+            var objectives = _lastResult?.Objectives.Sum(o => o.EarnedPoints) ?? 0;
+            var questions = _questionResults?.Sum(q => q.EarnedPoints) ?? 0;
+            Points = Math.Round(objectives + questions, 2);
+            IsCompleted = _lastResult is { ObjectivesCompleted: true }
+                          && (!CanCheckQuestions || _questionResults?.All(q => q.Passed) == true);
+        }
+
+        /// <summary>Recharge le domaine de départ. Les questions gardent leur dernière vérification : recommencer ne rend pas d'essai.</summary>
         [RelayCommand(CanExecute = nameof(ShowGrading))]
         private void Restart()
         {
@@ -244,16 +365,10 @@ namespace SMADX.ViewModels
                 item.IsHintVisible = false;
             }
             foreach (var item in Questions)
-            {
-                item.Passed = null;
-                item.IsPartial = false;
-                item.Feedback = string.Empty;
                 item.IsHintVisible = false;
-            }
-            Points = 0;
-            IsCompleted = false;
             HasBeenChecked = false;
             _lastResult = null;
+            RefreshScore();
         }
 
         [RelayCommand(CanExecute = nameof(ShowGrading))]
@@ -288,7 +403,7 @@ namespace SMADX.ViewModels
             var now = _clock();
             try
             {
-                var submission = _session.ToSubmission(StudentName, work, HintsSeen(), now, Answers(), StudentId);
+                var submission = _session.ToSubmission(StudentName, work, HintsSeen(), now, Answers(), StudentId, QuestionChecksUsed);
                 await File.WriteAllTextAsync(path, new LabSubmissionService().Serialize(submission), new UTF8Encoding(false));
                 _submissionPath = path;
                 SubmissionStatus = string.Format(Loc["Lab.Submission.Saved"], path, now.ToString("HH:mm"));
