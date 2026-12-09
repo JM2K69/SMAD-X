@@ -119,7 +119,7 @@ namespace SMADX.Studio.ViewModels
                 if (Lab != null && string.Equals(Lab.Id, group.LabId, StringComparison.OrdinalIgnoreCase))
                     labs.Add(new GradedBatchLab(CurrentLab(), _graded));
                 else if (_labs.BuiltInLab(group.LabId) is { } lab)
-                    labs.Add(new GradedBatchLab(lab, SubmissionGrader.GradeAll(lab, group.Paths, Text.Culture)));
+                    labs.Add(new GradedBatchLab(lab, SubmissionGrader.GradeAll(lab, group.Paths, Text.Culture, MarksKey.ForLab(null))));
             }
             return SubmissionBatch.Csv(labs, Text.Culture, Scale);
         }

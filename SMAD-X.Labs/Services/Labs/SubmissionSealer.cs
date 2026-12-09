@@ -21,9 +21,13 @@ namespace SMADX.Services.Labs
             return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(content.ToJsonString())));
         }
 
-        /// <summary>État du sceau de la copie telle qu'elle a été lue, avant toute migration.</summary>
+        /// <summary>
+        /// État du sceau de la copie telle qu'elle a été lue, avant toute migration. Un sceau qui n'est pas une chaîne
+        /// (un nombre, un objet) a été écrit à la main : il est rompu.
+        /// </summary>
         public static SubmissionSeal Check(JsonObject submission) =>
-            submission["Seal"]?.GetValue<string>() is not { } seal ? SubmissionSeal.Missing
+            !submission.TryGetPropertyValue("Seal", out var node) || node == null ? SubmissionSeal.Missing
+            : node is not JsonValue value || !value.TryGetValue<string>(out var seal) ? SubmissionSeal.Broken
             : string.Equals(seal, Compute(submission), StringComparison.OrdinalIgnoreCase) ? SubmissionSeal.Valid
             : SubmissionSeal.Broken;
     }

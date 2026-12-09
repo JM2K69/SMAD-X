@@ -1,16 +1,19 @@
 using System;
 using System.Collections.Generic;
+using System.Text.Json.Serialization;
 
 namespace SMADX.Models
 {
     /// <summary>
     /// Notes du formateur sur une copie, au format .smadx-marks.json, à côté d'elle : les points donnés à la main
     /// aux questions et l'appréciation reprise dans le compte rendu de l'apprenant. La copie, scellée, n'est
-    /// jamais modifiée.
+    /// jamais modifiée. Les notes sont signées (<see cref="Mac"/>) avec la clé du formateur : sans signature valide,
+    /// Studio les ignore.
     /// </summary>
     public sealed class SubmissionMarks
     {
-        public const int CurrentFormatVersion = 1;
+        /// <summary>Version du format écrite par cette version de Studio. v2 : la signature <see cref="Mac"/>.</summary>
+        public const int CurrentFormatVersion = 2;
 
         public string Format { get; set; } = "smadx-marks";
         public int FormatVersion { get; set; } = CurrentFormatVersion;
@@ -24,6 +27,13 @@ namespace SMADX.Models
 
         /// <summary>Appréciation du formateur, reprise dans le compte rendu individuel.</summary>
         public string? Comment { get; set; }
+
+        /// <summary>
+        /// Signature : HMAC-SHA256 du fichier sans cette clé, sous forme compacte, avec la clé du formateur
+        /// (<see cref="Services.Labs.MarksKey"/>). L'apprenant n'a pas cette clé : il ne peut pas se donner de points.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? Mac { get; set; }
     }
 
     public sealed class QuestionMark

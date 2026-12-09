@@ -15,7 +15,7 @@ namespace SMADX.Services.Labs
     /// <code>
     /// revue-ad/
     ///   LISEZMOI.md
-    ///   1-formateur/       revue-ad.smadx-lab.json (l'exemplaire), notes-formateur.md, domaine-corrige.smad-x.json, fiche-formateur.md
+    ///   1-formateur/       revue-ad.smadx-lab.json (l'exemplaire), notes-formateur.md, domaine-corrige.smad-x.json, fiche-formateur.md, cle-des-notes.key
     ///   2-a-distribuer/    revue-ad.smadx-lab.json (le sujet)
     ///   3-copies-rendues/  les copies, et à côté de chacune les notes à la main du formateur
     ///   4-resultats/       notes.csv, notes-moodle.csv, bilan-classe.md, comptes-rendus/
@@ -150,9 +150,10 @@ namespace SMADX.Services.Labs
                 : [];
 
         /// <summary>
-        /// Range dans 3-copies-rendues une copie reçue d'ailleurs (clé USB, téléchargement de l'ENT), avec les notes à la
-        /// main qui l'accompagnent, et renvoie son chemin dans le dossier. Une copie déjà rangée reste où elle est, une
-        /// copie identique déjà présente n'est pas dupliquée, un autre fichier du même nom reçoit un numéro.
+        /// Range dans 3-copies-rendues une copie reçue d'ailleurs (clé USB, téléchargement de l'ENT) et renvoie son chemin
+        /// dans le dossier. Une copie déjà rangée reste où elle est, une copie identique déjà présente n'est pas dupliquée,
+        /// un autre fichier du même nom reçoit un numéro. Un fichier de notes posé à côté de la copie n'est jamais repris :
+        /// les notes à la main viennent du formateur, pas de ce que rend l'apprenant.
         /// </summary>
         /// <param name="relativePath">Chemin dans le dossier des copies (les sous-dossiers d'un téléchargement Moodle, où
         /// chaque copie peut porter le même nom) ; par défaut, le nom du fichier.</param>
@@ -175,9 +176,6 @@ namespace SMADX.Services.Labs
             }
             Directory.CreateDirectory(Path.GetDirectoryName(target)!);
             File.Copy(source, target);
-            var marks = SubmissionMarksService.MarksPath(source);
-            if (File.Exists(marks) && !File.Exists(SubmissionMarksService.MarksPath(target)))
-                File.Copy(marks, SubmissionMarksService.MarksPath(target));
             return target;
         }
 
@@ -256,16 +254,26 @@ namespace SMADX.Services.Labs
             return written;
         }
 
-        /// <summary>Un compte rendu PDF par copie corrigée, dans 4-resultats/comptes-rendus.</summary>
+        /// <summary>
+        /// Un compte rendu PDF par copie corrigée, dans 4-resultats/comptes-rendus. Un compte rendu impossible à écrire
+        /// n'arrête pas les suivants : il est journalisé et absent de la liste renvoyée.
+        /// </summary>
         public IReadOnlyList<string> SaveReports(LabDefinition lab, IReadOnlyList<GradedSubmission> rows, string culture, int scale)
         {
             Directory.CreateDirectory(ReportsFolder);
             var written = new List<string>();
             foreach (var row in rows.Where(r => r.Graded))
             {
-                var pdf = Path.Combine(ReportsFolder, SubmissionGrader.StudentReportFileName(lab, row, ".pdf"));
-                ADDocumentReportService.MarkdownToPdf(SubmissionGrader.StudentReport(lab, row, culture, scale), pdf);
-                written.Add(pdf);
+                try
+                {
+                    var pdf = Path.Combine(ReportsFolder, SubmissionGrader.StudentReportFileName(lab, row, ".pdf"));
+                    ADDocumentReportService.MarkdownToPdf(SubmissionGrader.StudentReport(lab, row, culture, scale), pdf);
+                    written.Add(pdf);
+                }
+                catch (Exception ex) when (!StrictJson.IsFatal(ex))
+                {
+                    ErrorReporter.Log($"Compte rendu de {row.Student}", ex);
+                }
             }
             return written;
         }
@@ -286,9 +294,9 @@ namespace SMADX.Services.Labs
 
                   | Dossier | Rôle |
                   |---|---|
-                  | `{trainer}` | **à garder pour vous** : l'exemplaire `{labFile}` (indices et corrigé), les notes du formateur, le domaine corrigé et la fiche formateur. Ouvrez l'exemplaire dans SMAD-X Studio. |
+                  | `{trainer}` | **à garder pour vous** : l'exemplaire `{labFile}` (indices et corrigé), les notes du formateur, le domaine corrigé, la fiche formateur et la clé qui signe vos notes à la main (`{MarksKey.FileNameFr}`). Ouvrez l'exemplaire dans SMAD-X Studio. |
                   | `{handOut}` | **le seul fichier à donner** aux apprenants : le sujet `{labFile}`, sans indices en examen ni corrigé des questions. Studio le réécrit à chaque enregistrement. |
-                  | `{submissions}` | déposez ici les copies (`.smadx-submission.json`) rendues par les apprenants : Studio les corrige à l'ouverture de l'exercice, et y range vos notes à la main (`.smadx-marks.json`). |
+                  | `{submissions}` | déposez ici les copies (`.smadx-submission.json`) rendues par les apprenants : Studio les corrige à l'ouverture de l'exercice, et y range vos notes à la main (`.smadx-marks.json`, signées). |
                   | `{results}` | les notes (CSV pour Excel et l'ENT, import Moodle), le bilan de la classe et un compte rendu PDF par apprenant, exportés depuis l'onglet Copies. |
 
                   Ne distribuez jamais le dossier `{trainer}` : il contient la solution.
@@ -300,9 +308,9 @@ namespace SMADX.Services.Labs
 
                   | Folder | Role |
                   |---|---|
-                  | `{trainer}` | **keep it to yourself**: your copy `{labFile}` (hints and answer key), the trainer notes, the fixed domain and the trainer sheet. Open your copy in SMAD-X Studio. |
+                  | `{trainer}` | **keep it to yourself**: your copy `{labFile}` (hints and answer key), the trainer notes, the fixed domain, the trainer sheet and the key that signs your grades by hand (`{MarksKey.FileNameEn}`). Open your copy in SMAD-X Studio. |
                   | `{handOut}` | **the only file to give** learners: the subject `{labFile}`, without hints in an exam nor answer key. Studio rewrites it at every save. |
-                  | `{submissions}` | drop here the submissions (`.smadx-submission.json`) handed in by learners: Studio grades them when the lab opens, and stores your grades by hand beside them (`.smadx-marks.json`). |
+                  | `{submissions}` | drop here the submissions (`.smadx-submission.json`) handed in by learners: Studio grades them when the lab opens, and stores your grades by hand beside them (`.smadx-marks.json`, signed). |
                   | `{results}` | the grades (CSV for Excel and the school platform, Moodle import), the class results and one PDF report per learner, exported from the Submissions tab. |
 
                   Never hand out the `{trainer}` folder: it holds the solution.

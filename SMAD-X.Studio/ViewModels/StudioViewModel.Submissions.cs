@@ -166,7 +166,7 @@ namespace SMADX.Studio.ViewModels
                     _submissionPaths.Add(path);
             var selected = SelectedSubmission?.Graded.Path;
             var lab = CurrentLab();
-            _graded = SubmissionGrader.GradeAll(lab, _submissionPaths, EditCulture);
+            _graded = SubmissionGrader.GradeAll(lab, _submissionPaths, EditCulture, MarksKeyOfLab);
             Submissions.Clear();
             foreach (var row in _graded)
                 Submissions.Add(new SubmissionRow(row, lab, EditCulture));
@@ -193,12 +193,51 @@ namespace SMADX.Studio.ViewModels
                   + (toReview > 0 ? " " + string.Format(Text["Submissions.ToReview"], toReview) : "")
                 : _graded.Count > 0 ? string.Format(Text["Submissions.NoneGraded"], _graded.Count) : Text["Submissions.None"];
             OnPropertyChanged(nameof(HasSubmissions));
+            OnPropertyChanged(nameof(HasUnsignedMarks));
             ExportGradesCommand.NotifyCanExecuteChanged();
             ExportMoodleCommand.NotifyCanExecuteChanged();
             ExportReportsCommand.NotifyCanExecuteChanged();
             ExportClassReportCommand.NotifyCanExecuteChanged();
+            SignUnsignedMarksCommand.NotifyCanExecuteChanged();
             SelectedSubmission = Submissions.FirstOrDefault(s => string.Equals(s.Graded.Path, selected, StringComparison.OrdinalIgnoreCase));
             if (_graded.Count > 0) Status = string.Format(Text["Submissions.Graded"], graded);
+        }
+
+        /// <summary>
+        /// Clé qui signe les notes à la main de cet exercice : celle de son dossier 1-formateur, ou la clé locale pour un
+        /// exercice enregistré seul, fourni ou pas encore enregistré.
+        /// </summary>
+        private MarksKey MarksKeyOfLab => MarksKey.ForLab(FilePath);
+
+        /// <summary>Des copies ont des notes à la main sans signature valide : elles ne comptent pas.</summary>
+        public bool HasUnsignedMarks => _graded.Any(r => r.UnsignedMarks != null);
+
+        /// <summary>
+        /// Signe, après confirmation, les notes à la main non signées de la liste : celles d'une version de Studio qui ne
+        /// signait pas encore, que le formateur reconnaît comme les siennes. Rien n'est perdu ni signé sans qu'il le demande.
+        /// </summary>
+        [RelayCommand(CanExecute = nameof(HasUnsignedMarks))]
+        private async Task SignUnsignedMarksAsync()
+        {
+            var rows = _graded.Where(r => r.UnsignedMarks != null && r.Submission != null).ToList();
+            if (rows.Count == 0) return;
+            if (!await _dialogs.ConfirmAsync(Text["Submissions.SignMarks.Title"],
+                    string.Format(Text["Submissions.SignMarks.Message"], rows.Count, string.Join(", ", rows.Select(r => r.Student))),
+                    Text["Submissions.SignMarks.Accept"], Text["Submissions.SignMarks.Cancel"]))
+                return;
+            var key = MarksKeyOfLab;
+            try
+            {
+                foreach (var row in rows)
+                    SubmissionMarksService.Save(row.UnsignedMarks!, row.Path, key);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                Status = string.Format(Text["Status.Error"], ex.Message);
+                return;
+            }
+            RegradeSubmissions();
+            Status = string.Format(Text["Submissions.MarksSigned"], rows.Count);
         }
 
         [RelayCommand]
@@ -244,25 +283,49 @@ namespace SMADX.Studio.ViewModels
         [RelayCommand(CanExecute = nameof(HasSubmissions))]
         private async Task ExportReportsAsync()
         {
-            if (SaveInResults(p => p.ReportsFolder, folder => ExportReports(folder))) return;
+            if (SaveInResults(p => p.ReportsFolder, folder => ExportReports(folder)))
+            {
+                if (ReportFailures.Count > 0) Status += " " + string.Format(Text["Submissions.ReportsFailed"], string.Join(", ", ReportFailures));
+                return;
+            }
             if (await _dialogs.PickFolderAsync(Text["Submissions.ExportReports"]) is not { } folder) return;
-            await RunAsync(() => Status = string.Format(Text["Submissions.ReportsSaved"], ExportReports(folder), folder));
+            await RunAsync(() => Status = ReportsStatus(ExportReports(folder), folder));
         }
 
-        /// <summary>Écrit les comptes rendus PDF ; renvoie leur nombre.</summary>
+        /// <summary>
+        /// Écrit les comptes rendus PDF ; renvoie leur nombre. Un compte rendu impossible à écrire n'arrête pas les autres :
+        /// il est nommé dans <see cref="ReportFailures"/>.
+        /// </summary>
         public int ExportReports(string folder)
         {
             Directory.CreateDirectory(folder);
             var lab = CurrentLab();
             var count = 0;
+            ReportFailures.Clear();
             foreach (var row in _graded.Where(r => r.Graded))
             {
-                ADDocumentReportService.MarkdownToPdf(SubmissionGrader.StudentReport(lab, row, EditCulture, Scale),
-                    Path.Combine(folder, SubmissionGrader.StudentReportFileName(lab, row, ".pdf")));
-                count++;
+                try
+                {
+                    ADDocumentReportService.MarkdownToPdf(SubmissionGrader.StudentReport(lab, row, EditCulture, Scale),
+                        Path.Combine(folder, SubmissionGrader.StudentReportFileName(lab, row, ".pdf")));
+                    count++;
+                }
+                catch (Exception ex) when (!StrictJson.IsFatal(ex))
+                {
+                    ErrorReporter.Log($"Compte rendu de {row.Student}", ex);
+                    ReportFailures.Add($"{row.Student} ({Path.GetFileName(row.Path)} : {ex.Message})");
+                }
             }
             return count;
         }
+
+        /// <summary>Comptes rendus que le dernier export n'a pas pu écrire : l'apprenant, sa copie et la raison.</summary>
+        public List<string> ReportFailures { get; } = new();
+
+        /// <summary>Message de fin d'export des comptes rendus, avec ceux qui ont échoué.</summary>
+        private string ReportsStatus(int count, string folder) =>
+            string.Format(Text["Submissions.ReportsSaved"], count, folder)
+            + (ReportFailures.Count > 0 ? " " + string.Format(Text["Submissions.ReportsFailed"], string.Join(", ", ReportFailures)) : "");
 
         [RelayCommand(CanExecute = nameof(HasSubmissions))]
         private async Task ExportClassReportAsync()
@@ -290,19 +353,27 @@ namespace SMADX.Studio.ViewModels
         /// <summary>Appréciation du formateur sur la copie sélectionnée, reprise dans son compte rendu.</summary>
         [ObservableProperty] private string _comment = "";
 
+        /// <summary>La copie sélectionnée a des notes non signées : reprises dans le panneau pour être relues, elles ne comptent pas.</summary>
+        public bool SelectedHasUnsignedMarks => SelectedSubmission?.Graded.UnsignedMarks != null;
+
         partial void OnSelectedSubmissionChanged(SubmissionRow? value)
         {
             SelectedAnswers.Clear();
-            Comment = value?.Graded.Marks?.Comment ?? "";
+            OnPropertyChanged(nameof(SelectedHasUnsignedMarks));
+            // Des notes non signées sont reprises pour être relues : « Enregistrer la note » les signe, rien n'est perdu
+            var unsigned = value?.Graded.UnsignedMarks;
+            Comment = value?.Graded.Marks?.Comment ?? unsigned?.Comment ?? "";
             if (value?.Graded.Result is not { } result) return;
+            var pending = SignedMarks.PointsFor(unsigned, result.Questions.Select(q => (q.Question.Id, q.Answer?.Signature() ?? string.Empty)));
             foreach (var q in result.Questions)
                 SelectedAnswers.Add(new QuestionMarkItem(q, EditCulture,
-                    q.Manual && value.Graded.Marks?.Questions.TryGetValue(q.Question.Id, out var mark) == true ? mark.Points : null));
+                    q.Manual && value.Graded.Marks?.Questions.TryGetValue(q.Question.Id, out var mark) == true ? mark.Points
+                    : pending.TryGetValue(q.Question.Id, out var points) ? points : null));
         }
 
         /// <summary>
-        /// Enregistre, à côté de la copie (.smadx-marks.json), les points donnés à la main et l'appréciation, puis
-        /// recorrige : la copie elle-même, scellée, n'est pas modifiée.
+        /// Enregistre, à côté de la copie (.smadx-marks.json), les points donnés à la main et l'appréciation, signés avec la
+        /// clé du formateur, puis recorrige : la copie elle-même, scellée, n'est pas modifiée.
         /// </summary>
         [RelayCommand(CanExecute = nameof(HasSelectedSubmission))]
         private void SaveMarks()
@@ -321,7 +392,7 @@ namespace SMADX.Studio.ViewModels
                 };
             try
             {
-                SubmissionMarksService.Save(marks, row.Path);
+                SubmissionMarksService.Save(marks, row.Path, MarksKeyOfLab);
                 RegradeSubmissions();
                 Status = string.Format(Text["Submissions.MarksSaved"], row.Student);
             }
@@ -341,6 +412,8 @@ namespace SMADX.Studio.ViewModels
             SelectedSubmission = null;
             ClassSummary = Text["Submissions.None"];
             OnPropertyChanged(nameof(HasSubmissions));
+            OnPropertyChanged(nameof(HasUnsignedMarks));
+            SignUnsignedMarksCommand.NotifyCanExecuteChanged();
             ExportGradesCommand.NotifyCanExecuteChanged();
             ExportMoodleCommand.NotifyCanExecuteChanged();
             ExportReportsCommand.NotifyCanExecuteChanged();

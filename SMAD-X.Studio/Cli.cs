@@ -328,7 +328,7 @@ namespace SMADX.Studio
                 : options.Inputs.Skip(1).SelectMany<string, string>(i => Directory.Exists(i)
                     ? Directory.GetFiles(i, "*" + LabSubmissionService.FileExtension, SearchOption.AllDirectories).Order(StringComparer.Ordinal)
                     : new[] { i }).ToList();
-            var rows = SubmissionGrader.GradeAll(lab, paths, options.Culture);
+            var rows = SubmissionGrader.GradeAll(lab, paths, options.Culture, MarksKey.ForLab(labPath));
             var width = Math.Max(12, rows.Select(r => r.Student.Length).DefaultIfEmpty(0).Max());
             var numbers = CultureInfo.GetCultureInfo(options.Culture);
             foreach (var r in rows)
@@ -413,7 +413,7 @@ namespace SMADX.Studio
             var paths = inputs.SelectMany<string, string>(i => Directory.Exists(i)
                 ? Directory.GetFiles(i, "*" + SmarxSubmission.FileExtension, SearchOption.AllDirectories).Order(StringComparer.Ordinal)
                 : new[] { i }).ToList();
-            var rows = SmarxClassGrader.GradeAll(lab, paths, options.Culture);
+            var rows = SmarxClassGrader.GradeAll(lab, paths, options.Culture, MarksKey.ForLab(labPath));
             var width = Math.Max(12, rows.Select(r => r.Student.Length).DefaultIfEmpty(0).Max());
             var numbers = CultureInfo.GetCultureInfo(options.Culture);
             foreach (var r in rows)

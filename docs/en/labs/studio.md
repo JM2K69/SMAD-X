@@ -138,6 +138,8 @@ A written answer is recognised regardless of case, accents, extra spaces and fin
 
 The answer key stays in your copy. The exported subject holds neither the right choices, nor the pairs, nor the accepted answers, and a matching question's proposals are shuffled in it. In an exam, SMAD-X saves the answers in the submission without grading them; outside exams, the lab handed out holds the answer key, and **Check** grades the questions too (validation points it out).
 
+Studio draws at random the identifiers of a matching question's items and proposals (`k7m2q`, for instance). The subject keeps these identifiers: if they followed the order of the pairs (p1 with a, p2 with b…), anyone opening the subject in a text editor would read the answer key there. Matching questions created by an earlier version of Studio have such identifiers, and validation warns about it: before handing out the subject, delete and create their pairs again.
+
 ### Validation
 
 ![Validation tab](../assets/screens/studio-validation.png)
@@ -148,7 +150,8 @@ The answer key stays in your copy. The exported subject holds neither the right 
 - no main objective met at start, every guard met, each guard actually effective, and the shortcut it refuses earns no more than half the points;
 - cited objects and rules exist in the starting domain: a missing object is a warning (the learner must create it), an error for a guard; for discovery checks, the fields are filled in and the container is not ambiguous;
 - no solution visible to the learner, neither in the statement nor in the domain descriptions;
-- complete questions: texts, at least two choices, a right answer (exactly one for single choice or yes / no), each matching item linked to a proposal.
+- complete questions: texts, at least two choices, a right answer (exactly one for single choice or yes / no), each matching item linked to a proposal;
+- matching identifiers that do not give the answer key away (a warning, see [Questions](#questions)).
 
 #### The solution
 
@@ -172,7 +175,7 @@ The **trainer notes** (the solution, things to watch for) and the trainer sheet 
 
 ![Submissions tab](../assets/screens/studio-submissions.png)
 
-Each learner saves their work in SMAD-X with **Save my submission**: a `.smadx-submission.json` file holding the lab they received, their domain, their answers to the questions and the hints viewed. The simplest: with the lab open, **drop the submissions on the Studio window**, or a folder of submissions (a USB stick, an assignment downloaded from the school platform): Studio files them in `3-submissions`, with the grades by hand that come with them, and grades them straight away. A submission already filed is not copied again; another file of the same name gets a number. You can also put the submissions into `3-submissions` yourself, from the file explorer: they are graded when the lab opens, or as soon as you come back to Studio if it is already open. Opened by its folder, the lab is always **your copy** (`1-trainer`), not the subject, which has no answer key. For a built-in SMAD-X lab, there is nothing to open: drop the submissions on Studio (see [Built-in SMAD-X labs](#built-in-smad-x-labs)). In the **Submissions** tab, the same submissions can also be added with buttons:
+Each learner saves their work in SMAD-X with **Save my submission**: a `.smadx-submission.json` file holding the lab they received, their domain, their answers to the questions and the hints viewed. The simplest: with the lab open, **drop the submissions on the Studio window**, or a folder of submissions (a USB stick, an assignment downloaded from the school platform): Studio files them in `3-submissions` and grades them straight away. A file of grades by hand that comes with a submission is not copied: only the grades you save in Studio count (see [Grading by hand and commenting](#grading-by-hand-and-commenting)). A submission already filed is not copied again; another file of the same name gets a number. You can also put the submissions into `3-submissions` yourself, from the file explorer: they are graded when the lab opens, or as soon as you come back to Studio if it is already open. Opened by its folder, the lab is always **your copy** (`1-trainer`), not the subject, which has no answer key. For a built-in SMAD-X lab, there is nothing to open: drop the submissions on Studio (see [Built-in SMAD-X labs](#built-in-smad-x-labs)). In the **Submissions** tab, the same submissions can also be added with buttons:
 
 - **Add submissions...**: pick one or several submissions at once;
 - **Add a folder...**: every submission in the folder and its subfolders, filed with their subfolders (a Moodle download has one folder per learner, and the submissions may have the same name there).
@@ -185,6 +188,7 @@ Each row gives the grade (to the hundredth with partial credit; followed by `*` 
 |---|---|
 | submission for another lab | it is not graded |
 | submission changed outside SMAD-X | its seal no longer matches its content: name, dates, hints or domain edited by hand |
+| submission edited outside SMAD-X then resumed in SMAD-X | in practice, the submission was changed in an editor, then reopened and saved by SMAD-X: its seal is valid again, but it keeps the date of each resume. Its content cannot be trusted |
 | same work session as …'s submission | one submission handed in under several names: one is a copy of the other |
 | the domain does not come from this submission's session | someone else's work, handed in under one's own submission; Studio names the original learner if it has their submission |
 | unsealed submission, no work session | the submission was not saved by SMAD-X: these checks are impossible |
@@ -196,13 +200,16 @@ Each row gives the grade (to the hundredth with partial credit; followed by `*` 
 | submission made on a subject that contained the checks | the subject of this exam was exported by an older version of Studio: the learner could grade the submission before handing it in (warning) |
 | question with no answer key: open your copy | the lab open in Studio is the subject: the questions cannot be graded |
 | the answer changed since you graded it | the learner handed in a new submission: grade the answer again |
+| hand grades not signed by your Studio | the grade file beside the submission has no valid signature: grades from an earlier version of Studio, edited ones, or put there by someone else. They do not count (see [Grading by hand and commenting](#grading-by-hand-and-commenting)) |
 | time exceeded | the learner spent more than the planned duration (nothing was blocked) |
 | submission made with another SMAD-X version | its audit rules differ from those of your Studio: the grade may differ from the learner's; grade a class with a single version |
 | other starting domain | the submission was made on another version of the lab: the grade may be wrong |
 | no name, several submissions | check before recording the grade |
-| unreadable submission | the file is damaged or is not a SMAD-X submission |
+| unreadable submission: *file* | the file is damaged, trapped (a duplicate key, an empty field where one is needed) or is not a SMAD-X submission. Its line carries the file name; the other submissions are graded as usual |
 
 Red remarks need your attention; the grade stays displayed. Two identical solutions, each done on its own, are not reported: what gives a copy away is not the solution, it is the work session. SMAD-X draws it at random when the lab opens, derives from it the internal identifiers of every object in the learner's domain, and seals each submission with a SHA-256 fingerprint of all its content.
+
+Reopening an edited submission in SMAD-X does not give it a clean seal. In an exam, SMAD-X refuses to resume a submission whose seal is broken or missing, and does not offer a recovery copy in that case (it stays in its folder): the learner opens the subject again, or hands you the submission as it is. In practice, SMAD-X resumes it, but every submission saved afterwards keeps a sealed trace of that resume, which the remark "submission edited outside SMAD-X then resumed in SMAD-X" reports.
 
 !!! note "What these checks guarantee"
     They catch the common cases: a submission edited in a text editor, a classmate's submission handed in under one's own name, a domain taken from someone else. The format is public and SMAD-X runs on the learner's computer: they do not stop a determined forger who would rewrite the whole file consistently. An absolute guarantee would require collecting submissions on a machine the learner does not control.
@@ -239,6 +246,10 @@ The open lab counts as it is in Studio (your points, your grades by hand); the o
 
 Select a submission: the **Selected submission** panel shows each answer, the automatic grading and a **Points given** field. Left empty, the automatic grading counts; filled in, it replaces it, for instance for a written answer Studio did not recognise. The **comment** appears in the learner's report. **Save the grade** writes it all beside the submission, in `<submission>.smadx-marks.json`: the sealed submission itself is never changed. If the learner hands in a new submission with another answer, the grade given by hand no longer applies.
 
+Studio **signs** each grade file (HMAC-SHA256) with a key of its own, created with the first grade saved: `1-trainer/marks.key` for a lab laid out in its folder, otherwise a key of your Windows session (`%LOCALAPPDATA%\SMAD-X\Studio\marks.key`), for a lab saved on its own or built into SMAD-X. Learners do not have this key: a grade file put beside a submission by someone else does not count, and the submission's line says so ("hand grades not signed by your Studio"). Never hand out the key, any more than the rest of `1-trainer`. On another computer, a lab laid out in its folder takes its key along; for a lab saved on its own, copy `marks.key`, or sign your grades again.
+
+Grades saved by an earlier version of Studio are not signed. Nothing is lost: they stay beside the submissions, each submission's line reports them, and the selected submission's panel shows their points and comment. Read them again: **Save the grade** signs them. **Sign unsigned grades...** signs them for every submission at once, after listing the learners concerned: confirm only if they really are your grades.
+
 ### Exporting the grades
 
 The **Success per objective** tab shows what the class understood and what to go over again, objective by objective and question by question. The exports use the **Grade out of** scale (20 by default) and are written, without asking anything, in the lab folder's `4-results` folder:
@@ -247,7 +258,7 @@ The **Success per objective** tab shows what the class understood and what to go
 |---|---|
 | **Export grades (CSV)...** | a spreadsheet for Excel: name, ID, points, grade out of the scale, hints, time, answers to grade, points of each objective and each question, remarks. The grade column can be pasted into the school platform. |
 | **Export for Moodle (CSV)...** | the Moodle grade import file (*Grades > Import > CSV file*): the learner's ID, name and grade out of the scale. In Moodle, map the ID column to the students' email address or ID number, and the grade to the grade item, whose maximum grade must be the scale. |
-| **Individual reports (PDF)...** | one PDF per graded submission, in `4-results/reports`: the grade, each objective with its explanation, the answers to the questions and the comment. It holds neither the answer key nor the trainer-only remarks. |
+| **Individual reports (PDF)...** | one PDF per graded submission, in `4-results/reports`: the grade, each objective with its explanation, the answers to the questions and the comment. It holds neither the answer key nor the trainer-only remarks. A report that cannot be written (a PDF open in a viewer, for instance) does not stop the others: the status bar names the missing ones. |
 | **Export class results (Markdown)...** | the class results: average, median, everyone's grade, success per objective and per question. |
 
 In SMAD-X, the learner can enter an **ID** (their number or address) beside their name: the exports use it.
@@ -298,7 +309,7 @@ The lab is laid out in a folder by role, like a SMAD-X lab (see [The files](#the
 ```
 smx-arbo-martinworks-mixte/
 ├── README.md
-├── 1-trainer/         your copy, trainer-notes.md, fixed-servers.smar-x.json
+├── 1-trainer/         your copy, trainer-notes.md, fixed-servers.smar-x.json, marks.key
 ├── 2-to-hand-out/     the subject, to open in SMAR-X
 ├── 3-submissions/     the copies (.smarx-submission.json)
 └── 4-results/         grades.csv, grades-moodle.csv, class-results.md, reports/ (one PDF per learner)
@@ -347,6 +358,9 @@ The solution is the fixed servers, prepared in SMAR-X then saved (`.smar-x.json`
 - a copy edited after it was saved (broken seal), or without a seal;
 - the copy of another lab;
 - two copies of the same work session: one is a copy of the other;
+- for an exam, the same checks as for SMAD-X and SMAG-X: a copy made outside exam mode or with other settings (**Check** allowed or not), on your copy instead of the subject, or on a subject that held the checks; the hints viewed; the time exceeded;
+- hand grades not signed by your Studio, which do not count;
+- an unreadable copy (damaged or trapped), on its own line with the file name, without stopping the grading of the others;
 - the written answers to grade by hand.
 
 Each copy has its grade (followed by `*` when answers remain to be graded), its dots (one per objective, then per question: green met, orange partly, red not met, grey to grade; hovering gives the explanation) and its remarks.
@@ -357,7 +371,7 @@ Each copy has its grade (followed by `*` when answers remain to be graded), its 
 
 As for a SMAD-X lab (see [Grading by hand and commenting](#grading-by-hand-and-commenting)):
 
-- **Selected submission** shows each answer, its automatic grading and a **Points given** field; the **comment** goes into the learner's report. **Save the grade** writes it all beside the copy, in `<copy>.smarx-marks.json`: the copy, sealed, is never changed. If the learner hands in another answer, the grade given by hand no longer applies;
+- **Selected submission** shows each answer, its automatic grading and a **Points given** field; the **comment** goes into the learner's report. **Save the grade** writes it all beside the copy, in `<copy>.smarx-marks.json`, signed with your key: the copy, sealed, is never changed. If the learner hands in another answer, the grade given by hand no longer applies. **Sign unsigned grades...** signs those of an earlier version of Studio;
 - **Success per objective** shows, objective by objective (guards included) then question by question, how many graded copies meet it.
 
 The exports are those of a SMAD-X lab (see [Exporting the grades](#exporting-the-grades)), on the **Grade out of** scale (20 by default). For a lab laid out by role, they are written without asking into `4-results`, and the copies of `3-submissions` are graded as soon as the lab opens; otherwise, Studio asks where to save them:
@@ -398,7 +412,7 @@ Studio takes over the scenario's setup, objectives and texts, to adapt afterward
 ```
 publier-exam/
 ├── README.md
-├── 1-trainer/        your copy: checks and hints
+├── 1-trainer/        your copy: checks and hints; marks.key
 ├── 2-to-hand-out/    the subject, to open in SMAG-X (Scenarios… > Open a lab file…)
 ├── 3-submissions/    the copies (.smagx-submission.json)
 └── 4-results/        grades.csv, grades-moodle.csv
@@ -485,11 +499,13 @@ Studio flags:
 - the copy of another scenario;
 - two copies of the same work session: one is a copy of the other;
 - for an exam: a copy made outside exam mode, with other settings, on your copy instead of the subject, or on a subject that held the checks; the hints viewed; the time exceeded;
-- the objectives of another learner's workstation, when the pair scenario was played on two SMAG-X: they are not counted in this copy.
+- the objectives of another learner's workstation, when the pair scenario was played on two SMAG-X: they are not counted in this copy;
+- a comment not signed by your Studio, which does not count;
+- an unreadable copy (damaged or trapped), on its own line with the file name, without stopping the grading of the others.
 
 Studio refuses to grade with the subject of an exam without **Check**, which does not have the checks: open your copy, in `1-trainer`.
 
-Each copy has its grade, the number of hints viewed, its badges (one per objective: green reached, red not reached; hovering gives the finding) and its remarks. **Success per objective** shows how many copies reach each objective. The **comment** of the selected copy is saved next to it (`<copy>.smagx-marks.json`) and goes into the grades export.
+Each copy has its grade, the number of hints viewed, its badges (one per objective: green reached, red not reached; hovering gives the finding) and its remarks. **Success per objective** shows how many copies reach each objective. The **comment** of the selected copy is saved next to it (`<copy>.smagx-marks.json`), signed with your key, and goes into the grades export; **Sign unsigned grades...** signs those of an earlier version of Studio.
 
 | Button | Produces |
 |---|---|
@@ -511,11 +527,12 @@ iam-review/
 │   ├── iam-review.smadx-lab.json   your copy: statement, starting domain, objectives, questions, hints and answer key
 │   ├── trainer-notes.md            the trainer notes (the solution)
 │   ├── fixed-domain.smad-x.json    the fixed domain, for a lab created from recommendations
+│   ├── marks.key                   the key that signs your grades by hand, created with the first grade
 │   └── trainer-sheet.md            the trainer sheet
 ├── 2-to-hand-out/
 │   └── iam-review.smadx-lab.json   the subject: the only file to give learners
 ├── 3-submissions/           the submissions handed in (<id>_<name>.smadx-submission.json)
-│                            and, beside each one, your grades by hand (<id>_<name>.smadx-marks.json)
+│                            and, beside each one, your signed grades by hand (<id>_<name>.smadx-marks.json)
 └── 4-results/               grades.csv, grades-moodle.csv, class-results.md, reports/ (one PDF per learner)
 ```
 
@@ -579,7 +596,7 @@ SMAD-X.Studio recipe SMX-ARBO SMX-GROUPE --company "Martin Works" --services "Ac
 | `validate <file or folder>...` | validates labs (every one in a folder, subfolders included, subjects excepted), with their fixed domain, or the one given by `--solution` |
 | `export-subject <file or folder>...` | rewrites the subject of each lab into its `2-to-hand-out` folder, or into `--out` |
 | `grade <lab folder>` | grades the submissions of `3-submissions` and writes every result to `4-results` |
-| `grade <lab> <submission or folder>...` | grades the given submissions, wherever they are; `--csv`, `--moodle`, `--reports` and `--report` choose the files. `+` met, `~` in part, `-` not met, `?` to grade by hand in Studio |
+| `grade <lab> <submission or folder>...` | grades the given submissions, wherever they are; `--csv`, `--moodle`, `--reports` and `--report` choose the files. `+` met, `~` in part, `-` not met, `?` to grade by hand in Studio. Grades by hand count when they are signed with the lab's key (in its `1-trainer` folder) or, for a lab saved on its own, with the key of your Windows session |
 | `recipe <SMX-ID>...` or `recipe smx-all` | SMAR-X recipes (see [From a recipe](#from-a-recipe)): one lab per recipe, for the company of `--company`, `--services` and `--platform`, each in its folder laid out by role (your copy, notes, fixed servers, subject) |
 | `grade <SMAR-X lab folder>` | grades the copies of `3-submissions` and writes every result to `4-results` |
 | `grade <SMAR-X lab> [<copy or folder>...]` | grades the copies of a SMAR-X lab: the `.smarx-lab.json` file, or a folder holding just one. Without copies given, it takes every `.smarx-submission.json` of its folder, subfolders included. Same lines, same signs and same options |

@@ -107,8 +107,8 @@ namespace SMADX.ViewModels
         [RelayCommand(CanExecute = nameof(IsFreeMode))]
         private async Task OpenBuiltInLab(object? parameter)
         {
-            if (parameter is LabMenuItem item)
-                await StartLabAsync(item.Lab, labMode: false);
+            if (parameter is LabMenuItem item && await StartLabAsync(item.Lab, labMode: false) is { } note)
+                StatusMessage = note;
         }
 
         [RelayCommand(CanExecute = nameof(IsFreeMode))]
@@ -147,8 +147,16 @@ namespace SMADX.ViewModels
                 if (path.EndsWith(LabSubmissionService.FileExtension, StringComparison.OrdinalIgnoreCase))
                 {
                     var submission = new LabSubmissionService().LoadFile(path);
-                    await StartLabAsync(submission.Lab, labMode, submission, path);
-                    StatusMessage = string.Format(Loc["Lab.Resumed"], CurrentLab!.StudentName, CurrentLab.Title);
+                    // Une copie d'examen retouchée dans un éditeur (sceau rompu) ou sans sceau ne se reprend pas : SMAD-X la
+                    // rescellerait. En entraînement, elle se reprend, avec une trace scellée que Studio signale.
+                    if (submission.Lab.Exam && submission.SealCheck != SubmissionSeal.Valid)
+                    {
+                        StatusMessage = Loc["Lab.Altered.ExamRefused.Status"];
+                        await _dialogs.ShowMessageAsync(Loc["Lab.Altered.Title"], Loc["Lab.Altered.ExamRefused"]);
+                        return;
+                    }
+                    var note = await StartLabAsync(submission.Lab, labMode, submission, path);
+                    StatusMessage = string.Format(Loc["Lab.Resumed"], CurrentLab!.StudentName, CurrentLab.Title) + (note != null ? " " + note : "");
                 }
                 else
                 {
@@ -161,7 +169,8 @@ namespace SMADX.ViewModels
                         await _dialogs.ShowMessageAsync(Loc["Lab.TrainerCopy.Title"], Loc["Lab.TrainerCopy.Message"]);
                         return;
                     }
-                    await StartLabAsync(lab, labMode);
+                    if (await StartLabAsync(lab, labMode) is { } note)
+                        StatusMessage = note;
                 }
             }
             catch (LabFormatException ex)
@@ -172,12 +181,24 @@ namespace SMADX.ViewModels
 
         /// <summary>
         /// Ouvre l'exercice, après avoir proposé de reprendre sa copie de secours s'il y en a une : SMAD-X
-        /// s'est fermé sans que l'apprenant enregistre. Refusée, elle est supprimée.
+        /// s'est fermé sans que l'apprenant enregistre. Refusée, elle est supprimée. Une copie de secours d'examen
+        /// retouchée hors de SMAD-X (sceau rompu ou absent) n'est pas proposée ; en entraînement, elle se reprend avec
+        /// une trace scellée.
         /// </summary>
-        private async Task StartLabAsync(LabDefinition lab, bool labMode, LabSubmission? resumed = null, string? submissionPath = null)
+        /// <returns>Remarque à montrer à l'apprenant (copie de secours refusée, ou reprise d'une copie retouchée), sinon null.</returns>
+        private async Task<string?> StartLabAsync(LabDefinition lab, bool labMode, LabSubmission? resumed = null, string? submissionPath = null)
         {
+            var note = resumed is { SealCheck: not SubmissionSeal.Valid } ? Loc["Lab.Altered.Resumed"] : null;
             if (FindRecovery(lab, resumed) is { } recovery)
             {
+                var altered = recovery.Submission.SealCheck != SubmissionSeal.Valid;
+                if (altered && (lab.Exam || recovery.Submission.Lab.Exam))
+                {
+                    // Elle reste où elle est : rien n'est effacé sans que l'apprenant l'ait choisi
+                    ErrorReporter.Log("Copie de secours", $"Copie de secours d'examen au sceau {recovery.Submission.SealCheck}, non reprise : {recovery.Path}");
+                    StartLab(lab, labMode, resumed, submissionPath);
+                    return Loc["Lab.Altered.RecoveryRefused"];
+                }
                 var name = string.IsNullOrWhiteSpace(recovery.Submission.Student) ? "—" : recovery.Submission.Student;
                 if (await _dialogs.ConfirmAsync(Loc["Lab.Recovery.Title"],
                         string.Format(Loc["Lab.Recovery.Message"], recovery.Submission.SavedAt.ToString("g", Loc.CurrentCulture), name),
@@ -185,12 +206,13 @@ namespace SMADX.ViewModels
                 {
                     StartLab(recovery.Submission.Lab, labMode, recovery.Submission, submissionPath);
                     _savedState = string.Empty; // le travail repris n'est pas encore dans la copie de l'apprenant
-                    return;
+                    return altered ? Loc["Lab.Altered.Resumed"] : note;
                 }
                 try { System.IO.File.Delete(recovery.Path); }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { ErrorReporter.Log("Copie de secours", ex); }
             }
             StartLab(lab, labMode, resumed, submissionPath);
+            return note;
         }
 
         /// <summary>Charge le domaine de départ (ou celui de la copie reprise) et ouvre la fenêtre de l'exercice.</summary>

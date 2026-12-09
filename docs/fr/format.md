@@ -56,13 +56,18 @@ Le format v3 (SMAD-X 0.10) ajoute `Answers`, les réponses aux questions par ide
 
 `SessionId` identifie la session de travail, tirée au hasard à l'ouverture de l'exercice : les identifiants (`Id`) des objets du domaine de travail en sont dérivés. `Seal` est le sceau : le SHA-256, en hexadécimal, de la copie sans la clé `Seal`, écrite en JSON compact. Il ne dépend pas de la mise en page, mais du moindre changement de contenu.
 
+`AlteredResumes` n'apparaît que dans une copie reprise dans SMAD-X alors que son sceau était rompu (`Broken`) ou absent (`Missing`), donc retouchée hors de SMAD-X : une entrée par reprise, avec sa date (`At`) et l'état du sceau (`Seal`). Scellée avec le reste, elle passe dans chaque copie enregistrée ensuite, et Studio la signale en erreur. SMAD-X ne reprend pas une copie d'examen dans ce cas.
+
+Studio lit les copies strictement : une clé en double, ou `null` à la place de l'exercice, d'une liste (`HintsUsed`, `Answers`, les enfants `Children` d'un objet du domaine) ou du sceau, rend la copie illisible. Elle a sa ligne dans l'onglet **Copies**, sans arrêter la correction des autres.
+
 ## Les fichiers du formateur
 
 | Fichier | Contenu |
 |---|---|
 | `1-formateur/domaine-corrige.smad-x.json` | le domaine corrigé d'un exercice créé à partir de recommandations : un document `.smad-x.json`, aux dates du domaine de départ (`<id>.smadx-lab.solution.smad-x.json` pour un exercice enregistré seul) |
 | `1-formateur/notes-formateur.md` | les notes du formateur (`<id>.smadx-lab.notes.md` pour un exercice enregistré seul) |
-| `.smadx-marks.json` | à côté d'une copie (`"Format": "smadx-marks"`) : `LabId` et `SessionId` de la copie notée, `Questions` (par question, les `Points` donnés à la main et la réponse notée, `Answer`) et l'appréciation, `Comment` |
+| `.smadx-marks.json` | à côté d'une copie (`"Format": "smadx-marks"`, `"FormatVersion": 2`) : `LabId` et `SessionId` de la copie notée, `Questions` (par question, les `Points` donnés à la main et la réponse notée, `Answer`), l'appréciation, `Comment`, et la signature, `Mac` : le HMAC-SHA256, en hexadécimal, du fichier sans la clé `Mac`, écrit en JSON compact, avec la clé des notes. Des notes sans signature valide (le format v1 n'en avait pas) ne comptent pas. Les notes d'une copie SMAR-X (`.smarx-marks.json`) et SMAG-X (`.smagx-marks.json`) suivent le même format |
+| `1-formateur/cle-des-notes.key` | la clé des notes : 32 octets tirés au hasard à la première note enregistrée (`1-trainer/marks.key` pour un exercice aux noms anglais ; `%LOCALAPPDATA%\SMAD-X\Studio\marks.key` pour un exercice enregistré seul). Elle ne se distribue jamais |
 
 ## Le script PowerShell d'import
 

@@ -17,6 +17,9 @@ namespace SMARX.Services.Labs
         /// <summary>Notes du formateur sur cette copie (points donnés à la main, appréciation), s'il y en a.</summary>
         public SubmissionMarks? Marks { get; init; }
 
+        /// <summary>Notes à la main trouvées à côté de la copie sans signature valide : elles ne comptent pas, le formateur peut les signer.</summary>
+        public SubmissionMarks? UnsignedMarks { get; init; }
+
         public string Student => SafeText.Name(Submission?.Student is { Length: > 0 } s ? s : System.IO.Path.GetFileName(Path));
         public string StudentId => SafeText.Name(Submission?.StudentId ?? "");
         public bool Graded => Result != null;
@@ -30,73 +33,95 @@ namespace SMARX.Services.Labs
     /// <summary>
     /// Correction des copies SMAR-X d'une classe avec l'exemplaire du formateur (le corrigé des questions compris), pour
     /// Studio et sa ligne de commande : la note de chacun, les remarques (sceau rompu ou absent, autre exercice, même
-    /// session de travail qu'une autre copie, réponses à noter à la main), et les exports CSV, Moodle et Markdown.
+    /// session de travail qu'une autre copie, contrôles d'examen, notes à la main non signées, réponses à noter à la
+    /// main), et les exports CSV, Moodle et Markdown. Une copie illisible ou piégée donne sa ligne, sans arrêter les autres.
     /// </summary>
     public static class SmarxClassGrader
     {
         public const int DefaultScale = 20;
 
-        public static IReadOnlyList<SmarxGradedSubmission> GradeAll(SmarxLab lab, IEnumerable<string> paths, string culture)
+        /// <param name="marksKey">Clé des notes du formateur (<see cref="MarksKey.ForLab"/>) ; null : les notes à la main ne sont pas lues.</param>
+        public static IReadOnlyList<SmarxGradedSubmission> GradeAll(SmarxLab lab, IEnumerable<string> paths, string culture, MarksKey? marksKey = null)
         {
             var copies = paths.Distinct(StringComparer.OrdinalIgnoreCase).Select(path =>
             {
                 try { return (path, Submission: (SmarxSubmission?)SmarxLabService.ParseSubmission(File.ReadAllText(path)), Error: (string?)null); }
-                catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException) { return (path, Submission: null, Error: ex.Message); }
+                catch (Exception ex) when (!StrictJson.IsFatal(ex)) { return (path, Submission: null, Error: ex.Message); }
             }).ToList();
 
             return copies.Select(copy =>
             {
-                var issues = new List<LabIssue>();
-                var submission = copy.Submission;
-                // Le sujet distribué n'a pas les vérifications : seul l'exemplaire du formateur corrige
-                if (lab.ChecksWithheld)
+                try { return Grade(lab, copy.path, copy.Submission, copy.Error, copies, culture, marksKey); }
+                catch (Exception ex) when (!StrictJson.IsFatal(ex))
                 {
-                    issues.Add(new(LabIssueLevel.Error, T(culture,
-                        "Vous corrigez avec le sujet distribué aux apprenants : il n'a pas les vérifications des objectifs. Ouvrez votre exemplaire de l'exercice, dans le dossier 1-formateur.",
-                        "You are grading with the subject handed out to learners: it has no objective checks. Open your copy of the lab, in the 1-trainer folder.")));
-                    return new SmarxGradedSubmission(copy.path, submission, null, issues);
+                    // Une copie qui fait échouer la correction ne bloque pas le reste de la classe
+                    ErrorReporter.Log("Correction des copies SMAR-X", ex);
+                    var file = SafeText.Name(System.IO.Path.GetFileName(copy.path));
+                    return new SmarxGradedSubmission(copy.path, null, null,
+                        [new LabIssue(LabIssueLevel.Error, T(culture, $"Copie illisible : {file} : {ex.Message}", $"Unreadable copy: {file}: {ex.Message}"))]);
                 }
-                if (submission == null)
-                {
-                    issues.Add(new(LabIssueLevel.Error, T(culture, $"Copie illisible : {copy.Error}", $"Unreadable copy: {copy.Error}")));
-                    return new SmarxGradedSubmission(copy.path, null, null, issues);
-                }
-                if (submission.SealCheck == SubmissionSeal.Broken)
-                    issues.Add(new(LabIssueLevel.Error, T(culture, "Copie modifiée après son enregistrement (sceau rompu).", "Copy edited after it was saved (broken seal).")));
-                else if (submission.SealCheck == SubmissionSeal.Missing)
-                    issues.Add(new(LabIssueLevel.Warning, T(culture, "Copie sans sceau.", "Copy without a seal.")));
-                if (!string.Equals(submission.LabId, lab.Id, StringComparison.OrdinalIgnoreCase))
-                    issues.Add(new(LabIssueLevel.Error, T(culture, $"Copie d'un autre exercice ({SafeText.Name(submission.LabId)}).", $"Copy of another lab ({SafeText.Name(submission.LabId)}).")));
-                if (lab.Exam && submission.Lab.ChecksExposed && !submission.Lab.IsTrainerCopy)
-                    issues.Add(new(LabIssueLevel.Warning, T(culture,
-                        "Copie faite sur un sujet qui contenait les vérifications des objectifs (exporté par une version plus ancienne de Studio) : l'apprenant pouvait corriger sa copie avant de la rendre.",
-                        "Copy made on a subject that contained the objective checks (exported by an older version of Studio): the learner could grade the copy before handing it in.")));
-                var twins = copies.Where(c => c.Submission != null && c.Submission != submission && c.Submission.SessionId == submission.SessionId)
-                    .Select(c => SafeText.Name(c.Submission!.Student)).ToList();
-                if (twins.Count > 0)
-                    issues.Add(new(LabIssueLevel.Error, T(culture, $"Même session de travail que la copie de {string.Join(", ", twins)} : l'une est la copie de l'autre.",
-                                                                   $"Same work session as the copy of {string.Join(", ", twins)}: one is a copy of the other.")));
-                var result = SmarxLabGrader.Grade(lab, submission.Work, submission.Answers, culture);
-                // Les points donnés à la main, tant que la réponse notée est celle de la copie
-                var marks = SmarxMarksService.Load(copy.path, submission);
-                if (marks != null)
-                    result = result with
-                    {
-                        Questions = result.Questions.Select(q =>
-                        {
-                            if (!marks.Questions.TryGetValue(q.Question.Id, out var mark)) return q;
-                            if (mark.Answer == (q.Answer?.Signature() ?? string.Empty)) return LabQuestionGrader.Marked(q, mark.Points);
-                            issues.Add(new(LabIssueLevel.Warning, T(culture, $"La réponse à {q.Question.Id} a changé depuis votre note : à noter de nouveau.",
-                                                                             $"The answer to {q.Question.Id} changed since you graded it: grade it again.")));
-                            return q;
-                        }).ToList()
-                    };
-                var toReview = result.Questions.Count(q => q.NeedsReview);
-                if (toReview > 0)
-                    issues.Add(new(LabIssueLevel.Warning, T(culture, $"{toReview} réponse(s) à noter à la main.", $"{toReview} answer(s) to grade by hand.")));
-                return new SmarxGradedSubmission(copy.path, submission, result, issues) { Marks = marks };
             }).ToList();
         }
+
+        private static SmarxGradedSubmission Grade(SmarxLab lab, string path, SmarxSubmission? submission, string? error,
+                                                   IReadOnlyList<(string path, SmarxSubmission? Submission, string? Error)> copies, string culture, MarksKey? marksKey)
+        {
+            var issues = new List<LabIssue>();
+            // Le sujet distribué n'a pas les vérifications : seul l'exemplaire du formateur corrige
+            if (lab.ChecksWithheld)
+            {
+                issues.Add(new(LabIssueLevel.Error, T(culture,
+                    "Vous corrigez avec le sujet distribué aux apprenants : il n'a pas les vérifications des objectifs. Ouvrez votre exemplaire de l'exercice, dans le dossier 1-formateur.",
+                    "You are grading with the subject handed out to learners: it has no objective checks. Open your copy of the lab, in the 1-trainer folder.")));
+                return new SmarxGradedSubmission(path, submission, null, issues);
+            }
+            if (submission == null)
+            {
+                var file = SafeText.Name(System.IO.Path.GetFileName(path));
+                issues.Add(new(LabIssueLevel.Error, T(culture, $"Copie illisible : {file} : {error}", $"Unreadable copy: {file}: {error}")));
+                return new SmarxGradedSubmission(path, null, null, issues);
+            }
+            if (submission.SealCheck == SubmissionSeal.Broken)
+                issues.Add(new(LabIssueLevel.Error, T(culture, "Copie modifiée après son enregistrement (sceau rompu).", "Copy edited after it was saved (broken seal).")));
+            else if (submission.SealCheck == SubmissionSeal.Missing)
+                issues.Add(new(LabIssueLevel.Warning, T(culture, "Copie sans sceau.", "Copy without a seal.")));
+            if (!string.Equals(submission.LabId, lab.Id, StringComparison.OrdinalIgnoreCase))
+                issues.Add(new(LabIssueLevel.Error, T(culture, $"Copie d'un autre exercice ({SafeText.Name(submission.LabId)}).", $"Copy of another lab ({SafeText.Name(submission.LabId)}).")));
+            // Examen : copie faite hors mode examen, réglages modifiés, exemplaire au lieu du sujet, indices, temps
+            issues.AddRange(ExamIntegrity.Check(Settings(lab), Settings(submission.Lab), submission.HintsUsed, submission.ElapsedMinutes, lab.DurationMinutes, culture));
+            var twins = copies.Where(c => c.Submission != null && c.Submission != submission && c.Submission.SessionId == submission.SessionId)
+                .Select(c => SafeText.Name(c.Submission!.Student)).ToList();
+            if (twins.Count > 0)
+                issues.Add(new(LabIssueLevel.Error, T(culture, $"Même session de travail que la copie de {string.Join(", ", twins)} : l'une est la copie de l'autre.",
+                                                               $"Same work session as the copy of {string.Join(", ", twins)}: one is a copy of the other.")));
+            var result = SmarxLabGrader.Grade(lab, submission.Work, submission.Answers, culture);
+            // Les points donnés à la main, signés par le formateur, tant que la réponse notée est celle de la copie
+            var read = marksKey != null ? SmarxMarksService.Load(path, submission, marksKey) : default;
+            var marks = read.Marks;
+            if (read.Unsigned != null)
+                issues.Add(new(LabIssueLevel.Warning, T(culture,
+                    "Notes à la main non signées par votre Studio : elles ne comptent pas. Si c'est vous qui les avez saisies, signez-les ; sinon, elles ont été posées à côté de la copie.",
+                    "Hand grades not signed by your Studio: they do not count. If you entered them, sign them; otherwise, they were placed next to the copy.")));
+            if (marks != null)
+                result = result with
+                {
+                    Questions = result.Questions.Select(q =>
+                    {
+                        if (!marks.Questions.TryGetValue(q.Question.Id, out var mark)) return q;
+                        if (mark.Answer == (q.Answer?.Signature() ?? string.Empty)) return LabQuestionGrader.Marked(q, mark.Points);
+                        issues.Add(new(LabIssueLevel.Warning, T(culture, $"La réponse à {q.Question.Id} a changé depuis votre note : à noter de nouveau.",
+                                                                         $"The answer to {q.Question.Id} changed since you graded it: grade it again.")));
+                        return q;
+                    }).ToList()
+                };
+            var toReview = result.Questions.Count(q => q.NeedsReview);
+            if (toReview > 0)
+                issues.Add(new(LabIssueLevel.Warning, T(culture, $"{toReview} réponse(s) à noter à la main.", $"{toReview} answer(s) to grade by hand.")));
+            return new SmarxGradedSubmission(path, submission, result, issues) { Marks = marks, UnsignedMarks = read.Unsigned };
+        }
+
+        /// <summary>Réglages d'examen d'un exercice SMAR-X, pour le contrôle commun.</summary>
+        private static ExamSettings Settings(SmarxLab lab) => new(lab.Exam, lab.ExamCheck, lab.IsTrainerCopy, lab.ChecksExposed);
 
         /// <summary>
         /// Compte rendu individuel, à remettre à l'apprenant : sa note, chaque objectif avec son explication, ses réponses

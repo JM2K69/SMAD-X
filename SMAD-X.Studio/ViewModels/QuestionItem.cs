@@ -6,6 +6,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SMADX.Models;
 using SMADX.Services;
+using SMADX.Services.Labs;
 
 namespace SMADX.Studio.ViewModels
 {
@@ -216,7 +217,8 @@ namespace SMADX.Studio.ViewModels
         [RelayCommand]
         private void AddChoice()
         {
-            var choice = new LabChoice { Id = NextChoiceId(), Text = new LocalizedText { [_culture()] = "" } };
+            // L'intrus d'une association a, comme ses paires, un identifiant tiré au hasard : une lettre le trahirait
+            var choice = new LabChoice { Id = IsMatching ? RandomId() : NextChoiceId(), Text = new LocalizedText { [_culture()] = "" } };
             Model.Choices.Add(choice);
             Choices.Add(new ChoiceEditItem(this, choice, _culture));
         }
@@ -229,11 +231,15 @@ namespace SMADX.Studio.ViewModels
             Choices.Remove(item);
         }
 
+        /// <summary>
+        /// Nouvelle paire. L'élément et sa proposition ont des identifiants tirés au hasard : le sujet distribué les garde,
+        /// et des identifiants dans l'ordre des paires (p1↔a, p2↔b…) donneraient le corrigé (voir <see cref="MatchingIds"/>).
+        /// </summary>
         [RelayCommand]
         private void AddPair()
         {
-            var choice = new LabChoice { Id = NextChoiceId(), Text = new LocalizedText { [_culture()] = "" } };
-            var prompt = new LabPrompt { Id = NextPromptId(), Text = new LocalizedText { [_culture()] = "" }, Match = choice.Id };
+            var choice = new LabChoice { Id = RandomId(), Text = new LocalizedText { [_culture()] = "" } };
+            var prompt = new LabPrompt { Id = RandomId(), Text = new LocalizedText { [_culture()] = "" }, Match = choice.Id };
             Model.Choices.Add(choice);
             (Model.Prompts ??= []).Add(prompt);
             Pairs.Add(new PairEditItem(prompt, choice, _culture));
@@ -292,12 +298,7 @@ namespace SMADX.Studio.ViewModels
             return $"c{n}";
         }
 
-        private string NextPromptId()
-        {
-            var used = (Model.Prompts ?? []).Select(p => p.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
-            var n = 1;
-            while (used.Contains($"p{n}")) n++;
-            return $"p{n}";
-        }
+        /// <summary>Identifiant tiré au hasard, libre parmi les propositions et les éléments de la question.</summary>
+        private string RandomId() => MatchingIds.Random(Model.Choices.Select(c => c.Id).Concat((Model.Prompts ?? []).Select(p => p.Id)));
     }
 }

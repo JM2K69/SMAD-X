@@ -31,6 +31,8 @@ public class StudioSmagxTests
         public Task<SmagxLab?> ChooseSmagxScenarioAsync() => Task.FromResult(Scenario);
         public Task<UnsavedChoice> AskUnsavedAsync() => Task.FromResult(UnsavedChoice.Cancel);
         public Task ShowFolderAsync(string folder) => Task.CompletedTask;
+        public bool ConfirmAnswer { get; set; } = true;
+        public Task<bool> ConfirmAsync(string title, string message, string accept, string cancel) => Task.FromResult(ConfirmAnswer);
     }
 
     private static string TempDir()

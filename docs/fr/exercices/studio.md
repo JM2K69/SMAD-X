@@ -138,6 +138,8 @@ Une réponse écrite est reconnue sans tenir compte des majuscules, des accents,
 
 Le corrigé reste dans votre exemplaire. Le sujet exporté ne contient ni les bons choix, ni les paires, ni les réponses acceptées, et les propositions d'une association y sont mélangées. En examen, SMAD-X enregistre les réponses dans la copie sans les corriger ; hors examen, l'exercice distribué contient le corrigé, et **Vérifier** corrige aussi les questions (la validation le signale).
 
+Studio tire au hasard les identifiants des éléments et des propositions d'une association (`k7m2q`, par exemple). Le sujet garde ces identifiants : s'ils suivaient l'ordre des paires (p1 avec a, p2 avec b…), qui ouvre le sujet dans un éditeur de texte y lirait le corrigé. Les associations créées par une version précédente de Studio ont de tels identifiants, et la validation l'avertit : avant de distribuer le sujet, supprimez puis recréez leurs paires.
+
 ### Validation
 
 ![Onglet Validation](../assets/screens/studio-validation.png)
@@ -148,7 +150,8 @@ Le corrigé reste dans votre exemplaire. Le sujet exporté ne contient ni les bo
 - aucun objectif principal atteint au départ, toutes les gardes atteintes, chaque garde réellement efficace, et le raccourci qu'elle refuse ne rapporte pas plus de la moitié des points ;
 - objets et règles cités qui existent dans le domaine de départ : un objet absent est un avertissement (l'apprenant doit le créer), une erreur pour une garde ; pour les vérifications de découverte, les champs remplis et un conteneur qui n'est pas ambigu ;
 - aucune solution visible par l'apprenant, ni dans l'énoncé, ni dans les descriptions du domaine ;
-- questions complètes : textes, au moins deux choix, une bonne réponse (exactement une pour un choix unique ou un oui / non), chaque élément d'une association relié à une proposition.
+- questions complètes : textes, au moins deux choix, une bonne réponse (exactement une pour un choix unique ou un oui / non), chaque élément d'une association relié à une proposition ;
+- des identifiants d'association qui ne livrent pas le corrigé (un avertissement, voir [Questions](#questions)).
 
 #### La solution
 
@@ -172,7 +175,7 @@ Les **notes du formateur** (la solution, les points de vigilance) et l'aperçu d
 
 ![Onglet Copies](../assets/screens/studio-submissions.png)
 
-Chaque apprenant enregistre son travail dans SMAD-X avec **Enregistrer ma copie** : un fichier `.smadx-submission.json` qui contient l'exercice reçu, son domaine, ses réponses aux questions et les indices consultés. Le plus simple : l'exercice ouvert, **glissez les copies sur la fenêtre de Studio**, ou un dossier de copies (une clé USB, le téléchargement d'un devoir de l'ENT) : Studio les range dans `3-copies-rendues`, avec vos notes à la main qui les accompagnent, et les corrige aussitôt. Une copie déjà rangée n'est pas recopiée ; un autre fichier du même nom reçoit un numéro. Vous pouvez aussi déposer les copies vous-même dans `3-copies-rendues`, depuis l'explorateur : elles sont corrigées à l'ouverture de l'exercice, ou dès votre retour dans Studio s'il est déjà ouvert. Ouvert par son dossier, l'exercice est toujours **votre exemplaire** (`1-formateur`), pas le sujet, qui n'a pas le corrigé. Pour un exercice fourni avec SMAD-X, il n'y a rien à ouvrir : glissez les copies sur Studio (voir [Les exercices fournis avec SMAD-X](#les-exercices-fournis-avec-smad-x)). Dans l'onglet **Copies**, les mêmes copies s'ajoutent aussi par des boutons :
+Chaque apprenant enregistre son travail dans SMAD-X avec **Enregistrer ma copie** : un fichier `.smadx-submission.json` qui contient l'exercice reçu, son domaine, ses réponses aux questions et les indices consultés. Le plus simple : l'exercice ouvert, **glissez les copies sur la fenêtre de Studio**, ou un dossier de copies (une clé USB, le téléchargement d'un devoir de l'ENT) : Studio les range dans `3-copies-rendues` et les corrige aussitôt. Un fichier de notes à la main qui accompagne une copie n'est pas recopié : seules comptent les notes que vous enregistrez dans Studio (voir [Noter à la main et apprécier](#noter-a-la-main-et-apprecier)). Une copie déjà rangée n'est pas recopiée ; un autre fichier du même nom reçoit un numéro. Vous pouvez aussi déposer les copies vous-même dans `3-copies-rendues`, depuis l'explorateur : elles sont corrigées à l'ouverture de l'exercice, ou dès votre retour dans Studio s'il est déjà ouvert. Ouvert par son dossier, l'exercice est toujours **votre exemplaire** (`1-formateur`), pas le sujet, qui n'a pas le corrigé. Pour un exercice fourni avec SMAD-X, il n'y a rien à ouvrir : glissez les copies sur Studio (voir [Les exercices fournis avec SMAD-X](#les-exercices-fournis-avec-smad-x)). Dans l'onglet **Copies**, les mêmes copies s'ajoutent aussi par des boutons :
 
 - **Ajouter des copies...** : choisissez une ou plusieurs copies à la fois ;
 - **Ajouter un dossier...** : toutes les copies du dossier et de ses sous-dossiers, rangées avec leurs sous-dossiers (un téléchargement Moodle a un dossier par apprenant, et les copies peuvent y porter le même nom).
@@ -185,6 +188,7 @@ Chaque ligne donne la note (au centième près avec le crédit partiel ; suivie 
 |---|---|
 | copie d'un autre exercice | elle n'est pas corrigée |
 | copie modifiée en dehors de SMAD-X | son sceau ne correspond plus à son contenu : nom, dates, indices ou domaine retouchés à la main |
+| copie retouchée hors de SMAD-X puis reprise dans SMAD-X | en entraînement, la copie a été modifiée dans un éditeur, puis rouverte et enregistrée par SMAD-X : son sceau est de nouveau valide, mais elle garde la date de chaque reprise. Son contenu n'est pas sûr |
 | même session de travail que la copie de… | une même copie rendue sous plusieurs noms : l'une est la copie de l'autre |
 | le domaine ne vient pas de la session de cette copie | le travail d'un autre, rendu dans sa propre copie ; Studio nomme l'apprenant d'origine s'il a sa copie |
 | copie sans sceau, sans session | la copie n'a pas été enregistrée par SMAD-X : ces contrôles sont impossibles |
@@ -196,13 +200,16 @@ Chaque ligne donne la note (au centième près avec le crédit partiel ; suivie 
 | copie faite sur un sujet qui contenait les vérifications | le sujet de cet examen a été exporté par une version plus ancienne de Studio : l'apprenant pouvait corriger sa copie avant de la rendre (avertissement) |
 | question sans corrigé : ouvrez votre exemplaire | l'exercice ouvert dans Studio est le sujet : les questions ne peuvent pas être corrigées |
 | la réponse a changé depuis votre note | l'apprenant a rendu une nouvelle copie : sa réponse est à noter de nouveau |
+| notes à la main non signées par votre Studio | le fichier de notes à côté de la copie n'a pas de signature valide : notes d'une version précédente de Studio, retouchées, ou posées là par quelqu'un d'autre. Elles ne comptent pas (voir [Noter à la main et apprécier](#noter-a-la-main-et-apprecier)) |
 | temps dépassé | l'apprenant a passé plus que la durée prévue (rien n'a été bloqué) |
 | copie faite avec une autre version de SMAD-X | ses règles d'audit diffèrent de celles de votre Studio : la note peut différer de celle de l'apprenant ; corrigez une classe avec une seule version |
 | autre domaine de départ | la copie a été faite sur une autre version de l'exercice : la note peut être fausse |
 | pas de nom, plusieurs copies | à vérifier avant de reporter la note |
-| copie illisible | le fichier est abîmé ou n'est pas une copie SMAD-X |
+| copie illisible : *fichier* | le fichier est abîmé, piégé (une clé en double, un champ vide là où il en faut un) ou n'est pas une copie SMAD-X. Sa ligne porte le nom du fichier ; les autres copies sont corrigées normalement |
 
 Les remarques en rouge demandent votre attention ; la note reste affichée. Deux solutions identiques, faites chacun de son côté, ne sont pas signalées : ce qui trahit une copie n'est pas la solution, c'est la session de travail. SMAD-X la tire au hasard à l'ouverture de l'exercice, en dérive les identifiants internes de tous les objets du domaine de l'apprenant, et scelle chaque copie d'une empreinte SHA-256 de tout son contenu.
+
+Rouvrir une copie retouchée dans SMAD-X ne lui rend pas un sceau propre. En examen, SMAD-X refuse de reprendre une copie dont le sceau est rompu ou absent, et ne propose pas une copie de secours dans ce cas (elle reste dans son dossier) : l'apprenant rouvre le sujet, ou vous rend la copie telle quelle. En entraînement, il la reprend, mais chaque copie enregistrée ensuite garde la trace scellée de cette reprise, que signale la remarque « copie retouchée hors de SMAD-X puis reprise dans SMAD-X ».
 
 !!! note "Ce que ces contrôles garantissent"
     Ils repèrent les cas courants : une copie retouchée dans un éditeur de texte, la copie d'un camarade rendue sous son nom, un domaine récupéré chez un autre. Le format est public et SMAD-X tourne sur le poste de l'apprenant : ils n'arrêtent pas un faussaire déterminé qui réécrirait tout le fichier de façon cohérente. Une garantie absolue demanderait de collecter les copies sur une machine que l'apprenant ne contrôle pas.
@@ -239,6 +246,10 @@ L'exercice ouvert compte tel qu'il est dans Studio (vos points, vos notes à la 
 
 Sélectionnez une copie : le panneau **Copie sélectionnée** montre chaque réponse, la correction automatique et un champ **Points donnés**. Laissé vide, c'est la correction automatique qui compte ; rempli, il la remplace, par exemple pour une réponse écrite que Studio n'a pas reconnue. L'**appréciation** est reprise dans le compte rendu de l'apprenant. **Enregistrer la note** écrit le tout à côté de la copie, dans `<copie>.smadx-marks.json` : la copie elle-même, scellée, n'est jamais modifiée. Si l'apprenant rend une nouvelle copie avec une autre réponse, la note donnée à la main ne s'applique plus.
 
+Studio **signe** chaque fichier de notes (HMAC-SHA256) avec une clé à lui, créée à la première note enregistrée : `1-formateur/cle-des-notes.key` pour un exercice rangé dans son dossier, sinon une clé de votre session Windows (`%LOCALAPPDATA%\SMAD-X\Studio\marks.key`), pour un exercice enregistré seul ou fourni avec SMAD-X. Les apprenants n'ont pas cette clé : un fichier de notes posé à côté d'une copie par quelqu'un d'autre ne compte pas, et la ligne de la copie le signale (« notes à la main non signées »). Ne distribuez jamais la clé, pas plus que le reste de `1-formateur`. Sur un autre poste, un exercice rangé dans son dossier emporte sa clé ; pour un exercice enregistré seul, recopiez `marks.key`, ou signez de nouveau vos notes.
+
+Les notes enregistrées par une version précédente de Studio ne sont pas signées. Rien n'est perdu : elles restent à côté des copies, la ligne de chaque copie le signale, et le panneau de la copie sélectionnée reprend leurs points et leur appréciation. Relisez-les : **Enregistrer la note** les signe. **Signer les notes non signées...** les signe pour toutes les copies à la fois, après avoir listé les apprenants concernés : ne confirmez que si ce sont bien vos notes.
+
 ### Exporter les notes
 
 L'onglet **Réussite par objectif** montre ce que la classe a compris et ce qu'il faut reprendre, objectif par objectif et question par question. Les exports utilisent le barème **Note sur** (20 par défaut) et s'écrivent, sans rien demander, dans le dossier `4-resultats` de l'exercice :
@@ -247,7 +258,7 @@ L'onglet **Réussite par objectif** montre ce que la classe a compris et ce qu'i
 |---|---|
 | **Exporter les notes (CSV)...** | un tableau pour Excel : nom, identifiant, points, note sur le barème, indices, temps, réponses à noter, points de chaque objectif et de chaque question, remarques. La colonne de la note se copie dans l'ENT (Pronote, par exemple). |
 | **Exporter pour Moodle (CSV)...** | le fichier d'import des notes de Moodle (*Notes > Importer > Fichier CSV*) : l'identifiant de l'apprenant, son nom et sa note sur le barème. Dans Moodle, associez la colonne de l'identifiant à l'adresse ou au numéro d'identification des étudiants, et la note à l'élément d'évaluation, dont la note maximale doit être le barème. |
-| **Comptes rendus individuels (PDF)...** | un PDF par copie corrigée, dans `4-resultats/comptes-rendus` : la note, chaque objectif avec son explication, les réponses aux questions et l'appréciation. Il ne contient ni le corrigé des questions, ni les remarques réservées au formateur. |
+| **Comptes rendus individuels (PDF)...** | un PDF par copie corrigée, dans `4-resultats/comptes-rendus` : la note, chaque objectif avec son explication, les réponses aux questions et l'appréciation. Il ne contient ni le corrigé des questions, ni les remarques réservées au formateur. Un compte rendu qui ne peut pas s'écrire (un PDF ouvert dans un lecteur, par exemple) n'arrête pas les autres : la barre d'état nomme ceux qui manquent. |
 | **Exporter le bilan (Markdown)...** | le bilan de la classe : moyenne, médiane, notes de chacun, réussite par objectif et par question. |
 
 Dans SMAD-X, l'apprenant peut indiquer un **identifiant** (son numéro ou son adresse) à côté de son nom : c'est lui que reprennent les exports.
@@ -298,7 +309,7 @@ L'exercice est rangé dans un dossier par rôle, comme un exercice SMAD-X (voir 
 ```
 smx-arbo-ateliermartin-mixte/
 ├── LISEZMOI.md
-├── 1-formateur/       l'exemplaire, notes-formateur.md, serveurs-corriges.smar-x.json
+├── 1-formateur/       l'exemplaire, notes-formateur.md, serveurs-corriges.smar-x.json, cle-des-notes.key
 ├── 2-a-distribuer/    le sujet, à ouvrir dans SMAR-X
 ├── 3-copies-rendues/  les copies (.smarx-submission.json)
 └── 4-resultats/       notes.csv, notes-moodle.csv, bilan-classe.md, comptes-rendus/ (un PDF par apprenant)
@@ -347,6 +358,9 @@ La solution, ce sont les serveurs corrigés, préparés dans SMAR-X puis enregis
 - une copie modifiée après son enregistrement (sceau rompu), ou sans sceau ;
 - la copie d'un autre exercice ;
 - deux copies de la même session de travail : l'une est la copie de l'autre ;
+- pour un examen, les mêmes contrôles que pour SMAD-X et SMAG-X : une copie faite hors du mode examen ou avec d'autres réglages (**Vérifier** autorisé ou non), sur votre exemplaire au lieu du sujet, ou sur un sujet qui contenait les vérifications ; les indices consultés ; le temps dépassé ;
+- des notes à la main non signées par votre Studio, qui ne comptent pas ;
+- une copie illisible (abîmée ou piégée), sur sa ligne avec le nom du fichier, sans arrêter la correction des autres ;
 - les réponses écrites à noter à la main.
 
 Chaque copie a sa note (suivie de `*` quand des réponses restent à noter), ses pastilles (une par objectif, puis par question : verte atteint, orange en partie, rouge non atteint, grise à noter ; le survol donne l'explication) et ses remarques.
@@ -357,7 +371,7 @@ Chaque copie a sa note (suivie de `*` quand des réponses restent à noter), ses
 
 Comme pour un exercice SMAD-X (voir [Noter à la main et apprécier](#noter-a-la-main-et-apprecier)) :
 
-- **Copie sélectionnée** montre chaque réponse, sa correction automatique et un champ **Points donnés** ; l'**appréciation** passe dans le compte rendu de l'apprenant. **Enregistrer la note** écrit le tout à côté de la copie, dans `<copie>.smarx-marks.json` : la copie, scellée, n'est jamais modifiée. Si l'apprenant rend une autre réponse, la note donnée à la main ne s'applique plus ;
+- **Copie sélectionnée** montre chaque réponse, sa correction automatique et un champ **Points donnés** ; l'**appréciation** passe dans le compte rendu de l'apprenant. **Enregistrer la note** écrit le tout à côté de la copie, dans `<copie>.smarx-marks.json`, signé avec votre clé : la copie, scellée, n'est jamais modifiée. Si l'apprenant rend une autre réponse, la note donnée à la main ne s'applique plus. **Signer les notes non signées...** signe celles d'une version précédente de Studio ;
 - **Réussite par objectif** montre, objectif par objectif (gardes comprises) puis question par question, combien de copies corrigées l'atteignent.
 
 Les exports sont ceux d'un exercice SMAD-X (voir [Exporter les notes](#exporter-les-notes)), sur le barème **Note sur** (20 par défaut). Pour un exercice rangé par rôle, ils s'écrivent sans rien demander dans `4-resultats`, et les copies de `3-copies-rendues` sont corrigées dès l'ouverture ; sinon, Studio demande où les enregistrer :
@@ -398,7 +412,7 @@ Studio reprend le départ, les objectifs et les textes du scénario, à adapter 
 ```
 publier-examen/
 ├── LISEZMOI.md
-├── 1-formateur/       l'exemplaire : vérifications et indices
+├── 1-formateur/       l'exemplaire : vérifications et indices ; cle-des-notes.key
 ├── 2-a-distribuer/    le sujet, à ouvrir dans SMAG-X (Scénarios… > Ouvrir un fichier d'exercice…)
 ├── 3-copies-rendues/  les copies (.smagx-submission.json)
 └── 4-resultats/       notes.csv, notes-moodle.csv
@@ -485,11 +499,13 @@ Studio signale :
 - la copie d'un autre scénario ;
 - deux copies de la même session de travail : l'une est la copie de l'autre ;
 - pour un examen : une copie faite hors du mode examen, avec d'autres réglages, sur l'exemplaire au lieu du sujet, ou sur un sujet qui contenait les vérifications ; les indices consultés ; le temps dépassé ;
-- les objectifs du poste d'un autre élève, quand le scénario à deux s'est joué sur deux SMAG-X : ils ne sont pas comptés dans cette copie.
+- les objectifs du poste d'un autre élève, quand le scénario à deux s'est joué sur deux SMAG-X : ils ne sont pas comptés dans cette copie ;
+- une appréciation non signée par votre Studio, qui ne compte pas ;
+- une copie illisible (abîmée ou piégée), sur sa ligne avec le nom du fichier, sans arrêter la correction des autres.
 
 Studio refuse de corriger avec le sujet d'un examen sans **Vérifier**, qui n'a pas les vérifications : ouvrez votre exemplaire, dans `1-formateur`.
 
-Chaque copie a sa note, le nombre d'indices consultés, ses pastilles (une par objectif : verte atteint, rouge non atteint ; le survol donne le constat) et ses remarques. **Réussite par objectif** montre combien de copies atteignent chaque objectif. L'**appréciation** de la copie sélectionnée s'enregistre à côté d'elle (`<copie>.smagx-marks.json`) et passe dans l'export des notes.
+Chaque copie a sa note, le nombre d'indices consultés, ses pastilles (une par objectif : verte atteint, rouge non atteint ; le survol donne le constat) et ses remarques. **Réussite par objectif** montre combien de copies atteignent chaque objectif. L'**appréciation** de la copie sélectionnée s'enregistre à côté d'elle (`<copie>.smagx-marks.json`), signée avec votre clé, et passe dans l'export des notes ; **Signer les notes non signées...** signe celles d'une version précédente de Studio.
 
 | Bouton | Produit |
 |---|---|
@@ -511,11 +527,12 @@ revue-ad/
 │   ├── revue-ad.smadx-lab.json     votre exemplaire : énoncé, domaine de départ, objectifs, questions, indices et corrigé
 │   ├── notes-formateur.md          les notes du formateur (la solution)
 │   ├── domaine-corrige.smad-x.json le domaine corrigé, pour un exercice créé à partir de recommandations
+│   ├── cle-des-notes.key           la clé qui signe vos notes à la main, créée à la première note
 │   └── fiche-formateur.md          la fiche formateur
 ├── 2-a-distribuer/
 │   └── revue-ad.smadx-lab.json     le sujet : le seul fichier à donner aux apprenants
 ├── 3-copies-rendues/        les copies rendues (<id>_<nom>.smadx-submission.json)
-│                            et, à côté de chacune, vos notes à la main (<id>_<nom>.smadx-marks.json)
+│                            et, à côté de chacune, vos notes à la main signées (<id>_<nom>.smadx-marks.json)
 └── 4-resultats/             notes.csv, notes-moodle.csv, bilan-classe.md, comptes-rendus/ (un PDF par apprenant)
 ```
 
@@ -579,7 +596,7 @@ SMAD-X.Studio recipe SMX-ARBO SMX-GROUPE --company "Atelier Martin" --services "
 | `validate <fichier ou dossier>...` | valide des exercices (tous ceux d'un dossier, sous-dossiers compris, sauf les sujets), avec leur domaine corrigé, ou celui de `--solution` |
 | `export-subject <fichier ou dossier>...` | réécrit le sujet de chaque exercice dans son dossier `2-a-distribuer`, ou dans `--out` |
 | `grade <dossier de l'exercice>` | corrige les copies de `3-copies-rendues` et écrit tous les résultats dans `4-resultats` |
-| `grade <exercice> <copie ou dossier>...` | corrige les copies données, où qu'elles soient ; les options `--csv`, `--moodle`, `--reports` et `--report` choisissent les fichiers. `+` atteint, `~` en partie, `-` non atteint, `?` à noter à la main dans Studio |
+| `grade <exercice> <copie ou dossier>...` | corrige les copies données, où qu'elles soient ; les options `--csv`, `--moodle`, `--reports` et `--report` choisissent les fichiers. `+` atteint, `~` en partie, `-` non atteint, `?` à noter à la main dans Studio. Les notes à la main comptent si elles sont signées par la clé de l'exercice (dans son dossier `1-formateur`) ou, pour un exercice enregistré seul, par celle de votre session Windows |
 | `recipe <SMX-ID>...` ou `recipe smx-all` | les recettes SMAR-X (voir [À partir d'une recette](#a-partir-dune-recette)) : un exercice par recette, pour l'entreprise de `--company`, `--services` et `--platform`, chacun dans son dossier rangé par rôle (exemplaire, notes, serveurs corrigés, sujet) |
 | `grade <dossier d'un exercice SMAR-X>` | corrige les copies de `3-copies-rendues` et écrit tous les résultats dans `4-resultats` |
 | `grade <exercice SMAR-X> [<copie ou dossier>...]` | corrige les copies d'un exercice SMAR-X : le fichier `.smarx-lab.json`, ou un dossier qui en contient un seul. Sans copie donnée, ce sont toutes les `.smarx-submission.json` de son dossier, sous-dossiers compris. Mêmes lignes, mêmes signes et mêmes options |

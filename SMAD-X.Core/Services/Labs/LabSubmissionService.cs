@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.IO;
 using System.Security.Cryptography;
 using System.Text;
@@ -36,13 +38,17 @@ namespace SMADX.Services.Labs
 
         public LabSubmission LoadFile(string path) => Parse(File.ReadAllText(path));
 
-        /// <summary>Lit une copie ; l'exercice et le domaine sont migrés vers le format courant.</summary>
-        /// <exception cref="LabFormatException">Pas une copie SMAD-X, ou format plus récent.</exception>
+        /// <summary>
+        /// Lit une copie ; l'exercice et le domaine sont migrés vers le format courant. Une clé en double ou un champ
+        /// null là où il en faut un rendent la copie illisible : elle ne fait pas échouer la correction des autres.
+        /// </summary>
+        /// <exception cref="LabFormatException">Pas une copie SMAD-X, format plus récent, ou copie abîmée.</exception>
         public LabSubmission Parse(string json)
         {
             try
             {
-                if (JsonNode.Parse(json) is not JsonObject root || (string?)root["Format"] != "smadx-submission")
+                if (StrictJson.ParseObject(json) is not { } root || root["Format"] is not JsonValue format
+                    || !format.TryGetValue<string>(out var name) || name != "smadx-submission")
                     throw new LabFormatException(T("Ce fichier n'est pas une copie SMAD-X (clé \"Format\": \"smadx-submission\" absente).",
                                                    "This file is not a SMAD-X submission (key \"Format\": \"smadx-submission\" missing)."));
 
@@ -69,13 +75,41 @@ namespace SMADX.Services.Labs
                 submission.SealCheck = sealCheck;
                 if (submission.Work?.Domain == null)
                     throw new LabFormatException(T("Le domaine de la copie est vide.", "The submission's domain is empty."));
+                RequireValues(submission);
                 ADDataService.RestoreParentReferences(submission.Work.Domain, null);
                 return submission;
             }
-            catch (Exception ex) when (ex is JsonException or FormatException or InvalidOperationException or DocumentTooNewException)
+            catch (Exception ex) when (ex is not LabFormatException && !StrictJson.IsFatal(ex))
             {
                 throw new LabFormatException(T($"Copie illisible : {ex.Message}", $"Unreadable submission: {ex.Message}"), ex);
             }
+        }
+
+        /// <summary>Les listes de la copie et les enfants de son domaine ne sont jamais null : un null vient d'une copie retouchée.</summary>
+        private static void RequireValues(LabSubmission submission)
+        {
+            string? missing = submission.HintsUsed == null || submission.HintsUsed.Contains(null!) ? "HintsUsed"
+                : submission.Answers == null || submission.Answers.Values.Contains(null!) ? "Answers"
+                : submission.Lab.Objectives == null || submission.Lab.Questions == null ? "Lab"
+                : HasNullChild(submission.Work.Domain) ? "Children"
+                : null;
+            if (missing != null)
+                throw new LabFormatException(T($"Copie illisible : « {missing} » est null.", $"Unreadable submission: \"{missing}\" is null."));
+        }
+
+        private static bool HasNullChild(ADObject root)
+        {
+            var pending = new Stack<ADObject>([root]);
+            while (pending.TryPop(out var current))
+            {
+                if (current.Children == null) return true;
+                foreach (var child in current.Children)
+                {
+                    if (child == null) return true;
+                    pending.Push(child);
+                }
+            }
+            return false;
         }
 
         /// <summary>

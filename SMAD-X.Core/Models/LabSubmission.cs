@@ -67,5 +67,13 @@ namespace SMADX.Models
         /// <summary>État du sceau constaté à la lecture du fichier.</summary>
         [JsonIgnore]
         public SubmissionSeal SealCheck { get; set; }
+
+        /// <summary>
+        /// Reprises de cette copie alors que son sceau était rompu ou absent (copie retouchée hors de SMAD-X) : la trace
+        /// reste d'un enregistrement à l'autre, sous le sceau, et Studio la signale. Absent si la copie n'a jamais été
+        /// reprise ainsi.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public List<AlteredResume>? AlteredResumes { get; set; }
     }
 }

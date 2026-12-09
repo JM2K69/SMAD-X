@@ -100,22 +100,33 @@ namespace SMARX.Services.Labs
             return node.ToJsonString(Options);
         }
 
-        /// <exception cref="InvalidDataException">Pas une copie SMAR-X, ou d'un format plus récent.</exception>
+        /// <summary>
+        /// Lit une copie. Une clé en double, un sceau qui n'est pas une chaîne ou un champ null là où il en faut un rendent
+        /// la copie illisible : elle ne fait pas échouer la correction des autres.
+        /// </summary>
+        /// <exception cref="InvalidDataException">Pas une copie SMAR-X, d'un format plus récent, ou abîmée.</exception>
         public static SmarxSubmission ParseSubmission(string json)
         {
-            JsonObject node;
-            try { node = JsonNode.Parse(json)?.AsObject() ?? throw new InvalidDataException("Copie vide."); }
-            catch (JsonException ex) { throw new InvalidDataException(ex.Message, ex); }
-            var seal = SubmissionSealer.Check(node);
-            SmarxSubmission? submission;
-            try { submission = node.Deserialize<SmarxSubmission>(Options); }
-            catch (JsonException ex) { throw new InvalidDataException(ex.Message, ex); }
-            if (submission is not { Format: "smarx-submission" })
-                throw new InvalidDataException("Ce fichier n'est pas une copie SMAR-X (clé \"Format\": \"smarx-submission\" absente).");
-            if (submission.FormatVersion > SmarxSubmission.CurrentFormatVersion)
-                throw new InvalidDataException($"Copie au format v{submission.FormatVersion}, plus récent que le format v{SmarxSubmission.CurrentFormatVersion} pris en charge.");
-            submission.SealCheck = seal;
-            return submission;
+            try
+            {
+                var node = StrictJson.ParseObject(json);
+                var seal = SubmissionSealer.Check(node);
+                var submission = node.Deserialize<SmarxSubmission>(Options);
+                if (submission is not { Format: "smarx-submission" })
+                    throw new InvalidDataException("Ce fichier n'est pas une copie SMAR-X (clé \"Format\": \"smarx-submission\" absente).");
+                if (submission.FormatVersion > SmarxSubmission.CurrentFormatVersion)
+                    throw new InvalidDataException($"Copie au format v{submission.FormatVersion}, plus récent que le format v{SmarxSubmission.CurrentFormatVersion} pris en charge.");
+                if (submission.Lab?.Objectives == null || submission.Lab.Questions == null || submission.Lab.Objectives.Contains(null!)
+                    || submission.Work == null || submission.HintsUsed == null || submission.HintsUsed.Contains(null!)
+                    || submission.Answers == null || submission.Answers.Values.Contains(null!))
+                    throw new InvalidDataException("Copie abîmée : un champ obligatoire est null (Lab, Work, HintsUsed ou Answers).");
+                submission.SealCheck = seal;
+                return submission;
+            }
+            catch (Exception ex) when (ex is not InvalidDataException && !StrictJson.IsFatal(ex))
+            {
+                throw new InvalidDataException(ex.Message, ex);
+            }
         }
 
         /// <summary>Nom proposé pour la copie : « id-de-l-exercice.nom-de-l-apprenant.smarx-submission.json ».</summary>

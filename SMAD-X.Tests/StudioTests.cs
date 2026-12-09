@@ -46,6 +46,13 @@ public class StudioTests
         public Task<RecipeRequest?> ChooseRecipeAsync() => Task.FromResult(Recipe);
         public Task<SmarxRecipeRequest?> ChooseSmarxRecipeAsync() => Task.FromResult<SmarxRecipeRequest?>(null);
         public Task<SMAGX.Labs.SmagxLab?> ChooseSmagxScenarioAsync() => Task.FromResult<SMAGX.Labs.SmagxLab?>(null);
+        public bool ConfirmAnswer { get; set; } = true;
+        public List<string> Confirmations { get; } = new();
+        public Task<bool> ConfirmAsync(string title, string message, string accept, string cancel)
+        {
+            Confirmations.Add(message);
+            return Task.FromResult(ConfirmAnswer);
+        }
     }
 
     private static (StudioViewModel Vm, FakeDialogs Dialogs) NewStudio()
@@ -192,7 +199,9 @@ public class StudioTests
         matching.AddChoiceCommand.Execute(null);
         matching.Choices.Last().Text = "Intrus";
         matching.Partial = true;
-        Assert.Equal(["p1", "p2"], matching.Model.Prompts!.Select(p => p.Id));
+        // Identifiants tirés au hasard : le sujet distribué ne laisse pas deviner les paires (p1↔a, p2↔b…)
+        Assert.All(matching.Model.Prompts!.Select(p => p.Id).Concat(matching.Model.Choices.Select(c => c.Id)), id => Assert.Matches("^[a-z2-9]{5}$", id));
+        Assert.False(MatchingIds.IsGuessable(matching.Model));
         Assert.All(matching.Model.Prompts!, p => Assert.Contains(matching.Model.Choices, c => c.Id == p.Match));
 
         vm.AddQuestionCommand.Execute(null);
@@ -1037,6 +1046,7 @@ public class StudioTests
             vm.Comment = "Bien.";
             vm.SaveMarksCommand.Execute(null);
             Assert.True(File.Exists(SubmissionMarksService.MarksPath(filed)));
+            Assert.True(File.Exists(Path.Combine(project.TrainerFolder, MarksKey.FileNameFr))); // la clé des notes, jamais distribuée
 
             // Un téléchargement Moodle : un dossier par apprenant, des copies du même nom
             var moodle = TempDir();
@@ -1189,7 +1199,8 @@ public class StudioTests
         Assert.Equal(first, project.ImportSubmission(a));
         var second = project.ImportSubmission(b);
         Assert.Equal(Path.Combine(project.SubmissionsFolder, "copie (2)" + LabSubmissionService.FileExtension), second);
-        Assert.True(File.Exists(SubmissionMarksService.MarksPath(second)));
+        // Les notes posées à côté d'une copie ne la suivent pas : venues de l'apprenant, elles seraient forgées
+        Assert.False(File.Exists(SubmissionMarksService.MarksPath(second)));
         Assert.Equal(second, project.ImportSubmission(second)); // déjà rangée
         Assert.Equal(first, project.ImportSubmission(a, Path.Combine("..", "..", "ailleurs.json"))); // jamais hors du dossier
     }
@@ -1542,5 +1553,99 @@ public class StudioTests
         var (code, _, error) = Run("convert", missing, "--lang", "en", "--out", dir);
         Assert.Equal(1, code);
         Assert.Contains($"File not found: {missing}.", error);
+    }
+
+    // ─── Notes signées et comptes rendus ─────────────────────────────────────
+
+    /// <summary>Un examen à une question écrite, enregistré, et la copie de Lou faite sur son sujet.</summary>
+    private static async Task<(StudioViewModel Vm, FakeDialogs Dialogs, string Copy)> ExamWithAWrittenAnswer()
+    {
+        var (vm, dialogs) = NewStudio();
+        dialogs.Recipe = new RecipeRequest([LabRecipes.All.Single(r => r.RuleId == "ACC-01")], "fr-FR", "studio.local");
+        await vm.NewFromRecipeCommand.ExecuteAsync(null);
+        vm.IsExam = true;
+        vm.AddQuestionCommand.Execute(null);
+        vm.SelectedQuestion!.Kind = LabQuestionKind.Text;
+        vm.SelectedQuestion.Points = 3;
+        vm.SelectedQuestion.Title = "Expliquez le risque.";
+        vm.Save(TempFile(LabService.FileExtension));
+
+        var subject = new LabService().Parse(new LabService().SerializeSubject(vm.Lab!));
+        var session = LabSession.Begin(subject, Now);
+        var path = TempFile(LabSubmissionService.FileExtension);
+        new LabSubmissionService().SaveFile(session.ToSubmission("Lou", session.NewWorkingCopy(), [], Now.AddMinutes(20),
+            new Dictionary<string, LabAnswer> { ["q1"] = new() { Text = "Un accès sans mot de passe." } }), path);
+        return (vm, dialogs, path);
+    }
+
+    [Fact]
+    public async Task UnsignedMarks_AreShownButDoNotCount_UntilTheTrainerSignsThem()
+    {
+        var (vm, dialogs, path) = await ExamWithAWrittenAnswer();
+
+        // Notes d'une version précédente de Studio : sans signature
+        var submission = new LabSubmissionService().LoadFile(path);
+        SubmissionMarksService.Save(new SubmissionMarks
+        {
+            LabId = vm.Lab!.Id, SessionId = submission.SessionId, Comment = "Risque bien vu.",
+            Questions = { ["q1"] = new QuestionMark { Points = 2.5, Answer = submission.Answers["q1"].Signature() } }
+        }, path, MarksKey.FromBytes(System.Security.Cryptography.RandomNumberGenerator.GetBytes(MarksKey.Length)));
+        var marksPath = SubmissionMarksService.MarksPath(path);
+        var old = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(marksPath))!.AsObject();
+        old.Remove("Mac");
+        old["FormatVersion"] = 1;
+        File.WriteAllText(marksPath, old.ToJsonString());
+
+        vm.AddSubmissions([path]);
+        var row = vm.Submissions.Single();
+        Assert.Equal(1, row.ToReview);
+        Assert.Contains(SubmissionGrader.UnsignedMarksMessage("fr-FR"), row.Remarks);
+        Assert.True(vm.HasUnsignedMarks);
+        Assert.True(vm.SignUnsignedMarksCommand.CanExecute(null));
+
+        // Le panneau les reprend, pour que le formateur les relise
+        vm.SelectedSubmission = row;
+        Assert.True(vm.SelectedHasUnsignedMarks);
+        Assert.Equal(2.5, vm.SelectedAnswers.Single().Points);
+        Assert.Equal("Risque bien vu.", vm.Comment);
+
+        // Refusé : rien ne change
+        dialogs.ConfirmAnswer = false;
+        await vm.SignUnsignedMarksCommand.ExecuteAsync(null);
+        Assert.Contains("Lou", Assert.Single(dialogs.Confirmations));
+        Assert.Equal(1, vm.Submissions.Single().ToReview);
+        Assert.DoesNotContain("\"Mac\"", File.ReadAllText(marksPath));
+
+        // Signées : elles comptent de nouveau, rien n'est perdu
+        dialogs.ConfirmAnswer = true;
+        await vm.SignUnsignedMarksCommand.ExecuteAsync(null);
+        var signed = vm.Submissions.Single();
+        Assert.Equal(0, signed.ToReview);
+        Assert.Equal(2.5, signed.Graded.Question(vm.Lab!.Questions[0])!.EarnedPoints);
+        Assert.Equal("Risque bien vu.", signed.Graded.Marks!.Comment);
+        Assert.False(vm.HasUnsignedMarks);
+        Assert.DoesNotContain(SubmissionGrader.UnsignedMarksMessage("fr-FR"), signed.Remarks);
+        Assert.Contains("\"Mac\"", File.ReadAllText(marksPath));
+        Assert.True(File.Exists(MarksKey.Local().FilePath)); // exercice enregistré seul : la clé locale (dossier de test)
+    }
+
+    [Fact]
+    public async Task ExportReports_GoesOn_WhenOneReportFails_AndNamesIt()
+    {
+        var (vm, _, lou) = await ExamWithAWrittenAnswer();
+        var subject = new LabService().Parse(new LabService().SerializeSubject(vm.Lab!));
+        var session = LabSession.Begin(subject, Now);
+        var sam = TempFile(LabSubmissionService.FileExtension);
+        new LabSubmissionService().SaveFile(session.ToSubmission("Sam", session.NewWorkingCopy(), [], Now.AddMinutes(20)), sam);
+        vm.AddSubmissions([lou, sam]);
+
+        // Un dossier à la place du compte rendu de Lou : son PDF ne peut pas s'écrire
+        var folder = TempDir();
+        var blocked = vm.Submissions.Single(s => s.Student == "Lou");
+        Directory.CreateDirectory(Path.Combine(folder, SubmissionGrader.StudentReportFileName(vm.Lab!, blocked.Graded, ".pdf")));
+
+        Assert.Equal(1, vm.ExportReports(folder));
+        Assert.Single(Directory.GetFiles(folder, "*.pdf"));
+        Assert.Contains("Lou", Assert.Single(vm.ReportFailures));
     }
 }

@@ -15,6 +15,9 @@ namespace SMADX.Services.Labs
         /// <summary>Notes du formateur sur cette copie (points donnés à la main, appréciation), s'il y en a.</summary>
         public SubmissionMarks? Marks { get; init; }
 
+        /// <summary>Notes à la main trouvées à côté de la copie sans signature valide : elles ne comptent pas, le formateur peut les signer.</summary>
+        public SubmissionMarks? UnsignedMarks { get; init; }
+
         /// <summary>Nom affiché : celui de la copie, ou son fichier ; sur une ligne, sans caractère de contrôle.</summary>
         public string Student => SafeText.Name(Submission?.Student is { Length: > 0 } s && SafeText.Name(s).Length > 0 ? s : System.IO.Path.GetFileName(Path));
         public string StudentId => SafeText.Name(Submission?.StudentId ?? string.Empty);
@@ -52,7 +55,8 @@ namespace SMADX.Services.Labs
         /// <summary>Barème par défaut des notes exportées.</summary>
         public const int DefaultScale = 20;
 
-        public static GradedSubmission Grade(LabDefinition lab, string path, string culture)
+        /// <param name="marksKey">Clé des notes du formateur (<see cref="MarksKey.ForLab"/>) ; null : les notes à la main ne sont pas lues.</param>
+        public static GradedSubmission Grade(LabDefinition lab, string path, string culture, MarksKey? marksKey = null)
         {
             LabSubmission submission;
             try { submission = new LabSubmissionService().LoadFile(path); }
@@ -60,7 +64,31 @@ namespace SMADX.Services.Labs
             {
                 return new GradedSubmission(path, null, null, [new LabIssue(LabIssueLevel.Error, ex.Message)]);
             }
-            return Grade(lab, submission, path, culture, SubmissionMarksService.Load(path, submission));
+            var marks = marksKey != null ? SubmissionMarksService.Load(path, submission, marksKey) : default;
+            var row = Grade(lab, submission, path, culture, marks.Marks);
+            return marks.Unsigned == null ? row : row with
+            {
+                UnsignedMarks = marks.Unsigned,
+                Issues = [.. row.Issues, new LabIssue(LabIssueLevel.Warning, UnsignedMarksMessage(culture))]
+            };
+        }
+
+        /// <summary>Remarque d'une copie dont les notes à la main ne sont pas signées par la clé du formateur.</summary>
+        public static string UnsignedMarksMessage(string culture) =>
+            T(culture, "Notes à la main non signées par votre Studio : elles ne comptent pas. Si c'est vous qui les avez saisies, signez-les ; sinon, elles ont été posées à côté de la copie.",
+                       "Hand grades not signed by your Studio: they do not count. If you entered them, sign them; otherwise, they were placed next to the submission.");
+
+        /// <summary>Une copie qui fait échouer la correction donne une ligne « copie illisible », sans arrêter celle des autres.</summary>
+        private static GradedSubmission GradeIsolated(LabDefinition lab, string path, string culture, MarksKey? marksKey)
+        {
+            try { return Grade(lab, path, culture, marksKey); }
+            catch (Exception ex) when (!StrictJson.IsFatal(ex))
+            {
+                ErrorReporter.Log("Correction des copies", ex);
+                var file = SafeText.Name(System.IO.Path.GetFileName(path));
+                return new GradedSubmission(path, null, null,
+                    [new LabIssue(LabIssueLevel.Error, T(culture, $"Copie illisible : {file} : {ex.Message}", $"Unreadable submission: {file}: {ex.Message}"))]);
+            }
         }
 
         public static GradedSubmission Grade(LabDefinition lab, LabSubmission submission, string path, string culture, SubmissionMarks? marks = null)
@@ -93,6 +121,10 @@ namespace SMADX.Services.Labs
                     Add(LabIssueLevel.Warning, "Copie sans sceau : elle n'a pas été enregistrée par SMAD-X.", "Unsealed submission: it was not saved by SMAD-X.");
                     break;
             }
+            // Retouchée hors de SMAD-X puis reprise dedans : le nouveau sceau est valide, la trace reste
+            if (submission.AlteredResumes is { Count: > 0 } altered)
+                Add(LabIssueLevel.Error, $"Copie retouchée hors de SMAD-X puis reprise dans SMAD-X ({altered.Count} fois, la dernière le {altered[^1].At:yyyy-MM-dd HH:mm}) : son contenu n'est pas sûr.",
+                                         $"Submission edited outside SMAD-X then resumed in SMAD-X ({altered.Count} time(s), last on {altered[^1].At:yyyy-MM-dd HH:mm}): its content cannot be trusted.");
             // L'exercice reçu (dans la copie) remplacé par un autre domaine de départ échapperait au contrôle de session
             var replaced = !Flatten(submission.Lab.Start.Domain).Select(o => o.DistinguishedName)
                 .Intersect(Flatten(lab.Start.Domain).Select(o => o.DistinguishedName), StringComparer.OrdinalIgnoreCase).Any();
@@ -200,9 +232,10 @@ namespace SMADX.Services.Labs
         /// Corrige toutes les copies et compare les copies entre elles : un apprenant qui a rendu plusieurs copies,
         /// une même session sur plusieurs copies, un domaine qui vient de la session d'un autre apprenant.
         /// </summary>
-        public static IReadOnlyList<GradedSubmission> GradeAll(LabDefinition lab, IEnumerable<string> paths, string culture)
+        /// <param name="marksKey">Clé des notes du formateur (<see cref="MarksKey.ForLab"/>) ; null : les notes à la main ne sont pas lues.</param>
+        public static IReadOnlyList<GradedSubmission> GradeAll(LabDefinition lab, IEnumerable<string> paths, string culture, MarksKey? marksKey = null)
         {
-            var rows = paths.Distinct(StringComparer.OrdinalIgnoreCase).Select(p => Grade(lab, p, culture)).ToList();
+            var rows = paths.Distinct(StringComparer.OrdinalIgnoreCase).Select(p => GradeIsolated(lab, p, culture, marksKey)).ToList();
             var extra = rows.ToDictionary(r => r, _ => new List<LabIssue>());
             void Add(GradedSubmission row, LabIssueLevel level, string fr, string en) => extra[row].Add(new LabIssue(level, T(culture, fr, en)));
             var sameLab = rows.Where(r => r.Graded).ToList();

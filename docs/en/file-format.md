@@ -56,13 +56,18 @@ Format v3 (SMAD-X 0.10) adds `Answers`, the answers to the questions by question
 
 `SessionId` identifies the work session, drawn at random when the lab opens: the identifiers (`Id`) of the objects in the working domain are derived from it. `Seal` is the seal: the SHA-256, in hexadecimal, of the submission without the `Seal` key, written as compact JSON. It does not depend on the layout, only on content: the slightest change breaks it.
 
+`AlteredResumes` only appears in a submission resumed in SMAD-X while its seal was broken (`Broken`) or missing (`Missing`), that is, edited outside SMAD-X: one entry per resume, with its date (`At`) and the state of the seal (`Seal`). Sealed with the rest, it goes into every submission saved afterwards, and Studio reports it as an error. SMAD-X does not resume an exam submission in that case.
+
+Studio reads submissions strictly: a duplicate key, or `null` instead of the lab, a list (`HintsUsed`, `Answers`, the `Children` of a domain object) or the seal, makes the submission unreadable. It gets its own line in the **Submissions** tab, without stopping the grading of the others.
+
 ## The trainer's files
 
 | File | Content |
 |---|---|
 | `1-trainer/fixed-domain.smad-x.json` | the fixed domain of a lab created from recommendations: a `.smad-x.json` document, with the dates of the starting domain (`<id>.smadx-lab.solution.smad-x.json` for a lab saved on its own) |
 | `1-trainer/trainer-notes.md` | the trainer notes (`<id>.smadx-lab.notes.md` for a lab saved on its own) |
-| `.smadx-marks.json` | beside a submission (`"Format": "smadx-marks"`): `LabId` and `SessionId` of the graded submission, `Questions` (per question, the `Points` given by hand and the answer graded, `Answer`) and the comment, `Comment` |
+| `.smadx-marks.json` | beside a submission (`"Format": "smadx-marks"`, `"FormatVersion": 2`): `LabId` and `SessionId` of the graded submission, `Questions` (per question, the `Points` given by hand and the answer graded, `Answer`), the comment, `Comment`, and the signature, `Mac`: the HMAC-SHA256, in hexadecimal, of the file without the `Mac` key, written as compact JSON, with the grades key. Grades without a valid signature (format v1 had none) do not count. The grades of a SMAR-X submission (`.smarx-marks.json`) and of a SMAG-X one (`.smagx-marks.json`) follow the same format |
+| `1-trainer/marks.key` | the grades key: 32 bytes drawn at random with the first grade saved (`1-formateur/cle-des-notes.key` for a lab with French names; `%LOCALAPPDATA%\SMAD-X\Studio\marks.key` for a lab saved on its own). It is never handed out |
 
 ## The PowerShell import script
 

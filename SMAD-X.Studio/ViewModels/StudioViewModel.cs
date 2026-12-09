@@ -55,6 +55,8 @@ namespace SMADX.Studio.ViewModels
         Task<UnsavedChoice> AskUnsavedAsync();
         /// <summary>Montre le dossier dans l'explorateur de fichiers.</summary>
         Task ShowFolderAsync(string folder);
+        /// <summary>Une question à confirmer ; faux si le formateur annule ou ferme la fenêtre.</summary>
+        Task<bool> ConfirmAsync(string title, string message, string accept, string cancel);
     }
 
     /// <summary>

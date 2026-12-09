@@ -12,6 +12,9 @@ public class LabQuestionTests
     private static readonly DateTime Reference = new(2026, 10, 22);
     private readonly LabService _labs = new();
 
+    /// <summary>La clé des notes du formateur (en mémoire : rien n'est écrit dans le profil).</summary>
+    private static readonly MarksKey Key = MarksKey.FromBytes(System.Security.Cryptography.RandomNumberGenerator.GetBytes(MarksKey.Length));
+
     public LabQuestionTests()
     {
         TierConfigurationService.Instance.ResetToDefaults();
@@ -191,10 +194,10 @@ public class LabQuestionTests
         {
             LabId = master.Id, SessionId = submission.SessionId, Comment = "Bonne analyse.",
             Questions = { ["q5"] = new QuestionMark { Points = 1.5, Answer = written.Signature() } }
-        }, path);
+        }, path, Key);
         Assert.EndsWith(".smadx-marks.json", SubmissionMarksService.MarksPath(path));
 
-        var marked = SubmissionGrader.Grade(master, path, "fr-FR");
+        var marked = SubmissionGrader.Grade(master, path, "fr-FR", Key);
         Assert.Equal(1.5, marked.Question(master.Questions[4])!.EarnedPoints);
         Assert.Equal(0, marked.ToReview);
         Assert.Equal(row.Points + 1.5, marked.Points);
@@ -203,7 +206,7 @@ public class LabQuestionTests
         // Une nouvelle copie, avec une autre réponse : la note ne s'applique plus
         answers["q5"] = new LabAnswer { Text = "Autre chose." };
         Submit(subject, "Lou", answers, submission.SessionId, path);
-        var changed = SubmissionGrader.Grade(master, path, "fr-FR");
+        var changed = SubmissionGrader.Grade(master, path, "fr-FR", Key);
         Assert.Equal(1, changed.ToReview);
         Assert.Contains(changed.Issues, i => i.Message.Contains("a changé depuis votre note"));
     }
@@ -298,9 +301,9 @@ public class LabQuestionTests
         var master = ExamWithQuestions();
         var path = Submit(_labs.Parse(_labs.SerializeSubject(master)), "Lou", new() { ["q1"] = Chose("a") });
         var submission = new LabSubmissionService().LoadFile(path);
-        SubmissionMarksService.Save(new SubmissionMarks { LabId = master.Id, SessionId = submission.SessionId, Comment = "Bien vu : corrigez sans supprimer." }, path);
+        SubmissionMarksService.Save(new SubmissionMarks { LabId = master.Id, SessionId = submission.SessionId, Comment = "Bien vu : corrigez sans supprimer." }, path, Key);
 
-        var report = SubmissionGrader.StudentReport(master, SubmissionGrader.Grade(master, path, "fr-FR"), "fr-FR");
+        var report = SubmissionGrader.StudentReport(master, SubmissionGrader.Grade(master, path, "fr-FR", Key), "fr-FR");
 
         // « mot : mot » sur une ligne de texte deviendrait une ligne de tableau dans le PDF
         Assert.Contains("Bien vu\u00A0: corrigez sans supprimer.", report);

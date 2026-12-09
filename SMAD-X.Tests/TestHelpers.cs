@@ -19,6 +19,11 @@ internal static class TestHelpers
     internal static void IsolateStudioSettings() =>
         SMADX.Studio.StudioSettings.DefaultPath = Path.Combine(Path.GetTempPath(), "smadx-tests", "studio-" + Guid.NewGuid().ToString("N"), "settings.json");
 
+    /// <summary>Les tests ne créent jamais de clé des notes dans le profil de l'utilisateur.</summary>
+    [System.Runtime.CompilerServices.ModuleInitializer]
+    internal static void IsolateMarksKey() =>
+        SMADX.Services.Labs.MarksKey.LocalFolder = Path.Combine(Path.GetTempPath(), "smadx-tests", "marks-key-" + Guid.NewGuid().ToString("N"));
+
     /// <summary>Crée un domaine minimal : contoso.com / OU=Corp / jdoe + Helpdesk.</summary>
     public static ADObject BuildSmallDomain()
     {

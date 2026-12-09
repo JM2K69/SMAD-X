@@ -101,8 +101,9 @@ public sealed class SmagxLabProject
             : [];
 
     /// <summary>
-    /// Range une copie reçue d'ailleurs (une clé USB, un devoir de l'ENT) dans 3-copies-rendues, avec les notes du
-    /// formateur qui l'accompagnent ; une copie déjà rangée n'est pas recopiée, un autre fichier du même nom est numéroté.
+    /// Range une copie reçue d'ailleurs (une clé USB, un devoir de l'ENT) dans 3-copies-rendues ; une copie déjà rangée
+    /// n'est pas recopiée, un autre fichier du même nom est numéroté. Un fichier de notes posé à côté n'est jamais repris :
+    /// les notes à la main viennent du formateur, pas de ce que rend l'élève.
     /// </summary>
     public string ImportSubmission(string path)
     {
@@ -118,8 +119,6 @@ public sealed class SmagxLabProject
             target = Path.Combine(SubmissionsFolder, $"{stem}-{n}{SmagxSubmission.FileExtension}");
         }
         File.Copy(full, target);
-        if (File.Exists(SmagxMarksService.MarksPath(full)) && !File.Exists(SmagxMarksService.MarksPath(target)))
-            File.Copy(SmagxMarksService.MarksPath(full), SmagxMarksService.MarksPath(target));
         return target;
     }
 

@@ -48,9 +48,24 @@ namespace SMADX.Services.Labs
 
         public static LabSession Begin(LabDefinition lab, DateTime now, Guid? sessionId = null) => new(lab, now, sessionId ?? Guid.NewGuid(), now, 0);
 
-        /// <summary>Reprend une copie enregistrée : même exercice, même date de départ, même session ; le temps passé continue.</summary>
-        public static LabSession Resume(LabSubmission submission, DateTime? now = null) =>
-            new(submission.Lab, submission.StartedOn, submission.SessionId, now ?? DateTime.Now, submission.ElapsedMinutes ?? 0);
+        /// <summary>
+        /// Reprises de la copie alors que son sceau était rompu ou absent : elles passent dans chaque copie enregistrée
+        /// ensuite (voir <see cref="LabSubmission.AlteredResumes"/>).
+        /// </summary>
+        public IReadOnlyList<AlteredResume> AlteredResumes { get; private init; } = [];
+
+        /// <summary>
+        /// Reprend une copie enregistrée : même exercice, même date de départ, même session ; le temps passé continue.
+        /// Une copie au sceau rompu ou absent (retouchée hors de SMAD-X) laisse une trace dans les copies suivantes.
+        /// </summary>
+        public static LabSession Resume(LabSubmission submission, DateTime? now = null)
+        {
+            var at = now ?? DateTime.Now;
+            var altered = submission.AlteredResumes?.Where(a => a != null).ToList() ?? [];
+            if (submission.SealCheck != SubmissionSeal.Valid)
+                altered.Add(new AlteredResume { At = at, Seal = submission.SealCheck });
+            return new(submission.Lab, submission.StartedOn, submission.SessionId, at, submission.ElapsedMinutes ?? 0) { AlteredResumes = altered };
+        }
 
         /// <summary>
         /// Nouvelle copie de travail du domaine de départ, aux mêmes dates que la référence et aux identifiants
@@ -73,6 +88,7 @@ namespace SMADX.Services.Labs
             LabId = Lab.Id,
             SessionId = SessionId,
             StartedOn = StartedOn,
+            AlteredResumes = AlteredResumes.Count > 0 ? [.. AlteredResumes] : null,
             SavedAt = now,
             ElapsedMinutes = ElapsedMinutes(now),
             EngineVersion = EngineInfo.Version,

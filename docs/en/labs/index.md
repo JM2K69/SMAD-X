@@ -64,6 +64,8 @@ SMAD-X also keeps a **recovery copy**: every minute in lab mode, and when closin
 
 Later saves rewrite the same file. To resume later, open the submission: SMAD-X reloads your domain, your answers, your name and your hints. To hand in your work, give the file to the trainer: they grade it in [SMAD-X Studio](studio.md), with their own copy of the lab. The score shown in your window is never reused as is.
 
+A submission edited outside SMAD-X (in a text editor, for instance) has a broken seal. In an exam, SMAD-X refuses to resume it, and does not offer a recovery copy that was edited: open the subject again, or hand the submission to your trainer as it is. In practice, SMAD-X resumes it, but your submission keeps a trace of it, which your trainer will see.
+
 ## Exam mode
 
 ![A lab in exam mode](../assets/screens/lab-exam.png)

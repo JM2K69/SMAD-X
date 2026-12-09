@@ -17,6 +17,9 @@ namespace SMADX.Studio.Views
             return ChoiceDialog.AskUnsavedAsync(owner, text["Unsaved.Title"], text["Unsaved.Message"], text["Unsaved.Save"], text["Unsaved.Discard"], text["Unsaved.Cancel"]);
         }
 
+        public async Task<bool> ConfirmAsync(string title, string message, string accept, string cancel) =>
+            await ChoiceDialog.ShowAsync(owner, title, message, accept, cancel) == 0;
+
         public async Task<string?> OpenFileAsync(string title, string filterName, string pattern)
         {
             var files = await owner.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions

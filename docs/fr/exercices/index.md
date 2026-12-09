@@ -64,6 +64,8 @@ SMAD-X garde aussi une **copie de secours** : chaque minute en mode exercice, et
 
 Les enregistrements suivants réécrivent le même fichier. Pour reprendre plus tard, ouvrez la copie : SMAD-X recharge votre domaine, vos réponses, votre nom et vos indices. Pour rendre le travail, donnez le fichier au formateur : il le corrige dans [SMAD-X Studio](studio.md), avec son propre exemplaire de l'exercice. Le score affiché dans votre fenêtre n'est jamais repris tel quel.
 
+Une copie retouchée hors de SMAD-X (dans un éditeur de texte, par exemple) a un sceau rompu. En examen, SMAD-X refuse de la reprendre, et ne propose pas une copie de secours retouchée : rouvrez le sujet, ou rendez la copie telle quelle à votre formateur. En entraînement, SMAD-X la reprend, mais votre copie en garde la trace, que votre formateur verra.
+
 ## Le mode examen
 
 ![Exercice en mode examen](../assets/screens/lab-exam.png)

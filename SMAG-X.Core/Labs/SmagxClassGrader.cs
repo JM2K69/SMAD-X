@@ -13,6 +13,9 @@ public sealed record SmagxGradedSubmission(string Path, SmagxSubmission? Submiss
     /// <summary>Notes du formateur sur cette copie (points donnés à la main, appréciation), s'il y en a.</summary>
     public SubmissionMarks? Marks { get; init; }
 
+    /// <summary>Notes à la main trouvées à côté de la copie sans signature valide : elles ne comptent pas, le formateur peut les signer.</summary>
+    public SubmissionMarks? UnsignedMarks { get; init; }
+
     public string Student => SafeText.Name(Submission?.Student is { Length: > 0 } s ? s : System.IO.Path.GetFileName(Path));
     public string StudentId => SafeText.Name(Submission?.StudentId ?? "");
     public bool Graded => Result != null;
@@ -22,7 +25,10 @@ public sealed record SmagxGradedSubmission(string Path, SmagxSubmission? Submiss
     public double Scaled(int scale) => Result is { MaxPoints: > 0 } r ? Math.Round(scale * r.Score / r.MaxPoints, 2) : 0;
 }
 
-/// <summary>Les notes du formateur sur une copie SMAG-X (.smagx-marks.json, à côté d'elle) ; la copie, scellée, n'est jamais modifiée.</summary>
+/// <summary>
+/// Les notes du formateur sur une copie SMAG-X (.smagx-marks.json, à côté d'elle), signées comme celles de SMAD-X
+/// (<see cref="MarksKey"/>) ; la copie, scellée, n'est jamais modifiée.
+/// </summary>
 public static class SmagxMarksService
 {
     public const string FileExtension = ".smagx-marks.json";
@@ -33,28 +39,14 @@ public static class SmagxMarksService
             ? submissionPath[..^SmagxSubmission.FileExtension.Length]
             : submissionPath) + FileExtension;
 
-    public static SubmissionMarks? Load(string submissionPath, SmagxSubmission submission)
-    {
-        var path = MarksPath(submissionPath);
-        if (!File.Exists(path)) return null;
-        try
-        {
-            var marks = JsonSerializer.Deserialize<SubmissionMarks>(File.ReadAllText(path), SmagxLabService.Options);
-            return marks is { Format: Format } && marks.FormatVersion <= SubmissionMarks.CurrentFormatVersion
-                   && string.Equals(marks.LabId, submission.LabId, StringComparison.OrdinalIgnoreCase) && marks.SessionId == submission.SessionId
-                ? marks : null;
-        }
-        catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
-        {
-            ErrorReporter.Log("Notes du formateur (SMAG-X)", ex);
-            return null;
-        }
-    }
+    /// <summary>Notes de la copie : signées, non signées (ignorées), ou aucune (absentes, illisibles, d'une autre copie).</summary>
+    public static MarksRead Load(string submissionPath, SmagxSubmission submission, MarksKey key) =>
+        SignedMarks.Load(MarksPath(submissionPath), Format, submission.LabId, submission.SessionId, SmagxLabService.Options, key);
 
-    public static void Save(SubmissionMarks marks, string submissionPath)
+    public static void Save(SubmissionMarks marks, string submissionPath, MarksKey key)
     {
         marks.Format = Format;
-        File.WriteAllText(MarksPath(submissionPath), JsonSerializer.Serialize(marks, SmagxLabService.Options));
+        SignedMarks.Save(marks, MarksPath(submissionPath), SmagxLabService.Options, key);
     }
 }
 
@@ -67,95 +59,104 @@ public static class SmagxClassGrader
 {
     public const int DefaultScale = 20;
 
-    public static IReadOnlyList<SmagxGradedSubmission> GradeAll(SmagxLab lab, IEnumerable<string> paths, string culture)
+    /// <param name="marksKey">Clé des notes du formateur (<see cref="MarksKey.ForLab"/>) ; null : les notes à la main ne sont pas lues.</param>
+    public static IReadOnlyList<SmagxGradedSubmission> GradeAll(SmagxLab lab, IEnumerable<string> paths, string culture, MarksKey? marksKey = null)
     {
         var copies = paths.Distinct(StringComparer.OrdinalIgnoreCase).Select(path =>
         {
             try { return (path, Submission: (SmagxSubmission?)SmagxLabService.ParseSubmission(File.ReadAllText(path)), Error: (string?)null); }
-            catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException) { return (path, Submission: null, Error: ex.Message); }
+            catch (Exception ex) when (!StrictJson.IsFatal(ex)) { return (path, Submission: null, Error: ex.Message); }
         }).ToList();
 
         return copies.Select(copy =>
         {
-            var issues = new List<LabIssue>();
-            void Add(LabIssueLevel level, string fr, string en) => issues.Add(new LabIssue(level, T(culture, fr, en)));
-            var submission = copy.Submission;
-            if (lab.ChecksWithheld)
+            try { return Grade(lab, copy.path, copy.Submission, copy.Error, copies, culture, marksKey); }
+            catch (Exception ex) when (!StrictJson.IsFatal(ex))
             {
-                Add(LabIssueLevel.Error, "Vous corrigez avec le sujet distribué aux élèves : il n'a pas les vérifications des objectifs. Ouvrez votre exemplaire de l'exercice, dans le dossier 1-formateur.",
-                    "You are grading with the subject handed out to learners: it has no objective checks. Open your copy of the lab, in the 1-trainer folder.");
-                return new SmagxGradedSubmission(copy.path, submission, null, issues);
+                // Une copie qui fait échouer la correction ne bloque pas le reste de la classe
+                ErrorReporter.Log("Correction des copies SMAG-X", ex);
+                var file = SafeText.Name(System.IO.Path.GetFileName(copy.path));
+                return new SmagxGradedSubmission(copy.path, null, null,
+                    [new LabIssue(LabIssueLevel.Error, T(culture, $"Copie illisible : {file} : {ex.Message}", $"Unreadable copy: {file}: {ex.Message}"))]);
             }
-            if (submission == null)
-            {
-                Add(LabIssueLevel.Error, $"Copie illisible : {copy.Error}", $"Unreadable copy: {copy.Error}");
-                return new SmagxGradedSubmission(copy.path, null, null, issues);
-            }
-            if (submission.SealCheck == SubmissionSeal.Broken)
-                Add(LabIssueLevel.Error, "Copie modifiée après son enregistrement (sceau rompu).", "Copy edited after it was saved (broken seal).");
-            else if (submission.SealCheck == SubmissionSeal.Missing)
-                Add(LabIssueLevel.Warning, "Copie sans sceau.", "Copy without a seal.");
-            if (!string.Equals(submission.LabId, lab.Id, StringComparison.OrdinalIgnoreCase))
-            {
-                Add(LabIssueLevel.Error, $"Copie d'un autre exercice ({SafeText.Name(submission.LabId)}).", $"Copy of another lab ({SafeText.Name(submission.LabId)}).");
-                return new SmagxGradedSubmission(copy.path, submission, null, issues);
-            }
-            var twins = copies.Where(c => c.Submission != null && c.Submission != submission && c.Submission.SessionId == submission.SessionId)
-                .Select(c => SafeText.Name(c.Submission!.Student)).ToList();
-            if (twins.Count > 0)
-                Add(LabIssueLevel.Error, $"Même session de travail que la copie de {string.Join(", ", twins)} : l'une est la copie de l'autre.",
-                    $"Same work session as the copy of {string.Join(", ", twins)}: one is a copy of the other.");
-            if (lab.Exam)
-            {
-                if (!submission.Lab.Exam)
-                    Add(LabIssueLevel.Error, "Copie d'examen faite hors mode examen : l'exercice reçu a été modifié.", "Exam copy made outside exam mode: the lab received was changed.");
-                else if (submission.Lab.ExamCheck != lab.ExamCheck)
-                    Add(LabIssueLevel.Error, "Les réglages d'examen de l'exercice reçu ne sont pas les vôtres : il a été modifié.", "The exam settings of the lab received are not yours: it was changed.");
-                if (submission.Lab.IsTrainerCopy)
-                    Add(LabIssueLevel.Error, "Copie faite sur votre exemplaire (indices ou corrigé) au lieu du sujet.", "Copy made on your copy (hints or answer key) instead of the subject.");
-                else if (submission.Lab.ChecksExposed)
-                    Add(LabIssueLevel.Warning, "Copie faite sur un sujet qui contenait les vérifications des objectifs : l'élève pouvait corriger sa copie avant de la rendre.",
-                        "Copy made on a subject that contained the objective checks: the learner could grade the copy before handing it in.");
-                if (submission.HintsUsed.Count > 0)
-                    Add(LabIssueLevel.Error, $"Indices consultés pendant l'examen : {string.Join(", ", submission.HintsUsed)}.", $"Hints viewed during the exam: {string.Join(", ", submission.HintsUsed)}.");
-                if (submission.ElapsedMinutes is { } elapsed && elapsed > lab.DurationMinutes)
-                    Add(LabIssueLevel.Warning, $"Temps dépassé : {elapsed} min pour {lab.DurationMinutes} prévues.", $"Time exceeded: {elapsed} min for {lab.DurationMinutes} planned.");
-            }
-
-            SmagxLabResult result;
-            try
-            {
-                var (stations, forges) = submission.Work.Restore();
-                result = SmagxLabGrader.Grade(lab, stations, forges, submission.Answers, culture);
-            }
-            catch (Exception ex) when (ex is InvalidDataException or FormatException or ArgumentException or KeyNotFoundException)
-            {
-                Add(LabIssueLevel.Error, $"Travail illisible dans la copie : {ex.Message}", $"Unreadable work in the copy: {ex.Message}");
-                return new SmagxGradedSubmission(copy.path, submission, null, issues);
-            }
-            var absent = result.Objectives.Count(o => o.Passed is null);
-            if (absent > 0)
-                Add(LabIssueLevel.Warning, $"{absent} objectif(s) portent sur un poste qui n'est pas dans cette copie (joué sur l'autre SMAG-X) : non comptés.",
-                    $"{absent} objective(s) concern a workstation not in this copy (played on the other SMAG-X): not counted.");
-
-            var marks = SmagxMarksService.Load(copy.path, submission);
-            if (marks != null)
-                result = result with
-                {
-                    Questions = result.Questions.Select(q =>
-                    {
-                        if (!marks.Questions.TryGetValue(q.Question.Id, out var mark)) return q;
-                        if (mark.Answer == (q.Answer?.Signature() ?? string.Empty)) return LabQuestionGrader.Marked(q, mark.Points);
-                        Add(LabIssueLevel.Warning, $"La réponse à {q.Question.Id} a changé depuis votre note : à noter de nouveau.", $"The answer to {q.Question.Id} changed since you graded it: grade it again.");
-                        return q;
-                    }).ToList()
-                };
-            var toReview = result.Questions.Count(q => q.NeedsReview);
-            if (toReview > 0)
-                Add(LabIssueLevel.Warning, $"{toReview} réponse(s) à noter à la main.", $"{toReview} answer(s) to grade by hand.");
-            return new SmagxGradedSubmission(copy.path, submission, result, issues) { Marks = marks };
         }).ToList();
     }
+
+    private static SmagxGradedSubmission Grade(SmagxLab lab, string path, SmagxSubmission? submission, string? error,
+                                               IReadOnlyList<(string path, SmagxSubmission? Submission, string? Error)> copies, string culture, MarksKey? marksKey)
+    {
+        var issues = new List<LabIssue>();
+        void Add(LabIssueLevel level, string fr, string en) => issues.Add(new LabIssue(level, T(culture, fr, en)));
+        if (lab.ChecksWithheld)
+        {
+            Add(LabIssueLevel.Error, "Vous corrigez avec le sujet distribué aux élèves : il n'a pas les vérifications des objectifs. Ouvrez votre exemplaire de l'exercice, dans le dossier 1-formateur.",
+                "You are grading with the subject handed out to learners: it has no objective checks. Open your copy of the lab, in the 1-trainer folder.");
+            return new SmagxGradedSubmission(path, submission, null, issues);
+        }
+        if (submission == null)
+        {
+            var file = SafeText.Name(System.IO.Path.GetFileName(path));
+            Add(LabIssueLevel.Error, $"Copie illisible : {file} : {error}", $"Unreadable copy: {file}: {error}");
+            return new SmagxGradedSubmission(path, null, null, issues);
+        }
+        if (submission.SealCheck == SubmissionSeal.Broken)
+            Add(LabIssueLevel.Error, "Copie modifiée après son enregistrement (sceau rompu).", "Copy edited after it was saved (broken seal).");
+        else if (submission.SealCheck == SubmissionSeal.Missing)
+            Add(LabIssueLevel.Warning, "Copie sans sceau.", "Copy without a seal.");
+        if (!string.Equals(submission.LabId, lab.Id, StringComparison.OrdinalIgnoreCase))
+        {
+            Add(LabIssueLevel.Error, $"Copie d'un autre exercice ({SafeText.Name(submission.LabId)}).", $"Copy of another lab ({SafeText.Name(submission.LabId)}).");
+            return new SmagxGradedSubmission(path, submission, null, issues);
+        }
+        var twins = copies.Where(c => c.Submission != null && c.Submission != submission && c.Submission.SessionId == submission.SessionId)
+            .Select(c => SafeText.Name(c.Submission!.Student)).ToList();
+        if (twins.Count > 0)
+            Add(LabIssueLevel.Error, $"Même session de travail que la copie de {string.Join(", ", twins)} : l'une est la copie de l'autre.",
+                $"Same work session as the copy of {string.Join(", ", twins)}: one is a copy of the other.");
+        // Examen : copie faite hors mode examen, réglages modifiés, exemplaire au lieu du sujet, indices, temps
+        issues.AddRange(ExamIntegrity.Check(Settings(lab), Settings(submission.Lab), submission.HintsUsed, submission.ElapsedMinutes, lab.DurationMinutes, culture));
+
+        SmagxLabResult result;
+        try
+        {
+            var (stations, forges) = submission.Work.Restore();
+            result = SmagxLabGrader.Grade(lab, stations, forges, submission.Answers, culture);
+        }
+        catch (Exception ex) when (!StrictJson.IsFatal(ex))
+        {
+            Add(LabIssueLevel.Error, $"Travail illisible dans la copie : {ex.Message}", $"Unreadable work in the copy: {ex.Message}");
+            return new SmagxGradedSubmission(path, submission, null, issues);
+        }
+        var absent = result.Objectives.Count(o => o.Passed is null);
+        if (absent > 0)
+            Add(LabIssueLevel.Warning, $"{absent} objectif(s) portent sur un poste qui n'est pas dans cette copie (joué sur l'autre SMAG-X) : non comptés.",
+                $"{absent} objective(s) concern a workstation not in this copy (played on the other SMAG-X): not counted.");
+
+        // Les points donnés à la main, signés par le formateur, tant que la réponse notée est celle de la copie
+        var read = marksKey != null ? SmagxMarksService.Load(path, submission, marksKey) : default;
+        var marks = read.Marks;
+        if (read.Unsigned != null)
+            Add(LabIssueLevel.Warning, "Notes à la main non signées par votre Studio : elles ne comptent pas. Si c'est vous qui les avez saisies, signez-les ; sinon, elles ont été posées à côté de la copie.",
+                "Hand grades not signed by your Studio: they do not count. If you entered them, sign them; otherwise, they were placed next to the copy.");
+        if (marks != null)
+            result = result with
+            {
+                Questions = result.Questions.Select(q =>
+                {
+                    if (!marks.Questions.TryGetValue(q.Question.Id, out var mark)) return q;
+                    if (mark.Answer == (q.Answer?.Signature() ?? string.Empty)) return LabQuestionGrader.Marked(q, mark.Points);
+                    Add(LabIssueLevel.Warning, $"La réponse à {q.Question.Id} a changé depuis votre note : à noter de nouveau.", $"The answer to {q.Question.Id} changed since you graded it: grade it again.");
+                    return q;
+                }).ToList()
+            };
+        var toReview = result.Questions.Count(q => q.NeedsReview);
+        if (toReview > 0)
+            Add(LabIssueLevel.Warning, $"{toReview} réponse(s) à noter à la main.", $"{toReview} answer(s) to grade by hand.");
+        return new SmagxGradedSubmission(path, submission, result, issues) { Marks = marks, UnsignedMarks = read.Unsigned };
+    }
+
+    /// <summary>Réglages d'examen d'un exercice SMAG-X, pour le contrôle commun.</summary>
+    private static ExamSettings Settings(SmagxLab lab) => new(lab.Exam, lab.ExamCheck, lab.IsTrainerCopy, lab.ChecksExposed);
 
     /// <summary>Réussite de la classe sur un objectif ou une question : combien de copies corrigées l'atteignent.</summary>
     public static (int Met, int Graded) Success(IReadOnlyList<SmagxGradedSubmission> rows, string id)

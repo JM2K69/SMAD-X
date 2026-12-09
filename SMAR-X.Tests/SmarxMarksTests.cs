@@ -15,6 +15,9 @@ public class SmarxMarksTests
 {
     private const string Fr = "fr-FR";
 
+    /// <summary>La clé des notes du formateur (en mémoire : rien n'est écrit dans le profil).</summary>
+    private static readonly MarksKey Key = MarksKey.FromBytes(System.Security.Cryptography.RandomNumberGenerator.GetBytes(MarksKey.Length));
+
     private static (SmarxLab Lab, string Path, SmarxSubmission Submission) Copy(string answer)
     {
         var lab = SmarxBuiltInLabs.SambaDiagnosis();
@@ -39,9 +42,9 @@ public class SmarxMarksTests
         {
             LabId = submission.LabId, SessionId = submission.SessionId, Comment = "Bonne piste : relisez la page Samba.",
             Questions = { ["q1"] = new QuestionMark { Points = 0.5, Answer = "b" } }
-        }, path);
+        }, path, Key);
 
-        var row = SmarxClassGrader.GradeAll(lab, [path], Fr).Single();
+        var row = SmarxClassGrader.GradeAll(lab, [path], Fr, Key).Single();
 
         var q1 = row.Result!.Questions.Single(q => q.Question.Id == "q1");
         Assert.True(q1.Manual);
@@ -65,9 +68,9 @@ public class SmarxMarksTests
         {
             LabId = submission.LabId, SessionId = submission.SessionId,
             Questions = { ["q1"] = new QuestionMark { Points = 0, Answer = "b" } }
-        }, path);
+        }, path, Key);
 
-        var row = SmarxClassGrader.GradeAll(lab, [path], Fr).Single();
+        var row = SmarxClassGrader.GradeAll(lab, [path], Fr, Key).Single();
 
         Assert.False(row.Result!.Questions.Single(q => q.Question.Id == "q1").Manual);
         Assert.Contains(row.Issues, i => i.Message == "La réponse à q1 a changé depuis votre note : à noter de nouveau.");
@@ -81,9 +84,9 @@ public class SmarxMarksTests
         {
             LabId = submission.LabId, SessionId = Guid.NewGuid(),
             Questions = { ["q1"] = new QuestionMark { Points = 1, Answer = "b" } }
-        }, path);
+        }, path, Key);
 
-        var row = SmarxClassGrader.GradeAll(lab, [path], Fr).Single();
+        var row = SmarxClassGrader.GradeAll(lab, [path], Fr, Key).Single();
 
         Assert.Null(row.Marks);
         Assert.Equal(0, row.Result!.Questions.Single(q => q.Question.Id == "q1").EarnedPoints);
@@ -93,7 +96,7 @@ public class SmarxMarksTests
     public void Success_CountsTheGradedCopiesThatMeetEachObjective()
     {
         var (lab, path, _) = Copy("a");
-        var rows = SmarxClassGrader.GradeAll(lab, [path], Fr);
+        var rows = SmarxClassGrader.GradeAll(lab, [path], Fr, Key);
 
         Assert.Equal((1, 1), SmarxClassGrader.Success(rows, "q1"));
         Assert.Equal((0, 1), SmarxClassGrader.Success(rows, "q2"));

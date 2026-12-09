@@ -223,6 +223,7 @@
                                 <Button Classes="tool" Command="{Binding ExportGradesCommand}" Content="{Binding [Submissions.ExportCsv], Source={StaticResource S}}"/>
                                 <Button Classes="tool" Command="{Binding ExportMoodleCommand}" Content="{Binding [Submissions.ExportMoodle], Source={StaticResource S}}"/>
                                 <Button Classes="tool" Command="{Binding ClearSubmissionsCommand}" Content="{Binding [Submissions.Clear], Source={StaticResource S}}"/>
+                                <Button Classes="accent" Command="{Binding SignUnsignedMarksCommand}" IsVisible="{Binding HasUnsignedMarks}" Content="{Binding [Submissions.SignMarks], Source={StaticResource S}}" ToolTip.Tip="{Binding [Submissions.SignMarks.Tip], Source={StaticResource S}}"/>
                                 <StackPanel Orientation="Horizontal" Spacing="6" Margin="12,0,0,0" VerticalAlignment="Center">
                                     <TextBlock Classes="label" VerticalAlignment="Center" Margin="0" Text="{Binding [Submissions.Scale], Source={StaticResource S}}"/>
                                     <NumericUpDown Minimum="1" Maximum="1000" FormatString="0" Value="{Binding Scale}" Width="110"/>
@@ -276,6 +277,7 @@
                                             <StackPanel Spacing="6" IsVisible="{Binding HasSelectedSubmission}">
                                                 <TextBlock FontWeight="SemiBold" Text="{Binding SelectedSubmission.Student}"/>
                                                 <TextBlock Text="{Binding SelectedSubmission.Grade}"/>
+                                                <TextBlock Classes="hint" TextWrapping="Wrap" Foreground="#E67E22" IsVisible="{Binding SelectedHasUnsignedMarks}" Text="{Binding [Submissions.UnsignedSelected], Source={StaticResource S}}"/>
                                                 <ItemsControl ItemsSource="{Binding SelectedAnswers}">
                                                     <ItemsControl.ItemTemplate>
                                                         <DataTemplate>
