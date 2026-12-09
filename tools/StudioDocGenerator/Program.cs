@@ -428,4 +428,6 @@ sealed class CaptureDialogs : IStudioDialogs
     public Task<RecipeRequest?> ChooseRecipeAsync() => Task.FromResult(Recipe);
     public Task<SmarxRecipeRequest?> ChooseSmarxRecipeAsync() => Task.FromResult<SmarxRecipeRequest?>(null);
     public Task<SMAGX.Labs.SmagxLab?> ChooseSmagxScenarioAsync() => Task.FromResult<SMAGX.Labs.SmagxLab?>(null);
+    // Les captures ne confirment rien : comme un formateur qui ferme la fenêtre, rien ne change
+    public Task<bool> ConfirmAsync(string title, string message, string accept, string cancel) => Task.FromResult(false);
 }
