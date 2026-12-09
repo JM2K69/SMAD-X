@@ -402,12 +402,13 @@ The solution is the fixed servers, prepared in SMAR-X then saved (`.smar-x.json`
 - a copy edited after it was saved (broken seal), or without a seal;
 - the copy of another lab;
 - two copies of the same work session: one is a copy of the other;
+- **servers from another session**. As on a real Windows, each Windows server of a lab has its machine SID and, if it is a domain member, that domain's SID; each Linux server has its machine ID (`/etc/machine-id`). SMAR-X derives them from the work session when the lab opens, and Studio does the computation again. Servers that do not come from it are someone else's work: Studio names the original learner if it has their copy. A SID or ID removed from a copy is flagged. A copy from an earlier SMAR-X version, without these identifiers, only gets a warning;
 - for an exam, the same checks as for SMAD-X and SMAG-X: a copy made outside exam mode or with other settings (**Check** allowed or not), on your copy instead of the subject, or on a subject that held the checks; the hints viewed; the time exceeded;
 - hand grades not signed by your Studio, which do not count;
 - an unreadable copy (damaged or trapped), on its own line with the file name, without stopping the grading of the others;
 - the written answers to grade by hand.
 
-Each copy has its grade (followed by `*` when answers remain to be graded), its dots (one per objective, then per question: green met, orange partly, red not met, grey to grade; hovering gives the explanation), for an exam its **hand-in code**, and its remarks. Compare the hand-in code with the one the learner copied onto the attendance sheet: a copy edited after the session, or swapped with a classmate's, no longer has the code written down. The remarks are those of SMAD-X submissions: seal, twin session, same ID under another name, exam checks and exam trail.
+Each copy has its grade (followed by `*` when answers remain to be graded), its dots (one per objective, then per question: green met, orange partly, red not met, grey to grade; hovering gives the explanation), for an exam its **hand-in code**, and its remarks. Compare the hand-in code with the one the learner copied onto the attendance sheet: a copy edited after the session, or swapped with a classmate's, no longer has the code written down. The remarks are those of SMAD-X submissions: seal, twin session, work from another session, same ID under another name, exam checks and exam trail.
 
 ![Copies of a SMAR-X lab](../assets/screens/studio-smarx-submissions.png)
 
@@ -544,6 +545,7 @@ Studio flags:
 - a copy edited after it was saved (broken seal), or without a seal;
 - the copy of another scenario;
 - two copies of the same work session: one is a copy of the other;
+- **workstations from another session**: when the scenario starts, SMAG-X gives each workstation a machine ID (`/etc/machine-id`), derived from the work session and the workstation's role. Studio does the computation again and names the original learner if it has their copy. An ID removed from a copy is flagged. A copy from an earlier SMAG-X version, without these IDs, only gets a warning;
 - for an exam: a copy made outside exam mode, with other settings, on your copy instead of the subject, or on a subject that held the checks; the hints viewed; the time exceeded;
 - the objectives of another learner's workstation, when the pair scenario was played on two SMAG-X: they are not counted in this copy;
 - a comment not signed by your Studio, which does not count;

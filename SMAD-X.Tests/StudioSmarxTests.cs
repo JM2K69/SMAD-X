@@ -188,6 +188,8 @@ public class StudioSmarxTests
         string Write(string student, SmarxDocument work, Guid session)
         {
             var path = Path.Combine(folder, SmarxLabService.SubmissionFileName(lab.Id, student));
+            // Les serveurs portent la marque de la session, comme dans SMAR-X : une copie sans elle aurait un avertissement
+            SmarxWorkSession.Mark(work, session);
             File.WriteAllText(path, SmarxLabService.SerializeSubmission(new SmarxSubmission
             {
                 Student = student, LabId = lab.Id, SessionId = session, StartedOn = new DateTime(2026, 11, 6, 9, 0, 0),

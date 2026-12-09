@@ -69,7 +69,7 @@ This button works a limited number of times: **twice** by default, or the number
 
 ## The copy
 
-With their name and, optionally, their **ID** (their number or address, used by the grade exports), the learner saves their copy: **Save my copy…** writes a `.smarx-submission.json` file. It holds the lab received, the learner's servers, their answers, the hints viewed, and the start and save dates. The copy is **sealed**: the seal covers its whole content, so a copy edited by hand is spotted when it is graded. The trainer creates labs and grades a class's copies in [SMAD-X Studio](../labs/studio.md#smar-x-labs).
+With their name and, optionally, their **ID** (their number or address, used by the grade exports), the learner saves their copy: **Save my copy…** writes a `.smarx-submission.json` file. It holds the lab received, the learner's servers, their answers, the hints viewed, and the start and save dates. The copy is **sealed**: the seal covers its whole content, so a copy edited by hand is spotted when it is graded. The servers also carry the mark of **your work session**, drawn at random when the lab opens: as on real servers, each has its identifiers, the machine SID (and the domain's) of a Windows server, the machine ID of a Linux server, and SMAR-X derives them from the session. **Restart** keeps them; reopening the lab draws others. Servers from a classmate's session are thus spotted when the copy is graded. The trainer creates labs and grades a class's copies in [SMAD-X Studio](../labs/studio.md#smar-x-labs).
 
 ## Exam mode
 

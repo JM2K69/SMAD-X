@@ -54,7 +54,7 @@ public static class SmagxMarksService
 /// <summary>
 /// La correction des copies SMAG-X d'une classe avec l'exemplaire du formateur : les postes et la forge de chaque copie
 /// sont recréés, puis vérifiés objectif par objectif. Les remarques : sceau rompu ou absent, autre exercice, même
-/// session qu'une autre copie, examen rouvert hors mode examen, indices en examen, temps dépassé, réponses à noter.
+/// session qu'une autre copie, postes venus d'une autre session, examen rouvert hors mode examen, indices en examen, temps dépassé, réponses à noter.
 /// </summary>
 public static class SmagxClassGrader
 {
@@ -88,6 +88,19 @@ public static class SmagxClassGrader
         foreach (var (row, issue) in StudentIds.SharedIssues(sameLab, r => r.Submission!.StudentId, r => r.Submission!.Student, culture))
             extra[row].Add(issue);
 
+        // Des postes venus d'une autre session : de qui ? Leur identifiant de machine se dérive de sa session.
+        foreach (var row in sameLab.Where(r => r.Submission!.SessionId != Guid.Empty))
+        {
+            var work = row.Submission!.Work;
+            if (!SmagxWorkSession.Marks(work, row.Submission.SessionId).Any(m => m.Mark == SessionMark.Foreign)) continue;
+            var owners = sameLab.Where(o => o != row && o.Submission!.SessionId != Guid.Empty && o.Submission.SessionId != row.Submission.SessionId
+                                            && SmagxWorkSession.Marks(work, o.Submission.SessionId).Any(m => m.Mark == SessionMark.Own))
+                .Select(o => o.Student).Distinct().ToList();
+            if (owners.Count > 0)
+                extra[row].Add(new LabIssue(LabIssueLevel.Error, T(culture, $"Ses postes viennent de la session de {string.Join(", ", owners)}.",
+                                                                            $"Its workstations come from {string.Join(", ", owners)}'s session.")));
+        }
+
         // Le travail lui-même : un commit porte l'heure réelle, à la seconde, et son parent. Deux élèves qui travaillent
         // chacun de leur côté ne font pas le même commit ; un binôme (Serve/Join) partage les siens, c'est normal.
         var own = sameLab.Where(r => r.Submission!.Mode == "Here" && r.Submission.SessionId != Guid.Empty)
@@ -103,6 +116,39 @@ public static class SmagxClassGrader
                     $"Shared work with {string.Join(", ", common)}'s copy: identical commits, made after the start (same content, same parent, same second).")));
         }
         return rows.Select(r => extra.TryGetValue(r, out var more) && more.Count > 0 ? r with { Issues = [.. r.Issues, .. more] } : r).ToList();
+    }
+
+    /// <summary>
+    /// Le contrôle de session : l'identifiant de machine de chaque poste est dérivé de la session et du rôle au lancement
+    /// du scénario (<see cref="SmagxWorkSession"/>). Une copie d'une version antérieure, sans marque, ne donne qu'un
+    /// avertissement.
+    /// </summary>
+    private static IEnumerable<LabIssue> SessionIssues(SmagxSubmission submission, string culture)
+    {
+        if (submission.SessionId == Guid.Empty)
+        {
+            yield return new LabIssue(LabIssueLevel.Warning, T(culture, "Copie sans session de travail : impossible de vérifier que les postes sont ceux de l'élève.",
+                                                                        "Copy without a work session: the workstations cannot be checked as the learner's own."));
+            yield break;
+        }
+        var marks = SmagxWorkSession.Marks(submission.Work, submission.SessionId);
+        if (marks.Count == 0) yield break;
+        if (marks.All(m => m.Mark == SessionMark.Missing))
+        {
+            yield return new LabIssue(LabIssueLevel.Warning, T(culture,
+                "Postes sans marque de session (copie d'une version de SMAG-X antérieure à ce contrôle) : impossible de vérifier qu'ils sont ceux de l'élève.",
+                "Workstations without a session mark (copy from a SMAG-X version older than this check): they cannot be checked as the learner's own."));
+            yield break;
+        }
+        string Roles(SessionMark mark) => string.Join(", ", marks.Where(m => m.Mark == mark).Select(m => SafeText.Name(m.Role)));
+        if (marks.Any(m => m.Mark == SessionMark.Missing))
+            yield return new LabIssue(LabIssueLevel.Error, T(culture,
+                $"Marque de session retirée sur le poste {Roles(SessionMark.Missing)} : son identifiant de machine manque, alors que SMAG-X l'écrit pour chaque poste, la copie a été retouchée.",
+                $"Session mark removed on the {Roles(SessionMark.Missing)} workstation: its machine ID is missing, while SMAG-X writes one for each workstation, the copy was edited."));
+        if (marks.Any(m => m.Mark == SessionMark.Foreign))
+            yield return new LabIssue(LabIssueLevel.Error, T(culture,
+                $"Poste(s) {Roles(SessionMark.Foreign)} venu(s) d'une autre session : leur identifiant de machine n'est pas celui de cette copie, c'est sans doute le travail d'un autre.",
+                $"Workstation(s) {Roles(SessionMark.Foreign)} from another session: their machine ID is not this copy's, it is probably someone else's work."));
     }
 
     /// <summary>
@@ -178,6 +224,7 @@ public static class SmagxClassGrader
         if (twins.Count > 0)
             Add(LabIssueLevel.Error, $"Même session de travail que la copie de {string.Join(", ", twins)} : l'une est la copie de l'autre.",
                 $"Same work session as the copy of {string.Join(", ", twins)}: one is a copy of the other.");
+        issues.AddRange(SessionIssues(submission, culture));
         // Examen : copie faite hors mode examen, réglages modifiés, exemplaire au lieu du sujet, indices, temps, et la trace
         // d'examen (autres fenêtres, ouvertures sur le poste, heure changée, nom changé)
         issues.AddRange(ExamIntegrity.CheckTrail(lab.Exam, submission.Trail, submission.SessionId, submission.StartedOn, submission.SavedAt, culture));

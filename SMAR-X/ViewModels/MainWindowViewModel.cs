@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
@@ -90,14 +91,22 @@ namespace SMARX.ViewModels
         public bool OpenLab(SmarxLab lab)
         {
             if (IsExam) return false;
-            Lab = new SmarxLabViewModel(lab, () => LabWork(lab), () => LoadStart(lab));
-            LoadStart(lab);
+            SmarxLabViewModel? session = null;
+            session = new SmarxLabViewModel(lab, () => LabWork(lab), () => LoadStart(lab, session!.SessionId));
+            Lab = session;
+            LoadStart(lab, session.SessionId);
             return true;
         }
 
-        private void LoadStart(SmarxLab lab)
+        /// <summary>
+        /// Les serveurs de départ de l'exercice, marqués de la session de travail : un SID de machine (et de domaine) pour
+        /// Windows, un identifiant de machine pour Linux, dérivés de la session (voir <see cref="SmarxWorkSession"/>).
+        /// Recommencer garde la session, donc les mêmes.
+        /// </summary>
+        private void LoadStart(SmarxLab lab, Guid sessionId)
         {
             var work = SmarxLabGrader.Clone(lab.Start);
+            SmarxWorkSession.Mark(work, sessionId);
             if (work.Linux.Count > 0) Linux.Load(work.Linux[0]);
             if (work.Windows.Count > 0) Windows.Load(work.Windows[0]);
             Current = work.Linux.Count == 0 && work.Windows.Count > 0 ? Windows : Linux;

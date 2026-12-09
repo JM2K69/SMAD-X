@@ -12,6 +12,8 @@ On Windows, SMAR-X shows the **… Properties · Security** card at the top of t
 
 The order is the one Windows uses: accounts are **sorted by SID, written as text**. Everyone (`S-1-1-0`) thus comes before CREATOR OWNER (`S-1-3-0`), Authenticated Users (`S-1-5-11`) before SYSTEM (`S-1-5-18`), and server or domain accounts and groups (`S-1-5-21-…`) before the built-in Administrators and Users groups (`S-1-5-32-…`).
 
+Between them, server accounts and domain accounts are sorted by the server's SID and the domain's. Outside a lab, these are `S-1-5-21-0-0-0` and `S-1-5-21-1-1-1`: server accounts come first. In a lab, each server has its own, drawn for the work session as on a real Windows: depending on the SIDs, domain accounts may come before server accounts, and the order may differ from one learner to another. The rights do not change. [whoami](windows-rules.md#whoami-an-accounts-token) shows these SIDs.
+
 ## The check marks
 
 For the chosen account, each basic permission has an **Allow** and a **Deny** check mark:

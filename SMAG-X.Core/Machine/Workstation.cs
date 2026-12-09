@@ -24,6 +24,12 @@ public sealed class Workstation
     public string Host { get; }
     public string Home { get; }
 
+    /// <summary>
+    /// L'identifiant de la machine (/etc/machine-id). Dans un scénario, chaque poste a le sien, dérivé de la session de
+    /// travail (voir <c>SmagxWorkSession</c>) : il part dans la copie et marque le travail. Null hors scénario.
+    /// </summary>
+    public string? MachineId { get; set; }
+
     /// <summary>Le nom complet et l'adresse du compte de l'élève (pas ceux de Git : il les lui donne avec git config).</summary>
     public string? FullName { get; init; }
     public string? Email { get; init; }

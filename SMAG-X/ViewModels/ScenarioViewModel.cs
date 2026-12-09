@@ -63,10 +63,12 @@ public sealed partial class ScenarioViewModel : ObservableObject
 
     private readonly DispatcherTimer _clock = new() { Interval = TimeSpan.FromSeconds(20) };
 
-    public ScenarioViewModel(SmagxLab lab, ScenarioMode mode)
+    /// <param name="sessionId">La session de travail, dont dérivent les identifiants de machine des postes (<see cref="SmagxWorkSession"/>) ; tirée au hasard si absente.</param>
+    public ScenarioViewModel(SmagxLab lab, ScenarioMode mode, Guid? sessionId = null)
     {
         Lab = lab;
         Mode = mode;
+        SessionId = sessionId ?? Guid.NewGuid();
         // Examen : la trace (ouverture notée sur le poste, horloge monotone, autres fenêtres) part dans chaque copie
         Trail = lab.Exam ? new ExamTrailRecorder(SmagxLabService.ExamKey(lab), SessionId, StartedOn) : null;
         Build();
@@ -78,8 +80,11 @@ public sealed partial class ScenarioViewModel : ObservableObject
     public ScenarioMode Mode { get; }
     public DateTime StartedOn { get; } = DateTime.Now;
 
-    /// <summary>La session de travail, écrite dans la copie : deux copies de la même session se repèrent à la correction.</summary>
-    public Guid SessionId { get; } = Guid.NewGuid();
+    /// <summary>
+    /// La session de travail, écrite dans la copie : deux copies de la même session se repèrent à la correction, et
+    /// l'identifiant de machine de chaque poste en est dérivé.
+    /// </summary>
+    public Guid SessionId { get; }
 
     /// <summary>Trace d'examen de cette séance ; null en entraînement.</summary>
     public ExamTrailRecorder? Trail { get; }

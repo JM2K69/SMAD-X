@@ -72,7 +72,7 @@ La mesure sur le contrôleur de domaine crée ces groupes globaux et de domaine 
 
 ## whoami : le jeton d'un compte
 
-**whoami de ce compte…**, sous **Qui ?** dans le testeur et dans la carte **Comptes**, ouvre ce qu'affiche `whoami /user /groups` : le compte et son SID, puis chaque identité du jeton avec son type, son SID et ses attributs. La colonne **Pourquoi** l'explique : membre direct, « par G_Compta » pour un groupe reçu par imbrication, session ouverte sur le serveur ou session réseau.
+**whoami de ce compte…**, sous **Qui ?** dans le testeur et dans la carte **Comptes**, ouvre ce qu'affiche `whoami /user /groups` : le compte et son SID, puis chaque identité du jeton avec son type, son SID et ses attributs. La colonne **Pourquoi** l'explique : membre direct, « par G_Compta » pour un groupe reçu par imbrication, session ouverte sur le serveur ou session réseau. Le SID d'un compte ou d'un groupe créé commence par celui du serveur ou du domaine : dans un exercice, ils sont propres à votre session de travail, comme sur un vrai serveur ; hors exercice, ce sont `S-1-5-21-0-0-0` et `S-1-5-21-1-1-1`.
 
 ![La fenêtre whoami de SMAR-X](../assets/screens/smarx-whoami.png)
 

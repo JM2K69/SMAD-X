@@ -33,8 +33,9 @@ namespace SMARX.Services.Labs
     /// <summary>
     /// Correction des copies SMAR-X d'une classe avec l'exemplaire du formateur (le corrigé des questions compris), pour
     /// Studio et sa ligne de commande : la note de chacun, les remarques (sceau rompu ou absent, autre exercice, même
-    /// session de travail qu'une autre copie, contrôles d'examen, notes à la main non signées, réponses à noter à la
-    /// main), et les exports CSV, Moodle et Markdown. Une copie illisible ou piégée donne sa ligne, sans arrêter les autres.
+    /// session de travail qu'une autre copie, serveurs venus d'une autre session, contrôles d'examen, notes à la main non
+    /// signées, réponses à noter à la main), et les exports CSV, Moodle et Markdown. Une copie illisible ou piégée donne
+    /// sa ligne, sans arrêter les autres.
     /// </summary>
     public static class SmarxClassGrader
     {
@@ -64,9 +65,23 @@ namespace SMARX.Services.Labs
 
             // Un identifiant (celui de l'ENT) porté par des copies à des noms différents : la note irait au mauvais apprenant
             var sameLab = rows.Where(r => r.Submission != null && string.Equals(r.Submission.LabId, lab.Id, StringComparison.OrdinalIgnoreCase)).ToList();
-            var extra = StudentIds.SharedIssues(sameLab, r => r.Submission!.StudentId, r => r.Submission!.Student, culture)
-                .GroupBy(x => x.Row).ToDictionary(g => g.Key, g => g.Select(x => x.Issue).ToList());
-            return rows.Select(r => extra.TryGetValue(r, out var more) ? r with { Issues = [.. r.Issues, .. more] } : r).ToList();
+            var extra = sameLab.ToDictionary(r => r, _ => new List<LabIssue>());
+            foreach (var (row, issue) in StudentIds.SharedIssues(sameLab, r => r.Submission!.StudentId, r => r.Submission!.Student, culture))
+                extra[row].Add(issue);
+
+            // Des serveurs venus d'une autre session : de qui ? Leurs SID ou leur identifiant de machine se dérivent de sa session.
+            foreach (var row in sameLab.Where(r => r.Submission!.SessionId != Guid.Empty))
+            {
+                var work = row.Submission!.Work;
+                if (!SmarxWorkSession.Marks(work, row.Submission.SessionId).Any(m => m.Mark == SessionMark.Foreign)) continue;
+                var owners = sameLab.Where(o => o != row && o.Submission!.SessionId != Guid.Empty && o.Submission.SessionId != row.Submission.SessionId
+                                                && SmarxWorkSession.Marks(work, o.Submission.SessionId).Any(m => m.Mark == SessionMark.Own))
+                    .Select(o => o.Student).Distinct().ToList();
+                if (owners.Count > 0)
+                    extra[row].Add(new(LabIssueLevel.Error, T(culture, $"Ses serveurs viennent de la session de {string.Join(", ", owners)}.",
+                                                                       $"Its servers come from {string.Join(", ", owners)}'s session.")));
+            }
+            return rows.Select(r => extra.TryGetValue(r, out var more) && more.Count > 0 ? r with { Issues = [.. r.Issues, .. more] } : r).ToList();
         }
 
         private static SmarxGradedSubmission Grade(SmarxLab lab, string path, SmarxSubmission? submission, string? error,
@@ -102,6 +117,7 @@ namespace SMARX.Services.Labs
             if (twins.Count > 0)
                 issues.Add(new(LabIssueLevel.Error, T(culture, $"Même session de travail que la copie de {string.Join(", ", twins)} : l'une est la copie de l'autre.",
                                                                $"Same work session as the copy of {string.Join(", ", twins)}: one is a copy of the other.")));
+            issues.AddRange(SessionIssues(submission, culture));
             var result = SmarxLabGrader.Grade(lab, submission.Work, submission.Answers, culture);
             // Les points donnés à la main, signés par le formateur, tant que la réponse notée est celle de la copie
             var read = marksKey != null ? SmarxMarksService.Load(path, submission, marksKey) : default;
@@ -136,6 +152,40 @@ namespace SMARX.Services.Labs
             if (toReview > 0)
                 issues.Add(new(LabIssueLevel.Warning, T(culture, $"{toReview} réponse(s) à noter à la main.", $"{toReview} answer(s) to grade by hand.")));
             return new SmarxGradedSubmission(path, submission, result, issues) { Marks = marks, UnsignedMarks = read.Unsigned };
+        }
+
+        /// <summary>
+        /// Le contrôle de session : les SID des serveurs Windows et l'identifiant de machine des serveurs Linux sont dérivés
+        /// de la session à l'ouverture de l'exercice (<see cref="SmarxWorkSession"/>). Une copie d'une version antérieure,
+        /// sans marque, ne donne qu'un avertissement.
+        /// </summary>
+        private static IEnumerable<LabIssue> SessionIssues(SmarxSubmission submission, string culture)
+        {
+            if (submission.SessionId == Guid.Empty)
+            {
+                yield return new(LabIssueLevel.Warning, T(culture, "Copie sans session de travail : impossible de vérifier que les serveurs sont ceux de l'apprenant.",
+                                                                   "Copy without a work session: the servers cannot be checked as the learner's own."));
+                yield break;
+            }
+            var marks = SmarxWorkSession.Marks(submission.Work, submission.SessionId);
+            if (marks.Count == 0) yield break;
+            if (marks.All(m => m.Mark == SessionMark.Missing))
+            {
+                yield return new(LabIssueLevel.Warning, T(culture,
+                    "Serveurs sans marque de session (copie d'une version de SMAR-X antérieure à ce contrôle) : impossible de vérifier qu'ils sont ceux de l'apprenant.",
+                    "Servers without a session mark (copy from a SMAR-X version older than this check): they cannot be checked as the learner's own."));
+                yield break;
+            }
+            string Names(Func<SessionMark, bool> which) =>
+                string.Join(", ", marks.Where(m => which(m.Mark)).Select(m => SafeText.Name(m.Server)));
+            if (marks.Any(m => m.Mark is SessionMark.Missing or SessionMark.Partial))
+                yield return new(LabIssueLevel.Error, T(culture,
+                    $"Marque de session retirée sur {Names(m => m is SessionMark.Missing or SessionMark.Partial)} : un SID ou l'identifiant de machine manque, alors que SMAR-X les écrit tous, la copie a été retouchée.",
+                    $"Session mark removed on {Names(m => m is SessionMark.Missing or SessionMark.Partial)}: a SID or the machine ID is missing, while SMAR-X writes them all, the copy was edited."));
+            if (marks.Any(m => m.Mark == SessionMark.Foreign))
+                yield return new(LabIssueLevel.Error, T(culture,
+                    $"Serveur(s) {Names(m => m == SessionMark.Foreign)} venu(s) d'une autre session : leurs SID ou leur identifiant de machine ne sont pas ceux de cette copie, c'est sans doute le travail d'un autre.",
+                    $"Server(s) {Names(m => m == SessionMark.Foreign)} from another session: their SIDs or machine ID are not this copy's, it is probably someone else's work."));
         }
 
         /// <summary>Réglages d'examen d'un exercice SMAR-X, pour le contrôle commun.</summary>

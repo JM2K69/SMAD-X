@@ -71,7 +71,7 @@ A subject marked as an exam by the trainer is played in **exam mode**:
 
 The copy holds the scenario received, the work of this SMAG-X's workstations (their repositories, files and keys) and the state of the forge, the hints viewed and the time spent. It is **sealed**: a copy edited after it was saved shows at grading. Hand the file as it is to the trainer, who grades it in Studio.
 
-You can save your copy at any time, and again later, on the same file: hand in only the last one. Two copies of the same work session are flagged at grading as copies of each other. In a lab too, the button is there, for work to hand in.
+You can save your copy at any time, and again later, on the same file: hand in only the last one. Two copies of the same work session are flagged at grading as copies of each other. Each workstation of the scenario also has its machine ID (`/etc/machine-id`), derived from the session: workstations taken from a classmate's copy are spotted at grading, even under another name. In a lab too, the button is there, for work to hand in.
 
 In an exam, after each save, the scenario panel shows an eight-character **hand-in code** (`ABCD-EFGH`). It changes at each save: copy the last one onto the attendance sheet before leaving. Your trainer compares it with the code of the copy they receive. The copy also keeps the time of the opening and of each save, the measured duration, and the other SMAD-X, SMAR-X or SMAG-X windows open during the exam: your trainer sees them.
 

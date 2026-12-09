@@ -402,12 +402,13 @@ La solution, ce sont les serveurs corrigés, préparés dans SMAR-X puis enregis
 - une copie modifiée après son enregistrement (sceau rompu), ou sans sceau ;
 - la copie d'un autre exercice ;
 - deux copies de la même session de travail : l'une est la copie de l'autre ;
+- des **serveurs venus d'une autre session**. Comme un vrai Windows, chaque serveur Windows d'un exercice a son SID de machine et, s'il est membre d'un domaine, le SID de ce domaine ; chaque serveur Linux a son identifiant de machine (`/etc/machine-id`). SMAR-X les dérive de la session de travail à l'ouverture de l'exercice, et Studio refait le calcul. Des serveurs qui n'en viennent pas sont le travail d'un autre : Studio nomme l'apprenant d'origine s'il a sa copie. Un SID ou un identifiant retiré d'une copie est signalé. Une copie d'une version antérieure de SMAR-X, sans ces identifiants, n'a qu'un avertissement ;
 - pour un examen, les mêmes contrôles que pour SMAD-X et SMAG-X : une copie faite hors du mode examen ou avec d'autres réglages (**Vérifier** autorisé ou non), sur votre exemplaire au lieu du sujet, ou sur un sujet qui contenait les vérifications ; les indices consultés ; le temps dépassé ;
 - des notes à la main non signées par votre Studio, qui ne comptent pas ;
 - une copie illisible (abîmée ou piégée), sur sa ligne avec le nom du fichier, sans arrêter la correction des autres ;
 - les réponses écrites à noter à la main.
 
-Chaque copie a sa note (suivie de `*` quand des réponses restent à noter), ses pastilles (une par objectif, puis par question : verte atteint, orange en partie, rouge non atteint, grise à noter ; le survol donne l'explication), pour un examen son **code de remise**, et ses remarques. Comparez le code de remise à celui que l'apprenant a recopié sur la feuille d'émargement : une copie retouchée après la séance, ou échangée avec celle d'un camarade, n'a plus le code noté. Les remarques reprennent celles des copies SMAD-X : sceau, session jumelle, même identifiant sous un autre nom, contrôles d'examen et trace d'examen.
+Chaque copie a sa note (suivie de `*` quand des réponses restent à noter), ses pastilles (une par objectif, puis par question : verte atteint, orange en partie, rouge non atteint, grise à noter ; le survol donne l'explication), pour un examen son **code de remise**, et ses remarques. Comparez le code de remise à celui que l'apprenant a recopié sur la feuille d'émargement : une copie retouchée après la séance, ou échangée avec celle d'un camarade, n'a plus le code noté. Les remarques reprennent celles des copies SMAD-X : sceau, session jumelle, travail venu d'une autre session, même identifiant sous un autre nom, contrôles d'examen et trace d'examen.
 
 ![Copies d'un exercice SMAR-X](../assets/screens/studio-smarx-submissions.png)
 
@@ -544,6 +545,7 @@ Studio signale :
 - une copie modifiée après son enregistrement (sceau rompu), ou sans sceau ;
 - la copie d'un autre scénario ;
 - deux copies de la même session de travail : l'une est la copie de l'autre ;
+- des **postes venus d'une autre session** : au lancement du scénario, SMAG-X donne à chaque poste un identifiant de machine (`/etc/machine-id`), dérivé de la session de travail et du rôle du poste. Studio refait le calcul et nomme l'élève d'origine s'il a sa copie. Un identifiant retiré d'une copie est signalé. Une copie d'une version antérieure de SMAG-X, sans ces identifiants, n'a qu'un avertissement ;
 - pour un examen : une copie faite hors du mode examen, avec d'autres réglages, sur l'exemplaire au lieu du sujet, ou sur un sujet qui contenait les vérifications ; les indices consultés ; le temps dépassé ;
 - les objectifs du poste d'un autre élève, quand le scénario à deux s'est joué sur deux SMAG-X : ils ne sont pas comptés dans cette copie ;
 - une appréciation non signée par votre Studio, qui ne compte pas ;

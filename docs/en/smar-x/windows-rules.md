@@ -72,7 +72,7 @@ The measurement on the domain controller creates these global and domain local g
 
 ## whoami: an account's token
 
-**whoami of this account…**, under **Who?** in the tester and in the **Accounts** card, opens what `whoami /user /groups` shows: the account and its SID, then each identity of the token with its type, its SID and its attributes. The **Why** column explains it: direct member, "through G_Compta" for a group received through nesting, session open on the server or network session.
+**whoami of this account…**, under **Who?** in the tester and in the **Accounts** card, opens what `whoami /user /groups` shows: the account and its SID, then each identity of the token with its type, its SID and its attributes. The **Why** column explains it: direct member, "through G_Compta" for a group received through nesting, session open on the server or network session. The SID of a created account or group starts with the server's or the domain's: in a lab, they belong to your work session, as on a real server; outside a lab, they are `S-1-5-21-0-0-0` and `S-1-5-21-1-1-1`.
 
 ![The SMAR-X whoami window](../assets/screens/smarx-whoami.png)
 

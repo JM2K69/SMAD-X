@@ -9,6 +9,14 @@ namespace SMARX.Models
     public sealed class LinuxHost
     {
         public string Name { get; set; } = "srv-linux";
+
+        /// <summary>
+        /// Identifiant de la machine (/etc/machine-id : 32 chiffres hexadécimaux). Dans un exercice, chaque serveur a le
+        /// sien, dérivé de la session de travail (voir <c>SmarxWorkSession</c>) ; null hors exercice.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? MachineId { get; set; }
+
         public List<LinuxUser> Users { get; set; } = new();
         public List<LinuxGroup> Groups { get; set; } = new();
         public LinuxNode Root { get; set; } = LinuxNode.Directory("", "root", "root", "0755");

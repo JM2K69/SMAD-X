@@ -205,6 +205,9 @@ static IReadOnlyList<string> SmagxClassSubmissions(SmagxLab subject)
             ws.Random = new Random(student.Length);
             return ws;
         });
+        // Les postes portent la marque de la session, comme dans SMAG-X
+        var session = Guid.NewGuid();
+        SmagxWorkSession.Mark(stations, session);
         SmagxLabSetup.Apply(subject, stations, forges, start);
         var me = stations[subject.Roles[0].Id];
         var shell = new Shell(me);
@@ -228,7 +231,7 @@ static IReadOnlyList<string> SmagxClassSubmissions(SmagxLab subject)
         var path = Path.Combine(folder, SmagxLabService.SubmissionFileName(subject.Id, student));
         File.WriteAllText(path, SmagxLabService.SerializeSubmission(new SmagxSubmission
         {
-            Student = student, LabId = subject.Id, SessionId = Guid.NewGuid(), StartedOn = start.DateTime,
+            Student = student, LabId = subject.Id, SessionId = session, StartedOn = start.DateTime,
             SavedAt = start.DateTime.AddMinutes(minutes), ElapsedMinutes = minutes, Lab = subject, Work = SmagxWork.Capture(stations, forges)
         }));
         paths.Add(path);
@@ -302,9 +305,12 @@ static IReadOnlyList<string> SmarxClassSubmissions(SmarxLab lab)
     return copies.Select(c =>
     {
         var path = Path.Combine(folder, SmarxLabService.SubmissionFileName(lab.Id, c.Item1));
+        // Les serveurs portent la marque de la session, comme dans SMAR-X
+        var session = Guid.NewGuid();
+        SmarxWorkSession.Mark(c.Item2, session);
         File.WriteAllText(path, SmarxLabService.SerializeSubmission(new SmarxSubmission
         {
-            Student = c.Item1, LabId = lab.Id, SessionId = Guid.NewGuid(), StartedOn = new DateTime(2026, 11, 6, 9, 0, 0),
+            Student = c.Item1, LabId = lab.Id, SessionId = session, StartedOn = new DateTime(2026, 11, 6, 9, 0, 0),
             SavedAt = new DateTime(2026, 11, 6, 9, c.Item3, 0), ElapsedMinutes = c.Item3, Lab = lab, Work = c.Item2,
             Answers = answers.TryGetValue(c.Item1, out var text) ? new Dictionary<string, LabAnswer> { ["q1"] = new LabAnswer { Text = text } } : []
         }));

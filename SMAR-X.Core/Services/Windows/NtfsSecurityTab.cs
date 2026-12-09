@@ -135,8 +135,10 @@ namespace SMARX.Services.Windows
                 .OrderBy(t => Sid(host, t), StringComparer.Ordinal).ToList();
 
         /// <summary>
-        /// Un SID pour ranger les comptes comme Windows : ceux des identités prédéfinies, sinon un SID local
-        /// (S-1-5-21-…-RID) : Administrator 500, puis les comptes et les groupes dans l'ordre de leur création.
+        /// Un SID pour ranger les comptes comme Windows : ceux des identités prédéfinies, sinon le SID du serveur ou du
+        /// domaine suivi d'un RID (S-1-5-21-…-RID) : Administrator 500, puis les comptes et les groupes dans l'ordre de
+        /// leur création. Dans un exercice, le serveur et le domaine ont leurs SID, propres à la session de travail, et
+        /// l'ordre entre comptes du serveur et comptes du domaine dépend d'eux, comme entre deux vrais serveurs.
         /// </summary>
         public static string Sid(WindowsHost host, string name)
         {
@@ -148,8 +150,9 @@ namespace SMARX.Services.Windows
                 _ => null
             };
             if (known != null) return known;
-            // Le serveur et le domaine ont chacun leur SID : S-1-5-21-0-0-0 et S-1-5-21-1-1-1, ici
-            var authority = host.IsDomain(name) ? "S-1-5-21-1-1-1-" : "S-1-5-21-0-0-0-";
+            // Le serveur et le domaine ont chacun leur SID : ceux de la session dans un exercice, sinon S-1-5-21-0-0-0 et
+            // S-1-5-21-1-1-1
+            var authority = (host.IsDomain(name) ? host.DomainSid ?? "S-1-5-21-1-1-1" : host.MachineSid ?? "S-1-5-21-0-0-0") + "-";
             var user = host.Users.FindIndex(u => Same(u.Name, name));
             if (user >= 0) return authority + (host.Users[user].IsBuiltInAdministrator ? 500 : 1001 + user);
             var group = host.Groups.FindIndex(g => Same(g.Name, name));

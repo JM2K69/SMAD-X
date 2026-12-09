@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.Json.Serialization;
 using SMAGX.Forge;
 using SMAGX.Git;
 using SMAGX.Machine;
@@ -40,6 +41,11 @@ public sealed class StationSnapshot
     public string Role { get; set; } = "";
     public string User { get; set; } = "";
     public string Host { get; set; } = "poste";
+
+    /// <summary>L'identifiant de la machine, dérivé de la session de travail (<see cref="SmagxWorkSession"/>) ; absent dans les copies plus anciennes.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? MachineId { get; set; }
+
     public string? FullName { get; set; }
     public string? Email { get; set; }
     public string Cwd { get; set; } = "";
@@ -50,7 +56,7 @@ public sealed class StationSnapshot
 
     public static StationSnapshot Of(string role, Workstation ws) => new()
     {
-        Role = role, User = ws.User, Host = ws.Host, FullName = ws.FullName, Email = ws.Email, Cwd = ws.Cwd,
+        Role = role, User = ws.User, Host = ws.Host, MachineId = ws.MachineId, FullName = ws.FullName, Email = ws.Email, Cwd = ws.Cwd,
         Files = new(ws.Files.ToDictionary(f => f.Key, f => Convert.ToBase64String(f.Value)), StringComparer.Ordinal),
         Directories = ws.Directories.Order(StringComparer.Ordinal).ToList(),
         GlobalConfig = new(ws.GlobalConfig, StringComparer.OrdinalIgnoreCase),
@@ -59,7 +65,7 @@ public sealed class StationSnapshot
 
     public Workstation Restore(IEnumerable<IForge> forges)
     {
-        var ws = new Workstation(User, Host) { FullName = FullName, Email = Email, Interactive = false };
+        var ws = new Workstation(User, Host) { MachineId = MachineId, FullName = FullName, Email = Email, Interactive = false };
         foreach (var dir in Directories) ws.Directories.Add(dir);
         foreach (var (path, data) in Files) ws.Files[path] = Convert.FromBase64String(data);
         foreach (var (key, value) in GlobalConfig) ws.GlobalConfig[key] = value;

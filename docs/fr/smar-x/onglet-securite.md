@@ -12,6 +12,8 @@ Sous Windows, SMAR-X montre en haut de la colonne **Autorisations** la carte **P
 
 L'ordre est celui de Windows : les comptes sont **rangés par SID, écrit en texte**. Tout le monde (`S-1-1-0`) passe ainsi avant CREATOR OWNER (`S-1-3-0`), Utilisateurs authentifiés (`S-1-5-11`) avant Système (`S-1-5-18`), et les comptes et groupes du serveur ou du domaine (`S-1-5-21-…`) avant les groupes intégrés Administrateurs et Utilisateurs (`S-1-5-32-…`).
 
+Entre eux, les comptes du serveur et ceux du domaine se rangent selon le SID du serveur et celui du domaine. Hors exercice, ce sont `S-1-5-21-0-0-0` et `S-1-5-21-1-1-1` : les comptes du serveur passent d'abord. Dans un exercice, chaque serveur a les siens, tirés pour la session de travail comme sur un vrai Windows : selon les SID, les comptes du domaine peuvent passer avant ceux du serveur, et l'ordre peut changer d'un apprenant à l'autre. Les droits, eux, ne changent pas. [whoami](regles-windows.md#whoami-le-jeton-dun-compte) montre ces SID.
+
 ## Les coches
 
 Pour le compte choisi, chaque autorisation de base a une coche **Autoriser** et une coche **Refuser** :

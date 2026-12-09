@@ -18,6 +18,17 @@ namespace SMARX.Models
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public string? Domain { get; set; }
 
+        /// <summary>
+        /// SID du serveur (« S-1-5-21-x-y-z »), préfixe des SID de ses comptes et groupes locaux. Dans un exercice, chaque
+        /// serveur a le sien, dérivé de la session de travail (voir <c>SmarxWorkSession</c>) ; null : S-1-5-21-0-0-0.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? MachineSid { get; set; }
+
+        /// <summary>SID du domaine, préfixe des SID de ses comptes et groupes ; null : S-1-5-21-1-1-1.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? DomainSid { get; set; }
+
         public List<WindowsUser> Users { get; set; } = new();
         public List<WindowsGroup> Groups { get; set; } = new();
         public NtfsNode Root { get; set; } = NtfsNode.Directory("D:", "Administrators");

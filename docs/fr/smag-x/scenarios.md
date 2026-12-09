@@ -71,7 +71,7 @@ Un sujet marqué examen par le formateur se joue en **mode examen** :
 
 La copie contient le scénario reçu, le travail des postes de ce SMAG-X (leurs dépôts, leurs fichiers, leurs clés) et l'état de la forge, les indices consultés et le temps passé. Elle est **scellée** : une copie modifiée après son enregistrement se voit à la correction. Rendez le fichier tel quel au formateur, qui le corrige dans Studio.
 
-On peut enregistrer sa copie à tout moment, et de nouveau plus tard, sur le même fichier : ne rendez que la dernière. Deux copies d'une même session de travail sont signalées à la correction comme la copie l'une de l'autre. En exercice aussi, le bouton est là, pour un travail à rendre.
+On peut enregistrer sa copie à tout moment, et de nouveau plus tard, sur le même fichier : ne rendez que la dernière. Deux copies d'une même session de travail sont signalées à la correction comme la copie l'une de l'autre. Chaque poste du scénario a aussi son identifiant de machine (`/etc/machine-id`), dérivé de la session : des postes repris de la copie d'un camarade se repèrent à la correction, même sous un autre nom. En exercice aussi, le bouton est là, pour un travail à rendre.
 
 En examen, après chaque enregistrement, le panneau du scénario affiche un **code de remise** de huit caractères (`ABCD-EFGH`). Il change à chaque enregistrement : recopiez le dernier sur la feuille d'émargement avant de partir. Votre formateur le compare à celui de la copie qu'il reçoit. La copie garde aussi l'heure de l'ouverture et de chaque enregistrement, la durée mesurée, et les autres fenêtres de SMAD-X, SMAR-X ou SMAG-X ouvertes pendant l'examen : votre formateur les voit.
 

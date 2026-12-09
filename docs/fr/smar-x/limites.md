@@ -42,5 +42,5 @@ SMAR-X simule les droits d'accès aux fichiers, et ses moteurs sont comparés à
 ## Exercices et copies
 
 - Un exercice ne vérifie que ses objectifs : les accès, les règles et les gardes que le formateur a choisis. « Exactement les accès nécessaires » ne porte que sur les comptes, les chemins et les opérations qu'il nomme.
-- La **copie scellée** repère une copie retouchée à la main, la copie d'un autre exercice ou celle d'un camarade. Le format est public et SMAR-X tourne sur le poste de l'apprenant : le sceau n'arrête pas un faussaire déterminé qui réécrirait tout le fichier de façon cohérente.
+- La **copie scellée** repère une copie retouchée à la main, la copie d'un autre exercice ou celle d'un camarade : une copie rendue telle quelle (même session de travail), ou des serveurs repris d'une autre session, dont les SID ou l'identifiant de machine ne viennent pas de la session de la copie. Le format est public et SMAR-X tourne sur le poste de l'apprenant : le sceau n'arrête pas un faussaire déterminé qui réécrirait tout le fichier de façon cohérente.
 - Le **mode examen** cache les indices, le score et l'explication des objectifs. Ce n'est pas une surveillance : l'apprenant garde le reste de SMAR-X, le testeur compris.

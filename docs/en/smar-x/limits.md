@@ -42,5 +42,5 @@ SMAR-X simulates file access rights, and its engines are compared with real syst
 ## Labs and copies
 
 - A lab checks only its objectives: the accesses, rules and guards the trainer chose. "Exactly the accesses needed" only covers the accounts, paths and operations it names.
-- The **sealed copy** spots a copy edited by hand, the copy of another lab or a classmate's. The format is public and SMAR-X runs on the learner's computer: the seal does not stop a determined forger who would rewrite the whole file consistently.
+- The **sealed copy** spots a copy edited by hand, the copy of another lab or a classmate's: a copy handed in as is (same work session), or servers taken from another session, whose SIDs or machine ID do not come from the copy's session. The format is public and SMAR-X runs on the learner's computer: the seal does not stop a determined forger who would rewrite the whole file consistently.
 - **Exam mode** hides hints, the score and the explanation of objectives. It is not surveillance: the learner keeps the rest of SMAR-X, the tester included.

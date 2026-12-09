@@ -663,12 +663,15 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
             Add(new StationViewModel(identity, ActiveForges, _dialogs) { RoleId = role.Id });
         }
         var stations = Stations.ToDictionary(s => s.RoleId!, s => s.Workstation);
+        // Chaque poste reçoit son identifiant de machine, dérivé de la session : il marque le travail de la copie
+        var sessionId = Guid.NewGuid();
+        SmagxWorkSession.Mark(stations, sessionId);
         var forges = mode == ScenarioMode.Join ? null : _forges;
         await Task.Run(() => SmagxLabSetup.Apply(lab, stations, forges, DateTimeOffset.Now.AddHours(-2)));
         foreach (var station in Stations) station.Refresh();
         // La carte Forge montre celle du scénario
         GitHubShown = lab.Setup.Contains("github.example") || lab.Objectives.Any(o => o.Check.Host == "github.example");
-        Scenario = new ScenarioViewModel(lab, mode);
+        Scenario = new ScenarioViewModel(lab, mode, sessionId);
         Current = Stations[0];
         Scenario.ShowRole(Current.RoleId);
         await RefreshForgeAsync();
