@@ -83,6 +83,11 @@ public sealed partial class ForgeProjectViewModel : ObservableObject
         {
             message = Text["Forge.Unreachable"];
         }
+        catch (Exception e) when (e is InvalidDataException or FormatException or KeyNotFoundException or InvalidCastException)
+        {
+            repo = null;
+            message = Text.T("Forge illisible : ", "Unreadable forge: ") + e.Message;
+        }
         _repo = repo;
         var branches = repo?.Refs.Keys.Where(k => k.StartsWith("refs/heads/")).Select(k => k["refs/heads/".Length..]).ToList() ?? [];
         if (repo is not null && branches.Count == 0)
@@ -128,9 +133,12 @@ public sealed partial class ForgeProjectViewModel : ObservableObject
         ShowFile();
     }
 
+    /// <summary>Dossiers imbriqués et fichiers affichés au plus : un dépôt piégé ne fait plus déborder la pile de l'interface.</summary>
+    private const int MaxShownDepth = 64, MaxShownEntries = 5000;
+
     private static void AddTree(Repository repo, ObjectId treeId, string prefix, int depth, List<FileEntry> entries)
     {
-        var tree = repo.Objects.Get<Tree>(treeId);
+        if (depth >= MaxShownDepth || entries.Count >= MaxShownEntries || !repo.Objects.TryGet<Tree>(treeId, out var tree)) return;
         // Les dossiers d'abord, puis les fichiers, comme le panneau Fichiers du poste et les forges
         foreach (var entry in tree.Entries.Where(e => e.IsTree).OrderBy(e => e.Name, StringComparer.Ordinal))
         {

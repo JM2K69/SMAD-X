@@ -109,10 +109,19 @@ The window stays open alongside and is read again after each command. It shows w
 
 **Pair work…** links two SMAG-X of the room, on the same network: one **serves its forge**, the other **joins** it. Each keeps its workstations; the forge is shared.
 
-- **Serve my forge**: **Start the server** shows the computer's address and a four-digit **code**, to give to the classmate. The server listens on port **7878** (another free port if it is taken). If Windows asks for network access, allow private networks. Keep SMAG-X open.
+- **Serve my forge**: **Start the server** shows the computer's address and a six-digit **code**, drawn at random, to give to the classmate. The server listens on port **7878** (another free port if it is taken). If Windows asks for network access, allow private networks. Keep SMAG-X open.
 - **Join a classmate**: type their address and code, then **Connect**. Your workstations then use their forge; **Back to my forge** returns them to yours.
 
 A wrong code is refused like an unknown key (`Permission denied (publickey)`); a stopped server answers `Connection refused`.
+
+Pair work is for two, and the server protects itself from the other computers in the room:
+
+- the first computer that gives the right code becomes the only one accepted. **Release (accept another computer)** accepts another one, for instance if the classmate changes computer;
+- a computer that gives five wrong codes is refused until the server stops. On the serving side, SMAG-X shows its address, as it does for a computer that has the right code while a classmate is already connected;
+- the server only answers addresses of the local network (private or link-local), and closes a request that is too long (over 16 MB) or too slow (over 30 seconds);
+- what it receives is checked the way Git does: an altered object, a badly named branch, a branch pointing to an incomplete commit or a tree with more than 4,096 nested folders are refused, without closing SMAG-X.
+
+The exchanges are not encrypted, neither the code nor the files: a classmate who captures the room's traffic (with Wireshark, for instance) reads them. Pair work is for the classroom, not for the Internet. It is also a good opportunity to compare with SSH, which encrypts everything.
 
 ![The Pair work window](../assets/screens/smagx-travail-a-deux.png)
 

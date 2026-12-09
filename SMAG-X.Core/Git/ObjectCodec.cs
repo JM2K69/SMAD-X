@@ -18,6 +18,13 @@ public static partial class ObjectCodec
         _ => throw new FormatException($"type d'objet inconnu : {type}")
     };
 
+    /// <summary>Les modes que SMAG-X écrit : fichier, exécutable, dossier.</summary>
+    private static readonly HashSet<string> Modes = [TreeEntry.FileMode, TreeEntry.ExecutableMode, TreeEntry.TreeMode];
+
+    /// <summary>
+    /// Un arbre reçu : entrées complètes, modes connus, noms valides (ni vide, ni « . », « .. » ou « .git », sans « / »),
+    /// comme le vérifie git fsck à la réception (hasDot, hasDotdot, hasDotgit, fullPathname).
+    /// </summary>
     private static Tree DecodeTree(byte[] body)
     {
         var entries = new List<TreeEntry>();
@@ -25,9 +32,13 @@ public static partial class ObjectCodec
         while (i < body.Length)
         {
             var space = Array.IndexOf(body, (byte)' ', i);
-            var zero = Array.IndexOf(body, (byte)0, space);
+            var zero = space < 0 ? -1 : Array.IndexOf(body, (byte)0, space);
+            if (space < 0 || zero < 0 || zero + 21 > body.Length) throw new FormatException("arbre tronqué");
             var mode = Encoding.ASCII.GetString(body, i, space - i);
             var name = Encoding.UTF8.GetString(body, space + 1, zero - space - 1);
+            if (!Modes.Contains(mode)) throw new FormatException($"mode d'entrée inconnu : {mode}");
+            if (name.Length == 0 || name is "." or ".." || name.Equals(".git", StringComparison.OrdinalIgnoreCase) || name.Contains('/'))
+                throw new FormatException("nom d'entrée invalide dans un arbre");
             var id = new ObjectId(Convert.ToHexStringLower(body, zero + 1, 20));
             entries.Add(new TreeEntry(mode, name, id));
             i = zero + 21;
@@ -39,6 +50,7 @@ public static partial class ObjectCodec
     {
         var text = Encoding.UTF8.GetString(body);
         var split = text.IndexOf("\n\n", StringComparison.Ordinal);
+        if (split < 0) throw new FormatException("commit sans message");
         var header = text[..split].Split('\n');
         var message = text[(split + 2)..];
         ObjectId? tree = null;
@@ -46,8 +58,8 @@ public static partial class ObjectCodec
         Signature? author = null, committer = null;
         foreach (var line in header)
         {
-            if (line.StartsWith("tree ")) tree = new ObjectId(line[5..]);
-            else if (line.StartsWith("parent ")) parents.Add(new ObjectId(line[7..]));
+            if (line.StartsWith("tree ")) tree = ObjectId.Parse(line[5..]);
+            else if (line.StartsWith("parent ")) parents.Add(ObjectId.Parse(line[7..]));
             else if (line.StartsWith("author ")) author = DecodeSignature(line[7..]);
             else if (line.StartsWith("committer ")) committer = DecodeSignature(line[10..]);
         }
@@ -55,12 +67,14 @@ public static partial class ObjectCodec
             author ?? throw new FormatException("commit sans auteur"), committer ?? author, message);
     }
 
-    [GeneratedRegex(@"^(.*) <(.*)> (\d+) ([+-])(\d\d)(\d\d)$")]
+    [GeneratedRegex(@"^(.*) <(.*)> (\d+) ([+-])(\d\d)(\d\d)$", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
     private static partial Regex SignatureLine();
 
     private static Signature DecodeSignature(string text)
     {
-        var m = SignatureLine().Match(text);
+        Match m;
+        try { m = SignatureLine().Match(text); }
+        catch (RegexMatchTimeoutException) { throw new FormatException("signature illisible"); }
         if (!m.Success) throw new FormatException($"signature illisible : {text}");
         var offset = new TimeSpan(int.Parse(m.Groups[5].Value), int.Parse(m.Groups[6].Value), 0);
         if (m.Groups[4].Value == "-") offset = -offset;

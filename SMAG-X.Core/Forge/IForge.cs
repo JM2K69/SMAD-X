@@ -18,8 +18,14 @@ public class ForgeUnavailableException(string message, bool refused = false) : E
     public bool ConnectionRefused { get; } = refused;
 }
 
-/// <summary>La forge du camarade refuse le code donné : Git l'écrit comme une clé SSH refusée.</summary>
-public sealed class ForgeRefusedException() : ForgeUnavailableException("code refusé");
+/// <summary>Pourquoi le SMAG-X qui sert refuse : code faux, trop de codes faux depuis ce poste, ou un autre camarade déjà connecté.</summary>
+public enum ForgeRefusal { Code, Blocked, Taken }
+
+/// <summary>La forge du camarade refuse ce poste : Git l'écrit comme une clé SSH refusée, quelle que soit la raison.</summary>
+public sealed class ForgeRefusedException(ForgeRefusal reason = ForgeRefusal.Code) : ForgeUnavailableException("code refusé")
+{
+    public ForgeRefusal Reason { get; } = reason;
+}
 
 /// <summary>
 /// Une forge, jointe sur place (celle de ce SMAG-X) ou par le réseau (celle du SMAG-X d'un camarade) : les commandes

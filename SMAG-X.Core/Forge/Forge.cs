@@ -161,12 +161,54 @@ public sealed class Forge(string host = "gitlab.example", ForgeKind kind = Forge
             foreach (var update in updates)
             {
                 var current = repo.Refs.TryGetValue(update.Ref, out var id) ? id : (ObjectId?)null;
-                if (!Equals(current, update.Old)) { rejected.Add(update.Ref); continue; }
+                // Comme receive-pack : une branche bien nommée, et un commit dont tout l'historique est arrivé
+                if (!IsBranchRef(update.Ref) || !Equals(current, update.Old) || !IsComplete(repo.Objects, update.New)) { rejected.Add(update.Ref); continue; }
                 repo.Refs[update.Ref] = update.New;
             }
         }
         Changed?.Invoke();
         return rejected;
+    }
+
+    /// <summary>
+    /// Une branche poussée : « refs/heads/ » puis un nom que git check-ref-format accepte (pas de « .. », de « @{ », de
+    /// caractère de contrôle, d'espace ni de « ~^:?*[\ », pas de composant vide ou commençant par un point, pas de « .lock »).
+    /// </summary>
+    public static bool IsBranchRef(string? name)
+    {
+        if (name is null || !name.StartsWith("refs/heads/", StringComparison.Ordinal) || name.Length > 255) return false;
+        var branch = name["refs/heads/".Length..];
+        if (branch.Length == 0 || branch == "@" || branch.EndsWith('/') || branch.EndsWith('.') || branch.Contains("..") || branch.Contains("@{")
+            || branch.Any(c => c < 0x20 || c == 0x7f || " ~^:?*[\\".Contains(c)))
+            return false;
+        return branch.Split('/').All(part => part.Length > 0 && !part.StartsWith('.') && !part.EndsWith(".lock", StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// Le commit et tout ce qu'il cite sont là, avec le bon type : ses parents, leurs arbres et leurs fichiers. Git refuse
+    /// de même un push incomplet (« missing necessary objects »), et une branche ne pointe jamais vers un objet absent.
+    /// </summary>
+    public static bool IsComplete(ObjectStore objects, ObjectId commit)
+    {
+        var seen = new HashSet<ObjectId>();
+        var commits = new Stack<ObjectId>([commit]);
+        var trees = new Stack<(ObjectId Id, int Depth)>();
+        while (commits.TryPop(out var id))
+        {
+            if (!seen.Add(id)) continue;
+            if (!objects.TryGet<Commit>(id, out var c)) return false;
+            foreach (var parent in c.Parents) commits.Push(parent);
+            trees.Push((c.Tree, 1));
+            while (trees.TryPop(out var tree))
+            {
+                if (!seen.Add(tree.Id)) continue;
+                if (tree.Depth > Repository.MaxTreeDepth || !objects.TryGet<Tree>(tree.Id, out var t)) return false;
+                foreach (var entry in t.Entries)
+                    if (entry.IsTree) trees.Push((entry.Id, tree.Depth + 1));
+                    else if (!objects.TryGet<Blob>(entry.Id, out _)) return false;
+            }
+        }
+        return true;
     }
 
     public IReadOnlyList<ProjectInfo> Projects()

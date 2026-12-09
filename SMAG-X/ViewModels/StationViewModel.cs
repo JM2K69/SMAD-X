@@ -198,6 +198,12 @@ public partial class StationViewModel : ObservableObject
             if (Explainer.Explain(Workstation, line, result, Text.Culture) is { } explanation)
                 Explanation = explanation;
         }
+        // Un dépôt piégé reçu d'une forge (arbre trop profond, objet manquant) : la commande échoue, SMAG-X reste ouvert
+        catch (Exception e) when (e is not (OutOfMemoryException or StackOverflowException))
+        {
+            Pending = null;
+            Blocks.Add(new TerminalBlock(prompt, line, $"fatal: {e.Message}\n"));
+        }
         finally
         {
             Busy = false;

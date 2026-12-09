@@ -13,4 +13,8 @@
     <!-- Le socle des exercices de la suite : textes localisés, niveaux, questions de compréhension, copies scellées -->
     <ProjectReference Include="..\SMAD-X.Labs\SMAD-X.Labs.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- Les tests du réseau appellent le serveur sans socket (adresses de la salle simulées) -->
+    <InternalsVisibleTo Include="SMAG-X.Tests" />
+  </ItemGroup>
 </Project>

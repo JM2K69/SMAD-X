@@ -116,15 +116,46 @@ public sealed class Repository(string root, bool bare = false)
         return files;
     }
 
+    /// <summary>Profondeur maximale d'un arbre, celle de Git (core.maxTreeDepth, depuis Git 2.44).</summary>
+    public const int MaxTreeDepth = 4096;
+
+    /// <summary>Nombre maximal de fichiers dépliés d'un commit : un arbre piégé (le même dossier cité mille fois) s'arrête là.</summary>
+    public const int MaxFiles = 100_000;
+
+    /// <summary>
+    /// Déplie un arbre dans l'ordre de Git, sans récursion : un arbre piégé de milliers de dossiers imbriqués, reçu d'une
+    /// forge ou d'une copie, ne fait plus déborder la pile (ce qui fermait SMAG-X ou Studio sans rien enregistrer).
+    /// </summary>
+    /// <exception cref="InvalidDataException">Arbre trop profond, trop gros, ou objet manquant.</exception>
     private void Flatten(ObjectId treeId, string prefix, Dictionary<string, TreeEntry> files)
     {
-        foreach (var entry in Objects.Get<Tree>(treeId).Entries)
+        var stack = new Stack<(IEnumerator<TreeEntry> Entries, string Prefix)>();
+        stack.Push((TreeAt(treeId).Entries.GetEnumerator(), prefix));
+        while (stack.Count > 0)
         {
-            var path = prefix + entry.Name;
-            if (entry.IsTree) Flatten(entry.Id, path + "/", files);
-            else files[path] = entry with { Name = path };
+            var (entries, folder) = stack.Peek();
+            if (!entries.MoveNext())
+            {
+                stack.Pop();
+                continue;
+            }
+            var entry = entries.Current;
+            var path = folder + entry.Name;
+            if (entry.IsTree)
+            {
+                if (stack.Count >= MaxTreeDepth) throw new InvalidDataException($"arbre trop profond (plus de {MaxTreeDepth} dossiers imbriqués)");
+                stack.Push((TreeAt(entry.Id).Entries.GetEnumerator(), path + "/"));
+            }
+            else
+            {
+                files[path] = entry with { Name = path };
+                if (files.Count > MaxFiles) throw new InvalidDataException($"arbre trop gros (plus de {MaxFiles} fichiers)");
+            }
         }
     }
+
+    private Tree TreeAt(ObjectId id) =>
+        Objects.TryGet<Tree>(id, out var tree) ? tree : throw new InvalidDataException($"arbre manquant : {id.Hex}");
 
     /// <summary>Écrit les arbres d'un ensemble de fichiers (chemin → mode et objet) et rend l'arbre racine.</summary>
     public ObjectId WriteTree(IEnumerable<(string Path, string Mode, ObjectId Id)> files)

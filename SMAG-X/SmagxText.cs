@@ -79,6 +79,7 @@ public sealed class SmagxText : Localizer
             "Your classmate connects to this SMAG-X: your projects become theirs too. Give them the address and the code, and keep SMAG-X open. If Windows asks for network access, allow private networks."),
         ["Collab.Start"] = ("Démarrer le serveur", "Start the server"),
         ["Collab.Stop"] = ("Arrêter le serveur", "Stop the server"),
+        ["Collab.Release"] = ("Libérer (accepter un autre poste)", "Release (accept another computer)"),
         ["Collab.Address"] = ("Adresse de cet ordinateur", "This computer's address"),
         ["Collab.Code"] = ("Code", "Code"),
         ["Collab.Others"] = ("Autres adresses de ce poste, si celle-ci ne répond pas : ", "Other addresses of this computer, if this one does not answer: "),

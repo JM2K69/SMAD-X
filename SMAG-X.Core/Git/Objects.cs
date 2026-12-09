@@ -12,6 +12,19 @@ public readonly record struct ObjectId(string Hex)
     public byte[] Raw => Convert.FromHexString(Hex);
 
     public override string ToString() => Hex;
+
+    /// <summary>40 caractères hexadécimaux en minuscules : un SHA-1 tel que Git l'écrit.</summary>
+    public static bool IsValid(string? hex) =>
+        hex is { Length: 40 } && hex.All(c => c is >= '0' and <= '9' or >= 'a' and <= 'f');
+
+    /// <summary>
+    /// Un identifiant venu d'ailleurs (forge d'un camarade, copie rendue) : refusé s'il n'a pas la forme d'un SHA-1, au lieu
+    /// de faire échouer plus loin l'affichage (« Short ») ou l'enregistrement de la copie.
+    /// </summary>
+    /// <exception cref="FormatException">Pas un SHA-1.</exception>
+    public static ObjectId Parse(string? hex) => IsValid(hex)
+        ? new ObjectId(hex!)
+        : throw new FormatException($"identifiant d'objet invalide : {(hex is { Length: > 48 } ? hex[..48] + "…" : hex)}");
 }
 
 public enum ObjectKind { Blob, Tree, Commit }

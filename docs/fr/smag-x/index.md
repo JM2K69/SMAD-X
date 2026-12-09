@@ -109,10 +109,19 @@ La fenêtre reste ouverte à côté et se relit après chaque commande. Elle mon
 
 **Travail à deux…** relie deux SMAG-X de la salle, sur le même réseau : l'un **sert sa forge**, l'autre la **rejoint**. Chacun garde ses postes ; la forge est commune.
 
-- **Servir ma forge** : **Démarrer le serveur** affiche l'adresse de l'ordinateur et un **code** à quatre chiffres, à donner au camarade. Le serveur écoute sur le port **7878** (un autre port libre s'il est pris). Si Windows demande l'accès au réseau, autorisez les réseaux privés. Gardez SMAG-X ouvert.
+- **Servir ma forge** : **Démarrer le serveur** affiche l'adresse de l'ordinateur et un **code** à six chiffres, tiré au hasard, à donner au camarade. Le serveur écoute sur le port **7878** (un autre port libre s'il est pris). Si Windows demande l'accès au réseau, autorisez les réseaux privés. Gardez SMAG-X ouvert.
 - **Rejoindre un camarade** : tapez son adresse et son code, puis **Se connecter**. Vos postes utilisent alors sa forge ; **Revenir à ma forge** les rend à la vôtre.
 
 Un code faux est refusé comme une clé inconnue (`Permission denied (publickey)`) ; un serveur arrêté répond `Connection refused`.
+
+Le travail est à deux, et le serveur se protège des autres postes de la salle :
+
+- le premier poste qui donne le bon code devient le seul accepté. **Libérer (accepter un autre poste)** en accepte un autre, par exemple si le camarade change d'ordinateur ;
+- un poste qui donne cinq codes faux est refusé jusqu'à l'arrêt du serveur. Chez celui qui sert, SMAG-X affiche son adresse, comme celle d'un poste qui a le bon code alors qu'un camarade est déjà connecté ;
+- le serveur ne répond qu'aux adresses du réseau local (privées ou locales au lien), et ferme une demande trop longue (plus de 16 Mo) ou trop lente (plus de 30 secondes) ;
+- ce qu'il reçoit est vérifié comme le fait Git : un objet altéré, une branche mal nommée, une branche vers un commit incomplet ou un arbre de plus de 4 096 dossiers imbriqués sont refusés, sans fermer SMAG-X.
+
+Les échanges ne sont pas chiffrés, ni le code, ni les fichiers : un camarade qui capture le trafic de la salle (avec Wireshark, par exemple) les lit. Le travail à deux sert en salle, pas sur Internet. C'est aussi une bonne occasion de comparer avec SSH, qui chiffre tout.
 
 ![La fenêtre Travail à deux](../assets/screens/smagx-travail-a-deux.png)
 

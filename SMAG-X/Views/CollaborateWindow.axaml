@@ -28,6 +28,10 @@
                             <TextBlock Classes="label" Text="{DynamicResource Collab.Code}"/>
                             <SelectableTextBlock Classes="mono" FontSize="30" FontWeight="Bold" Text="{Binding ServerCode}" Foreground="{DynamicResource Accent}"/>
                             <TextBlock Classes="muted" Text="{Binding ServerVisitors}" TextWrapping="Wrap"/>
+                            <!-- Le premier poste qui donne le bon code est le seul accepté ; « Libérer » en accepte un autre -->
+                            <Button Content="{DynamicResource Collab.Release}" Command="{Binding ReleasePartnerCommand}" IsVisible="{Binding HasVisitors}"/>
+                            <TextBlock Foreground="{DynamicResource Danger}" Text="{Binding ServerWarning}" TextWrapping="Wrap"
+                                       IsVisible="{Binding ServerWarning, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                             <Button Classes="danger" Content="{DynamicResource Collab.Stop}" Command="{Binding StopServerCommand}" Margin="0,4,0,0"/>
                         </StackPanel>
                         <TextBlock Foreground="{DynamicResource Danger}" Text="{Binding ServerError}" TextWrapping="Wrap"
@@ -47,7 +51,7 @@
                             </StackPanel>
                             <StackPanel Spacing="4">
                                 <TextBlock Classes="label" Text="{DynamicResource Collab.Code}"/>
-                                <TextBox Classes="mono" Text="{Binding JoinCode}" PlaceholderText="1234" MaxLength="8" IsEnabled="{Binding !Serving}"/>
+                                <TextBox Classes="mono" Text="{Binding JoinCode}" PlaceholderText="123456" MaxLength="8" IsEnabled="{Binding !Serving}"/>
                             </StackPanel>
                             <Button Classes="accent" Content="{DynamicResource Collab.Join}" Command="{Binding JoinCommand}" IsEnabled="{Binding CanJoin}"/>
                         </StackPanel>

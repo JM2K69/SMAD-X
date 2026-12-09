@@ -374,6 +374,9 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
     [ObservableProperty] private bool _joining;
 
     public bool Joined => _joined is not null;
+
+    /// <summary>Un camarade est connecté : « Libérer » permet d'en accepter un autre.</summary>
+    public bool HasVisitors => _visitors.Count > 0;
     public bool CanServe => !Joined;
     public bool CanJoin => !Serving && !Joined && !Joining;
 
@@ -418,7 +421,7 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
     private void NetworkChanged()
     {
         foreach (var name in new[] { nameof(Joined), nameof(CanServe), nameof(CanJoin), nameof(ForgeOrigin), nameof(HasForgeOrigin),
-                     nameof(NetworkStatus), nameof(HasNetworkStatus), nameof(NetworkDetails), nameof(JoinedText), nameof(ForgeIntro) })
+                     nameof(NetworkStatus), nameof(HasNetworkStatus), nameof(NetworkDetails), nameof(JoinedText), nameof(ForgeIntro), nameof(HasVisitors) })
             OnPropertyChanged(name);
         if (Serving) ServerVisitors = _visitors.Count == 0 ? Text.T("Personne ne s'est encore connecté.", "Nobody has connected yet.")
             : Text.T("Connecté : ", "Connected: ") + string.Join(", ", _visitors);
@@ -427,20 +430,26 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
     partial void OnServingChanged(bool value) => NetworkChanged();
     partial void OnJoiningChanged(bool value) => OnPropertyChanged(nameof(CanJoin));
 
-    /// <summary>Sert les forges de ce SMAG-X sur le réseau de la salle, protégées par un code à quatre chiffres.</summary>
+    /// <summary>
+    /// Sert les forges de ce SMAG-X sur le réseau de la salle, protégées par un code à six chiffres. Le premier poste qui
+    /// donne le bon code devient le seul accepté ; les postes refusés sont signalés.
+    /// </summary>
     [RelayCommand]
     private void StartServer()
     {
         if (_server is not null || Joined) return;
         ServerError = "";
+        ServerWarning = "";
+        _refused.Clear();
         try
         {
-            var server = new ForgeServer(_forges, Random.Shared.Next(1000, 10000).ToString());
-            server.Start();
+            var server = new ForgeServer(_forges, ForgeServer.NewCode());
             server.Visited += address => Dispatcher.UIThread.Post(() =>
             {
                 if (_visitors.Add(address)) NetworkChanged();
             });
+            server.Refused += (address, reason) => Dispatcher.UIThread.Post(() => OnRefused(address, reason));
+            server.Start();
             _server = server;
         }
         catch (SocketException e)
@@ -464,6 +473,36 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
         _server = null;
         Serving = false;
         ServerVisitors = "";
+        ServerWarning = "";
+    }
+
+    /// <summary>Les postes refusés, signalés chez celui qui sert : trop de codes faux, ou un autre que le camarade.</summary>
+    [ObservableProperty] private string _serverWarning = "";
+
+    private readonly Dictionary<string, ForgeRefusal> _refused = new(StringComparer.Ordinal);
+
+    private void OnRefused(string address, ForgeRefusal reason)
+    {
+        if (_server is null || _refused.TryGetValue(address, out var known) && known == reason) return;
+        _refused[address] = reason;
+        ServerWarning = string.Join("\n", _refused.Select(r => r.Value == ForgeRefusal.Blocked
+            ? Text.T($"{r.Key} a essayé des codes faux : ce poste est refusé jusqu'à l'arrêt du serveur.",
+                     $"{r.Key} tried wrong codes: this computer is refused until the server stops.")
+            : Text.T($"{r.Key} a donné le bon code, mais vous travaillez déjà avec {_server.Partner} : refusé.",
+                     $"{r.Key} gave the right code, but you already work with {_server.Partner}: refused.")));
+    }
+
+    /// <summary>
+    /// Accepte de nouveau le premier poste qui donnera le code : le camarade a changé d'ordinateur ou d'adresse. Le poste
+    /// qui était connecté devra se reconnecter, comme les autres.
+    /// </summary>
+    [RelayCommand]
+    private void ReleasePartner()
+    {
+        if (_server is null) return;
+        _server.ReleasePartner();
+        _visitors.Clear();
+        NetworkChanged();
     }
 
     /// <summary>Rejoint les forges d'un camarade : son adresse (et son port, s'il n'est pas 7878) et le code affiché chez lui.</summary>
@@ -490,9 +529,16 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
         {
             remotes = await Task.Run(() => RemoteForge.Connect(text, port, code));
         }
-        catch (ForgeRefusedException)
+        catch (ForgeRefusedException e)
         {
-            JoinError = Text.T("Code refusé : vérifiez le code affiché chez votre camarade.", "Code refused: check the code shown on your classmate's screen.");
+            JoinError = e.Reason switch
+            {
+                ForgeRefusal.Blocked => Text.T("Trop de codes faux : le SMAG-X de votre camarade refuse ce poste jusqu'à l'arrêt de son serveur.",
+                    "Too many wrong codes: your classmate's SMAG-X refuses this computer until its server stops."),
+                ForgeRefusal.Taken => Text.T("Ce SMAG-X travaille déjà avec un autre poste. Si c'était vous, demandez à votre camarade de cliquer sur « Libérer ».",
+                    "This SMAG-X already works with another computer. If it was you, ask your classmate to click \"Release\"."),
+                _ => Text.T("Code refusé : vérifiez le code affiché chez votre camarade.", "Code refused: check the code shown on your classmate's screen.")
+            };
             return;
         }
         catch (ForgeUnavailableException)

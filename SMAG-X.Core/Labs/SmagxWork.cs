@@ -122,19 +122,19 @@ public sealed class RepositorySnapshot
             var id = repo.Objects.Put(ObjectCodec.Decode(o.Type, Convert.FromBase64String(o.Data)));
             if (id.Hex != o.Id) throw new InvalidDataException($"objet altéré : {o.Id}");
         }
-        foreach (var (name, id) in Refs) repo.Refs[name] = new ObjectId(id);
+        foreach (var (name, id) in Refs) repo.Refs[name] = ObjectId.Parse(id);
         foreach (var (key, value) in Config) repo.Config[key] = value;
         foreach (var (key, value) in RemoteHeads) repo.RemoteHeads[key] = value;
-        repo.Index.Load(Index.Where(e => e.Stage == 0).Select(e => new IndexEntry(e.Path, e.Mode, new ObjectId(e.Id))));
+        repo.Index.Load(Index.Where(e => e.Stage == 0).Select(e => new IndexEntry(e.Path, e.Mode, ObjectId.Parse(e.Id))));
         foreach (var conflict in Index.Where(e => e.Stage > 0).GroupBy(e => e.Path))
         {
-            IndexEntry? Stage(int n) => conflict.FirstOrDefault(e => e.Stage == n) is { } e ? new IndexEntry(e.Path, e.Mode, new ObjectId(e.Id), n) : null;
+            IndexEntry? Stage(int n) => conflict.FirstOrDefault(e => e.Stage == n) is { } e ? new IndexEntry(e.Path, e.Mode, ObjectId.Parse(e.Id), n) : null;
             repo.Index.SetConflict(conflict.Key, Stage(1), Stage(2), Stage(3));
         }
         return repo;
     }
 
-    private static ObjectId? Id(string? hex) => hex is null ? null : new ObjectId(hex);
+    private static ObjectId? Id(string? hex) => hex is null ? null : ObjectId.Parse(hex);
 }
 
 /// <summary>Une forge : ses projets (copies des dépôts nus) et les clés SSH des comptes des postes.</summary>
