@@ -1,0 +1,24 @@
+# Mises à jour proposées chaque semaine par Dependabot, en pull requests :
+# - github-actions : fait avancer les SHA de commit sur lesquels les actions des workflows sont épinglées ;
+# - nuget : paquets des projets .NET (trouvés par SMAD-X.slnx), les paquets Avalonia ensemble.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
+    groups:
+      github-actions:
+        patterns:
+          - "*"
+
+  - package-ecosystem: nuget
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      avalonia:
+        patterns:
+          - "Avalonia*"

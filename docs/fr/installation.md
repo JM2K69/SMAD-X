@@ -20,12 +20,61 @@ Chaque version de la suite SMA-X est publiée sur la page [Releases](https://git
 
 On ne télécharge que l'application dont on a besoin. Chaque archive contient **un seul exécutable** autonome et les licences. Le runtime .NET, les bibliothèques graphiques et le contenu de l'application (fiches, exercices et polices du rapport PDF pour SMAD-X, serveurs d'exemple pour SMAR-X, scénarios pour SMAG-X) sont inclus. Il n'y a rien à installer.
 
+### Vérifier l'archive
+
+Les exécutables ne sont pas signés : Windows et macOS demandent donc de les autoriser. Avant cela, vérifiez que l'archive est bien celle de la release.
+
+Chaque release publie aussi `SHA256SUMS.txt`, l'empreinte SHA-256 de chaque archive. Téléchargez ce fichier dans le dossier de l'archive, puis comparez les empreintes (ici pour SMAD-X ; remplacez par le nom de votre archive) :
+
+=== "macOS"
+
+    Dans un terminal, dans le dossier du téléchargement :
+
+    ```bash
+    grep SMAD-X-osx-arm64.zip SHA256SUMS.txt | shasum -a 256 -c
+    ```
+
+    `SMAD-X-osx-arm64.zip: OK` : l'archive est intacte. `FAILED` : elle est différente de celle de la release.
+
+=== "Linux"
+
+    Dans un terminal, dans le dossier du téléchargement :
+
+    ```bash
+    grep SMAD-X-linux-x64.zip SHA256SUMS.txt | sha256sum -c
+    ```
+
+    `SMAD-X-linux-x64.zip: OK` : l'archive est intacte. `FAILED` : elle est différente de celle de la release.
+
+=== "Windows"
+
+    Dans PowerShell, dans le dossier du téléchargement :
+
+    ```powershell
+    $hash = (Get-FileHash .\SMAD-X-win-x64.zip -Algorithm SHA256).Hash
+    Select-String -Path .\SHA256SUMS.txt -Pattern $hash -SimpleMatch
+    ```
+
+    La ligne de l'archive s'affiche : l'archive est intacte. Rien ne s'affiche : elle est différente de celle de la release.
+
+Une archive différente a été abîmée ou modifiée : ne la lancez pas, et téléchargez-la de nouveau depuis la page [Releases](https://github.com/JM2K69/SMAD-X/releases/latest).
+
+L'empreinte repère une archive abîmée, ou reçue par un autre chemin (clé USB, partage, lien envoyé par quelqu'un). Mais `SHA256SUMS.txt` vient de la même page que l'archive. Pour vérifier que l'archive a été construite par la CI du projet, utilisez son attestation de provenance, avec la [GitHub CLI](https://cli.github.com/) connectée à un compte GitHub (`gh auth login`) :
+
+```bash
+gh attestation verify SMAD-X-win-x64.zip --repo JM2K69/SMAD-X
+```
+
+La commande échoue si l'archive n'a pas été construite par un workflow GitHub Actions du dépôt JM2K69/SMAD-X. Les archives de SMAD-X Studio ont aussi une attestation : même commande, avec le dépôt public (`--repo JM2K69/SMAD-X`), et non le dépôt privé de Studio.
+
+### Décompresser et lancer
+
 1. Décompressez l'archive où vous voulez.
 2. Lancez l'exécutable : `SMAD-X.exe`, `SMAD-X.Studio.exe`, `SMAR-X.exe` ou `SMAG-X.exe` sous Windows ; `SMAD-X`, `SMAD-X.Studio`, `SMAR-X` ou `SMAG-X` sous Linux et macOS.
 
 === "macOS"
 
-    Le fichier téléchargé est mis en quarantaine par Gatekeeper. Dans un terminal, dans le dossier décompressé (ici pour SMAD-X ; remplacez par `SMAD-X.Studio`, `SMAR-X` ou `SMAG-X` selon l'archive) :
+    Le fichier téléchargé est mis en quarantaine par Gatekeeper. Une fois l'archive vérifiée, dans un terminal, dans le dossier décompressé (ici pour SMAD-X ; remplacez par `SMAD-X.Studio`, `SMAR-X` ou `SMAG-X` selon l'archive) :
 
     ```bash
     chmod +x SMAD-X && xattr -d com.apple.quarantine SMAD-X
@@ -41,7 +90,7 @@ On ne télécharge que l'application dont on a besoin. Chaque archive contient *
 
 === "Windows"
 
-    SmartScreen peut afficher un avertissement pour un exécutable non signé : **Informations complémentaires > Exécuter quand même**.
+    SmartScreen peut afficher un avertissement pour un exécutable non signé. Une fois l'archive vérifiée : **Informations complémentaires > Exécuter quand même**.
 
 Au premier lancement, SMAD-X ouvre le domaine d'exemple `contoso.com`, avec trois sites AD ; SMAR-X ouvre ses serveurs d'exemple, Linux (`srv-fic`) et Windows (`SRV-FIC`) ; SMAG-X demande votre identité, puis ouvre un terminal dans un dossier vide.
 

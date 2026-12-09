@@ -20,12 +20,61 @@ Each version of the SMA-X suite is published on the repository's [Releases](http
 
 Download only the application you need. Each archive holds **a single self-contained executable** and the licenses. The .NET runtime, graphics libraries and the application's content (sheets, labs and PDF report fonts for SMAD-X, sample servers for SMAR-X, scenarios for SMAG-X) are included. Nothing to install.
 
+### Verify the archive
+
+The executables are not signed: Windows and macOS therefore ask you to allow them. Before that, check that the archive is the one from the release.
+
+Each release also publishes `SHA256SUMS.txt`, the SHA-256 checksum of each archive. Download this file into the archive's folder, then compare the checksums (here for SMAD-X; use the name of your archive):
+
+=== "macOS"
+
+    In a terminal, in the download folder:
+
+    ```bash
+    grep SMAD-X-osx-arm64.zip SHA256SUMS.txt | shasum -a 256 -c
+    ```
+
+    `SMAD-X-osx-arm64.zip: OK`: the archive is intact. `FAILED`: it differs from the release's archive.
+
+=== "Linux"
+
+    In a terminal, in the download folder:
+
+    ```bash
+    grep SMAD-X-linux-x64.zip SHA256SUMS.txt | sha256sum -c
+    ```
+
+    `SMAD-X-linux-x64.zip: OK`: the archive is intact. `FAILED`: it differs from the release's archive.
+
+=== "Windows"
+
+    In PowerShell, in the download folder:
+
+    ```powershell
+    $hash = (Get-FileHash .\SMAD-X-win-x64.zip -Algorithm SHA256).Hash
+    Select-String -Path .\SHA256SUMS.txt -Pattern $hash -SimpleMatch
+    ```
+
+    The archive's line is shown: the archive is intact. Nothing is shown: it differs from the release's archive.
+
+An archive that differs was damaged or modified: do not run it, and download it again from the [Releases](https://github.com/JM2K69/SMAD-X/releases/latest) page.
+
+The checksum detects an archive that is damaged, or received another way (USB key, share, link sent by someone). But `SHA256SUMS.txt` comes from the same page as the archive. To check that the archive was built by the project's CI, use its provenance attestation, with the [GitHub CLI](https://cli.github.com/) signed in to a GitHub account (`gh auth login`):
+
+```bash
+gh attestation verify SMAD-X-win-x64.zip --repo JM2K69/SMAD-X
+```
+
+The command fails if the archive was not built by a GitHub Actions workflow of the JM2K69/SMAD-X repository. SMAD-X Studio archives have an attestation too: same command, with the public repository (`--repo JM2K69/SMAD-X`), not Studio's private repository.
+
+### Unzip and run
+
 1. Unzip the archive anywhere.
 2. Run the executable: `SMAD-X.exe`, `SMAD-X.Studio.exe`, `SMAR-X.exe` or `SMAG-X.exe` on Windows; `SMAD-X`, `SMAD-X.Studio`, `SMAR-X` or `SMAG-X` on Linux and macOS.
 
 === "macOS"
 
-    The downloaded file is quarantined by Gatekeeper. In a terminal, in the unzipped folder (here for SMAD-X; use `SMAD-X.Studio`, `SMAR-X` or `SMAG-X` depending on the archive):
+    The downloaded file is quarantined by Gatekeeper. Once the archive is verified, in a terminal, in the unzipped folder (here for SMAD-X; use `SMAD-X.Studio`, `SMAR-X` or `SMAG-X` depending on the archive):
 
     ```bash
     chmod +x SMAD-X && xattr -d com.apple.quarantine SMAD-X
@@ -41,7 +90,7 @@ Download only the application you need. Each archive holds **a single self-conta
 
 === "Windows"
 
-    SmartScreen may warn about an unsigned executable: **More info > Run anyway**.
+    SmartScreen may warn about an unsigned executable. Once the archive is verified: **More info > Run anyway**.
 
 On first launch, SMAD-X opens the `contoso.com` sample domain, with three AD sites; SMAR-X opens its sample servers, Linux (`srv-fic`) and Windows (`SRV-FIC`); SMAG-X asks for your identity, then opens a terminal in an empty folder.
 

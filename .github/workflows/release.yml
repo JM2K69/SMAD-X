@@ -6,8 +6,11 @@ on:
       - "v*.*.*"
   workflow_dispatch:
 
+# Moindre privilège : lecture seule par défaut. Seuls les jobs « studio » et « release » reçoivent davantage, chacun
+# ce dont il a besoin. Chaque action est épinglée sur un SHA de commit, la version en commentaire : Dependabot
+# propose les mises à jour (.github/dependabot.yml).
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   version:
@@ -15,15 +18,24 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      # Le numéro de version vit dans Directory.Build.props : le tag vX.Y.Z doit lui correspondre
+      # Le numéro de version vit dans Directory.Build.props : le tag vX.Y.Z doit lui correspondre.
+      # Le nom du tag arrive par une variable d'environnement : il n'est jamais collé dans le script.
       - name: Comparer le tag et Directory.Build.props
         if: startsWith(github.ref, 'refs/tags/')
         shell: pwsh
+        env:
+          TAG: ${{ github.ref_name }}
         run: |
+          $tag = $env:TAG
+          if ($tag -cnotmatch '^v[0-9]+\.[0-9]+\.[0-9]+$') {
+            Write-Error "Le tag $tag n'a pas la forme vX.Y.Z."
+            exit 1
+          }
           $version = ([xml](Get-Content Directory.Build.props)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
-          $tag = '${{ github.ref_name }}'
           if ("v$version" -ne $tag) {
             Write-Error "Le tag $tag ne correspond pas à <Version>$version</Version> dans Directory.Build.props."
             exit 1
@@ -33,8 +45,12 @@ jobs:
   tests:
     name: Tests
     needs: version
+    permissions:
+      contents: read
     uses: ./.github/workflows/tests.yml
 
+  # Ce job exécute du code tiers (restauration et cibles MSBuild des paquets NuGet, puis les exe publiés) :
+  # il n'a que la lecture du dépôt et ne reçoit aucun secret.
   build:
     name: Build – ${{ matrix.rid }}
     needs: tests
@@ -53,16 +69,18 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Setup .NET 10
-        uses: actions/setup-dotnet@v6
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: "10.0.x"
 
       # Une application par dossier, donc par archive : SMAD-X, SMAD-X Studio, SMAR-X et SMAG-X, chacune un exécutable
       # autonome (un seul fichier). Le nom du dossier devient celui de l'archive : SMAD-X-Studio-win-x64.zip.
-      # Studio, l'outil des formateurs, ne va pas dans la release publique : voir « Studio, dépôt privé ».
+      # Studio, l'outil des formateurs, ne va pas dans la release publique : voir le job « studio ».
       - name: Publish
         shell: pwsh
         run: |
@@ -139,11 +157,68 @@ jobs:
           done
 
       # SMAD-X Studio est réservé aux enseignants : son archive ne passe ni par les artefacts (téléchargeables par tout
-      # compte GitHub sur un dépôt public) ni par la release publique. Elle part dans la release du même nom du dépôt
-      # privé JM2K69/SMAD-X-Studio, où les enseignants sont invités. Il faut le secret STUDIO_RELEASE_TOKEN : un jeton
-      # à grain fin, limité à ce dépôt, avec le droit « Contents » en écriture. Sans lui, Studio n'est pas publié.
-      - name: Studio, dépôt privé
+      # compte GitHub sur un dépôt public) ni par la release publique. Elle passe par le cache d'Actions, limité au tag
+      # (seuls les workflows lancés sur ce tag peuvent le lire, et l'API ne permet pas de le télécharger), jusqu'au job
+      # « studio » qui la dépose dans le dépôt privé.
+      - name: Studio, archive pour le job studio
         if: startsWith(github.ref, 'refs/tags/')
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: SMAD-X-Studio-${{ matrix.rid }}.zip
+          key: smadx-studio-${{ matrix.rid }}-${{ github.run_id }}
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-${{ matrix.rid }}
+          path: |
+            SMAD-X-${{ matrix.rid }}.zip
+            SMAR-X-${{ matrix.rid }}.zip
+            SMAG-X-${{ matrix.rid }}.zip
+          if-no-files-found: error
+
+  # Studio part dans la release du même nom du dépôt privé JM2K69/SMAD-X-Studio, où les enseignants sont invités.
+  # Il faut le secret STUDIO_RELEASE_TOKEN : un jeton à grain fin, limité à ce dépôt, avec le droit « Contents » en
+  # écriture. Sans lui, Studio n'est pas publié. Le jeton n'est donné qu'à ce job, qui n'exécute aucun code du projet
+  # ni de ses paquets : il reprend l'archive dans le cache, l'atteste, la dépose avec gh, puis vide le cache.
+  # Une plateforme par job, sur le système de son build : un cache écrit sous Windows ne se relit que sous Windows.
+  studio:
+    name: Studio, dépôt privé – ${{ matrix.rid }}
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+      actions: write        # retirer l'archive du cache une fois déposée
+      id-token: write       # attestation de provenance : certificat Sigstore
+      attestations: write
+    strategy:
+      matrix:
+        include:
+          - os: windows-latest
+            rid: win-x64
+          - os: ubuntu-latest
+            rid: linux-x64
+          - os: macos-latest
+            rid: osx-x64
+          - os: macos-latest
+            rid: osx-arm64
+
+    steps:
+      - name: Archive de Studio
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: SMAD-X-Studio-${{ matrix.rid }}.zip
+          key: smadx-studio-${{ matrix.rid }}-${{ github.run_id }}
+          fail-on-cache-miss: true
+
+      # Un enseignant vérifie son archive avec : gh attestation verify SMAD-X-Studio-<rid>.zip --repo JM2K69/SMAD-X
+      - name: Attestation de provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: SMAD-X-Studio-${{ matrix.rid }}.zip
+
+      - name: Studio, dépôt privé
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.STUDIO_RELEASE_TOKEN }}
@@ -155,7 +230,7 @@ jobs:
             echo "::warning::Secret STUDIO_RELEASE_TOKEN absent : SMAD-X Studio n'est pas publié dans $REPO."
             exit 0
           fi
-          notes="SMAD-X Studio $TAG, réservé aux enseignants : la création des exercices et des examens, et la correction des copies de SMAD-X, SMAR-X et SMAG-X. Notes de version : https://github.com/${{ github.repository }}/releases/tag/$TAG"
+          notes="SMAD-X Studio $TAG, réservé aux enseignants : la création des exercices et des examens, et la correction des copies de SMAD-X, SMAR-X et SMAG-X. Notes de version : https://github.com/$GITHUB_REPOSITORY/releases/tag/$TAG"
           # Les quatre plateformes publient en parallèle : la première crée la release, les autres y ajoutent leur archive
           for attempt in 1 2 3 4 5; do
             gh release view "$TAG" --repo "$REPO" > /dev/null 2>&1 \
@@ -166,36 +241,42 @@ jobs:
           echo "::error::SMAD-X Studio n'a pas pu être déposé dans $REPO."
           exit 1
 
-      - name: Upload artifacts
-        uses: actions/upload-artifact@v7
-        with:
-          name: release-${{ matrix.rid }}
-          path: |
-            SMAD-X-${{ matrix.rid }}.zip
-            SMAR-X-${{ matrix.rid }}.zip
-            SMAG-X-${{ matrix.rid }}.zip
-          if-no-files-found: error
+      # L'archive déposée, le cache est vidé. Après un échec, elle y reste pour « Re-run failed jobs », puis le cache
+      # expire seul (7 jours sans accès).
+      - name: Retirer l'archive du cache
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KEY: smadx-studio-${{ matrix.rid }}-${{ github.run_id }}
+        run: |
+          gh cache delete "$KEY" --repo "$GITHUB_REPOSITORY" \
+            || echo "::warning::Le cache $KEY n'a pas pu être supprimé : il expirera seul."
 
   release:
     name: GitHub Release
-    needs: build
+    needs: [build, studio]
     runs-on: ubuntu-latest
     if: startsWith(github.ref, 'refs/tags/')
+    permissions:
+      contents: write       # créer la release et y joindre les archives
+      id-token: write       # attestation de provenance : certificat Sigstore
+      attestations: write
 
     steps:
       - name: Checkout (full history for changelog)
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Generate changelog
         id: changelog
         shell: bash
+        env:
+          CURRENT_TAG: ${{ github.ref_name }}
         run: |
-          CURRENT_TAG="${{ github.ref_name }}"
-
           # Trouver le tag précédent (le dernier tag avant celui-ci)
-          PREV_TAG=$(git tag --sort=-version:refname | grep -v "^${CURRENT_TAG}$" | head -n 1)
+          PREV_TAG=$(git tag --sort=-version:refname | grep -vxF -- "$CURRENT_TAG" | head -n 1)
 
           if [ -z "$PREV_TAG" ]; then
             echo "Pas de tag précédent trouvé, inclusion de tous les commits."
@@ -209,21 +290,38 @@ jobs:
             COMMITS="- Aucun commit entre les deux releases."
           fi
 
-          # Stocker dans une variable multi-ligne pour GitHub Actions
+          # Sortie multiligne pour GitHub Actions, avec un délimiteur tiré au hasard : aucune ligne ne peut le reproduire
+          delim="ghadelim_$(openssl rand -hex 16)"
           {
             echo "PREV_TAG=${PREV_TAG}"
-            echo "COMMITS<<EOF"
+            echo "COMMITS<<${delim}"
             echo "$COMMITS"
-            echo "EOF"
+            echo "${delim}"
           } >> "$GITHUB_OUTPUT"
 
       - name: Download all artifacts
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
+          pattern: release-*
+          merge-multiple: true
           path: artifacts
 
+      # Empreintes SHA-256 des archives publiées, pour vérifier un téléchargement (docs : Installation)
+      - name: SHA256SUMS.txt
+        shell: bash
+        working-directory: artifacts
+        run: |
+          sha256sum -- *.zip > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      # Attestation de provenance (SLSA) : gh attestation verify <archive> --repo JM2K69/SMAD-X
+      - name: Attestation de provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: artifacts/*.zip
+
       - name: Create Release
-        uses: softprops/action-gh-release@v3
+        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         with:
           name: "SMAD-X ${{ github.ref_name }}"
           body: |
@@ -250,7 +348,11 @@ jobs:
             **SMAD-X Studio**, l'outil des formateurs (création des exercices et des examens, correction des copies), est réservé aux enseignants : il est distribué à part. Enseignant ? Demandez l'accès au mainteneur.
             **SMAD-X Studio**, the trainers' tool (lab and exam authoring, grading), is for teachers only: it is distributed separately. Teacher? Ask the maintainer for access.
 
+            > **Vérifier l'archive avant de la lancer / Verify the archive before running it** : `SHA256SUMS.txt` (empreintes SHA-256 / SHA-256 checksums) ou / or `gh attestation verify <archive> --repo JM2K69/SMAD-X`. Voir / See https://jm2k69.github.io/SMAD-X/installation/
+
             > **macOS** : si nécessaire, dans le dossier décompressé, exécutez `chmod +x SMAD-X && xattr -d com.apple.quarantine SMAD-X` (de même pour `SMAR-X` et `SMAG-X`)
-          files: artifacts/**/*.zip
+          files: |
+            artifacts/*.zip
+            artifacts/SHA256SUMS.txt
           draft: false
           prerelease: false
