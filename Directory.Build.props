@@ -2,7 +2,7 @@
   <!-- Seule source du numéro de version, commune à SMAD-X, SMAD-X Studio, SMAR-X, SMAG-X et à leurs noyaux :
        « À propos », propriétés des exe ; le tag vX.Y.Z de la release doit correspondre (vérifié par release.yml). -->
   <PropertyGroup>
-    <Version>0.19.0</Version>
+    <Version>0.20.0</Version>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
   </PropertyGroup>
 </Project>
