@@ -83,5 +83,5 @@ public class SafeTextTests
         Assert.Contains(address, html);
     }
 
-    private static string Html(string markdown) => MarkdownPdf.Parse(markdown).ToHtmlFragment(new HtmlOptions());
+    private static string Html(string markdown) => MarkdownPdf.Parse(markdown).ToHtml(new MarkdownHtmlExportOptions { Kind = MarkdownHtmlKind.Fragment });
 }

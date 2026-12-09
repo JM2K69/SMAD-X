@@ -4,6 +4,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
+using OfficeIMO;
 using OfficeIMO.Markdown;
 using OfficeIMO.Pdf;
 using SMADX.Services;
@@ -114,8 +115,8 @@ namespace SMARX.Services
             // Le bouclier, posé à sa taille ; le reste du Markdown suit (sans sa première ligne, l'image)
             var markdown = Markdown(culture, version, date);
             var body = markdown[(markdown.IndexOf(Lf + Lf.ToString(), StringComparison.Ordinal) + 2)..];
-            var document = MarkdownDoc.Create();
-            document.Image("data:image/png;base64," + Convert.ToBase64String(Logo()), "SMAR-X", "SMAR-X", LogoSize, LogoSize);
+            var document = MarkdownDocument.Create();
+            document.Image("data:image/png;base64," + Convert.ToBase64String(Logo()), "SMAR-X", "SMAR-X", OfficeLength.Points(LogoSize), OfficeLength.Points(LogoSize));
             document.AddRange(MarkdownPdf.Parse(body).Blocks);
 
             MarkdownPdf.Save(document, filePath, configure: options =>
@@ -126,19 +127,19 @@ namespace SMARX.Services
                 options.Keywords = "SMAR-X, SMA-X, icacls, NTFSSecurity, PowerShell, chmod, setfacl, getfacl, Samba";
                 options.IncludeImages = true;
                 options.MaximumDataUriImageBytes = 1_000_000;
-                var pdf = options.PdfOptions!;
-                var grey = PdfColor.FromRgb(110, 118, 129);
-                pdf.ShowHeader = true;
-                pdf.HeaderFormat = T($"Aide-mémoire de SMAR-X {version}", $"SMAR-X {version} cheat sheet");
-                pdf.HeaderAlign = PdfAlign.Right;
-                pdf.HeaderFontSize = 8;
-                pdf.HeaderTextColor = grey;
-                pdf.ShowPageNumbers = true;
-                pdf.FooterFormat = T("Extrait de la suite SMA-X · github.com/JM2K69/SMAD-X · page {page} / {pages}",
-                                     "Taken from the SMA-X suite · github.com/JM2K69/SMAD-X · page {page} / {pages}");
-                pdf.FooterAlign = PdfAlign.Center;
-                pdf.FooterFontSize = 8;
-                pdf.FooterTextColor = grey;
+                var page = options.PdfOptions!.PageSetup;
+                var grey = OfficeColor.FromRgb(110, 118, 129);
+                page.Header.Show = true;
+                page.Header.Format = T($"Aide-mémoire de SMAR-X {version}", $"SMAR-X {version} cheat sheet");
+                page.Header.Alignment = OfficeAlignment.Right;
+                page.Header.FontSize = OfficeLength.Points(8);
+                page.Header.Color = grey;
+                page.Footer.Show = true;
+                page.Footer.Format = T("Extrait de la suite SMA-X · github.com/JM2K69/SMAD-X · page {page} / {pages}",
+                                       "Taken from the SMA-X suite · github.com/JM2K69/SMAD-X · page {page} / {pages}");
+                page.Footer.Alignment = OfficeAlignment.Center;
+                page.Footer.FontSize = OfficeLength.Points(8);
+                page.Footer.Color = grey;
             });
         }
     }

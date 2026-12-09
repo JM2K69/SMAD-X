@@ -404,7 +404,7 @@ SMAD-X/
 | **.NET** | 10 | Cross-platform runtime |
 | **Avalonia UI** | 12.0.3 | Cross-platform UI framework |
 | **CommunityToolkit.Mvvm** | 8.4.2 | MVVM implementation |
-| **OfficeIMO** (Markdown, Markdown.Pdf, Word, Word.Markdown) | 3.5.1 | Markdown model, PDF and DOCX export |
+| **OfficeIMO** (Markdown, Markdown.Pdf, Word, Word.Markdown) | 3.6.2 | Markdown model, PDF and DOCX export |
 | **xUnit** | 2.9.3 | Tests |
 | **System.Text.Json** | built-in | JSON serialization |
 

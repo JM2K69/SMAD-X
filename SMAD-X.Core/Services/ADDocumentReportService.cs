@@ -113,8 +113,8 @@ namespace SMADX.Services
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(filePath)!);
                 var md = BuildSingleElementMarkdown(name, typeLabel, description);
-                var opts = new MarkdownToWordOptions { Theme = ResolveVisualTheme(theme) };
-                using var word = MarkdownPdf.Parse(md).ToWordDocument(opts);
+                var opts = new MarkdownWordExportOptions { Theme = ResolveVisualTheme(theme) };
+                using var word = MarkdownPdf.Parse(md).ToWord(opts);
                 word.Save(filePath);
                 return Task.FromResult(true);
             }
@@ -255,8 +255,8 @@ namespace SMADX.Services
                 var sb = new StringBuilder();
                 BuildMarkdown(document, sb);
                 var markdownDoc = MarkdownPdf.Parse(sb.ToString());
-                var opts = new MarkdownToWordOptions { Theme = ResolveVisualTheme(theme) };
-                using var word = markdownDoc.ToWordDocument(opts);
+                var opts = new MarkdownWordExportOptions { Theme = ResolveVisualTheme(theme) };
+                using var word = markdownDoc.ToWord(opts);
                 word.Save(filePath);
                 return true;
             }
@@ -623,7 +623,7 @@ namespace SMADX.Services
 
         /// <summary>
         /// Map a theme key string to the shared MarkdownVisualTheme used by both
-        /// DOCX (MarkdownToWordOptions.Theme) and PDF (MarkdownPdfVisualTheme.FromVisualTheme).
+        /// DOCX (MarkdownWordExportOptions.Theme) and PDF (MarkdownPdfVisualTheme.FromVisualTheme).
         /// </summary>
         private static MarkdownVisualTheme ResolveVisualTheme(string theme) => theme switch
         {

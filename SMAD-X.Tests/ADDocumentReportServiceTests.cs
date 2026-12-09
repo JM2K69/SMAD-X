@@ -120,7 +120,7 @@ public class ADDocumentReportServiceTests
         Assert.True(await _service.ExportMarkdownAsync(domain, path));
         var markdown = File.ReadAllText(path);
         Assert.Contains("**GUID** : ", markdown);
-        Assert.Contains(OfficeIMO.Markdown.MarkdownReader.Parse(markdown).Blocks, b => b is OfficeIMO.Markdown.DefinitionListBlock);
+        Assert.Contains(OfficeIMO.Markdown.MarkdownDocument.Parse(markdown).Blocks, b => b is OfficeIMO.Markdown.DefinitionListBlock);
         Assert.DoesNotContain(MarkdownPdf.Parse(markdown).Blocks, b => b is OfficeIMO.Markdown.DefinitionListBlock);
     }
 

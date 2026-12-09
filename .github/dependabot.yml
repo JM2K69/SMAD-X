@@ -1,6 +1,6 @@
 # Mises à jour proposées chaque semaine par Dependabot, en pull requests :
 # - github-actions : fait avancer les SHA de commit sur lesquels les actions des workflows sont épinglées ;
-# - nuget : paquets des projets .NET (trouvés par SMAD-X.slnx), les paquets Avalonia ensemble.
+# - nuget : paquets des projets .NET (trouvés par SMAD-X.slnx), les paquets Avalonia ensemble, les paquets OfficeIMO ensemble.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -22,3 +22,7 @@ updates:
       avalonia:
         patterns:
           - "Avalonia*"
+      # Les paquets OfficeIMO dépendent les uns des autres à la même version : montés séparément, ils ne compilent plus
+      officeimo:
+        patterns:
+          - "OfficeIMO*"
