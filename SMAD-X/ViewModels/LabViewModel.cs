@@ -178,6 +178,13 @@ namespace SMADX.ViewModels
 
         public bool IsExam => _lab.Exam;
 
+        /// <summary>Code de remise de la dernière copie d'examen enregistrée, à recopier sur la feuille d'émargement.</summary>
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(HasHandInCode))]
+        private string _handInCode = string.Empty;
+
+        public bool HasHandInCode => HandInCode.Length > 0;
+
         /// <summary>Score, « Recommencer » et compte rendu : tout sauf en examen.</summary>
         public bool ShowGrading => !IsExam;
 
@@ -380,7 +387,7 @@ namespace SMADX.ViewModels
             var name = string.IsNullOrWhiteSpace(StudentName) ? Loc["Lab.Export.DefaultStudent"] : StudentName.Trim();
             foreach (var c in Path.GetInvalidFileNameChars())
                 name = name.Replace(c, '_');
-            var path = await _dialogs.PickSaveFileAsync(Loc["Lab.Export.Title"], $"{_lab.Id}_{name}_{_clock():yyyyMMdd_HHmm}.md", "md",
+            var path = await _dialogs.PickSaveFileAsync(Loc["Lab.Export.Title"], $"{LabIds.ForFileName(_lab.Id)}_{name}_{_clock():yyyyMMdd_HHmm}.md", "md",
                 new FileFilter(Loc["FileType.Markdown"], "*.md"));
             if (path == null) return;
 
@@ -406,7 +413,10 @@ namespace SMADX.ViewModels
                 var submission = _session.ToSubmission(StudentName, work, HintsSeen(), now, Answers(), StudentId, QuestionChecksUsed);
                 await File.WriteAllTextAsync(path, new LabSubmissionService().Serialize(submission), new UTF8Encoding(false));
                 _submissionPath = path;
+                _session.Trail?.RecordSaved(submission.Trail);
                 SubmissionStatus = string.Format(Loc["Lab.Submission.Saved"], path, now.ToString("HH:mm"));
+                // Le code de remise change à chaque enregistrement : l'apprenant recopie le dernier sur la feuille d'émargement
+                HandInCode = IsExam ? SMADX.Services.Labs.HandInCode.From(submission.Seal) ?? string.Empty : string.Empty;
                 Saved?.Invoke();
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

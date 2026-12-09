@@ -32,6 +32,8 @@ namespace SMARX
 
         public override void OnFrameworkInitializationCompleted()
         {
+            // Trace des examens : registre des ouvertures sur ce poste, autres fenêtres de SMAD-X, SMAR-X ou SMAG-X repérées
+            SMADX.Services.Labs.ExamTrailRecorder.Configure("SMAR-X");
             if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
                 desktop.MainWindow = new MainWindow { DataContext = new MainWindowViewModel() };
             base.OnFrameworkInitializationCompleted();

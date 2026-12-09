@@ -37,6 +37,13 @@ public sealed class SmagxSubmission
     public Dictionary<string, LabAnswer> Answers { get; set; } = [];
     public SmagxLab Lab { get; set; } = new();
     public SmagxWork Work { get; set; } = new();
+
+    /// <summary>
+    /// Trace d'examen (séances, ouvertures sur le poste, noms successifs, autres fenêtres vues), sous le sceau ; absente
+    /// hors examen et dans les copies plus anciennes.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public ExamTrail? Trail { get; set; }
+
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Seal { get; set; }
 
     /// <summary>État du sceau à la lecture (pas écrit).</summary>
@@ -81,6 +88,8 @@ public static class SmagxLabService
             throw new InvalidDataException($"Exercice au format v{lab.FormatVersion}, plus récent que le format v{SmagxLab.CurrentFormatVersion} pris en charge.");
         if (lab.Roles.Count == 0)
             throw new InvalidDataException("L'exercice n'a aucun rôle.");
+        if (!LabIds.IsHarmless(lab.Id))
+            throw new InvalidDataException($"Identifiant d'exercice refusé : « {lab.Id} » sortirait du dossier de l'exercice.");
         return lab;
     }
 
@@ -126,16 +135,32 @@ public static class SmagxLabService
         return new JsonArray([.. order]);
     }
 
-    /// <summary>La copie, scellée : le sceau couvre tout son contenu (nom, dates, indices, réponses, travail).</summary>
+    /// <summary>
+    /// La copie, scellée : le sceau couvre tout son contenu (nom, dates, indices, réponses, travail, trace d'examen). Il
+    /// est aussi rendu dans <see cref="SmagxSubmission.Seal"/> : le code de remise en est tiré.
+    /// </summary>
     public static string SerializeSubmission(SmagxSubmission submission)
     {
         submission.FormatVersion = SmagxSubmission.CurrentFormatVersion;
         submission.EngineVersion = EngineVersion;
         submission.Seal = null;
         var node = JsonSerializer.SerializeToNode(submission, Options)!.AsObject();
-        node["Seal"] = SubmissionSealer.Compute(node);
+        submission.Seal = SubmissionSealer.Compute(node);
+        submission.SealCheck = SubmissionSeal.Valid;
+        node["Seal"] = submission.Seal;
         return node.ToJsonString(Options);
     }
+
+    /// <summary>
+    /// Empreinte du départ d'un scénario (ses rôles et son script de départ) : la même pour l'exemplaire du formateur et
+    /// le sujet distribué.
+    /// </summary>
+    public static string StartFingerprint(SmagxLab lab) =>
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(
+            JsonSerializer.Serialize(new { lab.Roles, lab.Setup }, Options).ReplaceLineEndings("\n"))));
+
+    /// <summary>Clé d'un examen SMAG-X dans le registre des ouvertures du poste (voir <see cref="ExamTrailRecorder"/>).</summary>
+    public static string ExamKey(SmagxLab lab) => ExamTrailRecorder.KeyFor("SMAG-X", lab.Id, StartFingerprint(lab));
 
     /// <summary>
     /// Lit une copie. Une clé en double, un sceau qui n'est pas une chaîne ou un champ null là où il en faut un rendent la
@@ -173,6 +198,6 @@ public static class SmagxLabService
         var name = new string(student.Trim().ToLowerInvariant().Normalize(NormalizationForm.FormD)
             .Where(c => char.IsAsciiLetterOrDigit(c) || c is ' ' or '-').ToArray()).Replace(' ', '-');
         while (name.Contains("--")) name = name.Replace("--", "-");
-        return $"{labId}.{(name.Trim('-') is { Length: > 0 } n ? n : "copie")}{SmagxSubmission.FileExtension}";
+        return $"{LabIds.ForFileName(labId)}.{(name.Trim('-') is { Length: > 0 } n ? n : "copie")}{SmagxSubmission.FileExtension}";
     }
 }

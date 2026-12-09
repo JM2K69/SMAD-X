@@ -18,6 +18,13 @@ namespace SMADX.ViewModels
         public bool CanShowAttackPaths => IsToolOpen(LabTools.AttackPaths);
         public bool CanShowComparison => IsToolOpen(LabTools.Comparison);
 
+        /// <summary>
+        /// Enregistrer ou exporter le domaine : pas pendant un examen aux outils fermés, où le fichier, rouvert dans un
+        /// second SMAD-X en mode libre, rendrait l'audit et les chemins d'attaque. La copie s'enregistre par « Enregistrer
+        /// ma copie ».
+        /// </summary>
+        public bool CanSaveDomain => !(IsLabMode && CurrentLab?.Lab is { Exam: true } lab && lab.ExamClosedTools != 0);
+
         /// <summary>Après l'ouverture d'un exercice ou un changement de mode : menus, boutons et raccourcis.</summary>
         private void RefreshLabTools()
         {
@@ -28,6 +35,9 @@ namespace SMADX.ViewModels
             ShowAttackPathsCommand.NotifyCanExecuteChanged();
             ShowComparisonCommand.NotifyCanExecuteChanged();
             MarkBaselineCommand.NotifyCanExecuteChanged();
+            OnPropertyChanged(nameof(CanSaveDomain));
+            SaveToFileCommand.NotifyCanExecuteChanged();
+            ExportToJsonCommand.NotifyCanExecuteChanged();
         }
 
         [RelayCommand(CanExecute = nameof(CanShowAudit))]

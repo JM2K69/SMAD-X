@@ -61,6 +61,8 @@ namespace SMADX.Services.Labs
             }
             if (string.IsNullOrWhiteSpace(lab.Id) || lab.Id.Any(char.IsWhiteSpace))
                 Add(LabIssueLevel.Error, "L'identifiant de l'exercice est vide ou contient des espaces.", "The lab identifier is empty or contains spaces.");
+            else if (!LabIds.IsValid(lab.Id))
+                Add(LabIssueLevel.Error, LabIds.InvalidMessage.Fr, LabIds.InvalidMessage.En);
             if (lab.Objectives.Count == 0)
                 Add(LabIssueLevel.Error, "L'exercice n'a aucun objectif.", "The lab has no objective.");
             foreach (var dup in lab.Objectives.GroupBy(o => o.Id).Where(g => g.Count() > 1))
@@ -254,7 +256,11 @@ namespace SMADX.Services.Labs
         /// <summary>Réglages d'examen en une ligne : vérification permise ou non, outils fermés.</summary>
         public static string ExamSummary(LabDefinition lab, string culture)
         {
-            var check = lab.ExamCheck ? T(culture, "Vérifier permis (sans score)", "Check allowed (no score)") : T(culture, "sans Vérifier", "no Check");
+            // Le sujet garde alors les vérifications en clair : l'apprenant y lit la cible de chaque objectif
+            var check = lab.ExamCheck
+                ? T(culture, "Vérifier permis (sans score ; le sujet contient les vérifications, lisibles dans un éditeur de texte)",
+                             "Check allowed (no score; the subject holds the checks, readable in a text editor)")
+                : T(culture, "sans Vérifier", "no Check");
             var closed = Enum.GetValues<LabTools>().Where(t => t != LabTools.None && lab.ExamClosedTools.HasFlag(t))
                 .Select(t => LocalizationService.Instance.Translate($"Lab.Tool.{t}", culture)).ToList();
             return closed.Count == 0

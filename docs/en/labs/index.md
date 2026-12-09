@@ -70,7 +70,7 @@ Opened directly on a lab or a submission (double-click, or file name after `SMAD
 
 Each save **seals** the submission: a SHA-256 fingerprint of all its content (name, dates, hints, domain). The domain also carries the mark of **your work session**, drawn at random when the lab opens. A submission edited by hand, handed in under another name or whose domain comes from a classmate is usually reported to the trainer (see the limits of these checks in [SMAD-X Studio](studio.md)). Two identical solutions, each done on its own, are not.
 
-SMAD-X also keeps a **recovery copy**: every minute in lab mode, and when closing, your unsaved work is written to a SMAD-X folder. If it closes badly (power cut, crash), the next time the lab opens SMAD-X offers to resume that work. Closing SMAD-X with unsaved changes always asks you to save your submission.
+SMAD-X also keeps a **recovery copy**: every minute in lab mode, and when closing, your unsaved work is written to a SMAD-X folder. If it closes badly (power cut, crash), the next time the lab opens SMAD-X offers to resume that work. The recovery copy bears its author's name: do not resume someone else's (on a shared computer, it may be offered to you); your trainer would see the resume and the name change. Recovery copies older than two weeks are deleted. Closing SMAD-X with unsaved changes always asks you to save your submission.
 
 Later saves rewrite the same file. To resume later, open the submission: SMAD-X reloads your domain, your answers, your name and your hints. To hand in your work, give the file to the trainer: they grade it in [SMAD-X Studio](studio.md), with their own copy of the lab. The score shown in your window is never reused as is.
 
@@ -83,6 +83,10 @@ A submission edited outside SMAD-X (in a text editor, for instance) has a broken
 The trainer can mark a lab as an **exam** in SMAD-X Studio. An exam always opens in lab mode and cannot be left. It has no hints, no score and no **Start over**: the learner does the work, saves the submission and hands it in. The **time spent** is shown and written in the submission; going over it blocks nothing, but the trainer sees it.
 
 Depending on the trainer's settings, the **Check** button shows which objectives are met, with no score and no explanation, and some tools may be closed: security audit, the "How to fix" section of the sheets, attack paths, before / after comparison. By default, everything is open.
+
+After each save of your exam submission, SMAD-X shows an eight-character **hand-in code** (`ABCD-EFGH`). It changes at each save: copy the last one onto the attendance sheet before leaving. Your trainer compares it with the code of the submission they receive.
+
+If the trainer closed tools (audit, attack paths, comparison), **Save** and **Export** of the domain are disabled: your work is saved with **Save my submission**. The submission also keeps the time of each opening and each save, the measured duration, and the other SMAD-X, SMAR-X or SMAG-X windows open during the exam: your trainer sees them.
 
 The questions of an exam are not graded in SMAD-X: the subject you received has no answer key. Your answers are saved in the submission, and the trainer grades them in SMAD-X Studio. If the trainer does not allow **Check**, the subject has no objective checks either: the trainer grades your submission. The trainer's own copy, which holds the hints, the answer key and the checks, does not open as an exam: SMAD-X explains why and does not open it.
 

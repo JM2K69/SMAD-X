@@ -4,6 +4,7 @@ using System.Text.Json;
 using SMADX.Models;
 using SMADX.Services;
 using SMADX.Services.Labs;
+using SMAGX.Git;
 
 namespace SMAGX.Labs;
 
@@ -68,7 +69,7 @@ public static class SmagxClassGrader
             catch (Exception ex) when (!StrictJson.IsFatal(ex)) { return (path, Submission: null, Error: ex.Message); }
         }).ToList();
 
-        return copies.Select(copy =>
+        var rows = copies.Select(copy =>
         {
             try { return Grade(lab, copy.path, copy.Submission, copy.Error, copies, culture, marksKey); }
             catch (Exception ex) when (!StrictJson.IsFatal(ex))
@@ -80,6 +81,70 @@ public static class SmagxClassGrader
                     [new LabIssue(LabIssueLevel.Error, T(culture, $"Copie illisible : {file} : {ex.Message}", $"Unreadable copy: {file}: {ex.Message}"))]);
             }
         }).ToList();
+
+        var sameLab = rows.Where(r => r.Submission != null && string.Equals(r.Submission.LabId, lab.Id, StringComparison.OrdinalIgnoreCase)).ToList();
+        var extra = sameLab.ToDictionary(r => r, _ => new List<LabIssue>());
+        // Un identifiant (celui de l'ENT) porté par des copies à des noms différents : la note irait au mauvais élève
+        foreach (var (row, issue) in StudentIds.SharedIssues(sameLab, r => r.Submission!.StudentId, r => r.Submission!.Student, culture))
+            extra[row].Add(issue);
+
+        // Le travail lui-même : un commit porte l'heure réelle, à la seconde, et son parent. Deux élèves qui travaillent
+        // chacun de leur côté ne font pas le même commit ; un binôme (Serve/Join) partage les siens, c'est normal.
+        var own = sameLab.Where(r => r.Submission!.Mode == "Here" && r.Submission.SessionId != Guid.Empty)
+            .ToDictionary(r => r, r => OwnCommits(r.Submission!));
+        foreach (var row in own.Keys)
+        {
+            var common = own.Keys
+                .Where(o => o != row && o.Submission!.SessionId != row.Submission!.SessionId && own[o].Overlaps(own[row]))
+                .Select(o => o.Student).ToList();
+            if (common.Count > 0)
+                extra[row].Add(new LabIssue(LabIssueLevel.Warning, T(culture,
+                    $"Travail commun avec la copie de {string.Join(", ", common)} : des commits identiques, faits après le départ (même contenu, même parent, même seconde).",
+                    $"Shared work with {string.Join(", ", common)}'s copy: identical commits, made after the start (same content, same parent, same second).")));
+        }
+        return rows.Select(r => extra.TryGetValue(r, out var more) && more.Count > 0 ? r with { Issues = [.. r.Issues, .. more] } : r).ToList();
+    }
+
+    /// <summary>
+    /// Le départ d'un scénario est préparé deux heures avant son ouverture (<c>SmagxLabSetup</c>) : ses commits sont
+    /// datés de là. Les commits de l'élève viennent ensuite, à l'heure réelle.
+    /// </summary>
+    private static readonly TimeSpan SetupLead = TimeSpan.FromHours(2);
+
+    /// <summary>Marge autour de la séance pour l'heure des commits.</summary>
+    private static readonly TimeSpan CommitMargin = TimeSpan.FromMinutes(2);
+
+    /// <summary>Les commits de la copie (sur ses postes et ses forges), avec l'heure où ils ont été faits.</summary>
+    internal static Dictionary<string, DateTimeOffset> Commits(SmagxWork work)
+    {
+        var commits = new Dictionary<string, DateTimeOffset>(StringComparer.Ordinal);
+        var repositories = work.Stations.Where(s => s != null).SelectMany(s => s.Repositories ?? [])
+            .Concat(work.Forges.Where(f => f != null).SelectMany(f => f.Projects ?? []));
+        foreach (var repo in repositories.Where(r => r != null))
+            foreach (var obj in (repo.Objects ?? []).Where(o => o is { Type: "commit" } && !commits.ContainsKey(o.Id)))
+            {
+                try
+                {
+                    if (ObjectCodec.Decode(obj.Type, Convert.FromBase64String(obj.Data)) is Commit commit) commits[obj.Id] = commit.Committer.When;
+                }
+                catch (FormatException) { }
+            }
+        return commits;
+    }
+
+    /// <summary>Les commits faits par l'élève : après l'ouverture du scénario (ceux du départ la précèdent).</summary>
+    private static HashSet<string> OwnCommits(SmagxSubmission submission)
+    {
+        var opened = new DateTimeOffset(submission.StartedOn) - CommitMargin;
+        return Commits(submission.Work).Where(c => c.Value >= opened).Select(c => c.Key).ToHashSet(StringComparer.Ordinal);
+    }
+
+    /// <summary>Commits datés hors de la séance : avant la préparation du départ, ou après l'enregistrement de la copie.</summary>
+    internal static List<DateTimeOffset> CommitsOutsideSitting(SmagxSubmission submission)
+    {
+        var from = new DateTimeOffset(submission.StartedOn) - SetupLead - CommitMargin;
+        var to = new DateTimeOffset(submission.SavedAt) + CommitMargin;
+        return Commits(submission.Work).Values.Where(t => t < from || t > to).Order().ToList();
     }
 
     private static SmagxGradedSubmission Grade(SmagxLab lab, string path, SmagxSubmission? submission, string? error,
@@ -113,7 +178,17 @@ public static class SmagxClassGrader
         if (twins.Count > 0)
             Add(LabIssueLevel.Error, $"Même session de travail que la copie de {string.Join(", ", twins)} : l'une est la copie de l'autre.",
                 $"Same work session as the copy of {string.Join(", ", twins)}: one is a copy of the other.");
-        // Examen : copie faite hors mode examen, réglages modifiés, exemplaire au lieu du sujet, indices, temps
+        // Examen : copie faite hors mode examen, réglages modifiés, exemplaire au lieu du sujet, indices, temps, et la trace
+        // d'examen (autres fenêtres, ouvertures sur le poste, heure changée, nom changé)
+        issues.AddRange(ExamIntegrity.CheckTrail(lab.Exam, submission.Trail, submission.SessionId, submission.StartedOn, submission.SavedAt, culture));
+        // Chaque commit porte l'heure réelle : en examen, ceux d'avant le départ ou d'après l'enregistrement viennent d'ailleurs
+        if (lab.Exam && submission.Mode == "Here" && CommitsOutsideSitting(submission) is { Count: > 0 } outside)
+        {
+            var at = outside[0].LocalDateTime.ToString("dd'/'MM HH:mm", CultureInfo.InvariantCulture);
+            Add(LabIssueLevel.Warning,
+                $"{outside.Count} commit(s) daté(s) hors de la séance de travail de la copie (le premier le {at}) : travail fait ailleurs puis recopié, ou heure du poste changée.",
+                $"{outside.Count} commit(s) dated outside the copy's sitting (the first on {at}): work done elsewhere then copied, or the computer's clock changed.");
+        }
         issues.AddRange(ExamIntegrity.Check(Settings(lab), Settings(submission.Lab), submission.HintsUsed, submission.ElapsedMinutes, lab.DurationMinutes, culture));
 
         SmagxLabResult result;
@@ -215,7 +290,8 @@ public static class SmagxClassGrader
         string Cell(string value) => SafeText.CsvCell(value, ",");
         var sb = new StringBuilder();
         sb.AppendLine(string.Join(",", new[] { T(culture, "Identifiant", "ID"), T(culture, "Élève", "Learner"), lab.Id }.Select(Cell)));
-        foreach (var r in rows.Where(r => r.Graded))
+        // Un identifiant partagé sous plusieurs noms reste à trancher : il n'est pas exporté
+        foreach (var r in StudentIds.ForMoodle(rows.Where(r => r.Graded), r => r.StudentId, r => r.Student, r => r.Submission?.SavedAt ?? DateTime.MinValue))
             sb.AppendLine(string.Join(",", new[] { r.StudentId, r.Student, Format(r.Scaled(scale), CultureInfo.InvariantCulture) }.Select(Cell)));
         return sb.ToString().ReplaceLineEndings("\n");
     }

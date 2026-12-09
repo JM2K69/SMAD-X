@@ -49,7 +49,7 @@ namespace SMARX.Services.Labs
                 catch (Exception ex) when (!StrictJson.IsFatal(ex)) { return (path, Submission: null, Error: ex.Message); }
             }).ToList();
 
-            return copies.Select(copy =>
+            var rows = copies.Select(copy =>
             {
                 try { return Grade(lab, copy.path, copy.Submission, copy.Error, copies, culture, marksKey); }
                 catch (Exception ex) when (!StrictJson.IsFatal(ex))
@@ -61,6 +61,12 @@ namespace SMARX.Services.Labs
                         [new LabIssue(LabIssueLevel.Error, T(culture, $"Copie illisible : {file} : {ex.Message}", $"Unreadable copy: {file}: {ex.Message}"))]);
                 }
             }).ToList();
+
+            // Un identifiant (celui de l'ENT) porté par des copies à des noms différents : la note irait au mauvais apprenant
+            var sameLab = rows.Where(r => r.Submission != null && string.Equals(r.Submission.LabId, lab.Id, StringComparison.OrdinalIgnoreCase)).ToList();
+            var extra = StudentIds.SharedIssues(sameLab, r => r.Submission!.StudentId, r => r.Submission!.Student, culture)
+                .GroupBy(x => x.Row).ToDictionary(g => g.Key, g => g.Select(x => x.Issue).ToList());
+            return rows.Select(r => extra.TryGetValue(r, out var more) ? r with { Issues = [.. r.Issues, .. more] } : r).ToList();
         }
 
         private static SmarxGradedSubmission Grade(SmarxLab lab, string path, SmarxSubmission? submission, string? error,
@@ -87,7 +93,9 @@ namespace SMARX.Services.Labs
                 issues.Add(new(LabIssueLevel.Warning, T(culture, "Copie sans sceau.", "Copy without a seal.")));
             if (!string.Equals(submission.LabId, lab.Id, StringComparison.OrdinalIgnoreCase))
                 issues.Add(new(LabIssueLevel.Error, T(culture, $"Copie d'un autre exercice ({SafeText.Name(submission.LabId)}).", $"Copy of another lab ({SafeText.Name(submission.LabId)}).")));
-            // Examen : copie faite hors mode examen, réglages modifiés, exemplaire au lieu du sujet, indices, temps
+            // Examen : copie faite hors mode examen, réglages modifiés, exemplaire au lieu du sujet, indices, temps, et la
+            // trace d'examen (autres fenêtres, ouvertures sur le poste, heure changée, nom changé)
+            issues.AddRange(ExamIntegrity.CheckTrail(lab.Exam, submission.Trail, submission.SessionId, submission.StartedOn, submission.SavedAt, culture));
             issues.AddRange(ExamIntegrity.Check(Settings(lab), Settings(submission.Lab), submission.HintsUsed, submission.ElapsedMinutes, lab.DurationMinutes, culture));
             var twins = copies.Where(c => c.Submission != null && c.Submission != submission && c.Submission.SessionId == submission.SessionId)
                 .Select(c => SafeText.Name(c.Submission!.Student)).ToList();
@@ -146,6 +154,9 @@ namespace SMARX.Services.Labs
             sb.Append($"- **{T(culture, "Apprenant", "Learner")}** : {Cell(row.Student)}{(row.StudentId.Length > 0 ? $" ({Cell(row.StudentId)})" : "")}\n");
             if (row.Submission is { } s)
                 sb.Append($"- **{T(culture, "Copie enregistrée le", "Copy saved on")}** : {s.SavedAt.ToString("g", numbers)}\n");
+            // Examen : le code de remise, celui que l'apprenant a recopié sur la feuille d'émargement
+            if (lab.Exam && HandInCode.From(row.Submission?.Seal) is { } code)
+                sb.Append($"- **{T(culture, "Code de remise", "Hand-in code")}** : {code}\n");
             if (row.Result is not { } result)
             {
                 sb.Append('\n').Append(T(culture, "Cette copie n'a pas pu être corrigée : voyez-le avec votre formateur.", "This copy could not be graded: see your trainer.")).Append("\n\n");
@@ -200,7 +211,7 @@ namespace SMARX.Services.Labs
             var name = row.Student;
             foreach (var c in Path.GetInvalidFileNameChars())
                 name = name.Replace(c, '_');
-            return $"{lab.Id}_{name}{extension}";
+            return $"{LabIds.ForFileName(lab.Id)}_{name}{extension}";
         }
 
         /// <summary>Réussite de la classe sur un objectif ou une question : combien de copies corrigées l'atteignent.</summary>
@@ -273,7 +284,8 @@ namespace SMARX.Services.Labs
             string Cell(string value) => SafeText.CsvCell(value, ",");
             var sb = new StringBuilder();
             sb.AppendLine(string.Join(",", new[] { T(culture, "Identifiant", "ID"), T(culture, "Apprenant", "Learner"), lab.Id }.Select(Cell)));
-            foreach (var r in rows.Where(r => r.Graded))
+            // Un identifiant partagé sous plusieurs noms reste à trancher : il n'est pas exporté
+            foreach (var r in StudentIds.ForMoodle(rows.Where(r => r.Graded), r => r.StudentId, r => r.Student, r => r.Submission?.SavedAt ?? DateTime.MinValue))
                 sb.AppendLine(string.Join(",", new[] { r.StudentId, r.Student, Format(r.Scaled(scale), CultureInfo.InvariantCulture) }.Select(Cell)));
             return sb.ToString().ReplaceLineEndings("\n");
         }

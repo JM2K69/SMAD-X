@@ -162,6 +162,20 @@ namespace SMADX.Models
         public WindowsServerVersion? ServerVersion { get; set; }
 
         /// <summary>
+        /// Pour le domaine : date de l'export d'un vrai AD par le script d'import. Null = domaine créé dans SMAD-X, ou
+        /// export d'avant la 0.20 (voir <see cref="Services.DomainPseudonymizer.IsRealExport"/>).
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public DateTime? ExportedAt { get; set; }
+
+        /// <summary>
+        /// Pour le domaine : noms, descriptions et DN remplacés par des pseudonymes (Fichier > Pseudonymiser le domaine,
+        /// voir <see cref="Services.DomainPseudonymizer"/>). Studio ne prévient plus avant d'en faire un exercice.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public bool Pseudonymized { get; set; }
+
+        /// <summary>
         /// Pour le domaine : modèle de cloisonnement en tiers appliqué (identifiant d'un <see cref="TierModelDefinition"/> :
         /// microsoft, hardenad), et sa version. Null = aucun modèle appliqué.
         /// </summary>

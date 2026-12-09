@@ -37,6 +37,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\SMAD-X.Core\SMAD-X.Core.csproj" />
+    <!-- Recettes et solution proposée : réservées à Studio, hors de SMAD-X.Core (voir SMAD-X.Authoring.csproj) -->
+    <ProjectReference Include="..\SMAD-X.Authoring\SMAD-X.Authoring.csproj" />
     <ProjectReference Include="..\SMAD-X.UI\SMAD-X.UI.csproj" />
     <ProjectReference Include="..\SMAR-X.Core\SMAR-X.Core.csproj" />
     <ProjectReference Include="..\SMAG-X.Core\SMAG-X.Core.csproj" />

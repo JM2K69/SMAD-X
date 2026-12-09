@@ -25,6 +25,13 @@ A readable JSON file that versions well in Git:
 | `SitesTopology` | sites, subnets, domain controllers and replication links |
 | `TierConfigurations` | custom tiers (names, levels, colors), if any |
 
+Two fields of the domain object tell where it comes from. They only appear when set:
+
+| Domain field | Content |
+|---|---|
+| `ExportedAt` | date of the export, written by the [import script](export.md#from-a-real-active-directory-the-import-script): the domain comes from a real directory |
+| `Pseudonymized` | `true`: names, descriptions and DNs replaced with pseudonyms (see [Pseudonymizing an exported domain](export.md#pseudonymizing-an-exported-domain)) |
+
 ### Versions
 
 | Version | Structure |

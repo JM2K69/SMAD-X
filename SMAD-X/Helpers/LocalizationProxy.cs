@@ -33,6 +33,7 @@ namespace SMADX.Helpers
         public string MenuFileSave => _localizationService["Menu.File.Save"];
         public string MenuFileExportJson => _localizationService["Menu.File.ExportJson"];
         public string MenuFileGenerateImportScript => _localizationService["Menu.File.GenerateImportScript"];
+        public string MenuFilePseudonymize => _localizationService["Menu.File.Pseudonymize"];
         public string MenuFileExit => _localizationService["Menu.File.Exit"];
 
         // Menu Edit
@@ -203,6 +204,7 @@ namespace SMADX.Helpers
         public string MenuLabsLeave => _localizationService["Menu.Labs.Leave"];
         public string LabSaveSubmission => _localizationService["Lab.SaveSubmission"];
         public string LabSubmissionNeedName => _localizationService["Lab.Submission.NeedName"];
+        public string LabHandInCode => _localizationService["Lab.HandInCode"];
         public string LabExamNotice => _localizationService["Lab.Exam.Notice"];
         public string LabGuard => _localizationService["Lab.Guard"];
         public string LabGuardTip => _localizationService["Lab.Guard.Tip"];

@@ -186,6 +186,14 @@
                        Text="{Binding Source={StaticResource Loc}, Path=LabSubmissionNeedName}" IsVisible="{Binding !HasStudentName}"/>
             <TextBlock Margin="0,6,0,0" FontSize="12" Foreground="#27AE60" TextWrapping="Wrap"
                        Text="{Binding SubmissionStatus}" IsVisible="{Binding HasStudentName}"/>
+            <!-- Examen : le code de remise de la dernière copie enregistrée, à recopier sur la feuille d'émargement -->
+            <Border Margin="0,6,0,0" Background="{DynamicResource AccentSoft}" CornerRadius="6" Padding="10,6" IsVisible="{Binding HasHandInCode}">
+                <StackPanel Spacing="2">
+                    <TextBlock FontSize="12" TextWrapping="Wrap" Text="{Binding Source={StaticResource Loc}, Path=LabHandInCode}"/>
+                    <SelectableTextBlock FontSize="20" FontWeight="Bold" FontFamily="Consolas,Menlo,monospace"
+                                         Foreground="{DynamicResource Accent}" Text="{Binding HandInCode}"/>
+                </StackPanel>
+            </Border>
         </StackPanel>
         </Border>
     </Grid>

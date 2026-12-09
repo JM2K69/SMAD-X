@@ -204,7 +204,9 @@ namespace SMADX.ViewModels
                         string.Format(Loc["Lab.Recovery.Message"], recovery.Submission.SavedAt.ToString("g", Loc.CurrentCulture), name),
                         Loc["Lab.Recovery.Resume"], Loc["Lab.Recovery.Discard"]))
                 {
-                    StartLab(recovery.Submission.Lab, labMode, recovery.Submission, submissionPath);
+                    // La reprise est notée dans la trace d'examen, au nom de la copie de secours : Studio la signale, et
+                    // signale un changement de nom ensuite (poste partagé, copie reprise par un autre apprenant)
+                    StartLab(recovery.Submission.Lab, labMode, recovery.Submission, submissionPath, recoveredFrom: name);
                     _savedState = string.Empty; // le travail repris n'est pas encore dans la copie de l'apprenant
                     return altered ? Loc["Lab.Altered.Resumed"] : note;
                 }
@@ -216,9 +218,9 @@ namespace SMADX.ViewModels
         }
 
         /// <summary>Charge le domaine de départ (ou celui de la copie reprise) et ouvre la fenêtre de l'exercice.</summary>
-        private void StartLab(LabDefinition lab, bool labMode, LabSubmission? resumed = null, string? submissionPath = null)
+        private void StartLab(LabDefinition lab, bool labMode, LabSubmission? resumed = null, string? submissionPath = null, string? recoveredFrom = null)
         {
-            var session = resumed != null ? LabSession.Resume(resumed) : LabSession.Begin(lab, DateTime.Now);
+            var session = resumed != null ? LabSession.Resume(resumed, recoveredFrom: recoveredFrom) : LabSession.Begin(lab, DateTime.Now);
             ShowLabDomain(session, resumed?.Work ?? session.NewWorkingCopy());
             CurrentLab = new LabViewModel(session, CurrentDocument, () => ShowLabDomain(session, session.NewWorkingCopy()), _dialogs, resumed, submissionPath);
             MarkSaved(); // les réponses reprises font partie de l'état enregistré

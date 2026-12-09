@@ -73,5 +73,7 @@ The copy holds the scenario received, the work of this SMAG-X's workstations (th
 
 You can save your copy at any time, and again later, on the same file: hand in only the last one. Two copies of the same work session are flagged at grading as copies of each other. In a lab too, the button is there, for work to hand in.
 
+In an exam, after each save, the scenario panel shows an eight-character **hand-in code** (`ABCD-EFGH`). It changes at each save: copy the last one onto the attendance sheet before leaving. Your trainer compares it with the code of the copy they receive. The copy also keeps the time of the opening and of each save, the measured duration, and the other SMAD-X, SMAR-X or SMAG-X windows open during the exam: your trainer sees them.
+
 !!! note "By two, on two computers"
     Each learner saves their copy on their SMAG-X: it holds their workstation and the shared forge. Studio grades each copy on the objectives of its role and those of the forge; the objectives of the other's workstation, absent from the copy, are not counted, and Studio says so.

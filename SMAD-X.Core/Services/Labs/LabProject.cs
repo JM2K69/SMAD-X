@@ -57,7 +57,7 @@ namespace SMADX.Services.Labs
         public string ReportsFolder => Path.Combine(ResultsFolder, N("comptes-rendus", "reports"));
 
         /// <summary>L'exemplaire du formateur : « 1-formateur/&lt;id&gt;.smadx-lab.json ».</summary>
-        public string LabPath(string labId) => Path.Combine(TrainerFolder, labId + LabService.FileExtension);
+        public string LabPath(string labId) => Path.Combine(TrainerFolder, LabIds.ForFileName(labId) + LabService.FileExtension);
 
         /// <summary>Le sujet : le même nom que l'exemplaire, dans le dossier à distribuer.</summary>
         public string SubjectPath(string labPath) => Path.Combine(HandOutFolder, Path.GetFileName(labPath));
@@ -122,7 +122,8 @@ namespace SMADX.Services.Labs
         {
             if (!Directory.Exists(chosen) || !Directory.EnumerateFileSystemEntries(chosen).Any()) return chosen;
             if (OfRoot(chosen) is { } existing && File.Exists(existing.LabPath(labId))) return chosen;
-            return Path.Combine(chosen, labId);
+            // Un identifiant piégé (« ..\..\Bureau », un chemin complet) ne sort pas du dossier choisi
+            return LabIds.Under(chosen, labId);
         }
 
         /// <summary>
@@ -132,9 +133,9 @@ namespace SMADX.Services.Labs
         public static string RootForNew(string chosen, string labId)
         {
             if (!Directory.Exists(chosen) || !Directory.EnumerateFileSystemEntries(chosen).Any()) return chosen;
-            var root = Path.Combine(chosen, labId);
+            var root = LabIds.Under(chosen, labId);
             for (var n = 2; Directory.Exists(root) && Directory.EnumerateFileSystemEntries(root).Any(); n++)
-                root = Path.Combine(chosen, $"{labId}-{n}");
+                root = LabIds.Under(chosen, $"{LabIds.ForFileName(labId)}-{n}");
             return root;
         }
 

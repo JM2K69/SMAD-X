@@ -153,7 +153,7 @@ namespace SMADX.Services.Labs
             var name = string.IsNullOrWhiteSpace(student) ? "copie" : student.Trim();
             foreach (var c in Path.GetInvalidFileNameChars())
                 name = name.Replace(c, '_');
-            return $"{labId}_{name}{FileExtension}";
+            return $"{LabIds.ForFileName(labId)}_{name}{FileExtension}";
         }
     }
 }

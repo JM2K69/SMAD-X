@@ -860,19 +860,22 @@
                             </StackPanel>
                             <Grid ColumnDefinitions="*,12,400">
                                 <DockPanel Grid.Column="0">
-                                    <Grid DockPanel.Dock="Top" ColumnDefinitions="190,80,55,55,150,130,*" Margin="12,0,12,4">
+                                    <Grid DockPanel.Dock="Top" ColumnDefinitions="190,80,55,55,150,130,Auto,*" Margin="12,0,12,4">
                                         <TextBlock Grid.Column="0" Classes="hint" FontWeight="SemiBold" Text="{Binding [Submissions.Student], Source={StaticResource S}}"/>
                                         <TextBlock Grid.Column="1" Classes="hint" FontWeight="SemiBold" Text="{Binding [Submissions.Grade], Source={StaticResource S}}"/>
                                         <TextBlock Grid.Column="2" Classes="hint" FontWeight="SemiBold" Text="%"/>
                                         <TextBlock Grid.Column="3" Classes="hint" FontWeight="SemiBold" Text="{Binding [Submissions.Hints], Source={StaticResource S}}"/>
                                         <TextBlock Grid.Column="4" Classes="hint" FontWeight="SemiBold" Text="{Binding [Submissions.Objectives], Source={StaticResource S}}"/>
                                         <TextBlock Grid.Column="5" Classes="hint" FontWeight="SemiBold" Text="{Binding [Submissions.SavedAt], Source={StaticResource S}}"/>
-                                        <TextBlock Grid.Column="6" Classes="hint" FontWeight="SemiBold" Text="{Binding [Submissions.Remarks], Source={StaticResource S}}"/>
+                                        <!-- Examen : le code de remise de chaque copie, à comparer à la feuille d'émargement -->
+                                        <TextBlock Grid.Column="6" Width="105" Classes="hint" FontWeight="SemiBold" IsVisible="{Binding ShowHandInCodes}"
+                                                   Text="{Binding [Submissions.HandInCode], Source={StaticResource S}}" ToolTip.Tip="{Binding [Submissions.HandInCode.Tip], Source={StaticResource S}}"/>
+                                        <TextBlock Grid.Column="7" Classes="hint" FontWeight="SemiBold" Text="{Binding [Submissions.Remarks], Source={StaticResource S}}"/>
                                     </Grid>
                                     <ListBox Classes="plain" Background="{DynamicResource CodeBg}" CornerRadius="8" ItemsSource="{Binding Submissions}" SelectedItem="{Binding SelectedSubmission}">
                                         <ListBox.ItemTemplate>
                                             <DataTemplate>
-                                                <Grid ColumnDefinitions="190,80,55,55,150,130,*">
+                                                <Grid ColumnDefinitions="190,80,55,55,150,130,Auto,*">
                                                     <TextBlock Grid.Column="0" Text="{Binding Student}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding FileName}"/>
                                                     <TextBlock Grid.Column="1" Text="{Binding Grade}" FontWeight="SemiBold"/>
                                                     <TextBlock Grid.Column="2" Text="{Binding Percent}"/>
@@ -889,7 +892,8 @@
                                                         </ItemsControl.ItemTemplate>
                                                     </ItemsControl>
                                                     <TextBlock Grid.Column="5" Text="{Binding SavedAt}" Foreground="{DynamicResource TextMuted}"/>
-                                                    <TextBlock Grid.Column="6" Text="{Binding Remarks}" Foreground="{Binding RemarksColor}" TextWrapping="Wrap"/>
+                                                    <TextBlock Grid.Column="6" Width="105" Text="{Binding HandInCode}" FontFamily="Consolas,Menlo,monospace" IsVisible="{Binding IsExam}"/>
+                                                    <TextBlock Grid.Column="7" Text="{Binding Remarks}" Foreground="{Binding RemarksColor}" TextWrapping="Wrap"/>
                                                 </Grid>
                                             </DataTemplate>
                                         </ListBox.ItemTemplate>

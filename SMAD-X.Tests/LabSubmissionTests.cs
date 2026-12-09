@@ -178,7 +178,7 @@ public class LabSubmissionTests
 
         Assert.Equal("Bob  Alice 20/20 [8m", rows[0].Student);
         Assert.DoesNotContain(rows[0].Student, char.IsControl);
-        Assert.Equal("\\!\\[x\\]\\(https://x.example/a.png\\)", SafeText.Markdown("![x](https://x.example/a.png)"));
+        Assert.Equal("\\!\\[x\\]\\(https\\://x.example/a.png\\)", SafeText.Markdown("![x](https://x.example/a.png)"));
     }
 
     [Fact]

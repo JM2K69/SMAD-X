@@ -2,6 +2,7 @@ using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SMADX.Models;
+using SMADX.Services.Labs;
 using SMADX.ViewModels;
 using SMAGX.Labs;
 
@@ -66,6 +67,8 @@ public sealed partial class ScenarioViewModel : ObservableObject
     {
         Lab = lab;
         Mode = mode;
+        // Examen : la trace (ouverture notée sur le poste, horloge monotone, autres fenêtres) part dans chaque copie
+        Trail = lab.Exam ? new ExamTrailRecorder(SmagxLabService.ExamKey(lab), SessionId, StartedOn) : null;
         Build();
         _clock.Tick += (_, _) => OnPropertyChanged(nameof(ElapsedLabel));
         _clock.Start();
@@ -78,7 +81,47 @@ public sealed partial class ScenarioViewModel : ObservableObject
     /// <summary>La session de travail, écrite dans la copie : deux copies de la même session se repèrent à la correction.</summary>
     public Guid SessionId { get; } = Guid.NewGuid();
 
-    public int ElapsedMinutes => (int)Math.Round((DateTime.Now - StartedOn).TotalMinutes);
+    /// <summary>Trace d'examen de cette séance ; null en entraînement.</summary>
+    public ExamTrailRecorder? Trail { get; }
+
+    public int ElapsedMinutes => Elapsed(DateTime.Now);
+
+    /// <summary>
+    /// Temps passé, en minutes. En examen, il compte aussi à l'horloge monotone : reculer l'heure du poste ne le
+    /// raccourcit pas.
+    /// </summary>
+    public int Elapsed(DateTime now) => Trail?.SittingMinutes(now) ?? (int)Math.Round((now - StartedOn).TotalMinutes);
+
+    /// <summary>
+    /// La copie à enregistrer au nom de l'élève : le scénario reçu, son travail, les indices consultés, le temps passé
+    /// et, en examen, la trace d'examen.
+    /// </summary>
+    public SmagxSubmission Copy(string student, string? studentId, SmagxWork work, DateTime now)
+    {
+        var name = student.Trim();
+        return new SmagxSubmission
+        {
+            Student = name, StudentId = string.IsNullOrWhiteSpace(studentId) ? null : studentId.Trim(),
+            LabId = Lab.Id, SessionId = SessionId, StartedOn = StartedOn, SavedAt = now,
+            ElapsedMinutes = Elapsed(now), Mode = Mode.ToString(), HintsUsed = HintsUsed,
+            Lab = Lab, Work = work, Trail = Trail?.Snapshot(name, now)
+        };
+    }
+
+    /// <summary>Code de remise de la dernière copie d'examen enregistrée, à recopier sur la feuille d'émargement.</summary>
+    [ObservableProperty] private string _handInCode = "";
+
+    public bool HasHandInCode => HandInCode.Length > 0;
+    partial void OnHandInCodeChanged(string value) => OnPropertyChanged(nameof(HasHandInCode));
+
+    /// <summary>La copie est enregistrée (<paramref name="submission"/>, scellée) : en examen, son code de remise s'affiche.</summary>
+    public void Saved(string path, SmagxSubmission submission)
+    {
+        CopyStatus = Text.T($"Copie enregistrée : {Path.GetFileName(path)}", $"Copy saved: {Path.GetFileName(path)}");
+        Trail?.RecordSaved(submission.Trail);
+        // Le code de remise change à chaque enregistrement : l'élève recopie le dernier sur la feuille d'émargement
+        HandInCode = IsExam ? SMADX.Services.Labs.HandInCode.From(submission.Seal) ?? "" : "";
+    }
 
     /// <summary>« 12 min / 25 » : le temps passé et la durée prévue.</summary>
     public string ElapsedLabel => Text.T($"Temps : {ElapsedMinutes} min / {Lab.DurationMinutes}", $"Time: {ElapsedMinutes} min / {Lab.DurationMinutes}");

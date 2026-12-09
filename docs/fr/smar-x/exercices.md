@@ -75,6 +75,8 @@ Avec son nom et, s'il le veut, son **identifiant** (son numéro ou son adresse, 
 
 En examen, il n'y a ni indice, ni score, ni **Recommencer**. **Vérifier** n'est disponible que si le formateur l'a permis : il montre alors seulement les objectifs atteints, sans explication. L'apprenant enregistre sa copie et la rend au formateur.
 
+Après chaque enregistrement d'une copie d'examen, SMAR-X affiche un **code de remise** de huit caractères (`ABCD-EFGH`). Il change à chaque enregistrement : l'apprenant recopie le dernier sur la feuille d'émargement avant de partir. Le formateur le compare à celui de la copie qu'il reçoit. La copie garde aussi l'heure de l'ouverture et de chaque enregistrement, la durée mesurée, et les autres fenêtres de SMAD-X, SMAR-X ou SMAG-X ouvertes pendant l'examen : le formateur les voit.
+
 L'exemplaire du formateur d'un examen contient le corrigé des questions et, si **Vérifier** n'est pas permis, les vérifications des objectifs : SMAR-X refuse de l'ouvrir. On distribue le sujet, qui ne les a pas : l'apprenant ne peut pas corriger sa copie avant de la rendre.
 
 ## Les exercices fournis

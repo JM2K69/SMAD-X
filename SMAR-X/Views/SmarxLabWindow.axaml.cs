@@ -43,10 +43,11 @@ namespace SMARX.Views
                 SuggestedFileName = vm.SuggestedFileName
             });
             if (file == null) return;
+            var submission = vm.Submission();
             await using (var stream = await file.OpenWriteAsync())
             await using (var writer = new StreamWriter(stream))
-                await writer.WriteAsync(SmarxLabService.SerializeSubmission(vm.Submission()));
-            vm.Saved(file.Name);
+                await writer.WriteAsync(SmarxLabService.SerializeSubmission(submission));
+            vm.Saved(file.Name, submission);
         }
     }
 }

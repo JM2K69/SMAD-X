@@ -22,6 +22,7 @@ public static class SmagxLabValidator
             return issues;
         }
         if (string.IsNullOrWhiteSpace(lab.Id)) Add(LabIssueLevel.Error, "L'exercice n'a pas d'identifiant.", "The lab has no ID.");
+        else if (!LabIds.IsValid(lab.Id)) Add(LabIssueLevel.Error, LabIds.InvalidMessage.Fr, LabIds.InvalidMessage.En);
         foreach (var (language, code) in new[] { ("français", "fr-FR"), ("anglais", "en-US") })
         {
             if (string.IsNullOrWhiteSpace(lab.Title.GetValueOrDefault(code))) Add(LabIssueLevel.Warning, $"Pas de titre en {language}.", $"No title in {language}.");

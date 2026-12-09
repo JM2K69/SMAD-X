@@ -112,7 +112,7 @@ namespace SMADX.Services.Labs
         /// </summary>
         private static int CreateMissing(IReadOnlyList<LabCheck> checks, ADObject domain, DateTime now)
         {
-            var objects = LabAuthoring.AllObjects(domain).ToList();
+            var objects = LabDomainBuilder.Flatten(domain).ToList();
             bool Exists(string name) => objects.Any(o => string.Equals(o.Name, name, StringComparison.OrdinalIgnoreCase)
                                                          || string.Equals(o.DistinguishedName, name, StringComparison.OrdinalIgnoreCase));
 

@@ -38,6 +38,8 @@ namespace SMADX.Services.Labs
 
                 var lab = root.Deserialize<LabDefinition>(Options)
                           ?? throw new LabFormatException("Exercice vide.");
+                if (!LabIds.IsHarmless(lab.Id))
+                    throw new LabFormatException($"Identifiant d'exercice refusé : « {lab.Id} » sortirait du dossier de l'exercice.");
                 if (lab.Start?.Domain == null)
                     throw new LabFormatException("Le domaine de départ de l'exercice est vide.");
                 ADDataService.RestoreParentReferences(lab.Start.Domain, null);
@@ -134,7 +136,7 @@ namespace SMADX.Services.Labs
 
         /// <summary>Nom proposé pour le sujet : « id.sujet.smadx-lab.json » (« id.subject… » en anglais).</summary>
         public static string SubjectFileName(string labId, string culture) =>
-            labId + (culture.StartsWith("en", StringComparison.OrdinalIgnoreCase) ? ".subject" : ".sujet") + FileExtension;
+            LabIds.ForFileName(labId) + (culture.StartsWith("en", StringComparison.OrdinalIgnoreCase) ? ".subject" : ".sujet") + FileExtension;
 
         /// <summary>Exercices fournis avec l'application, triés par niveau puis par titre.</summary>
         public IReadOnlyList<LabDefinition> BuiltInLabs()

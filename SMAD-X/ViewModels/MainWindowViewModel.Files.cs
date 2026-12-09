@@ -56,7 +56,7 @@ namespace SMADX.ViewModels
             StatusMessage = string.Format(Loc["Status.DomainCreated"], request.DomainName, tieringStatus, WindowsServerProfile.For(request.Version).Name);
         }
 
-        [RelayCommand]
+        [RelayCommand(CanExecute = nameof(CanSaveDomain))]
         private Task SaveToFile() => RunFileCommandAsync(async () =>
         {
             if (RootObject == null) return;
@@ -105,7 +105,7 @@ namespace SMADX.ViewModels
             StatusMessage = string.Format(Loc["Status.Loaded"], path) + siteInfo + migration;
         }
 
-        [RelayCommand]
+        [RelayCommand(CanExecute = nameof(CanSaveDomain))]
         private Task ExportToJson() => RunFileCommandAsync(async () =>
         {
             if (RootObject == null) return;

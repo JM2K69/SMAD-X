@@ -48,6 +48,8 @@ public partial class App : Application
         {
             if (e.ExceptionObject is Exception ex) ErrorReporter.Log("SMAG-X fatal", ex);
         };
+        // Trace des examens : registre des ouvertures sur ce poste, autres fenêtres de SMAD-X, SMAR-X ou SMAG-X repérées
+        SMADX.Services.Labs.ExamTrailRecorder.Configure("SMAG-X");
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             var window = new MainWindow();

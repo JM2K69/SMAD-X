@@ -1,4 +1,5 @@
 using System.Text;
+using SMADX.Services.Labs;
 
 namespace SMAGX.Labs;
 
@@ -42,7 +43,7 @@ public sealed class SmagxLabProject
     public string GradesPath => Path.Combine(ResultsFolder, N("notes.csv", "grades.csv"));
     public string MoodlePath => Path.Combine(ResultsFolder, N("notes-moodle.csv", "grades-moodle.csv"));
 
-    public string LabPath(string labId) => Path.Combine(TrainerFolder, labId + SmagxLab.FileExtension);
+    public string LabPath(string labId) => Path.Combine(TrainerFolder, LabIds.ForFileName(labId) + SmagxLab.FileExtension);
     public string SubjectPath(string labPath) => Path.Combine(HandOutFolder, Path.GetFileName(labPath));
 
     public static SmagxLabProject Create(string root, string culture)
@@ -89,9 +90,9 @@ public sealed class SmagxLabProject
     public static string RootForNew(string chosen, string labId)
     {
         if (!Directory.Exists(chosen) || !Directory.EnumerateFileSystemEntries(chosen).Any()) return chosen;
-        var root = Path.Combine(chosen, labId);
+        var root = LabIds.Under(chosen, labId);
         for (var n = 2; Directory.Exists(root) && Directory.EnumerateFileSystemEntries(root).Any(); n++)
-            root = Path.Combine(chosen, $"{labId}-{n}");
+            root = LabIds.Under(chosen, $"{LabIds.ForFileName(labId)}-{n}");
         return root;
     }
 

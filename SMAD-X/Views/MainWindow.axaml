@@ -60,6 +60,9 @@
                     <Separator/>
                     <MenuItem Header="{Binding MenuFileExportJson}" Command="{Binding #MainWindowRoot.DataContext.ExportToJsonCommand}" InputGesture="Ctrl+E"/>
                     <MenuItem Header="{Binding MenuFileGenerateImportScript}" Command="{Binding #MainWindowRoot.DataContext.GenerateImportScriptCommand}" InputGesture="Ctrl+I"/>
+                    <!-- L'export d'un vrai AD, avant de le partager ; jamais en mode exercice ni en examen -->
+                    <MenuItem Header="{Binding MenuFilePseudonymize}" Command="{Binding #MainWindowRoot.DataContext.PseudonymizeDomainCommand}"
+                              IsVisible="{Binding #MainWindowRoot.DataContext.IsFreeMode}"/>
                     <MenuItem Header="{Binding MenuFileExportReport}" Command="{Binding #MainWindowRoot.DataContext.ExportReportCommand}" InputGesture="Ctrl+Shift+R"/>
                     <MenuItem Header="{Binding MenuFileImportDescription}" Command="{Binding #MainWindowRoot.DataContext.ImportDescriptionCommand}" InputGesture="Ctrl+Shift+M"/>
                     <Separator/>

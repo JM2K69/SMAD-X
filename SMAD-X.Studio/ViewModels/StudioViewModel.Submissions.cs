@@ -25,6 +25,15 @@ namespace SMADX.Studio.ViewModels
         public int Hints => Graded.HintsUsed;
         public int ToReview => Graded.ToReview;
 
+        /// <summary>Examen : la colonne « Code de remise » est affichée.</summary>
+        public bool IsExam => Lab.Exam;
+
+        /// <summary>
+        /// Examen : le code de remise tiré du sceau de la copie, à comparer à celui de la feuille d'émargement (« — » sans
+        /// sceau lisible) ; vide hors examen.
+        /// </summary>
+        public string HandInCode => Lab.Exam ? SMADX.Services.Labs.HandInCode.From(Graded.Submission?.Seal) ?? "—" : "";
+
         /// <summary>
         /// Une pastille par objectif puis par question : verte atteint, orange en partie, rouge non atteint, grise à noter ;
         /// aucune pour une copie non corrigée.
@@ -98,6 +107,9 @@ namespace SMADX.Studio.ViewModels
         [ObservableProperty] private string _classSummary = "";
 
         public bool HasSubmissions => Submissions.Count > 0;
+
+        /// <summary>Copies d'un examen : la liste montre la colonne « Code de remise ».</summary>
+        public bool ShowHandInCodes => Submissions.Any(s => s.IsExam);
 
         /// <summary>Barème des notes exportées (CSV, Moodle, comptes rendus) : sur 20 par défaut.</summary>
         [ObservableProperty] private int _scale = SubmissionGrader.DefaultScale;
@@ -193,6 +205,7 @@ namespace SMADX.Studio.ViewModels
                   + (toReview > 0 ? " " + string.Format(Text["Submissions.ToReview"], toReview) : "")
                 : _graded.Count > 0 ? string.Format(Text["Submissions.NoneGraded"], _graded.Count) : Text["Submissions.None"];
             OnPropertyChanged(nameof(HasSubmissions));
+            OnPropertyChanged(nameof(ShowHandInCodes));
             OnPropertyChanged(nameof(HasUnsignedMarks));
             ExportGradesCommand.NotifyCanExecuteChanged();
             ExportMoodleCommand.NotifyCanExecuteChanged();
@@ -412,6 +425,7 @@ namespace SMADX.Studio.ViewModels
             SelectedSubmission = null;
             ClassSummary = Text["Submissions.None"];
             OnPropertyChanged(nameof(HasSubmissions));
+            OnPropertyChanged(nameof(ShowHandInCodes));
             OnPropertyChanged(nameof(HasUnsignedMarks));
             SignUnsignedMarksCommand.NotifyCanExecuteChanged();
             ExportGradesCommand.NotifyCanExecuteChanged();

@@ -338,6 +338,7 @@ Colors are configurable via `Settings > Tier Configuration`.
 |---|---|
 | **SMAD-X.Labs** | Shared foundation, with neither Active Directory nor UI: FR/EN translations and Markdown sheets, comprehension questions and their grading, submission seal and work session, trainer marks, log, safe text |
 | **SMAD-X.Core** | Active Directory engine: models, files, audit, attack paths, tiering, labs, exports |
+| **SMAD-X.Authoring** | For Studio only: the recipes (one lab per recommendation) and the suggested solution; the learners' application does not ship them |
 | **SMAD-X.UI** | Shared Avalonia elements: Markdown rendering, light / dark theme |
 | **SMAD-X** | The application |
 | **SMAD-X.Studio** | The trainer's tool: creates labs and grades submissions |

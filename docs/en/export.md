@@ -10,12 +10,44 @@
 
 Of the permissions, it keeps those that give control, sorted into the SMAD-X categories (see [Modeling](modeling.md#delegations)) and named as in AD (extended rights, creating objects of a class): on OUs, containers and the domain, all of them; on an account, a group, a computer or a GPO, the ACEs set on the object itself, without those its class gives everywhere (it reads them in the schema's `defaultSecurityDescriptor`). Full control inherited by a single class of objects is read as such: on computers, it is their management; on BitLocker recovery information or contacts, it is control of no account. Everyone and Authenticated Users are recognised whatever the language of Windows. Accounts and groups are named by their identifier (`sAMAccountName`), the one memberships, delegations and GPOs refer to: `CN=Jean Dupont` becomes `jdupont`; computers keep their name. An account's primary group becomes a membership when it is not Domain Users (Domain Controllers for a DC, Domain Guests for Guest): an account made administrator by its primary group alone does not go unnoticed. Containers of other classes (LostAndFound, the Password Settings Container and its PSOs…) are read too. Finally, the script notes the Windows Server version of the oldest domain controller, the one that promoted the domain if it is still there: SMAD-X shows it in the domain's **Password policy** section. It also reads each computer's LAPS password expiration and who can read the password (legacy LAPS or Windows LAPS, from the forest schema), and who can read each gMSA password. Local administrators are not in the directory: every computer gets those of a joined machine (Domain Admins, Builtin Administrators on a DC). Sessions are not collected: add them in SMAD-X to show where an administrator logs on. Only active GPO links are read. Of the GPO settings, the script reads in SYSVOL those that change attack paths: logon denials (locally, through Remote Desktop) and restricted groups for the local Administrators group (`GptTmpl.inf`), local administrators added by preferences (`Groups.xml`), and the queries of the WMI filter, from which SMAD-X reads the type of computers targeted (servers, workstations or all, from `ProductType`). Accounts and groups are named as in the tree, whatever the language of Windows. Finally, it reads the forest's authentication silos: their identities and computers, their mode (enforced when both the silo and its user policy are) and the computers this policy also allows; a policy that does not restrict where authentication comes from lets their identities authenticate from anywhere.
 
+A description that holds a control character (Word's manual line break, pasted with Shift+Enter, for instance) is written escaped: the file stays readable, and SMAD-X reads the description back as it was.
+
 This is the fastest way to **audit an existing domain** and look for attack paths in it, without installing an agent or granting SMAD-X any right: the script only reads.
 
 Only the permissions that give control are kept: full control, changing the permissions or the owner, password reset, writing the members of a group or every attribute, directory replication. Read access and denied permissions (`Deny`) are ignored.
 
 !!! note "Reading a directory, never writing it"
     SMAD-X produces no script that changes a real Active Directory: what is learned in the simulator is done again by hand, knowingly, in a test domain.
+
+!!! warning "Personal and sensitive data"
+    The export of a real domain holds personal data: people's names and descriptions as they were typed (a phone number, sometimes a password). It also holds the organization's attack map: its privileged accounts, its weak permissions, its paths to the domain controllers.
+
+    Treat it like a confidential audit report. Do not put it on a share, in a Git repository or on a course platform. Delete it after use. To turn it into an example or a lab, [pseudonymize it](#pseudonymizing-an-exported-domain) first.
+
+The script dates the export (the domain's `ExportedAt` field): SMAD-X Studio thus knows the domain comes from a real directory, and warns before turning it into a lab (see [SMAD-X Studio](labs/studio.md)). An export from an older version is recognized by its GPOs, which the directory names by their GUID.
+
+## Pseudonymizing an exported domain
+
+**File > Pseudonymize Domain...** replaces, after confirmation, the names, descriptions and DNs of the displayed domain with pseudonyms:
+
+- accounts become `firstname.lastname` (`olivia.smith`), groups `Group-001`, computers `COMP-001`, domain controllers `DC-01`, OUs `OU-001`, GPOs `GPO-001`, sites `Site-01`;
+- the domain becomes `company.local` (`entreprise.local` when SMAD-X is in French), its NetBIOS name `COMPANY`;
+- SPN host names, subnets and the domain's own GUIDs change too; a subnet becomes a private block of the same size, in `10.0.0.0/8`;
+- descriptions are emptied, and so are the locations of sites and subnets.
+
+What stays:
+
+- the objects AD creates itself (Administrator, krbtgt, Domain Admins, Builtin, the default GPOs…), with the description SMAD-X gives them;
+- well-known principals (Everyone, SYSTEM…) and the objects of the [tiering models](tiering.md);
+- everything that makes the domain's security: memberships, permissions, owners, account options, delegations, tiers and dates.
+
+Every reference follows its object: the audit and the attack paths give the same results as before.
+
+Pseudonyms are numbered in a random order. They cannot be derived from the real names, and two pseudonymizations of the same file do not give the same names.
+
+The command changes the displayed domain, not the file. Save it under another name (**File > Save...**), then delete the original export. Pseudonymization is undone in one step (`Ctrl+Z`). It is not offered during a lab or an exam.
+
+SMAD-X reads no email addresses, no phone numbers, no separate first and last names: in an export, only names, descriptions and DNs carry personal data. Still, read the domain again before sharing it.
 
 ## The documentation report
 

@@ -610,15 +610,10 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
         try
         {
             var work = await Task.Run(() => SmagxWork.Capture(stations, forges));
-            var now = DateTime.Now;
-            await File.WriteAllTextAsync(path, SmagxLabService.SerializeSubmission(new SmagxSubmission
-            {
-                Student = student.Name.Trim(), StudentId = string.IsNullOrWhiteSpace(student.Id) ? null : student.Id.Trim(),
-                LabId = scenario.Lab.Id, SessionId = scenario.SessionId, StartedOn = scenario.StartedOn, SavedAt = now,
-                ElapsedMinutes = scenario.ElapsedMinutes, Mode = scenario.Mode.ToString(), HintsUsed = scenario.HintsUsed,
-                Lab = scenario.Lab, Work = work
-            }));
-            scenario.CopyStatus = Text.T($"Copie enregistrée : {Path.GetFileName(path)}", $"Copy saved: {Path.GetFileName(path)}");
+            var copy = scenario.Copy(student.Name, student.Id, work, DateTime.Now);
+            await File.WriteAllTextAsync(path, SmagxLabService.SerializeSubmission(copy));
+            // En examen, le code de remise de la copie s'affiche, à recopier sur la feuille d'émargement
+            scenario.Saved(path, copy);
         }
         catch (ForgeUnavailableException)
         {

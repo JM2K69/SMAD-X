@@ -32,8 +32,18 @@ namespace SMADX.Services.Labs
         /// <summary>Minutes déjà passées lors des séances précédentes (copie reprise).</summary>
         public int ElapsedBefore { get; }
 
-        /// <summary>Temps passé sur l'exercice, en minutes entamées, séances reprises comprises.</summary>
-        public int ElapsedMinutes(DateTime now) => ElapsedBefore + (int)Math.Ceiling(Math.Max(0, (now - OpenedAt).TotalMinutes));
+        /// <summary>
+        /// Temps passé sur l'exercice, en minutes entamées, séances reprises comprises. En examen, la séance en cours
+        /// compte aussi à l'horloge monotone : reculer l'heure du poste ne la raccourcit pas.
+        /// </summary>
+        public int ElapsedMinutes(DateTime now) =>
+            ElapsedBefore + (Trail?.SittingMinutes(now) ?? (int)Math.Ceiling(Math.Max(0, (now - OpenedAt).TotalMinutes)));
+
+        /// <summary>Trace d'examen de cette séance ; null en entraînement.</summary>
+        public ExamTrailRecorder? Trail { get; private init; }
+
+        /// <summary>Clé d'un examen SMAD-X dans le registre des ouvertures du poste.</summary>
+        public static string ExamKey(LabDefinition lab) => ExamTrailRecorder.KeyFor("SMAD-X", lab.Id, LabSubmissionService.StartFingerprint(lab));
 
         public LabDefinition Lab { get; }
 
@@ -46,7 +56,11 @@ namespace SMADX.Services.Labs
         /// <summary>Domaine de départ préparé, référence de la comparaison « non modifié » (identifiants de l'exercice).</summary>
         public ADRootDocument Start { get; }
 
-        public static LabSession Begin(LabDefinition lab, DateTime now, Guid? sessionId = null) => new(lab, now, sessionId ?? Guid.NewGuid(), now, 0);
+        public static LabSession Begin(LabDefinition lab, DateTime now, Guid? sessionId = null)
+        {
+            var id = sessionId ?? Guid.NewGuid();
+            return new(lab, now, id, now, 0) { Trail = lab.Exam ? new ExamTrailRecorder(ExamKey(lab), id, now) : null };
+        }
 
         /// <summary>
         /// Reprises de la copie alors que son sceau était rompu ou absent : elles passent dans chaque copie enregistrée
@@ -58,13 +72,17 @@ namespace SMADX.Services.Labs
         /// Reprend une copie enregistrée : même exercice, même date de départ, même session ; le temps passé continue.
         /// Une copie au sceau rompu ou absent (retouchée hors de SMAD-X) laisse une trace dans les copies suivantes.
         /// </summary>
-        public static LabSession Resume(LabSubmission submission, DateTime? now = null)
+        /// <param name="recoveredFrom">Nom de la copie de secours reprise (SMAD-X s'était fermé sans enregistrer), sinon null.</param>
+        public static LabSession Resume(LabSubmission submission, DateTime? now = null, string? recoveredFrom = null)
         {
             var at = now ?? DateTime.Now;
             var altered = submission.AlteredResumes?.Where(a => a != null).ToList() ?? [];
             if (submission.SealCheck != SubmissionSeal.Valid)
                 altered.Add(new AlteredResume { At = at, Seal = submission.SealCheck });
-            return new(submission.Lab, submission.StartedOn, submission.SessionId, at, submission.ElapsedMinutes ?? 0) { AlteredResumes = altered };
+            var trail = submission.Lab.Exam
+                ? new ExamTrailRecorder(ExamKey(submission.Lab), submission.SessionId, at, submission.Trail, recoveredFrom)
+                : null;
+            return new(submission.Lab, submission.StartedOn, submission.SessionId, at, submission.ElapsedMinutes ?? 0) { AlteredResumes = altered, Trail = trail };
         }
 
         /// <summary>
@@ -90,6 +108,7 @@ namespace SMADX.Services.Labs
             SessionId = SessionId,
             StartedOn = StartedOn,
             AlteredResumes = AlteredResumes.Count > 0 ? [.. AlteredResumes] : null,
+            Trail = Trail?.Snapshot(student, now),
             SavedAt = now,
             ElapsedMinutes = ElapsedMinutes(now),
             EngineVersion = EngineInfo.Version,

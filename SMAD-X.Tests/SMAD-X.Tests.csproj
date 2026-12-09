@@ -22,6 +22,7 @@
   <ItemGroup>
     <ProjectReference Include="..\SMAD-X\SMAD-X.csproj" />
     <ProjectReference Include="..\SMAD-X.Studio\SMAD-X.Studio.csproj" />
+    <ProjectReference Include="..\SMAD-X.Authoring\SMAD-X.Authoring.csproj" />
   </ItemGroup>
 
   <!-- Domaines d'exemple des chemins d'attaque, vérifiés par AttackPathSampleTests -->

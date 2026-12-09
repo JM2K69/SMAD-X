@@ -96,6 +96,11 @@ namespace SMADX.Services
             L(s, "function ConvertTo-JsonString([string]$str) {");
             L(s, "    if ($null -eq $str) { return '' }");
             L(s, "    $str = $str.Replace('\\','\\\\').Replace('\"','\\\"').Replace(\"`n\",'\\n').Replace(\"`r\",'\\r').Replace(\"`t\",'\\t')");
+            // Tout autre caractère de contrôle (U+000B, le saut de ligne manuel de Word…) rendrait le JSON illisible
+            L(s, "    # Any other control character (U+000B, Word's manual line break...) would make the whole JSON unreadable");
+            L(s, "    if ($str -match '[\\x00-\\x1F]') {");
+            L(s, "        $str = [regex]::Replace($str, '[\\x00-\\x1F]', { param($m) '\\u{0:x4}' -f [int]$m.Value[0] })");
+            L(s, "    }");
             L(s, "    return $str");
             L(s, "}");
             L(s, "");
@@ -622,7 +627,10 @@ namespace SMADX.Services
             L(s, "    # and ms-DS-MachineAccountQuota (computers any authenticated user can join)");
             L(s, "    $maqJson = 'null'");
             L(s, "    $serverVersionJson = 'null'");
+            L(s, "    $exportedAtJson = ''");
             L(s, "    if ($simType -eq 'Domain') {");
+            L(s, "        # Date of the export: SMAD-X Studio knows the domain comes from a real directory and warns before it becomes an exercise");
+            L(s, "        $exportedAtJson = ',\"ExportedAt\":\"' + (Get-Date).ToString('o') + '\"'");
             L(s, "        try {");
             L(s, "            $maq = (Get-ADObject -Identity $dn -Properties 'ms-DS-MachineAccountQuota' -ErrorAction Stop).'ms-DS-MachineAccountQuota'");
             L(s, "            if ($null -ne $maq) { $maqJson = [int]$maq }");
@@ -703,7 +711,7 @@ namespace SMADX.Services
             L(s, "");
             L(s, "    $childrenJson = if ($childParts.Count -gt 0) { '[' + ($childParts -join ',') + ']' } else { '[]' }");
             L(s, "");
-            L(s, "    return \"{`\"Id`\":`\"$id`\",`\"Name`\":`\"$(ConvertTo-JsonString $name)`\",`\"Type`\":`\"$simType`\",`\"Description`\":`\"$description`\",`\"DistinguishedName`\":`\"$(ConvertTo-JsonString $dn)`\",`\"Children`\":$childrenJson,`\"MemberOf`\":$memberOfJson,`\"LinkedGPOs`\":$linkedGPOJson,`\"Delegations`\":$delegationsJson,`\"PSOAppliesTo`\":$psoAppliesToJson,`\"PSOPrecedence`\":$psoPrec,`\"PSOMinPasswordLength`\":$psoMinLen,`\"PSOPasswordHistoryCount`\":$psoHistory,`\"PSOComplexityEnabled`\":$psoComplex,`\"PSOMaxPasswordAgeDays`\":$psoMaxAge,`\"PSOMinPasswordAgeDays`\":$psoMinAge,`\"PSOLockoutThreshold`\":$psoLockThr,`\"PSOLockoutDurationMinutes`\":$psoLockDur,`\"PSOLockoutObservationWindowMinutes`\":$psoLockObs,`\"MachineAccountQuota`\":$maqJson,`\"ServerVersion`\":$serverVersionJson,`\"AccountFlags`\":`\"$accountFlags`\",`\"ServicePrincipalNames`\":$spnJson,`\"AllowedToDelegateTo`\":$delegToJson,`\"AdminCount`\":$adminCountJson,`\"GroupScope`\":$groupScopeJson,`\"GroupCategory`\":$groupCategoryJson,`\"Owner`\":$ownerJson,`\"LapsPasswordExpiration`\":$lapsJson,`\"LocalAdmins`\":$localAdminsJson$gpoJson,`\"LastLogonTimestamp`\":$lastLogonJson,`\"PwdLastSet`\":$pwdLastSetJson,`\"CreatedDate`\":`\"$created`\",`\"ModifiedDate`\":`\"$modified`\"}\"");
+            L(s, "    return \"{`\"Id`\":`\"$id`\",`\"Name`\":`\"$(ConvertTo-JsonString $name)`\",`\"Type`\":`\"$simType`\",`\"Description`\":`\"$description`\",`\"DistinguishedName`\":`\"$(ConvertTo-JsonString $dn)`\",`\"Children`\":$childrenJson,`\"MemberOf`\":$memberOfJson,`\"LinkedGPOs`\":$linkedGPOJson,`\"Delegations`\":$delegationsJson,`\"PSOAppliesTo`\":$psoAppliesToJson,`\"PSOPrecedence`\":$psoPrec,`\"PSOMinPasswordLength`\":$psoMinLen,`\"PSOPasswordHistoryCount`\":$psoHistory,`\"PSOComplexityEnabled`\":$psoComplex,`\"PSOMaxPasswordAgeDays`\":$psoMaxAge,`\"PSOMinPasswordAgeDays`\":$psoMinAge,`\"PSOLockoutThreshold`\":$psoLockThr,`\"PSOLockoutDurationMinutes`\":$psoLockDur,`\"PSOLockoutObservationWindowMinutes`\":$psoLockObs,`\"MachineAccountQuota`\":$maqJson,`\"ServerVersion`\":$serverVersionJson$exportedAtJson,`\"AccountFlags`\":`\"$accountFlags`\",`\"ServicePrincipalNames`\":$spnJson,`\"AllowedToDelegateTo`\":$delegToJson,`\"AdminCount`\":$adminCountJson,`\"GroupScope`\":$groupScopeJson,`\"GroupCategory`\":$groupCategoryJson,`\"Owner`\":$ownerJson,`\"LapsPasswordExpiration`\":$lapsJson,`\"LocalAdmins`\":$localAdminsJson$gpoJson,`\"LastLogonTimestamp`\":$lastLogonJson,`\"PwdLastSet`\":$pwdLastSetJson,`\"CreatedDate`\":`\"$created`\",`\"ModifiedDate`\":`\"$modified`\"}\"");
             L(s, "}");
             L(s, "");
             L(s, "# ── 9. Domain root ─────────────────────────────────────────────────────────");

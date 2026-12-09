@@ -8,5 +8,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\SMAD-X.Core\SMAD-X.Core.csproj" />
+    <!-- LabSolver, pour la solution proposée de chaque exercice -->
+    <ProjectReference Include="..\..\SMAD-X.Authoring\SMAD-X.Authoring.csproj" />
   </ItemGroup>
 </Project>

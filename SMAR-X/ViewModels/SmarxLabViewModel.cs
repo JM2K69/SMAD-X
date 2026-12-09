@@ -83,6 +83,8 @@ namespace SMARX.ViewModels
             Lab = lab;
             _work = work;
             _restart = restart;
+            // Examen : la trace (ouverture notée sur le poste, horloge monotone, autres fenêtres) part dans chaque copie
+            Trail = lab.Exam ? new ExamTrailRecorder(SmarxLabService.ExamKey(lab), SessionId, StartedOn) : null;
             Build(null);
         }
 
@@ -90,7 +92,23 @@ namespace SMARX.ViewModels
         public Guid SessionId { get; } = Guid.NewGuid();
         public DateTime StartedOn { get; private set; } = DateTime.Now;
 
+        /// <summary>Trace d'examen de cette séance ; null en entraînement.</summary>
+        public ExamTrailRecorder? Trail { get; }
+
+        /// <summary>
+        /// Temps passé, en minutes. En examen, il compte aussi à l'horloge monotone : reculer l'heure du poste ne le
+        /// raccourcit pas.
+        /// </summary>
+        public int ElapsedMinutes(DateTime now) => Trail?.SittingMinutes(now) ?? (int)Math.Round((now - StartedOn).TotalMinutes);
+
         public bool IsExam => Lab.Exam;
+
+        /// <summary>Code de remise de la dernière copie d'examen enregistrée, à recopier sur la feuille d'émargement.</summary>
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(HasHandInCode))]
+        private string _handInCode = string.Empty;
+
+        public bool HasHandInCode => HandInCode.Length > 0;
         /// <summary>Score, explications et « Recommencer » : hors examen.</summary>
         public bool ShowGrading => !Lab.Exam;
         public bool CanCheck => !Lab.Exam || Lab.ExamCheck;
@@ -277,30 +295,41 @@ namespace SMARX.ViewModels
             Build(Answers);
         }
 
-        /// <summary>La copie à enregistrer : l'exercice reçu, les serveurs de l'apprenant, ses réponses, ses indices.</summary>
-        public SmarxSubmission Submission()
+        /// <summary>
+        /// La copie à enregistrer : l'exercice reçu, les serveurs de l'apprenant, ses réponses, ses indices et, en examen,
+        /// la trace d'examen.
+        /// </summary>
+        public SmarxSubmission Submission(DateTime? at = null)
         {
-            var now = DateTime.Now;
+            var now = at ?? DateTime.Now;
+            var student = StudentName.Trim();
             return new SmarxSubmission
             {
-                Student = StudentName.Trim(),
+                Student = student,
                 StudentId = string.IsNullOrWhiteSpace(StudentId) ? null : StudentId.Trim(),
                 LabId = Lab.Id,
                 SessionId = SessionId,
                 StartedOn = StartedOn,
                 SavedAt = now,
-                ElapsedMinutes = (int)Math.Round((now - StartedOn).TotalMinutes),
+                ElapsedMinutes = ElapsedMinutes(now),
                 HintsUsed = HintsUsed,
                 Answers = Answers,
                 QuestionChecksUsed = QuestionChecksUsed,
                 Lab = Lab,
-                Work = SmarxLabGrader.Clone(_work())
+                Work = SmarxLabGrader.Clone(_work()),
+                Trail = Trail?.Snapshot(student, now)
             };
         }
 
         public string SuggestedFileName => SmarxLabService.SubmissionFileName(Lab.Id, StudentName);
 
-        public void Saved(string fileName) =>
+        /// <summary>La copie est enregistrée (<paramref name="submission"/>, scellée) : en examen, son code de remise s'affiche.</summary>
+        public void Saved(string fileName, SmarxSubmission submission)
+        {
             SubmissionStatus = Text.T($"Copie enregistrée : {fileName}", $"Copy saved: {fileName}");
+            Trail?.RecordSaved(submission.Trail);
+            // Le code de remise change à chaque enregistrement : l'apprenant recopie le dernier sur la feuille d'émargement
+            HandInCode = IsExam ? SMADX.Services.Labs.HandInCode.From(submission.Seal) ?? string.Empty : string.Empty;
+        }
     }
 }

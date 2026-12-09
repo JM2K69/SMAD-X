@@ -34,6 +34,8 @@ Lancez [SMAD-X Studio](studio.md) (sa propre archive, voir [Installation](../ins
 
 Studio en fait le domaine de départ d'un nouvel exercice, pose le modèle d'énoncé et propose les objectifs tirés de l'audit et des chemins d'attaque.
 
+Un domaine exporté d'un vrai Active Directory contient des données personnelles : pseudonymisez-le d'abord (**Fichier > Pseudonymiser le domaine...** dans SMAD-X, voir [Pseudonymiser un domaine exporté](../export.md#pseudonymiser-un-domaine-exporte)). Sinon, Studio prévient et propose de le faire (voir [Un domaine tiré d'un vrai Active Directory](studio.md#un-domaine-tire-dun-vrai-active-directory)).
+
 ### 2.3 Compléter l'exercice dans Studio
 - onglet **Exercice** : titre, identifiant, niveau, durée et, si besoin, mode examen ;
 - onglet **Énoncé** : l'énoncé en Markdown (voir § 4) ;
@@ -85,7 +87,7 @@ Le fichier reste du JSON lisible (voir § 3). Ne modifiez pas `Start` à la main
 | `Format`, `FormatVersion` | `"smadx-lab"` et `3` (v2 : gardes marquées, réglages d'examen ; v3 : questions et crédit partiel). Un fichier v1 est lu et ses gardes reconnues ; un fichier d'une version plus récente est refusé avec un message clair. |
 | `EngineVersion` | Version de SMAD-X qui a écrit l'exercice ; la correction dépend de ses règles d'audit. |
 | `Exam`, `ExamCheck`, `ExamClosedTools` | Facultatifs. Mode examen, « Vérifier » permis en examen, outils fermés (`Audit`, `FixGuidance`, `AttackPaths`, `Comparison`). |
-| `Id` | Identifiant stable, sans espace. Il sert aussi au nom du compte rendu. |
+| `Id` | Identifiant stable : lettres, chiffres, `.`, `_` ou `-`, sans espace ni `..`, 64 caractères au plus. Il sert de nom de dossier dans Studio et de début du nom des copies et du compte rendu. Un exercice dont l'identifiant est un chemin (`..\..\Bureau`, `C:\Users\…`) est refusé à l'ouverture. |
 | `Title`, `Statement` | Textes par langue (`fr-FR`, `en-US`). Si la langue de l'interface manque, SMAD-X prend le français, puis le premier texte. |
 | `Language` | Facultatif. À renseigner quand le **domaine** est écrit dans une seule langue (noms d'OU, de comptes…) : le menu ne propose alors l'exercice que dans cette langue. Laisser vide pour un exercice bilingue. |
 | `Category` | Facultatif. `"attack-paths"` range l'exercice dans **Exercices > Chemins d'attaque**, `"discovery"` dans **Exercices > Découverte d'AD** ; vide, il va dans **Exercices fournis**. |
@@ -100,7 +102,7 @@ Le fichier reste du JSON lisible (voir § 3). Ne modifiez pas `Start` à la main
 
 ## 4. Écrire un bon énoncé
 
-L'énoncé est en Markdown : titres `#`, listes, **gras**, `code`, liens. Structure recommandée :
+L'énoncé est en Markdown : titres `#`, listes, **gras**, `code`, liens. Au-delà de cinq citations imbriquées (`>`), ou sur une ligne de plus de 10 000 caractères, le texte s'affiche brut, sans mise en forme : un énoncé piégé ne fige pas l'application. Structure recommandée :
 
 ```markdown
 # Organisation : le problème en quelques mots

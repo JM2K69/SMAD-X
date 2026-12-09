@@ -24,6 +24,7 @@ namespace SMARX.Services.Labs
                 return issues;
             }
             if (string.IsNullOrWhiteSpace(lab.Id)) issues.Add(new(LabIssueLevel.Error, T(culture, "L'exercice n'a pas d'identifiant.", "The lab has no ID.")));
+            else if (!LabIds.IsValid(lab.Id)) issues.Add(new(LabIssueLevel.Error, T(culture, LabIds.InvalidMessage.Fr, LabIds.InvalidMessage.En)));
             foreach (var language in new[] { "fr-FR", "en-US" })
                 if (string.IsNullOrWhiteSpace(lab.Title.GetValueOrDefault(language)))
                     issues.Add(new(LabIssueLevel.Warning, T(culture, $"Pas de titre en {language}.", $"No title in {language}.")));

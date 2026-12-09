@@ -31,6 +31,15 @@ Quand un domaine ne peut pas être lu, la barre d'état nomme le fichier et dit 
 - il vient d'une version plus récente de SMAD-X ;
 - ce n'est pas un domaine SMAD-X, avec le détail technique.
 
+### Un domaine tiré d'un vrai Active Directory
+
+Le domaine de départ part chez chaque apprenant avec le sujet. Quand ce domaine vient du [script d'import](../export.md#depuis-un-vrai-active-directory-le-script-dimport) et n'a pas été pseudonymisé, Studio prévient avant de créer l'exercice : l'export contient les noms des personnes, leurs descriptions et la carte d'attaque de l'organisation. Deux choix :
+
+- **Pseudonymiser** : Studio remplace les noms, les descriptions et les DN par des pseudonymes, comme **Fichier > Pseudonymiser le domaine...** dans SMAD-X (voir [Pseudonymiser un domaine exporté](../export.md#pseudonymiser-un-domaine-exporte)). L'audit et les chemins d'attaque ne changent pas. Le titre de l'exercice devient le nom du domaine pseudonymisé, et non plus celui du fichier. Le fichier d'origine n'est pas modifié : supprimez-le après usage.
+- **Garder les vrais noms** : le domaine reste tel quel, par exemple pour un exercice qui ne quitte pas l'organisation.
+
+Un domaine créé dans SMAD-X, ou déjà pseudonymisé, ne déclenche pas cet avertissement.
+
 **Dès sa création**, Studio demande où ranger l'exercice, en proposant le dossier du précédent, et y crée son dossier, rangé par rôle (voir [Les fichiers](#les-fichiers)) : l'exemplaire, le sujet à distribuer et la fiche formateur sont déjà écrits. Chaque étape écrit ensuite à sa place, sans rien demander : le sujet dans `2-a-distribuer`, la fiche dans `1-formateur`, les copies ajoutées dans `3-copies-rendues`, les notes et les comptes rendus dans `4-resultats`. Si vous annulez le choix du dossier, l'exercice reste ouvert sans être enregistré : **Enregistrer** demandera où le ranger.
 
 ### À partir d'une recommandation
@@ -86,8 +95,10 @@ Un exercice est **bilingue** ou n'existe que dans **une langue**. La liste *Lang
 
 **Mode examen** : dans SMAD-X, l'exercice n'a plus ni indice, ni score, ni « Recommencer », et aucun autre domaine ne peut être ouvert ; le temps passé est mesuré. L'apprenant enregistre sa copie et vous la rend. Deux réglages complètent le mode examen :
 
-- **Autoriser « Vérifier »** : l'apprenant voit quels objectifs sont atteints, sans score ni explication ;
-- **Outils fermés pendant l'examen** : audit de sécurité, section « Comment corriger » des fiches, chemins d'attaque, comparaison avant / après. Tous sont ouverts par défaut : ils aident à analyser, mais ils montrent aussi ce que la correction vérifie.
+- **Autoriser « Vérifier »** : l'apprenant voit quels objectifs sont atteints, sans score ni explication. Le sujet distribué contient alors les vérifications des objectifs, lisibles dans un éditeur de texte : l'apprenant peut y lire la cible de chaque objectif (l'objet, l'attribut ou le groupe visé). La fiche formateur le rappelle ;
+- **Outils fermés pendant l'examen** : audit de sécurité, section « Comment corriger » des fiches, chemins d'attaque, comparaison avant / après. Tous sont ouverts par défaut : ils aident à analyser, mais ils montrent aussi ce que la correction vérifie. Avec un outil fermé, **Enregistrer** et **Exporter** le domaine sont désactivés : rouvert dans un second SMAD-X en mode libre, le fichier rendrait l'audit et les chemins d'attaque. La copie s'enregistre par **Enregistrer ma copie**. Fermer un outil reste une consigne, pas une garantie : l'apprenant contrôle son poste. Un second SMAD-X, SMAR-X ou SMAG-X ouvert pendant l'examen est noté dans la copie, et Studio le signale (voir [La trace d'examen](#la-trace-dexamen)).
+
+**Un examen tiré d'un exercice fourni** : les apprenants ont les exercices fournis avec SMAD-X en entraînement, avec les indices, **Vérifier** et **Recommencer**. Un examen qui en reprend un tel quel se prépare donc avant l'épreuve. Cocher **Mode examen** sur un tel exercice le dit dans la barre d'état, et **Valider l'exercice** donne cet avertissement : « Cet examen reprend l'exercice fourni « *titre* (*identifiant*) » : l'apprenant l'a en entraînement dans SMAD-X, avec indices et Vérifier. Modifiez le départ ou les objectifs. » Studio compare le domaine de départ et les vérifications des objectifs. Le titre, les textes, les indices, les points, la durée et l'ordre des objectifs ne comptent pas : les changer ne suffit pas. L'avertissement disparaît dès que le domaine de départ ou une vérification diffère. Il ne bloque rien, et un exercice d'entraînement n'en reçoit pas.
 
 **Vérifications du QCM permises à l'apprenant** (hors examen) : combien de fois l'apprenant peut utiliser **Vérifier mes réponses** dans SMAD-X. Par défaut, c'est **2**. **0** n'en permet aucune, et **Sans limite** les permet toutes. Après la dernière vérification, ses réponses sont figées. Les objectifs, eux, se vérifient sans limite. Le défaut n'est pas écrit dans le fichier : un exercice d'une version précédente en permet donc deux.
 
@@ -157,7 +168,8 @@ Studio tire au hasard les identifiants des éléments et des propositions d'une 
 - objets et règles cités qui existent dans le domaine de départ : un objet absent est un avertissement (l'apprenant doit le créer), une erreur pour une garde ; pour les vérifications de découverte, les champs remplis et un conteneur qui n'est pas ambigu ;
 - aucune solution visible par l'apprenant, ni dans l'énoncé, ni dans les descriptions du domaine ;
 - questions complètes : textes, au moins deux choix, une bonne réponse (exactement une pour un choix unique ou un oui / non), chaque élément d'une association relié à une proposition ;
-- pour un examen, des identifiants d'association qui ne livrent pas le corrigé (un avertissement, voir [Questions](#questions)).
+- pour un examen, des identifiants d'association qui ne livrent pas le corrigé (un avertissement, voir [Questions](#questions)) ;
+- pour un examen, un départ et des vérifications qui ne sont pas ceux d'un exercice fourni avec SMAD-X : l'apprenant l'aurait en entraînement (un avertissement, voir [Exercice](#exercice)). `SMAD-X.Studio validate` le signale aussi.
 
 #### La solution
 
@@ -188,7 +200,7 @@ Chaque apprenant enregistre son travail dans SMAD-X avec **Enregistrer ma copie*
 
 Studio corrige chaque copie avec **votre** exemplaire de l'exercice, tel qu'il est ouvert : le domaine de départ est repréparé à la date où l'apprenant a commencé, et la vérification se fait à la date de sa copie. Le score que l'apprenant a pu voir n'est jamais repris. Après avoir changé des objectifs ou des points, **Recorriger** refait toutes les notes.
 
-Chaque ligne donne la note (au centième près avec le crédit partiel ; suivie d'une `*` s'il reste des réponses à noter), le pourcentage, le nombre d'indices consultés, le temps passé, une pastille par objectif puis par question (verte atteint, orange en partie, rouge non atteint, grise à noter ; le détail s'affiche au survol) et les remarques :
+Chaque ligne donne la note (au centième près avec le crédit partiel ; suivie d'une `*` s'il reste des réponses à noter), le pourcentage, le nombre d'indices consultés, le temps passé, une pastille par objectif puis par question (verte atteint, orange en partie, rouge non atteint, grise à noter ; le détail s'affiche au survol), pour un examen le **code de remise**, et les remarques. Le code de remise est tiré du sceau de la copie : comparez-le à celui que l'apprenant a recopié sur la feuille d'émargement. Une copie retouchée après la séance, ou échangée avec celle d'un camarade, n'a plus le code noté ; une copie sans sceau affiche « — ». Les remarques possibles :
 
 | Remarque | Signification |
 |---|---|
@@ -196,6 +208,9 @@ Chaque ligne donne la note (au centième près avec le crédit partiel ; suivie 
 | copie modifiée en dehors de SMAD-X | son sceau ne correspond plus à son contenu : nom, dates, indices ou domaine retouchés à la main |
 | copie retouchée hors de SMAD-X puis reprise dans SMAD-X | en entraînement, la copie a été modifiée dans un éditeur, puis rouverte et enregistrée par SMAD-X : son sceau est de nouveau valide, mais elle garde la date de chaque reprise. Son contenu n'est pas sûr |
 | même session de travail que la copie de… | une même copie rendue sous plusieurs noms : l'une est la copie de l'autre |
+| même identifiant que la copie de…, sous un autre nom | deux copies portent le même identifiant (celui de l'ENT) sous deux noms : l'un s'est trompé, ou a mis celui d'un camarade. Tranchez avant de reporter la note : l'export Moodle laisse ces copies de côté, pour que la note n'aille pas au mauvais apprenant |
+| travail commun avec la copie de… | des objets modifiés au même instant, au dix-millionième de seconde près, ou créés avec le même identifiant : SMAD-X date chaque modification à l'heure réelle et tire au hasard l'identifiant d'un objet créé. Deux apprenants qui travaillent chacun de leur côté ne laissent pas les mêmes traces, même avec la même solution |
+| *n* objets modifiés hors des séances de travail | en examen, des modifications datées hors des séances de la copie (la veille, par exemple) : travail fait ailleurs puis recopié, ou heure du poste changée (avertissement) |
 | le domaine ne vient pas de la session de cette copie | le travail d'un autre, rendu dans sa propre copie ; Studio nomme l'apprenant d'origine s'il a sa copie |
 | copie sans sceau, sans session | la copie n'a pas été enregistrée par SMAD-X : ces contrôles sont impossibles |
 | domaine de départ remplacé, contrôle de session impossible | l'exercice reçu, dans la copie, a été remplacé par un autre domaine pour échapper au contrôle de session |
@@ -208,6 +223,11 @@ Chaque ligne donne la note (au centième près avec le crédit partiel ; suivie 
 | la réponse a changé depuis votre note | l'apprenant a rendu une nouvelle copie : sa réponse est à noter de nouveau |
 | notes à la main non signées par votre Studio | le fichier de notes à côté de la copie n'a pas de signature valide : notes d'une version précédente de Studio, retouchées, ou posées là par quelqu'un d'autre. Elles ne comptent pas (voir [Noter à la main et apprécier](#noter-a-la-main-et-apprecier)) |
 | temps dépassé | l'apprenant a passé plus que la durée prévue (rien n'a été bloqué) |
+| une autre fenêtre SMAD-X (SMAR-X, SMAG-X) était ouverte pendant l'examen | l'apprenant pouvait s'en servir pour s'aider, par exemple un second SMAD-X en mode libre avec l'audit ; l'heure où elle a été vue est donnée (avertissement). Deux SMAG-X ouverts sur un même poste pour le travail à deux la déclenchent aussi |
+| examen ouvert *n* fois sur ce poste, dont d'autres sessions | le sujet a été ouvert puis refermé sans copie avant celle-ci (lu, préparé ailleurs, puis refait), ou le poste est partagé ; l'heure de la première ouverture est donnée (avertissement) |
+| l'heure du poste a changé pendant la séance | l'heure du poste et l'horloge interne ne donnent pas la même durée, ou la copie est datée d'avant son début : l'heure a été reculée ou avancée (avertissement) |
+| nom changé dans la même session | la copie a été enregistrée sous un nom, puis sous un autre : elle est peut-être passée d'un apprenant à l'autre |
+| copie reprise d'une copie de secours au nom de… | le poste s'était arrêté sans enregistrer, et la copie de secours de cet apprenant a été reprise (avertissement) |
 | copie faite avec une autre version de SMAD-X | ses règles d'audit diffèrent de celles de votre Studio : la note peut différer de celle de l'apprenant ; corrigez une classe avec une seule version |
 | autre domaine de départ | la copie a été faite sur une autre version de l'exercice : la note peut être fausse |
 | pas de nom, plusieurs copies | à vérifier avant de reporter la note |
@@ -217,8 +237,23 @@ Les remarques en rouge demandent votre attention ; la note reste affichée. Deux
 
 Rouvrir une copie retouchée dans SMAD-X ne lui rend pas un sceau propre. En examen, SMAD-X refuse de reprendre une copie dont le sceau est rompu ou absent, et ne propose pas une copie de secours dans ce cas (elle reste dans son dossier) : l'apprenant rouvre le sujet, ou vous rend la copie telle quelle. En entraînement, il la reprend, mais chaque copie enregistrée ensuite garde la trace scellée de cette reprise, que signale la remarque « copie retouchée hors de SMAD-X puis reprise dans SMAD-X ».
 
+### La trace d'examen
+
+En examen, SMAD-X, SMAR-X et SMAG-X écrivent dans chaque copie, sous le sceau, une **trace** de la façon dont elle a été faite :
+
+- les **séances** : l'ouverture et le dernier enregistrement, à l'heure du poste, et la durée mesurée par une horloge interne que le réglage de l'heure ne change pas. Le temps passé compte la plus longue des deux : reculer l'heure du poste ne le raccourcit pas ;
+- les **ouvertures** de cet examen sur le poste, notées dans le profil de l'utilisateur dès l'ouverture, même si l'apprenant ferme sans enregistrer ;
+- les **noms** successifs de l'apprenant dans la session, et la reprise d'une **copie de secours**, au nom de qui l'avait écrite ;
+- les **autres fenêtres** de SMAD-X, SMAR-X ou SMAG-X vues ouvertes pendant le travail (regardé toutes les 30 secondes, quel que soit le nom de l'exécutable).
+
+Studio en tire les remarques du tableau ci-dessus. Aucune ne bloque : un poste partagé, un plantage ou une copie de secours expliquent bien des cas. C'est à vous de juger, avec l'apprenant.
+
+**Le code de remise** : après chaque enregistrement d'une copie d'examen, l'outil affiche un code de huit caractères (`ABCD-EFGH`), tiré du sceau de la copie. L'apprenant recopie le dernier sur la feuille d'émargement avant de partir. Studio affiche le code de chaque copie : une copie retouchée après la séance (déposée le soir sur l'ENT) ou échangée avec celle d'un camarade n'a plus le code noté sur la feuille.
+
+**Copies de secours et postes partagés** : avec un compte Windows commun à toute la salle, la copie de secours d'un apprenant peut être proposée au suivant sur le même poste. Elle affiche le nom de son auteur ; si un autre la reprend, la trace le garde et Studio signale la reprise puis le changement de nom. Les copies de secours de plus de deux semaines sont supprimées, et leur dossier n'est lisible que par l'utilisateur (droits 0700 sous Linux et macOS). Avec un compte par apprenant, le problème ne se pose pas.
+
 !!! note "Ce que ces contrôles garantissent"
-    Ils repèrent les cas courants : une copie retouchée dans un éditeur de texte, la copie d'un camarade rendue sous son nom, un domaine récupéré chez un autre. Le format est public et SMAD-X tourne sur le poste de l'apprenant : ils n'arrêtent pas un faussaire déterminé qui réécrirait tout le fichier de façon cohérente. Une garantie absolue demanderait de collecter les copies sur une machine que l'apprenant ne contrôle pas.
+    Ils repèrent les cas courants : une copie retouchée dans un éditeur de texte, la copie d'un camarade rendue sous son nom, un domaine récupéré chez un autre, un sujet ouvert la veille, l'heure du poste reculée, une seconde fenêtre ouverte. Le format est public et les outils tournent sur le poste de l'apprenant : le sceau n'a pas de clé, et la trace peut être réécrite avec lui. Ils n'arrêtent donc pas un faussaire déterminé qui réécrirait tout le fichier de façon cohérente. Le code de remise, noté sur papier pendant la séance, ferme la porte à une retouche faite après. Une garantie absolue demanderait de collecter les copies sur une machine que l'apprenant ne contrôle pas.
 
 ### Les exercices fournis avec SMAD-X
 
@@ -244,7 +279,7 @@ Un TP fait souvent faire plusieurs exercices : chaque apprenant rend un dossier 
 - En haut de l'onglet **Copies**, un bouton par exercice du lot donne son identifiant et son nombre de copies, par exemple `chemin-04-write-members (2)`. Un clic ouvre cet exercice avec ses copies, aussitôt corrigées ; le bouton de l'exercice ouvert est en surbrillance. Ouvrir un exercice du lot autrement (par le menu, ou votre exemplaire pour un exercice qui n'est pas fourni) y ajoute aussi ses copies.
 - **Bilan par apprenant (CSV)...** écrit une ligne par apprenant : sa note sur le barème à chaque exercice du lot, le nombre d'exercices rendus, la **moyenne des exercices rendus** et la **moyenne sur tous les exercices du lot**, où un exercice non rendu compte 0. Gardez celle qui correspond à votre consigne. Pour un exercice rangé dans son dossier, le bilan va dans `4-resultats` ; sinon, Studio demande où l'écrire.
 
-Un apprenant est reconnu d'une copie à l'autre par son **identifiant**, sans tenir compte des majuscules, sinon par son nom : une faute de frappe dans le nom d'une copie ne crée pas un second apprenant s'il a gardé le même identifiant. S'il a rendu deux copies d'un même exercice, la plus récente compte. La colonne **Remarques** le signale, comme une copie à revoir ou des réponses à noter dans Studio.
+Un apprenant est reconnu d'une copie à l'autre par son **identifiant**, sans tenir compte des majuscules, sinon par son nom : une faute de frappe dans le nom d'une copie ne crée pas un second apprenant s'il a gardé le même identifiant. S'il a rendu deux copies d'un même exercice, la plus récente compte. La colonne **Remarques** le signale, comme une copie à revoir ou des réponses à noter dans Studio. Un même identifiant sous plusieurs noms dans un exercice laisse la note vide, avec la remarque « à trancher dans Studio » : la note d'un camarade n'est pas remplacée.
 
 L'exercice ouvert compte tel qu'il est dans Studio (vos points, vos notes à la main) ; les autres exercices fournis comptent tels qu'ils sont fournis. Un exercice du lot qui n'est pas fourni avec SMAD-X n'apparaît dans le bilan que s'il est ouvert. Un nouveau dépôt remplace le lot, et des copies d'un seul exercice se corrigent comme avant.
 
@@ -263,11 +298,13 @@ L'onglet **Réussite par objectif** montre ce que la classe a compris et ce qu'i
 | Bouton | Produit |
 |---|---|
 | **Exporter les notes (CSV)...** | un tableau pour Excel : nom, identifiant, points, note sur le barème, indices, temps, réponses à noter, points de chaque objectif et de chaque question, remarques. La colonne de la note se copie dans l'ENT (Pronote, par exemple). |
-| **Exporter pour Moodle (CSV)...** | le fichier d'import des notes de Moodle (*Notes > Importer > Fichier CSV*) : l'identifiant de l'apprenant, son nom et sa note sur le barème. Dans Moodle, associez la colonne de l'identifiant à l'adresse ou au numéro d'identification des étudiants, et la note à l'élément d'évaluation, dont la note maximale doit être le barème. |
-| **Comptes rendus individuels (PDF)...** | un PDF par copie corrigée, dans `4-resultats/comptes-rendus` : la note, chaque objectif avec son explication, les réponses aux questions et l'appréciation. Il ne contient ni le corrigé des questions, ni les remarques réservées au formateur. Un compte rendu qui ne peut pas s'écrire (un PDF ouvert dans un lecteur, par exemple) n'arrête pas les autres : la barre d'état nomme ceux qui manquent. |
+| **Exporter pour Moodle (CSV)...** | le fichier d'import des notes de Moodle (*Notes > Importer > Fichier CSV*) : l'identifiant de l'apprenant, son nom et sa note sur le barème. Dans Moodle, associez la colonne de l'identifiant à l'adresse ou au numéro d'identification des étudiants, et la note à l'élément d'évaluation, dont la note maximale doit être le barème. Une copie dont l'identifiant est aussi celui d'une copie à un autre nom n'est pas écrite (voir les remarques) ; de plusieurs copies d'un même apprenant, seule la plus récente l'est. |
+| **Comptes rendus individuels (PDF)...** | un PDF par copie corrigée, dans `4-resultats/comptes-rendus` : la note, chaque objectif avec son explication, les réponses aux questions et l'appréciation ; pour un examen, le code de remise de la copie. Il ne contient ni le corrigé des questions, ni les remarques réservées au formateur. Un compte rendu qui ne peut pas s'écrire (un PDF ouvert dans un lecteur, par exemple) n'arrête pas les autres : la barre d'état nomme ceux qui manquent. |
 | **Exporter le bilan (Markdown)...** | le bilan de la classe : moyenne, médiane, notes de chacun, réussite par objectif et par question. |
 
 Dans SMAD-X, l'apprenant peut indiquer un **identifiant** (son numéro ou son adresse) à côté de son nom : c'est lui que reprennent les exports.
+
+Les noms repris des copies perdent leurs caractères invisibles (espace de largeur nulle, inversion du sens d'écriture) : un nom s'affiche comme il s'écrit, et deux noms qui ne diffèrent que par ces caractères sont le même nom. Dans le bilan Markdown, une adresse écrite par un apprenant (`https://…`, `www.…`, un courriel) reste du texte, jamais un lien cliquable.
 
 ---
 
@@ -351,7 +388,8 @@ Les listes proposent les comptes, les chemins et les partages des serveurs de d�
 
 - qu'il a un identifiant, un titre dans les deux langues et au moins un objectif ;
 - qu'au départ, aucun objectif noté n'est atteint et que toutes les gardes tiennent ;
-- que la **solution** atteint tous les objectifs.
+- que la **solution** atteint tous les objectifs ;
+- pour un examen, qu'il ne reprend pas tel quel un exercice fourni avec SMAR-X (mêmes serveurs de départ et mêmes vérifications) : l'apprenant l'a en entraînement, avec indices et **Vérifier**. C'est un avertissement, comme pour [SMAD-X](#exercice) ; la barre d'état le dit aussi quand on coche **Mode examen**.
 
 La solution, ce sont les serveurs corrigés, préparés dans SMAR-X puis enregistrés (`.smar-x.json`) : **Choisir les serveurs corrigés (solution)...** les charge. Studio la range à côté de l'exercice, sous le nom `id.solution.smar-x.json`, jamais dedans.
 
@@ -369,7 +407,7 @@ La solution, ce sont les serveurs corrigés, préparés dans SMAR-X puis enregis
 - une copie illisible (abîmée ou piégée), sur sa ligne avec le nom du fichier, sans arrêter la correction des autres ;
 - les réponses écrites à noter à la main.
 
-Chaque copie a sa note (suivie de `*` quand des réponses restent à noter), ses pastilles (une par objectif, puis par question : verte atteint, orange en partie, rouge non atteint, grise à noter ; le survol donne l'explication) et ses remarques.
+Chaque copie a sa note (suivie de `*` quand des réponses restent à noter), ses pastilles (une par objectif, puis par question : verte atteint, orange en partie, rouge non atteint, grise à noter ; le survol donne l'explication), pour un examen son **code de remise**, et ses remarques. Comparez le code de remise à celui que l'apprenant a recopié sur la feuille d'émargement : une copie retouchée après la séance, ou échangée avec celle d'un camarade, n'a plus le code noté. Les remarques reprennent celles des copies SMAD-X : sceau, session jumelle, même identifiant sous un autre nom, contrôles d'examen et trace d'examen.
 
 ![Copies d'un exercice SMAR-X](../assets/screens/studio-smarx-submissions.png)
 
@@ -385,8 +423,8 @@ Les exports sont ceux d'un exercice SMAD-X (voir [Exporter les notes](#exporter-
 | Bouton | Produit |
 |---|---|
 | **Exporter les notes (CSV)...** | une ligne par copie, avec les mêmes colonnes qu'un exercice SMAD-X |
-| **Exporter pour Moodle (CSV)...** | le fichier d'import des notes de Moodle : identifiant, nom, note sur le barème |
-| **Comptes rendus individuels (PDF)...** | un PDF par copie corrigée, dans `4-resultats/comptes-rendus` : la note, chaque objectif avec son explication, les réponses aux questions et l'appréciation. Il ne contient ni le corrigé des questions, ni les remarques réservées au formateur. |
+| **Exporter pour Moodle (CSV)...** | le fichier d'import des notes de Moodle : identifiant, nom, note sur le barème. Comme pour SMAD-X, un identifiant porté par des copies à des noms différents n'est pas écrit |
+| **Comptes rendus individuels (PDF)...** | un PDF par copie corrigée, dans `4-resultats/comptes-rendus` : la note, chaque objectif avec son explication, les réponses aux questions et l'appréciation ; pour un examen, le code de remise de la copie. Il ne contient ni le corrigé des questions, ni les remarques réservées au formateur. |
 | **Exporter le bilan (Markdown)...** | moyenne, médiane, notes de chacun, réussite par objectif et par question |
 
 Dans SMAR-X aussi, l'apprenant peut indiquer un **identifiant** à côté de son nom : c'est lui que reprennent les exports. La [ligne de commande](#en-ligne-de-commande) corrige aussi les copies d'un exercice SMAR-X.
@@ -425,6 +463,8 @@ publier-examen/
 ```
 
 Le sujet n'a jamais les indices d'un examen ; pour un examen sans **Vérifier**, il n'a pas non plus les vérifications des objectifs, et SMAG-X refuse d'ouvrir l'exemplaire. Ne distribuez que `2-a-distribuer`.
+
+Un examen tiré tel quel d'un scénario fourni reçoit aussitôt, à la validation, cet avertissement : « Cet examen reprend le scénario fourni « *titre* (*identifiant*) » : l'élève l'a en entraînement dans SMAG-X, avec indices et Vérifier. Modifiez le départ ou les objectifs. » L'élève peut en effet ouvrir ce scénario en exercice dans SMAG-X et le préparer avec toutes les aides. Changez le départ (une branche, un fichier, un message de commit) ou une vérification : l'avertissement disparaît à la validation suivante. Le titre, les textes, les points et l'ordre des objectifs ne comptent pas. L'avertissement ne bloque rien ; cocher **Mode examen** sur un tel scénario le dit aussi dans la barre d'état.
 
 ### Les onglets
 
@@ -489,7 +529,7 @@ Chaque objectif a un titre, un indice, des points et une vérification. Seuls le
 
 #### Valider un scénario
 
-**Valider l'exercice** vérifie que le scénario a un identifiant, un titre, un énoncé et des objectifs, que les rôles sont cohérents (à deux, un seul sert la forge), que le départ se joue sans erreur sur des postes neufs, qu'aucun objectif noté n'est atteint au départ et que les gardes tiennent. Un fichier qui contient des questions est refusé.
+**Valider l'exercice** vérifie que le scénario a un identifiant, un titre, un énoncé et des objectifs, que les rôles sont cohérents (à deux, un seul sert la forge), que le départ se joue sans erreur sur des postes neufs, qu'aucun objectif noté n'est atteint au départ et que les gardes tiennent. Un fichier qui contient des questions est refusé. Pour un examen, un départ et des vérifications repris d'un scénario fourni donnent un avertissement (voir [À partir d'un scénario fourni](#a-partir-dun-scenario-fourni)).
 
 ### Corriger les copies SMAG-X
 
@@ -511,7 +551,7 @@ Studio signale :
 
 Studio refuse de corriger avec le sujet d'un examen sans **Vérifier**, qui n'a pas les vérifications : ouvrez votre exemplaire, dans `1-formateur`.
 
-Chaque copie a sa note, le nombre d'indices consultés, ses pastilles (une par objectif : verte atteint, rouge non atteint ; le survol donne le constat) et ses remarques. **Réussite par objectif** montre combien de copies atteignent chaque objectif. L'**appréciation** de la copie sélectionnée s'enregistre à côté d'elle (`<copie>.smagx-marks.json`), signée avec votre clé, et passe dans l'export des notes ; **Signer les notes non signées...** signe celles d'une version précédente de Studio.
+Chaque copie a sa note, le nombre d'indices consultés, ses pastilles (une par objectif : verte atteint, rouge non atteint ; le survol donne le constat), pour un examen son **code de remise**, et ses remarques. Comparez le code de remise à celui que l'élève a recopié sur la feuille d'émargement : une copie retouchée après la séance, ou échangée avec celle d'un camarade, n'a plus le code noté. Chaque commit porte l'heure réelle, à la seconde, et son parent : Studio signale deux copies faites hors binôme (Serve/Join) qui partagent un commit fait après le départ (**travail commun**, avertissement), et, en examen, des commits datés d'avant la préparation du départ ou d'après l'enregistrement de la copie (travail fait ailleurs puis recopié, ou heure du poste changée). Un même identifiant sous deux noms est signalé comme dans SMAD-X, et l'export Moodle laisse ces copies de côté. **Réussite par objectif** montre combien de copies atteignent chaque objectif. L'**appréciation** de la copie sélectionnée s'enregistre à côté d'elle (`<copie>.smagx-marks.json`), signée avec votre clé, et passe dans l'export des notes ; **Signer les notes non signées...** signe celles d'une version précédente de Studio.
 
 | Bouton | Produit |
 |---|---|

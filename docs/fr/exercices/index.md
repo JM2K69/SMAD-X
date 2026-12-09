@@ -70,7 +70,7 @@ Ouvert directement sur un exercice ou une copie (double-clic, ou nom du fichier 
 
 Chaque enregistrement **scelle** la copie : une empreinte SHA-256 de tout son contenu (nom, dates, indices, domaine). Le domaine porte aussi la marque de **votre session de travail**, tirée au hasard à l'ouverture de l'exercice. Une copie retouchée à la main, rendue sous un autre nom ou dont le domaine vient d'un camarade est en général signalée au formateur (voir les limites de ces contrôles dans [SMAD-X Studio](studio.md)). Deux solutions identiques, faites chacun de son côté, ne le sont pas.
 
-SMAD-X garde aussi une **copie de secours** : chaque minute en mode exercice, et à la fermeture, votre travail non enregistré est écrit dans un dossier de SMAD-X. S'il se ferme mal (coupure, plantage), la prochaine ouverture de l'exercice propose de reprendre ce travail. Fermer SMAD-X avec des modifications non enregistrées demande toujours d'enregistrer votre copie.
+SMAD-X garde aussi une **copie de secours** : chaque minute en mode exercice, et à la fermeture, votre travail non enregistré est écrit dans un dossier de SMAD-X. S'il se ferme mal (coupure, plantage), la prochaine ouverture de l'exercice propose de reprendre ce travail. La copie de secours porte le nom de son auteur : ne reprenez pas celle d'un autre (sur un poste partagé, elle peut vous être proposée) ; votre formateur verrait la reprise et le changement de nom. Les copies de secours de plus de deux semaines sont supprimées. Fermer SMAD-X avec des modifications non enregistrées demande toujours d'enregistrer votre copie.
 
 Les enregistrements suivants réécrivent le même fichier. Pour reprendre plus tard, ouvrez la copie : SMAD-X recharge votre domaine, vos réponses, votre nom et vos indices. Pour rendre le travail, donnez le fichier au formateur : il le corrige dans [SMAD-X Studio](studio.md), avec son propre exemplaire de l'exercice. Le score affiché dans votre fenêtre n'est jamais repris tel quel.
 
@@ -83,6 +83,10 @@ Une copie retouchée hors de SMAD-X (dans un éditeur de texte, par exemple) a u
 Le formateur peut marquer un exercice comme **examen** dans SMAD-X Studio. Un examen s'ouvre toujours en mode exercice et ne se quitte pas. Il n'a ni indice, ni score, ni **Recommencer** : l'apprenant fait son travail, enregistre sa copie et la rend. Le **temps passé** est affiché et écrit dans la copie ; le dépasser ne bloque rien, mais le formateur le voit.
 
 Selon les réglages du formateur, le bouton **Vérifier** montre quels objectifs sont atteints, sans score ni explication, et certains outils peuvent être fermés : audit de sécurité, section « Comment corriger » des fiches, chemins d'attaque, comparaison avant / après. Par défaut, tout est ouvert.
+
+Après chaque enregistrement de votre copie d'examen, SMAD-X affiche un **code de remise** de huit caractères (`ABCD-EFGH`). Il change à chaque enregistrement : recopiez le dernier sur la feuille d'émargement avant de partir. Votre formateur le compare à celui de la copie qu'il reçoit.
+
+Si le formateur a fermé des outils (audit, chemins d'attaque, comparaison), **Enregistrer** et **Exporter** le domaine sont désactivés : votre travail s'enregistre par **Enregistrer ma copie**. La copie garde aussi l'heure de chaque ouverture et de chaque enregistrement, la durée mesurée, et les autres fenêtres de SMAD-X, SMAR-X ou SMAG-X ouvertes pendant l'examen : votre formateur les voit.
 
 Les questions d'un examen ne sont pas corrigées dans SMAD-X : le sujet que vous avez reçu n'a pas le corrigé. Vos réponses sont enregistrées dans la copie, et le formateur les corrige dans SMAD-X Studio. Si le formateur ne permet pas **Vérifier**, le sujet n'a pas non plus les vérifications des objectifs : c'est lui qui corrige votre copie. Le fichier de son propre exemplaire, qui contient les indices, le corrigé et les vérifications, ne s'ouvre pas en examen : SMAD-X l'explique et ne l'ouvre pas.
 

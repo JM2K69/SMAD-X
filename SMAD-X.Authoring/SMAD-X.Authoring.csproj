@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Outils d'auteur de SMAD-X, réservés à SMAD-X Studio : les recettes (un exercice par recommandation) et la
+       solution proposée (LabSolver). Ils ne sont pas dans SMAD-X.Core : l'application des apprenants ne les livre pas.
+       Utilisé par Studio, les tests et tools/DiscoveryGenerator. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <AssemblyName>SMAD-X.Authoring</AssemblyName>
+    <RootNamespace>SMADX</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="SMAD-X.Studio" />
+    <InternalsVisibleTo Include="SMAD-X.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\SMAD-X.Core\SMAD-X.Core.csproj" />
+  </ItemGroup>
+</Project>

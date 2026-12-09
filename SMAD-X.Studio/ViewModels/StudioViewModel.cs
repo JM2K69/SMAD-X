@@ -404,11 +404,21 @@ namespace SMADX.Studio.ViewModels
             set { if (Lab == null) return; Lab.DurationMinutes = Math.Max(1, value); OnPropertyChanged(); }
         }
 
-        /// <summary>Mode examen : dans SMAD-X, ni indice, ni score, ni « Recommencer ».</summary>
+        /// <summary>
+        /// Mode examen : dans SMAD-X, ni indice, ni score, ni « Recommencer ». Un examen qui reprend un exercice fourni est
+        /// signalé dans la barre d'état (voir <see cref="BuiltInExams"/>).
+        /// </summary>
         public bool IsExam
         {
             get => Lab?.Exam ?? false;
-            set { if (Lab == null) return; Lab.Exam = value; OnPropertyChanged(); RefreshSheet(); }
+            set
+            {
+                if (Lab == null) return;
+                Lab.Exam = value;
+                OnPropertyChanged();
+                RefreshSheet();
+                if (value && BuiltInExams.Warnings(CurrentLab(), Text.Culture) is [var builtIn]) Status = builtIn.Message;
+            }
         }
 
         /// <summary>En examen, « Vérifier » montre les objectifs atteints, sans score ni explication.</summary>
@@ -589,9 +599,9 @@ namespace SMADX.Studio.ViewModels
         public Task NewFromDomainFileAsync(string path) =>
             CreateAsync(async () =>
             {
-                var document = await LoadDocumentAsync(path);
+                // Un export réel non pseudonymisé : Studio propose de le pseudonymiser (StudioViewModel.Privacy.cs)
+                var (document, title) = await ProtectRealDomainAsync(await LoadDocumentAsync(path), Path.GetFileName(path).Split('.')[0]);
                 var culture = EditCulture;
-                var title = Path.GetFileName(path).Split('.')[0];
                 var objectives = LabAuthoring.Suggest(document.Domain, Clock()).Where(s => s.Recommended).Select(s => s.Objective).ToList();
                 LabAuthoring.Renumber(objectives);
                 var lab = new LabDefinition
@@ -1272,10 +1282,12 @@ namespace SMADX.Studio.ViewModels
         private void Validate()
         {
             var report = LabValidator.Validate(CurrentLab(), EditCulture, Clock(), SolutionDomain());
+            // Un examen qui reprend un exercice fourni : l'apprenant l'a en entraînement (avertissement, voir BuiltInExams)
+            var builtIn = BuiltInExams.Warnings(Lab!, EditCulture);
             Issues.Clear();
-            foreach (var issue in report.Issues.OrderByDescending(i => i.Level))
+            foreach (var issue in report.Issues.Concat(builtIn).OrderByDescending(i => i.Level))
                 Issues.Add(new IssueItem(issue));
-            Status = string.Format(Text["Status.Validated"], report.Issues.Count(i => i.Level == LabIssueLevel.Error), report.Warnings);
+            Status = string.Format(Text["Status.Validated"], report.Issues.Count(i => i.Level == LabIssueLevel.Error), report.Warnings + builtIn.Count);
             RefreshSheet();
         }
 

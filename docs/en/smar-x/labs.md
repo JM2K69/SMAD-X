@@ -75,6 +75,8 @@ With their name and, optionally, their **ID** (their number or address, used by 
 
 In an exam, there are no hints, no score and no **Restart**. **Check** is available only if the trainer allowed it: it then shows only the objectives met, without explanation. The learner saves their copy and hands it to the trainer.
 
+After each save of an exam copy, SMAR-X shows an eight-character **hand-in code** (`ABCD-EFGH`). It changes at each save: the learner copies the last one onto the attendance sheet before leaving. The trainer compares it with the code of the copy they receive. The copy also keeps the time of the opening and of each save, the measured duration, and the other SMAD-X, SMAR-X or SMAG-X windows open during the exam: the trainer sees them.
+
 The trainer's copy of an exam holds the answer key of the questions and, if **Check** is not allowed, the objective checks: SMAR-X refuses to open it. The subject is what gets handed out, without them: the learner cannot grade the copy before handing it in.
 
 ## The provided labs

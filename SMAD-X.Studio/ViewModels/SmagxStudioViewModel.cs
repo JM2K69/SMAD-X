@@ -152,6 +152,15 @@ namespace SMADX.Studio.ViewModels
         public string Percent => Result != null && MaxPoints > 0 ? $"{100.0 * Points / MaxPoints:0} %" : "";
         public int Hints => Graded.HintsUsed;
 
+        /// <summary>Copie corrigée avec un examen : la colonne « Code de remise » est affichée.</summary>
+        public bool IsExam { get; init; }
+
+        /// <summary>
+        /// Examen : le code de remise tiré du sceau de la copie, à comparer à celui de la feuille d'émargement (« — » sans
+        /// sceau lisible) ; vide hors examen.
+        /// </summary>
+        public string HandInCode => IsExam ? SMADX.Services.Labs.HandInCode.From(Submission?.Seal) ?? "—" : "";
+
         public IReadOnlyList<ObjectiveMark> Marks => Result is not { } result ? []
             : result.Objectives.Select(o => new ObjectiveMark(o.Passed == true ? MarkState.Met : o.Passed is null ? MarkState.ToReview : MarkState.Missed,
                     $"{o.Objective.Id} · {o.Objective.Title.Resolve(Culture)}{(o.Feedback.Length > 0 ? " : " + o.Feedback : "")}"))
@@ -254,7 +263,18 @@ namespace SMADX.Studio.ViewModels
 
         public int Duration { get => Lab.DurationMinutes; set { Lab.DurationMinutes = Math.Max(1, value); OnPropertyChanged(); } }
 
-        public bool IsExam { get => Lab.Exam; set { Lab.Exam = value; if (!value) Lab.ExamCheck = false; OnPropertyChanged(); OnPropertyChanged(nameof(ExamCheck)); OnPropertyChanged(nameof(SubjectNote)); } }
+        public bool IsExam
+        {
+            get => Lab.Exam;
+            set
+            {
+                Lab.Exam = value;
+                if (!value) Lab.ExamCheck = false;
+                OnPropertyChanged(); OnPropertyChanged(nameof(ExamCheck)); OnPropertyChanged(nameof(SubjectNote));
+                // Un examen qui reprend un scénario fourni : l'élève l'a en entraînement (voir BuiltInExams)
+                if (value && BuiltInExams.Warnings(Lab, Text.Culture) is [var builtIn]) _status(builtIn.Message);
+            }
+        }
         public bool ExamCheck { get => Lab.ExamCheck; set { Lab.ExamCheck = value && Lab.Exam; OnPropertyChanged(); OnPropertyChanged(nameof(SubjectNote)); } }
 
         /// <summary>Ce que contiendra le sujet distribué, selon le mode : entraînement, examen avec ou sans « Vérifier ».</summary>
@@ -360,12 +380,15 @@ namespace SMADX.Studio.ViewModels
 
         public ObservableCollection<IssueItem> Issues { get; } = new();
 
-        /// <summary>Le départ se joue sans erreur ; au départ, aucun objectif noté n'est atteint et les gardes tiennent.</summary>
+        /// <summary>
+        /// Le départ se joue sans erreur ; au départ, aucun objectif noté n'est atteint et les gardes tiennent. Un examen
+        /// qui reprend un scénario fourni reçoit un avertissement (voir <see cref="BuiltInExams"/>).
+        /// </summary>
         [RelayCommand]
         public void Validate()
         {
             Issues.Clear();
-            foreach (var issue in SmagxLabValidator.Check(Lab, Text.Culture)) Issues.Add(new IssueItem(issue));
+            foreach (var issue in SmagxLabValidator.Check(Lab, Text.Culture).Concat(BuiltInExams.Warnings(Lab, Text.Culture))) Issues.Add(new IssueItem(issue));
             var errors = Issues.Count(i => i.Issue.Level == LabIssueLevel.Error);
             var warnings = Issues.Count(i => i.Issue.Level == LabIssueLevel.Warning);
             _status(string.Format(Text["Status.Validated"], errors, warnings));
@@ -417,6 +440,9 @@ namespace SMADX.Studio.ViewModels
 
         public bool HasSubmissions => Submissions.Count > 0;
 
+        /// <summary>Copies d'un examen : la liste montre la colonne « Code de remise ».</summary>
+        public bool ShowHandInCodes => Submissions.Any(s => s.IsExam);
+
         [RelayCommand]
         private async Task AddSubmissionsAsync()
         {
@@ -444,7 +470,7 @@ namespace SMADX.Studio.ViewModels
             var selected = SelectedSubmission?.Graded.Path;
             _graded = SmagxClassGrader.GradeAll(Lab, _submissionPaths, culture, MarksKeyOfLab);
             Submissions.Clear();
-            foreach (var graded in _graded) Submissions.Add(new SmagxSubmissionRow(graded, Lab.MaxPoints, culture));
+            foreach (var graded in _graded) Submissions.Add(new SmagxSubmissionRow(graded, Lab.MaxPoints, culture) { IsExam = Lab.Exam });
             var count = _graded.Count(g => g.Graded);
             var toReview = _graded.Sum(g => g.ToReview);
             ClassSummary = SmagxClassGrader.Average(_graded) is { } average
@@ -461,6 +487,7 @@ namespace SMADX.Studio.ViewModels
                     graded > 0 ? $"{met} / {graded} ({100.0 * met / graded:0} %)" : "—", graded > 0 ? 100.0 * met / graded : 0));
             }
             OnPropertyChanged(nameof(HasSubmissions));
+            OnPropertyChanged(nameof(ShowHandInCodes));
             OnPropertyChanged(nameof(HasUnsignedMarks));
             SignUnsignedMarksCommand.NotifyCanExecuteChanged();
             SelectedSubmission = Submissions.FirstOrDefault(s => string.Equals(s.Graded.Path, selected, StringComparison.OrdinalIgnoreCase));
@@ -584,6 +611,7 @@ namespace SMADX.Studio.ViewModels
             SelectedSubmission = null;
             ClassSummary = Text["Submissions.None"];
             OnPropertyChanged(nameof(HasSubmissions));
+            OnPropertyChanged(nameof(ShowHandInCodes));
             OnPropertyChanged(nameof(HasUnsignedMarks));
             SignUnsignedMarksCommand.NotifyCanExecuteChanged();
         }

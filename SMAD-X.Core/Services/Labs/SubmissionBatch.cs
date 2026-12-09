@@ -106,6 +106,17 @@ namespace SMADX.Services.Labs
                         cells.Add("");
                         continue;
                     }
+                    // Même identifiant sous deux noms pour un même exercice : la plus récente ne compte pas d'office, le
+                    // formateur tranche dans Studio (une copie vide rendue avec l'identifiant d'un camarade)
+                    if (copies.Select(r => StudentIds.NameKey(r.Student)).Distinct().Count() > 1)
+                    {
+                        handedIn++;
+                        cells.Add("");
+                        var names = string.Join(", ", copies.Select(r => r.Student).Distinct(StringComparer.CurrentCultureIgnoreCase));
+                        remarks.Add(T(culture, $"{lab.Lab.Id} : même identifiant sous plusieurs noms ({names}), à trancher dans Studio",
+                                               $"{lab.Lab.Id}: same ID under several names ({names}), to settle in Studio"));
+                        continue;
+                    }
                     var copy = copies[0];
                     handedIn++;
                     if (copies.Count > 1)

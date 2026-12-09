@@ -25,6 +25,13 @@ Un fichier JSON lisible, qui se versionne bien dans Git :
 | `SitesTopology` | sites, sous-réseaux, contrôleurs de domaine et liens de réplication |
 | `TierConfigurations` | les tiers personnalisés (noms, niveaux, couleurs), s'il y en a |
 
+Deux champs de l'objet domaine disent d'où il vient. Ils n'apparaissent que s'ils sont posés :
+
+| Champ du domaine | Contenu |
+|---|---|
+| `ExportedAt` | date de l'export, écrite par le [script d'import](export.md#depuis-un-vrai-active-directory-le-script-dimport) : le domaine vient d'un vrai annuaire |
+| `Pseudonymized` | `true` : noms, descriptions et DN remplacés par des pseudonymes (voir [Pseudonymiser un domaine exporté](export.md#pseudonymiser-un-domaine-exporte)) |
+
 ### Versions
 
 | Version | Structure |

@@ -62,6 +62,8 @@ namespace SMARX
             ["Lab.Student"] = ("Nom de l'apprenant", "Learner's name"),
             ["Lab.StudentId"] = ("Identifiant", "ID"),
             ["Lab.NeedName"] = ("Indiquez votre nom pour enregistrer votre copie.", "Enter your name to save your copy."),
+            ["Lab.HandInCode"] = ("Code de remise de cette copie, à recopier sur la feuille d'émargement (il change à chaque enregistrement : notez le dernier) :",
+                                  "Hand-in code of this copy, to copy onto the attendance sheet (it changes at each save: write down the last one):"),
             ["Lab.Hint"] = ("Indice", "Hint"),
             ["Lab.Guard"] = ("garde", "guard"),
             ["Lab.GuardTip"] = ("Une garde ne rapporte rien : elle doit rester respectée, sinon les objectifs qu'elle protège sont annulés.",

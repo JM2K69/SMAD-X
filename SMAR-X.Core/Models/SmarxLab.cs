@@ -204,6 +204,13 @@ namespace SMARX.Models
         public int QuestionChecksUsed { get; set; }
         public SmarxLab Lab { get; set; } = new();
         public SmarxDocument Work { get; set; } = new();
+
+        /// <summary>
+        /// Trace d'examen (séances, ouvertures sur le poste, noms successifs, autres fenêtres vues), sous le sceau ;
+        /// absente hors examen et dans les copies plus anciennes.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public ExamTrail? Trail { get; set; }
+
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Seal { get; set; }
         /// <summary>État du sceau à la lecture (pas écrit).</summary>
         [JsonIgnore] public SubmissionSeal SealCheck { get; set; }

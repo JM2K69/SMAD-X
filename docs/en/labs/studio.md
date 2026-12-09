@@ -31,6 +31,15 @@ When a domain cannot be read, the status bar names the file and says why:
 - it comes from a newer version of SMAD-X;
 - it is not a SMAD-X domain, with the technical detail.
 
+### A domain taken from a real Active Directory
+
+The starting domain goes to every learner with the subject. When that domain comes from the [import script](../export.md#from-a-real-active-directory-the-import-script) and has not been pseudonymized, Studio warns before creating the lab: the export holds people's names, their descriptions and the organization's attack map. Two choices:
+
+- **Pseudonymize**: Studio replaces names, descriptions and DNs with pseudonyms, like **File > Pseudonymize Domain...** in SMAD-X (see [Pseudonymizing an exported domain](../export.md#pseudonymizing-an-exported-domain)). The audit and the attack paths do not change. The lab's title becomes the name of the pseudonymized domain, no longer that of the file. The original file is not modified: delete it after use.
+- **Keep the real names**: the domain stays as it is, for instance for a lab that does not leave the organization.
+
+A domain created in SMAD-X, or already pseudonymized, does not raise this warning.
+
 **As soon as it is created**, Studio asks where to keep the lab, suggesting the folder of the previous one, and creates its folder there, laid out by role (see [The files](#the-files)): your copy, the subject to hand out and the trainer sheet are already written. Each step then writes in its place, without asking: the subject in `2-to-hand-out`, the sheet in `1-trainer`, the submissions you add in `3-submissions`, the grades and reports in `4-results`. If you cancel the folder choice, the lab stays open without being saved: **Save** will ask where to keep it.
 
 ### From a recommendation
@@ -86,8 +95,10 @@ A lab is either **bilingual** or exists in **one language** only. The *Language 
 
 **Exam mode**: in SMAD-X, the lab has no hints, no score and no "Start over", and no other domain can be opened; the time spent is measured. The learner saves a submission and hands it in. Two settings complete exam mode:
 
-- **Allow "Check"**: the learner sees which objectives are met, with no score and no explanation;
-- **Tools closed during the exam**: security audit, the "How to fix" section of the sheets, attack paths, before / after comparison. All are open by default: they help analyse, but they also show what grading checks.
+- **Allow "Check"**: the learner sees which objectives are met, with no score and no explanation. The subject handed out then holds the objective checks, readable in a text editor: the learner can read the target of each objective there (the object, attribute or group checked). The trainer sheet says so;
+- **Tools closed during the exam**: security audit, the "How to fix" section of the sheets, attack paths, before / after comparison. All are open by default: they help analyse, but they also show what grading checks. With a closed tool, **Save** and **Export** of the domain are disabled: reopened in a second SMAD-X in free mode, the file would give back the audit and attack paths. The submission is saved with **Save my submission**. Closing a tool is an instruction, not a guarantee: the learner controls their computer. A second SMAD-X, SMAR-X or SMAG-X open during the exam is written into the submission, and Studio reports it (see [The exam trail](#the-exam-trail)).
+
+**An exam taken from a built-in lab**: learners have the built-in SMAD-X labs for practice, with the hints, **Check** and **Start over**. An exam that repeats one as it is can therefore be rehearsed before the test. Ticking **Exam mode** on such a lab says so in the status bar, and **Validate the lab** gives this warning: "This exam repeats the built-in lab "*title* (*identifier*)": learners have it for practice in SMAD-X, with hints and Check. Change the start or the objectives." Studio compares the starting domain and the objectives' checks. The title, the texts, the hints, the points, the duration and the order of the objectives do not count: changing them is not enough. The warning goes away as soon as the starting domain or a check differs. It blocks nothing, and a practice lab never gets it.
 
 **Question checks allowed to the learner** (outside exams): how many times the learner can use **Check my answers** in SMAD-X. The default is **2**. **0** allows none, and **No limit** allows any number. After the last check, the learner's answers are locked. Objectives can still be checked with no limit. The default is not written to the file, so a lab from an earlier version allows two.
 
@@ -157,7 +168,8 @@ Studio draws at random the identifiers of a matching question's items and propos
 - cited objects and rules exist in the starting domain: a missing object is a warning (the learner must create it), an error for a guard; for discovery checks, the fields are filled in and the container is not ambiguous;
 - no solution visible to the learner, neither in the statement nor in the domain descriptions;
 - complete questions: texts, at least two choices, a right answer (exactly one for single choice or yes / no), each matching item linked to a proposal;
-- for an exam, matching identifiers that do not give the answer key away (a warning, see [Questions](#questions)).
+- for an exam, matching identifiers that do not give the answer key away (a warning, see [Questions](#questions));
+- for an exam, a start and checks that are not those of a built-in SMAD-X lab: the learner would have it for practice (a warning, see [Lab](#lab)). `SMAD-X.Studio validate` reports it too.
 
 #### The solution
 
@@ -188,7 +200,7 @@ Each learner saves their work in SMAD-X with **Save my submission**: a `.smadx-s
 
 Studio grades each submission with **your** copy of the lab, as it is open: the starting domain is prepared again at the date the learner started, and the check runs at the date of the submission. The score the learner may have seen is never reused. After changing objectives or points, **Regrade** grades everything again.
 
-Each row gives the grade (to the hundredth with partial credit; followed by `*` when answers remain to be graded), the percentage, the number of hints viewed, the time spent, one dot per objective then per question (green met, orange in part, red not met, grey to grade; hover for details) and the remarks:
+Each row gives the grade (to the hundredth with partial credit; followed by `*` when answers remain to be graded), the percentage, the number of hints viewed, the time spent, one dot per objective then per question (green met, orange in part, red not met, grey to grade; hover for details), for an exam the **hand-in code**, and the remarks. The hand-in code is drawn from the submission's seal: compare it with the one the learner copied onto the attendance sheet. A submission edited after the session, or swapped with a classmate's, no longer has the code written down; a submission without a seal shows "—". The possible remarks:
 
 | Remark | Meaning |
 |---|---|
@@ -196,6 +208,9 @@ Each row gives the grade (to the hundredth with partial credit; followed by `*` 
 | submission changed outside SMAD-X | its seal no longer matches its content: name, dates, hints or domain edited by hand |
 | submission edited outside SMAD-X then resumed in SMAD-X | in practice, the submission was changed in an editor, then reopened and saved by SMAD-X: its seal is valid again, but it keeps the date of each resume. Its content cannot be trusted |
 | same work session as …'s submission | one submission handed in under several names: one is a copy of the other |
+| same ID as …'s submission, under another name | two submissions carry the same ID (the school platform's) under two names: one learner made a mistake, or used a classmate's. Settle it before reporting the grade: the Moodle export leaves these submissions out, so that the grade does not go to the wrong learner |
+| shared work with …'s submission | objects modified at the same instant, to the ten-millionth of a second, or created with the same identifier: SMAD-X dates each change with the real time and draws a created object's identifier at random. Two learners working on their own do not leave the same traces, even with the same solution |
+| *n* objects modified outside the sittings | in an exam, changes dated outside the submission's sittings (the day before, for instance): work done elsewhere then copied, or the computer's clock changed (warning) |
 | the domain does not come from this submission's session | someone else's work, handed in under one's own submission; Studio names the original learner if it has their submission |
 | unsealed submission, no work session | the submission was not saved by SMAD-X: these checks are impossible |
 | starting domain replaced, session check impossible | the lab received, inside the submission, was replaced by another domain to escape the session check |
@@ -208,6 +223,11 @@ Each row gives the grade (to the hundredth with partial credit; followed by `*` 
 | the answer changed since you graded it | the learner handed in a new submission: grade the answer again |
 | hand grades not signed by your Studio | the grade file beside the submission has no valid signature: grades from an earlier version of Studio, edited ones, or put there by someone else. They do not count (see [Grading by hand and commenting](#grading-by-hand-and-commenting)) |
 | time exceeded | the learner spent more than the planned duration (nothing was blocked) |
+| another SMAD-X (SMAR-X, SMAG-X) window was open during the exam | the learner could use it for help, for instance a second SMAD-X in free mode with the audit; the time it was seen is given (warning). Two SMAG-X open on one computer for pair work trigger it too |
+| exam opened *n* times on this computer, including other sessions | the subject was opened and closed without a submission before this one (read, prepared elsewhere, then done again), or the computer is shared; the time of the first opening is given (warning) |
+| the computer's clock changed during the sitting | the computer's clock and the internal clock do not give the same duration, or the submission is dated before its start: the clock was set back or forward (warning) |
+| name changed in the same session | the submission was saved under one name, then under another: it may have passed from one learner to another |
+| submission resumed from a recovery copy in the name of… | the computer had stopped without saving, and that learner's recovery copy was resumed (warning) |
 | submission made with another SMAD-X version | its audit rules differ from those of your Studio: the grade may differ from the learner's; grade a class with a single version |
 | other starting domain | the submission was made on another version of the lab: the grade may be wrong |
 | no name, several submissions | check before recording the grade |
@@ -216,6 +236,21 @@ Each row gives the grade (to the hundredth with partial credit; followed by `*` 
 Red remarks need your attention; the grade stays displayed. Two identical solutions, each done on its own, are not reported: what gives a copy away is not the solution, it is the work session. SMAD-X draws it at random when the lab opens, derives from it the internal identifiers of every object in the learner's domain, and seals each submission with a SHA-256 fingerprint of all its content.
 
 Reopening an edited submission in SMAD-X does not give it a clean seal. In an exam, SMAD-X refuses to resume a submission whose seal is broken or missing, and does not offer a recovery copy in that case (it stays in its folder): the learner opens the subject again, or hands you the submission as it is. In practice, SMAD-X resumes it, but every submission saved afterwards keeps a sealed trace of that resume, which the remark "submission edited outside SMAD-X then resumed in SMAD-X" reports.
+
+### The exam trail
+
+In an exam, SMAD-X, SMAR-X and SMAG-X write into each submission, under the seal, a **trail** of how it was made:
+
+- the **sittings**: opening and last save, by the computer's clock, and the duration measured by an internal clock that setting the time does not change. The time spent counts the longer of the two: setting the computer's clock back does not shorten it;
+- the **openings** of this exam on the computer, written to the user's profile as soon as it opens, even if the learner closes without saving;
+- the learner's successive **names** in the session, and the resume of a **recovery copy**, with the name of whoever wrote it;
+- **other windows** of SMAD-X, SMAR-X or SMAG-X seen open during the work (checked every 30 seconds, whatever the name of the executable).
+
+Studio turns it into the remarks of the table above. None blocks anything: a shared computer, a crash or a recovery copy explain many cases. It is up to you to judge, with the learner.
+
+**The hand-in code**: after each save of an exam submission, the tool shows an eight-character code (`ABCD-EFGH`), drawn from the submission's seal. The learner copies the last one onto the attendance sheet before leaving. Studio shows each submission's code: a submission edited after the session (uploaded in the evening to the learning platform) or swapped with a classmate's no longer has the code written on the sheet.
+
+**Recovery copies and shared computers**: with one Windows account for the whole room, a learner's recovery copy may be offered to the next one on the same computer. It shows its author's name; if someone else resumes it, the trail keeps it and Studio reports the resume, then the name change. Recovery copies older than two weeks are deleted, and their folder is readable by the user only (0700 permissions on Linux and macOS). With one account per learner, the problem does not arise.
 
 !!! note "What these checks guarantee"
     They catch the common cases: a submission edited in a text editor, a classmate's submission handed in under one's own name, a domain taken from someone else. The format is public and SMAD-X runs on the learner's computer: they do not stop a determined forger who would rewrite the whole file consistently. An absolute guarantee would require collecting submissions on a machine the learner does not control.
@@ -244,7 +279,7 @@ A practical session often has learners do several labs: each learner hands in a 
 - At the top of the **Submissions** tab, one button per lab of the batch gives its identifier and its number of submissions, for instance `chemin-04-write-members (2)`. A click opens that lab with its submissions, graded straight away; the button of the open lab is highlighted. Opening a lab of the batch another way (from the menu, or your copy for a lab that does not come with SMAD-X) adds its submissions to it too.
 - **Summary per learner (CSV)...** writes one row per learner: their grade out of the scale for each lab of the batch, the number of labs handed in, the **average of the labs handed in** and the **average over all the labs of the batch**, where a lab not handed in counts 0. Keep the one that matches your instructions. For a lab laid out in its folder, the summary goes to `4-results`; otherwise Studio asks where to write it.
 
-A learner is recognised from one submission to the next by their **ID**, ignoring case, otherwise by their name: a typo in the name of one submission does not create a second learner if they kept the same ID. If they handed in two submissions for the same lab, the latest counts. The **Remarks** column says so, as it does for a submission to check or answers to grade in Studio.
+A learner is recognised from one submission to the next by their **ID**, ignoring case, otherwise by their name: a typo in the name of one submission does not create a second learner if they kept the same ID. If they handed in two submissions for the same lab, the latest counts. The **Remarks** column says so, as it does for a submission to check or answers to grade in Studio. One ID under several names in a lab leaves the grade empty, with the remark "to settle in Studio": a classmate's grade is not replaced.
 
 The open lab counts as it is in Studio (your points, your grades by hand); the other built-in labs count as they come. A lab of the batch that does not come with SMAD-X appears in the summary only when it is open. A new drop replaces the batch, and submissions for a single lab are graded as before.
 
@@ -263,11 +298,13 @@ The **Success per objective** tab shows what the class understood and what to go
 | Button | Produces |
 |---|---|
 | **Export grades (CSV)...** | a spreadsheet for Excel: name, ID, points, grade out of the scale, hints, time, answers to grade, points of each objective and each question, remarks. The grade column can be pasted into the school platform. |
-| **Export for Moodle (CSV)...** | the Moodle grade import file (*Grades > Import > CSV file*): the learner's ID, name and grade out of the scale. In Moodle, map the ID column to the students' email address or ID number, and the grade to the grade item, whose maximum grade must be the scale. |
-| **Individual reports (PDF)...** | one PDF per graded submission, in `4-results/reports`: the grade, each objective with its explanation, the answers to the questions and the comment. It holds neither the answer key nor the trainer-only remarks. A report that cannot be written (a PDF open in a viewer, for instance) does not stop the others: the status bar names the missing ones. |
+| **Export for Moodle (CSV)...** | the Moodle grade import file (*Grades > Import > CSV file*): the learner's ID, name and grade out of the scale. In Moodle, map the ID column to the students' email address or ID number, and the grade to the grade item, whose maximum grade must be the scale. A submission whose ID is also that of a submission under another name is not written (see the remarks); of several submissions from one learner, only the latest is. |
+| **Individual reports (PDF)...** | one PDF per graded submission, in `4-results/reports`: the grade, each objective with its explanation, the answers to the questions and the comment; for an exam, the submission's hand-in code. It holds neither the answer key nor the trainer-only remarks. A report that cannot be written (a PDF open in a viewer, for instance) does not stop the others: the status bar names the missing ones. |
 | **Export class results (Markdown)...** | the class results: average, median, everyone's grade, success per objective and per question. |
 
 In SMAD-X, the learner can enter an **ID** (their number or address) beside their name: the exports use it.
+
+Names taken from submissions lose their invisible characters (zero-width space, reversed writing direction): a name shows as it is written, and two names that differ only by such characters are the same name. In the Markdown class results, an address written by a learner (`https://…`, `www.…`, an email) stays text, never a clickable link.
 
 ---
 
@@ -351,7 +388,8 @@ The lists offer the starting servers' accounts, paths and shares.
 
 - that it has an ID, a title in both languages and at least one objective;
 - that at the start, no scored objective is met and every guard holds;
-- that the **solution** meets every objective.
+- that the **solution** meets every objective;
+- for an exam, that it does not repeat a built-in SMAR-X lab as it is (same starting servers and same checks): the learner has it for practice, with hints and **Check**. It is a warning, as for [SMAD-X](#lab); the status bar also says so when you tick **Exam mode**.
 
 The solution is the fixed servers, prepared in SMAR-X then saved (`.smar-x.json`): **Choose the fixed servers (solution)...** loads them. Studio stores it next to the lab, as `id.solution.smar-x.json`, never inside it.
 
@@ -369,7 +407,7 @@ The solution is the fixed servers, prepared in SMAR-X then saved (`.smar-x.json`
 - an unreadable copy (damaged or trapped), on its own line with the file name, without stopping the grading of the others;
 - the written answers to grade by hand.
 
-Each copy has its grade (followed by `*` when answers remain to be graded), its dots (one per objective, then per question: green met, orange partly, red not met, grey to grade; hovering gives the explanation) and its remarks.
+Each copy has its grade (followed by `*` when answers remain to be graded), its dots (one per objective, then per question: green met, orange partly, red not met, grey to grade; hovering gives the explanation), for an exam its **hand-in code**, and its remarks. Compare the hand-in code with the one the learner copied onto the attendance sheet: a copy edited after the session, or swapped with a classmate's, no longer has the code written down. The remarks are those of SMAD-X submissions: seal, twin session, same ID under another name, exam checks and exam trail.
 
 ![Copies of a SMAR-X lab](../assets/screens/studio-smarx-submissions.png)
 
@@ -385,8 +423,8 @@ The exports are those of a SMAD-X lab (see [Exporting the grades](#exporting-the
 | Button | Produces |
 |---|---|
 | **Export grades (CSV)...** | one line per copy, with the same columns as a SMAD-X lab |
-| **Export for Moodle (CSV)...** | the Moodle grade import file: ID, name, grade out of the scale |
-| **Individual reports (PDF)...** | one PDF per graded copy, in `4-results/reports`: the grade, each objective with its explanation, the answers to the questions and the comment. It holds neither the answer key nor the trainer-only remarks. |
+| **Export for Moodle (CSV)...** | the Moodle grade import file: ID, name, grade out of the scale. As for SMAD-X, an ID carried by copies under different names is not written |
+| **Individual reports (PDF)...** | one PDF per graded copy, in `4-results/reports`: the grade, each objective with its explanation, the answers to the questions and the comment; for an exam, the copy's hand-in code. It holds neither the answer key nor the trainer-only remarks. |
 | **Export class results (Markdown)...** | average, median, everyone's grade, success per objective and per question |
 
 In SMAR-X too, the learner can enter an **ID** beside their name: the exports use it. The [command line](#command-line) also grades the copies of a SMAR-X lab.
@@ -425,6 +463,8 @@ publier-exam/
 ```
 
 The subject never has an exam's hints; for an exam without **Check**, it does not have the objectives' checks either, and SMAG-X refuses to open your copy. Hand out only `2-to-hand-out`.
+
+An exam taken as it is from a built-in scenario gets this warning straight away, at validation: "This exam repeats the built-in scenario "*title* (*identifier*)": learners have it for practice in SMAG-X, with hints and Check. Change the setup or the objectives." The learner can indeed open this scenario as a practice lab in SMAG-X and rehearse it with every aid. Change the setup (a branch, a file, a commit message) or a check: the warning goes away at the next validation. The title, the texts, the points and the order of the objectives do not count. The warning blocks nothing; ticking **Exam mode** on such a scenario also says so in the status bar.
 
 ### The SMAG-X tabs
 
@@ -489,7 +529,7 @@ Each objective has a title, a hint, points and a check. Only the fields the chos
 
 #### Validating a scenario
 
-**Validate the lab** checks that the scenario has an ID, a title, a statement and objectives, that the roles are consistent (by two, only one serves the forge), that the setup plays without error on fresh workstations, that no scored objective is met at the start and that the guards hold. A file that holds questions is refused.
+**Validate the lab** checks that the scenario has an ID, a title, a statement and objectives, that the roles are consistent (by two, only one serves the forge), that the setup plays without error on fresh workstations, that no scored objective is met at the start and that the guards hold. A file that holds questions is refused. For an exam, a setup and checks taken from a built-in scenario give a warning (see [From a built-in scenario](#from-a-built-in-scenario)).
 
 ### Grading SMAG-X copies
 
@@ -511,7 +551,7 @@ Studio flags:
 
 Studio refuses to grade with the subject of an exam without **Check**, which does not have the checks: open your copy, in `1-trainer`.
 
-Each copy has its grade, the number of hints viewed, its badges (one per objective: green reached, red not reached; hovering gives the finding) and its remarks. **Success per objective** shows how many copies reach each objective. The **comment** of the selected copy is saved next to it (`<copy>.smagx-marks.json`), signed with your key, and goes into the grades export; **Sign unsigned grades...** signs those of an earlier version of Studio.
+Each copy has its grade, the number of hints viewed, its badges (one per objective: green reached, red not reached; hovering gives the finding), for an exam its **hand-in code**, and its remarks. Compare the hand-in code with the one the learner copied onto the attendance sheet: a copy edited after the session, or swapped with a classmate's, no longer has the code written down. Each commit carries the real time, to the second, and its parent: Studio reports two copies made outside a pair (Serve/Join) that share a commit made after the start (**shared work**, warning), and, in an exam, commits dated before the start was prepared or after the copy was saved (work done elsewhere then copied, or the computer's clock changed). The same ID under two names is reported as in SMAD-X, and the Moodle export leaves those copies out. **Success per objective** shows how many copies reach each objective. The **comment** of the selected copy is saved next to it (`<copy>.smagx-marks.json`), signed with your key, and goes into the grades export; **Sign unsigned grades...** signs those of an earlier version of Studio.
 
 | Button | Produces |
 |---|---|

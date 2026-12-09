@@ -1,4 +1,8 @@
+using System.Globalization;
 using System.Text.RegularExpressions;
+using Avalonia.Controls;
+using Avalonia.Controls.Documents;
+using Avalonia.Media;
 using SMADX.Converters;
 
 namespace SMADX.Tests;
@@ -37,5 +41,111 @@ public class MarkdownConverterTests
     public void SpacedUnderscores_AreNotEmphasis()
     {
         Assert.Empty(Matches("a _ b _ c"));
+    }
+
+    private static StackPanel Render(string markdown) =>
+        Assert.IsType<StackPanel>(new MarkdownConverter().Convert(markdown, typeof(object), null, CultureInfo.InvariantCulture));
+
+    /// <summary>Le nombre de citations imbriquées dans ce contrôle (un encadré dont le contenu est rendu en Markdown).</summary>
+    private static int QuoteDepth(Control control) => control switch
+    {
+        Border { Child: StackPanel inner } => 1 + QuoteDepth(inner),
+        StackPanel panel => panel.Children.Select(QuoteDepth).DefaultIfEmpty(0).Max(),
+        _ => 0
+    };
+
+    /// <summary>Le TextBlock le plus profond, dans le dernier encadré.</summary>
+    private static TextBlock Innermost(Control control) => control switch
+    {
+        Border { Child: { } child } => Innermost(child),
+        StackPanel panel => Innermost(panel.Children[^1]),
+        _ => Assert.IsType<TextBlock>(control)
+    };
+
+    [Fact]
+    public void NestedQuotes_StillRenderAsMarkdown()
+    {
+        var panel = Render("> Consigne\n> > **Attention**\n> > à la casse");
+
+        Assert.Equal(2, QuoteDepth(panel));
+        Assert.Equal("à la casse", string.Concat(Innermost(panel).Inlines!.OfType<Run>().Select(r => r.Text)));
+    }
+
+    /// <summary>
+    /// Un énoncé piégé, deux lignes de milliers de « > » : chaque niveau rappelait le rendu, jusqu'à déborder la pile et
+    /// fermer l'application. Au-delà de quelques niveaux, le reste est rendu en texte brut.
+    /// </summary>
+    [Fact]
+    public void ThousandsOfNestedQuotes_StopAtTheMaximumDepth()
+    {
+        var quotes = new string('>', 10_000);
+        var panel = Render($"{quotes} a\n{quotes} b");
+
+        Assert.Equal(MarkdownConverter.MaxQuoteDepth, QuoteDepth(panel));
+        var rest = new string('>', 10_000 - MarkdownConverter.MaxQuoteDepth - 1);
+        Assert.Equal($"{rest} a\n{rest} b", Innermost(panel).Text);
+    }
+
+    [Fact]
+    public void FormattedLine_KeepsItsInlines()
+    {
+        var block = Assert.IsType<TextBlock>(Assert.Single(Render("un mot **en gras** ici").Children));
+
+        Assert.Equal(3, block.Inlines!.Count);
+        Assert.Equal(FontWeight.Bold, Assert.IsType<Run>(block.Inlines[1]).FontWeight);
+    }
+
+    [Fact]
+    public void VeryLongLine_IsPlainText()
+    {
+        var line = "**gras** " + new string('x', MarkdownConverter.MaxInlineLength);
+        var block = Assert.IsType<TextBlock>(Assert.Single(Render(line).Children));
+
+        Assert.Equal(line, block.Text);
+        Assert.True(block.Inlines is null or { Count: 0 });
+    }
+
+    /// <summary>
+    /// Des lignes faites de « _a » isolés : chercher l'italique y est quadratique (une seconde par ligne de 60 000
+    /// caractères). Chaque motif a un délai, le texte entier une seconde : le reste est rendu en texte brut, sans geler
+    /// l'interface.
+    /// </summary>
+    [Fact]
+    public void PathologicalLines_DoNotFreezeTheRendering()
+    {
+        var line = string.Concat(Enumerable.Repeat("_a ", 3_300));
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+
+        var panel = Render(string.Join("\n", Enumerable.Repeat(line, 300)));
+
+        Assert.True(clock.Elapsed < TimeSpan.FromSeconds(10), $"rendu en {clock.Elapsed}");
+        Assert.Equal(300, panel.Children.Count);
+        Assert.Equal(line, Assert.IsType<TextBlock>(panel.Children[^1]).Text);
+    }
+
+    [Theory]
+    [InlineData("|---|---|", true)]
+    [InlineData("| --- | :---: |", true)]
+    [InlineData("  |:--|--:|  ", true)]
+    [InlineData("---|---", true)]
+    [InlineData("\t|-|\t", true)]
+    [InlineData("|---\t|", false)]
+    [InlineData("| a | b |", false)]
+    [InlineData("|", false)]
+    [InlineData("| - x |", false)]
+    [InlineData("| : |", true)]
+    [InlineData("|| --- |", false)]
+    public void TableSeparator_MeansWhatItMeantBefore(string line, bool separator)
+    {
+        Assert.Equal(separator, Regex.IsMatch(line, @"^\s*\|?\s*[-:]+[-| :]*\s*$"));
+        Assert.Equal(separator, MarkdownConverter.TableSeparator.IsMatch(line));
+    }
+
+    [Fact]
+    public void TableSeparator_IsLinearOnLongLines()
+    {
+        Assert.DoesNotMatch(MarkdownConverter.TableSeparator, "|-" + new string(' ', 200_000) + "x");
+        Assert.DoesNotMatch(MarkdownConverter.TableSeparator, new string(' ', 200_000) + "x");
+        Assert.DoesNotMatch(MarkdownConverter.TableSeparator, "|" + new string('-', 200_000) + "x");
     }
 }

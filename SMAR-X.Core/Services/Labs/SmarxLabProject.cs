@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using SMARX.Models;
+using SMADX.Services.Labs;
 
 namespace SMARX.Services.Labs
 {
@@ -52,7 +53,7 @@ namespace SMARX.Services.Labs
         public string ClassReportPath => Path.Combine(ResultsFolder, N("bilan-classe.md", "class-results.md"));
         public string ReportsFolder => Path.Combine(ResultsFolder, N("comptes-rendus", "reports"));
 
-        public string LabPath(string labId) => Path.Combine(TrainerFolder, labId + SmarxLab.FileExtension);
+        public string LabPath(string labId) => Path.Combine(TrainerFolder, LabIds.ForFileName(labId) + SmarxLab.FileExtension);
         public string SubjectPath(string labPath) => Path.Combine(HandOutFolder, Path.GetFileName(labPath));
 
         /// <summary>Nouveau dossier d'exercice, avec ses quatre sous-dossiers.</summary>
@@ -104,9 +105,9 @@ namespace SMARX.Services.Labs
         public static string RootForNew(string chosen, string labId)
         {
             if (!Directory.Exists(chosen) || !Directory.EnumerateFileSystemEntries(chosen).Any()) return chosen;
-            var root = Path.Combine(chosen, labId);
+            var root = LabIds.Under(chosen, labId);
             for (var n = 2; Directory.Exists(root) && Directory.EnumerateFileSystemEntries(root).Any(); n++)
-                root = Path.Combine(chosen, $"{labId}-{n}");
+                root = LabIds.Under(chosen, $"{LabIds.ForFileName(labId)}-{n}");
             return root;
         }
 

@@ -34,6 +34,8 @@ Start [SMAD-X Studio](studio.md) (its own archive, see [Installation](../install
 
 Studio makes it the starting domain of a new lab, lays out the statement template and suggests the objectives drawn from the audit and the attack paths.
 
+A domain exported from a real Active Directory holds personal data: pseudonymize it first (**File > Pseudonymize Domain...** in SMAD-X, see [Pseudonymizing an exported domain](../export.md#pseudonymizing-an-exported-domain)). Otherwise, Studio warns and offers to do it (see [A domain taken from a real Active Directory](studio.md#a-domain-taken-from-a-real-active-directory)).
+
 ### 2.3 Complete the lab in Studio
 - **Lab** tab: title, identifier, level, duration and, if needed, exam mode;
 - **Statement** tab: the Markdown statement (see § 4);
@@ -85,7 +87,7 @@ The file is still readable JSON (see § 3). Do not edit `Start` by hand: rebuild
 | `Format`, `FormatVersion` | `"smadx-lab"` and `3` (v2: marked guards, exam settings; v3: questions and partial credit). A v1 file is read and its guards recognised; a file from a newer version is refused with a clear message. |
 | `EngineVersion` | SMAD-X version that wrote the lab; grading depends on its audit rules. |
 | `Exam`, `ExamCheck`, `ExamClosedTools` | Optional. Exam mode, "Check" allowed during the exam, closed tools (`Audit`, `FixGuidance`, `AttackPaths`, `Comparison`). |
-| `Id` | Stable identifier, no spaces. Also used for the report file name. |
+| `Id` | Stable identifier: letters, digits, `.`, `_` or `-`, no spaces and no `..`, 64 characters at most. Studio uses it as a folder name, and it starts the name of submissions and reports. A lab whose identifier is a path (`..\..\Desktop`, `C:\Users\…`) is refused when opened. |
 | `Title`, `Statement` | Texts per language (`fr-FR`, `en-US`). When the interface language is missing, SMAD-X falls back to French, then to the first text. |
 | `Language` | Optional. Set it when the **domain** is written in one language only (OU and account names…): the menu then only offers the lab in that language. Leave it empty for a bilingual lab. |
 | `Category` | Optional. `"attack-paths"` puts the lab under **Labs > Attack paths**, `"discovery"` under **Labs > AD discovery**; empty, it goes under **Built-in labs**. |
@@ -100,7 +102,7 @@ The file is still readable JSON (see § 3). Do not edit `Start` by hand: rebuild
 
 ## 4. Writing a good statement
 
-The statement is Markdown: `#` headings, lists, **bold**, `code`, links. Recommended structure:
+The statement is Markdown: `#` headings, lists, **bold**, `code`, links. Beyond five nested quotes (`>`), or on a line longer than 10,000 characters, the text shows as plain text, without formatting: a booby-trapped statement does not freeze the application. Recommended structure:
 
 ```markdown
 # Organisation: the problem in a few words

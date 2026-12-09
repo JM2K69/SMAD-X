@@ -177,6 +177,14 @@
                     <Button Classes="danger" Content="{DynamicResource Scenario.Quit}" Command="{ReflectionBinding DataContext.QuitScenarioCommand, ElementName=Root}"
                             IsVisible="{Binding !IsExam}" Margin="0,0,8,4"/>
                     <TextBlock Text="{Binding CopyStatus}" TextWrapping="Wrap" FontSize="12" Foreground="#27AE60" IsVisible="{Binding HasCopyStatus}"/>
+                    <!-- Examen : le code de remise de la dernière copie enregistrée, à recopier sur la feuille d'émargement -->
+                    <Border Margin="0,6,0,0" Background="{DynamicResource AccentSoft}" CornerRadius="6" Padding="10,6" IsVisible="{Binding HasHandInCode}">
+                        <StackPanel Spacing="2">
+                            <TextBlock FontSize="12" TextWrapping="Wrap" Text="{DynamicResource Scenario.HandInCode}"/>
+                            <SelectableTextBlock FontSize="20" FontWeight="Bold" FontFamily="Consolas,Menlo,monospace"
+                                                 Foreground="{DynamicResource Accent}" Text="{Binding HandInCode}"/>
+                        </StackPanel>
+                    </Border>
                 </WrapPanel>
                 <ScrollViewer Padding="16,0">
                     <StackPanel Spacing="10">

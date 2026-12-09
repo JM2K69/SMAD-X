@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Data.Converters;
 using Avalonia.Media;
 using System;
+using System.Diagnostics;
 using System.Globalization;
 using System.Text.RegularExpressions;
 using Avalonia.Layout;
@@ -18,9 +19,48 @@ namespace SMADX.Converters
         private static bool IsDark =>
             ThemeService.Instance.CurrentTheme == Services.AppTheme.Dark;
 
-        public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+        /// <summary>
+        /// Niveaux de citations imbriquées rendus comme du Markdown ; au-delà, la citation est rendue en texte brut.
+        /// Un énoncé piégé (des milliers de « > ») ne fait ainsi ni déborder la pile ni imbriquer des milliers de contrôles.
+        /// </summary>
+        internal const int MaxQuoteDepth = 5;
+
+        /// <summary>Une ligne plus longue est rendue en texte brut, sans chercher sa mise en forme.</summary>
+        internal const int MaxInlineLength = 10_000;
+
+        /// <summary>
+        /// Temps total accordé à la recherche de la mise en forme d'un texte (une seconde) ; au-delà, les lignes suivantes
+        /// sont rendues en texte brut. Un texte normal y passe quelques millisecondes.
+        /// </summary>
+        private static readonly long InlineBudget = Stopwatch.Frequency;
+
+        /// <summary>Délai de chaque expression régulière : un texte piégé ne gèle pas l'interface.</summary>
+        private static readonly TimeSpan RegexTimeout = TimeSpan.FromMilliseconds(100);
+
+        private static readonly Regex SmallHeading = new(@"^#{4,6} ", RegexOptions.None, RegexTimeout);
+        private static readonly Regex NumberedItemStart = new(@"^\d+\.\s", RegexOptions.None, RegexTimeout);
+        private static readonly Regex NumberedItem = new(@"^(\d+)\.\s(.*)$", RegexOptions.None, RegexTimeout);
+
+        /// <summary>
+        /// Ligne de séparation d'un tableau (|---|:--:|). Les groupes atomiques (?>…) gardent le même sens que
+        /// ^\s*\|?\s*[-:]+[-| :]*\s*$, sans retour arrière quadratique sur une longue suite d'espaces ou de tirets.
+        /// </summary>
+        internal static readonly Regex TableSeparator = new(@"^(?>\s*)(?:\|(?>\s*))?[-:](?>[-| :]*)\s*$", RegexOptions.None, RegexTimeout);
+
+        /// <summary>Le temps déjà passé à chercher la mise en forme d'un texte, en ticks de <see cref="Stopwatch"/>.</summary>
+        private sealed class Budget
         {
-            if (value is not string markdown || string.IsNullOrWhiteSpace(markdown))
+            public long Spent;
+            public bool Exhausted => Spent > InlineBudget;
+        }
+
+        public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+            value is string markdown ? Render(markdown, 0, new Budget()) : new StackPanel();
+
+        /// <summary>Le Markdown rendu en contrôles ; <paramref name="depth"/> compte les citations qui l'entourent.</summary>
+        private StackPanel Render(string markdown, int depth, Budget budget)
+        {
+            if (string.IsNullOrWhiteSpace(markdown))
                 return new StackPanel();
 
             var stackPanel = new StackPanel { Spacing = 8 };
@@ -43,7 +83,7 @@ namespace SMADX.Converters
                 }
 
                 // Titres (# à ######) ; un titre long passe à la ligne
-                if (Regex.IsMatch(line, @"^#{4,6} "))
+                if (IsMatch(SmallHeading, line))
                 {
                     stackPanel.Children.Add(new TextBlock
                     {
@@ -112,9 +152,10 @@ namespace SMADX.Converters
                         Background = new SolidColorBrush(Color.Parse(IsDark ? "#1A2D3F" : "#F0F8FF")),
                         Padding = new Avalonia.Thickness(12, 8, 12, 8),
                         Margin = new Avalonia.Thickness(0, 4, 0, 4),
-                        Child = single
-                            ? CreateInlineTextBlock(quoted[0], true)
-                            : Convert(string.Join("\n", quoted), typeof(object), null, CultureInfo.CurrentCulture) as Control
+                        Child = single ? CreateInlineTextBlock(quoted[0], true, budget)
+                            // Trop de citations imbriquées : le reste en texte brut, sans descendre plus loin
+                            : depth >= MaxQuoteDepth ? PlainTextBlock(string.Join("\n", quoted), true)
+                            : Render(string.Join("\n", quoted), depth + 1, budget)
                     });
                 }
                 // Listes à puces (- ou *)
@@ -138,15 +179,15 @@ namespace SMADX.Converters
                         [DockPanel.DockProperty] = Dock.Left
                     });
 
-                    panel.Children.Add(CreateInlineTextBlock(text, false));
+                    panel.Children.Add(CreateInlineTextBlock(text, false, budget));
 
                     stackPanel.Children.Add(panel);
                 }
                 // Listes numérotées
-                else if (Regex.IsMatch(line.TrimStart(), @"^\d+\.\s"))
+                else if (IsMatch(NumberedItemStart, line.TrimStart()))
                 {
                     var indent = line.Length - line.TrimStart().Length;
-                    var match = Regex.Match(line.TrimStart(), @"^(\d+)\.\s(.*)$");
+                    var match = FirstMatch(NumberedItem, line.TrimStart());
                     if (match.Success)
                     {
                         var panel = new DockPanel
@@ -163,7 +204,7 @@ namespace SMADX.Converters
                             [DockPanel.DockProperty] = Dock.Left
                         });
 
-                        panel.Children.Add(CreateInlineTextBlock(match.Groups[2].Value, false));
+                        panel.Children.Add(CreateInlineTextBlock(match.Groups[2].Value, false, budget));
 
                         stackPanel.Children.Add(panel);
                     }
@@ -232,12 +273,12 @@ namespace SMADX.Converters
                     }
                     i--; // on reculera d'un cran car la boucle fait i++
 
-                    stackPanel.Children.Add(BuildTable(tableLines));
+                    stackPanel.Children.Add(BuildTable(tableLines, budget));
                 }
                 // Texte normal
                 else
                 {
-                    stackPanel.Children.Add(CreateInlineTextBlock(line, false));
+                    stackPanel.Children.Add(CreateInlineTextBlock(line, false, budget));
                 }
             }
 
@@ -247,7 +288,7 @@ namespace SMADX.Converters
         /// <summary>
         /// Construit un Grid Avalonia à partir des lignes d'un tableau Markdown.
         /// </summary>
-        private Border BuildTable(System.Collections.Generic.List<string> tableLines)
+        private Border BuildTable(System.Collections.Generic.List<string> tableLines, Budget budget)
         {
             // Parser les cellules d'une ligne
             static string[] ParseRow(string line)
@@ -267,7 +308,7 @@ namespace SMADX.Converters
 
             foreach (var tl in tableLines)
             {
-                if (Regex.IsMatch(tl, @"^\s*\|?\s*[-:]+[-| :]*\s*$"))
+                if (IsMatch(TableSeparator, tl))
                     continue; // ligne de séparation
                 var cells = ParseRow(tl);
                 if (isFirstDataRow) { headers = cells; isFirstDataRow = false; }
@@ -321,7 +362,7 @@ namespace SMADX.Converters
                         BorderBrush = new SolidColorBrush(Color.Parse(IsDark ? "#3F3F46" : "#CCCCCC")),
                         BorderThickness = new Avalonia.Thickness(1),
                         Padding = new Avalonia.Thickness(8, 4, 8, 4),
-                        Child = CreateInlineTextBlock(c < dataRow.Length ? dataRow[c] : "", false)
+                        Child = CreateInlineTextBlock(c < dataRow.Length ? dataRow[c] : "", false, budget)
                     };
                     Grid.SetRow(cell, row);
                     Grid.SetColumn(cell, c);
@@ -350,12 +391,55 @@ namespace SMADX.Converters
             @"|((?<![\p{L}\p{N}_])__(?=\S)(.+?)(?<=\S)__(?![\p{L}\p{N}_]))" +
             @"|((?<![\p{L}\p{N}_])_(?=\S)(.+?)(?<=\S)_(?![\p{L}\p{N}_]))" +
             @"|(`(.+?)`)|\[([^\]]+)\]\(((?:[^()\s]|\([^()\s]*\))+)\)",
-            RegexOptions.Compiled);
+            RegexOptions.Compiled, RegexTimeout);
+
+        /// <summary>Le motif trouvé dans la ligne, ou false s'il a dépassé son délai.</summary>
+        private static bool IsMatch(Regex regex, string text)
+        {
+            try { return regex.IsMatch(text); }
+            catch (RegexMatchTimeoutException) { return false; }
+        }
+
+        /// <summary>La correspondance du motif, ou un échec s'il a dépassé son délai.</summary>
+        private static Match FirstMatch(Regex regex, string text)
+        {
+            try { return regex.Match(text); }
+            catch (RegexMatchTimeoutException) { return Match.Empty; }
+        }
 
         /// <summary>
-        /// Crée un TextBlock avec support du formatage inline (gras, italique, code)
+        /// La mise en forme d'une ligne (gras, italique, code, liens), ou null pour la rendre en texte brut : ligne de plus
+        /// de <see cref="MaxInlineLength"/> caractères, motif qui dépasse son délai, ou temps du texte épuisé.
         /// </summary>
-        private TextBlock CreateInlineTextBlock(string text, bool isQuote)
+        private static System.Collections.Generic.List<Match>? InlineMatches(string text, Budget budget)
+        {
+            if (text.Length > MaxInlineLength || budget.Exhausted)
+                return null;
+
+            var start = Stopwatch.GetTimestamp();
+            try
+            {
+                var matches = new System.Collections.Generic.List<Match>();
+                foreach (Match match in InlinePattern.Matches(text))
+                {
+                    matches.Add(match);
+                    if (budget.Spent + Stopwatch.GetTimestamp() - start > InlineBudget)
+                        return null;
+                }
+                return matches;
+            }
+            catch (RegexMatchTimeoutException)
+            {
+                return null;
+            }
+            finally
+            {
+                budget.Spent += Stopwatch.GetTimestamp() - start;
+            }
+        }
+
+        /// <summary>Le TextBlock d'un paragraphe ou d'une citation, sans texte.</summary>
+        private static TextBlock NewTextBlock(bool isQuote)
         {
             var textBlock = new TextBlock
             {
@@ -369,13 +453,33 @@ namespace SMADX.Converters
                 textBlock.FontStyle = FontStyle.Italic;
                 textBlock.Foreground = new SolidColorBrush(Color.Parse(IsDark ? "#A8C7E8" : "#555555"));
             }
+            return textBlock;
+        }
+
+        /// <summary>Le texte tel quel, sans mise en forme.</summary>
+        private static TextBlock PlainTextBlock(string text, bool isQuote)
+        {
+            var textBlock = NewTextBlock(isQuote);
+            textBlock.Text = text;
+            return textBlock;
+        }
+
+        /// <summary>
+        /// Crée un TextBlock avec support du formatage inline (gras, italique, code)
+        /// </summary>
+        private TextBlock CreateInlineTextBlock(string text, bool isQuote, Budget budget)
+        {
+            if (InlineMatches(text, budget) is not { } matches)
+                return PlainTextBlock(text, isQuote);
+
+            var textBlock = NewTextBlock(isQuote);
 
             // Utiliser Inlines pour supporter le formatage riche
             var inlines = new Avalonia.Controls.Documents.InlineCollection();
 
             int lastIndex = 0;
 
-            foreach (Match match in InlinePattern.Matches(text))
+            foreach (var match in matches)
             {
                 // Ajouter le texte avant le match
                 if (match.Index > lastIndex)

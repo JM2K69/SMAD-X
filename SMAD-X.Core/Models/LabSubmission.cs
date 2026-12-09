@@ -82,5 +82,12 @@ namespace SMADX.Models
         /// </summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public List<AlteredResume>? AlteredResumes { get; set; }
+
+        /// <summary>
+        /// Trace d'examen (séances, ouvertures sur le poste, noms successifs, autres fenêtres vues), sous le sceau ;
+        /// absente hors examen et dans les copies plus anciennes.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public ExamTrail? Trail { get; set; }
     }
 }

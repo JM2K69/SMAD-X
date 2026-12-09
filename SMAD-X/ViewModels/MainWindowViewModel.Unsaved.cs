@@ -48,7 +48,7 @@ namespace SMADX.ViewModels
             if (state == _recoveredState) return;
             try
             {
-                Directory.CreateDirectory(RecoveryFolder);
+                PrivateFolder.Create(RecoveryFolder);
                 File.WriteAllText(RecoveryPath(CurrentLab), new LabSubmissionService().Serialize(CurrentLab.Snapshot(work, now ?? DateTime.Now)));
                 _recoveredState = state;
             }
@@ -81,6 +81,7 @@ namespace SMADX.ViewModels
         private (LabSubmission Submission, string Path)? FindRecovery(LabDefinition lab, LabSubmission? resumed)
         {
             if (!Directory.Exists(RecoveryFolder)) return null;
+            PurgeRecoveries();
             var fingerprint = LabSubmissionService.StartFingerprint(lab);
             var id = string.Concat(lab.Id.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c));
             (LabSubmission Submission, string Path)? best = null;
@@ -97,6 +98,25 @@ namespace SMADX.ViewModels
                     best = (candidate, path);
             }
             return best;
+        }
+
+        /// <summary>Copies de secours gardées au plus : au-delà, un poste partagé garderait le travail de chacun.</summary>
+        public static readonly TimeSpan RecoveryMaxAge = TimeSpan.FromDays(14);
+
+        /// <summary>Supprime les copies de secours de plus de deux semaines.</summary>
+        private void PurgeRecoveries()
+        {
+            foreach (var path in Directory.GetFiles(RecoveryFolder, "*" + LabSubmissionService.FileExtension))
+            {
+                try
+                {
+                    if (DateTime.Now - File.GetLastWriteTime(path) > RecoveryMaxAge) File.Delete(path);
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    ErrorReporter.Log("Copie de secours", ex);
+                }
+            }
         }
 
         /// <summary>

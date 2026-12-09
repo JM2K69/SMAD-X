@@ -202,7 +202,7 @@ namespace SMADX.Studio
                     created.Lab.Exam = true;
                     created.Lab.ExamCheck = options.ExamCheck;
                 }
-                var project = SmarxLabProject.Create(Path.Combine(options.Out, created.Lab.Id), options.Culture);
+                var project = SmarxLabProject.Create(LabIds.Under(options.Out, created.Lab.Id), options.Culture);
                 var path = project.Save(created.Lab, project.LabPath(created.Lab.Id), created.TeacherNotes.Resolve(options.Culture), created.Solution);
                 output.WriteLine(path);
                 var issues = SmarxLabValidator.Check(created.Lab, created.Solution, options.Culture);
@@ -470,7 +470,7 @@ namespace SMADX.Studio
                 lab.ExamClosedTools = options.ExamClosedTools;
             }
             // Un dossier par exercice, rangé par rôle : l'exemplaire et ce qui l'accompagne, le sujet à distribuer…
-            var project = LabProject.Create(Path.Combine(options.Out, lab.Id), options.Culture);
+            var project = LabProject.Create(LabIds.Under(options.Out, lab.Id), options.Culture);
             var path = project.Save(lab, project.LabPath(lab.Id), notes, fixedDomain, options.Date);
             output.WriteLine(path);
             return Report(lab, fixedDomain != null ? new LabService().PrepareSolution(lab, fixedDomain, options.Date).Domain : null, options, output);
@@ -479,13 +479,15 @@ namespace SMADX.Studio
         private static int Report(LabDefinition lab, ADObject? solution, Options options, TextWriter output)
         {
             var report = LabValidator.Validate(lab, options.Culture, options.Date, solution);
-            foreach (var issue in report.Issues.Where(i => i.Level != LabIssueLevel.Ok || options.Verbose))
+            // Un examen qui reprend un exercice fourni : l'apprenant l'a en entraînement (avertissement, voir BuiltInExams)
+            var builtIn = BuiltInExams.Warnings(lab, options.Culture);
+            foreach (var issue in report.Issues.Concat(builtIn).Where(i => i.Level != LabIssueLevel.Ok || options.Verbose))
             {
                 var mark = issue.Level switch { LabIssueLevel.Error => "error", LabIssueLevel.Warning => "warning", _ => "ok" };
                 output.WriteLine($"  {mark}: {(issue.ObjectiveId is { } id ? id + " · " : "")}{issue.Message}");
             }
             var errors = report.Issues.Count(i => i.Level == LabIssueLevel.Error);
-            output.WriteLine($"  {errors} error(s), {report.Warnings} warning(s), {lab.Objectives.Count} objective(s), {lab.Objectives.Sum(o => o.Points)} pt");
+            output.WriteLine($"  {errors} error(s), {report.Warnings + builtIn.Count} warning(s), {lab.Objectives.Count} objective(s), {lab.Objectives.Sum(o => o.Points)} pt");
             return report.HasErrors ? 1 : 0;
         }
 

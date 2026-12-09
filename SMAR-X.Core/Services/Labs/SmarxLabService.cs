@@ -42,6 +42,8 @@ namespace SMARX.Services.Labs
                 throw new InvalidDataException("Ce fichier n'est pas un exercice SMAR-X (clé \"Format\": \"smarx-lab\" absente).");
             if (lab.FormatVersion > SmarxLab.CurrentFormatVersion)
                 throw new InvalidDataException($"Exercice au format v{lab.FormatVersion}, plus récent que le format v{SmarxLab.CurrentFormatVersion} pris en charge.");
+            if (!LabIds.IsHarmless(lab.Id))
+                throw new InvalidDataException($"Identifiant d'exercice refusé : « {lab.Id} » sortirait du dossier de l'exercice.");
             return lab;
         }
 
@@ -89,16 +91,28 @@ namespace SMARX.Services.Labs
             return new JsonArray([.. order]);
         }
 
-        /// <summary>La copie, scellée : le sceau couvre tout son contenu (nom, dates, indices, réponses, serveurs).</summary>
+        /// <summary>
+        /// La copie, scellée : le sceau couvre tout son contenu (nom, dates, indices, réponses, serveurs, trace d'examen).
+        /// Il est aussi rendu dans <see cref="SmarxSubmission.Seal"/> : le code de remise en est tiré.
+        /// </summary>
         public static string SerializeSubmission(SmarxSubmission submission)
         {
             submission.FormatVersion = SmarxSubmission.CurrentFormatVersion;
             submission.EngineVersion = EngineVersion;
             submission.Seal = null;
             var node = JsonSerializer.SerializeToNode(submission, Options)!.AsObject();
-            node["Seal"] = SubmissionSealer.Compute(node);
+            submission.Seal = SubmissionSealer.Compute(node);
+            submission.SealCheck = SubmissionSeal.Valid;
+            node["Seal"] = submission.Seal;
             return node.ToJsonString(Options);
         }
+
+        /// <summary>Empreinte des serveurs de départ : la même pour l'exemplaire du formateur et le sujet distribué.</summary>
+        public static string StartFingerprint(SmarxLab lab) =>
+            Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(lab.Start, Options).ReplaceLineEndings("\n"))));
+
+        /// <summary>Clé d'un examen SMAR-X dans le registre des ouvertures du poste (voir <see cref="ExamTrailRecorder"/>).</summary>
+        public static string ExamKey(SmarxLab lab) => ExamTrailRecorder.KeyFor("SMAR-X", lab.Id, StartFingerprint(lab));
 
         /// <summary>
         /// Lit une copie. Une clé en double, un sceau qui n'est pas une chaîne ou un champ null là où il en faut un rendent
@@ -133,7 +147,7 @@ namespace SMARX.Services.Labs
         public static string SubmissionFileName(string labId, string student)
         {
             var safe = new string(student.Trim().Select(ch => char.IsLetterOrDigit(ch) ? char.ToLowerInvariant(ch) : '-').ToArray()).Trim('-');
-            return $"{labId}.{(safe.Length > 0 ? safe : "copie")}{SmarxSubmission.FileExtension}";
+            return $"{LabIds.ForFileName(labId)}.{(safe.Length > 0 ? safe : "copie")}{SmarxSubmission.FileExtension}";
         }
     }
 }

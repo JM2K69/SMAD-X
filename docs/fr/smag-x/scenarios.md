@@ -73,5 +73,7 @@ La copie contient le scénario reçu, le travail des postes de ce SMAG-X (leurs 
 
 On peut enregistrer sa copie à tout moment, et de nouveau plus tard, sur le même fichier : ne rendez que la dernière. Deux copies d'une même session de travail sont signalées à la correction comme la copie l'une de l'autre. En exercice aussi, le bouton est là, pour un travail à rendre.
 
+En examen, après chaque enregistrement, le panneau du scénario affiche un **code de remise** de huit caractères (`ABCD-EFGH`). Il change à chaque enregistrement : recopiez le dernier sur la feuille d'émargement avant de partir. Votre formateur le compare à celui de la copie qu'il reçoit. La copie garde aussi l'heure de l'ouverture et de chaque enregistrement, la durée mesurée, et les autres fenêtres de SMAD-X, SMAR-X ou SMAG-X ouvertes pendant l'examen : votre formateur les voit.
+
 !!! note "À deux, sur deux ordinateurs"
     Chaque élève enregistre sa copie sur son SMAG-X : elle contient son poste et la forge commune. Studio corrige chaque copie sur les objectifs de son rôle et ceux de la forge ; les objectifs du poste de l'autre, absent de la copie, ne sont pas comptés, et Studio le signale.

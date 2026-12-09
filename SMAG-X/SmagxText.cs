@@ -60,6 +60,8 @@ public sealed class SmagxText : Localizer
         ["Scenario.Files"] = ("Fichiers", "Files"),
         ["Scenario.FileType"] = ("Exercice SMAG-X", "SMAG-X lab"),
         ["Scenario.SaveCopy"] = ("Enregistrer ma copie…", "Save my copy…"),
+        ["Scenario.HandInCode"] = ("Code de remise de cette copie, à recopier sur la feuille d'émargement (il change à chaque enregistrement : notez le dernier) :",
+            "Hand-in code of this copy, to copy onto the attendance sheet (it changes at each save: write down the last one):"),
         ["Copy.Title"] = ("Enregistrer ma copie", "Save my copy"),
         ["Copy.Intro"] = ("Votre copie contient le scénario reçu, le travail de vos postes et l'état de la forge. Elle est scellée : rendez le fichier tel quel à votre formateur.",
             "Your copy holds the scenario received, the work of your workstations and the state of the forge. It is sealed: hand the file to your trainer as it is."),

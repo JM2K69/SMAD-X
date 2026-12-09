@@ -1724,4 +1724,66 @@ public class StudioTests
         Assert.Equal("Intrus", matching.Choices.Single().Text);
         Assert.DoesNotContain(model.Prompts, p => p.Match == matching.Choices.Single().Model.Id);
     }
+
+    // ─── Un domaine tiré d'un vrai AD : Studio prévient avant d'en faire un exercice ─
+
+    /// <summary>L'export d'un vrai AD, sous le nom qu'il porte d'habitude (celui du domaine).</summary>
+    private static string RealExport()
+    {
+        var path = Path.Combine(TempDir(), "acme.local_20261209.smad-x.json");
+        File.Copy(Path.Combine(AppContext.BaseDirectory, "Fidelity", "windows-server-2025.smad-x.json"), path);
+        return path;
+    }
+
+    [Fact]
+    public async Task NewFromARealExport_OffersToPseudonymize_AndPseudonymizesTheStart()
+    {
+        var (vm, dialogs) = NewStudio();
+        var path = RealExport();
+        var before = File.ReadAllText(path);
+        dialogs.ConfirmAnswer = true;
+
+        await vm.NewFromDomainFileAsync(path);
+
+        Assert.Contains("vrai Active Directory", Assert.Single(dialogs.Confirmations));
+        var start = vm.Lab!.Start.Domain;
+        Assert.True(start.Pseudonymized);
+        Assert.Equal("entreprise.local", start.Name);
+        Assert.DoesNotContain(Flatten(start), o => o.Name == "DC2K25");
+        Assert.Equal("entreprise", vm.Lab.Id); // plus le nom du fichier d'origine
+        Assert.DoesNotContain("acme", vm.LabTitle);
+        Assert.Equal(before, File.ReadAllText(path)); // le fichier d'origine ne change pas
+    }
+
+    [Fact]
+    public async Task NewFromARealExport_CanKeepTheRealNames()
+    {
+        var (vm, dialogs) = NewStudio();
+        dialogs.ConfirmAnswer = false;
+
+        await vm.NewFromDomainFileAsync(RealExport());
+
+        Assert.Single(dialogs.Confirmations);
+        Assert.Equal("2k25.lab", vm.Lab!.Start.Domain.Name);
+        Assert.False(vm.Lab.Start.Domain.Pseudonymized);
+        Assert.Equal("acme", vm.Lab.Id);
+    }
+
+    [Fact]
+    public async Task NewFromADomainMadeInSmadx_AsksNothing()
+    {
+        var (vm, dialogs) = NewStudio();
+        await vm.NewFromDomainFileAsync(Sample("fr", "08-owner"));
+        Assert.Empty(dialogs.Confirmations);
+        Assert.False(vm.Lab!.Start.Domain.Pseudonymized);
+
+        // Un export déjà pseudonymisé non plus
+        var path = Path.Combine(TempDir(), "entreprise.smad-x.json");
+        var document = (await new ADDataService().LoadDocumentAsync(RealExport())).Document!;
+        File.WriteAllText(path, System.Text.Json.JsonSerializer.Serialize(DomainPseudonymizer.Pseudonymize(document, "fr-FR").Document, ADDataService.SerializerOptions));
+        var (other, otherDialogs) = NewStudio();
+        await other.NewFromDomainFileAsync(path);
+        Assert.Empty(otherDialogs.Confirmations);
+        Assert.True(other.Lab!.Start.Domain.Pseudonymized);
+    }
 }

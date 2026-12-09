@@ -150,8 +150,19 @@ namespace SMADX.Services.Labs
                 Add(LabIssueLevel.Warning, "Faite sur un autre domaine de départ que votre exemplaire de l'exercice : la note peut être fausse.",
                                            "Done on another starting domain than your copy of the lab: the grade may be wrong.");
 
+            // SMAD-X date chaque objet modifié à l'heure réelle, au tick près : en examen, ces heures tombent dans les séances
+            if (submission.Trail is { Sittings.Count: > 0 } && !replaced && OutsideSittings(submission) is { Count: > 0 } outside)
+            {
+                var first = outside[0];
+                var at = first.ModifiedDate.ToString("dd'/'MM HH:mm", CultureInfo.InvariantCulture);
+                Add(LabIssueLevel.Warning,
+                    $"{outside.Count} objet(s) modifié(s) à une heure hors des séances de travail de la copie (le premier : {SafeText.Name(first.Name)}, le {at}) : travail fait ailleurs puis recopié, ou heure du poste changée.",
+                    $"{outside.Count} object(s) modified at a time outside the submission's sittings (the first: {SafeText.Name(first.Name)}, on {at}): work done elsewhere then copied, or the computer's clock changed.");
+            }
+
             // Examen : copie faite hors mode examen, réglages modifiés, exemplaire au lieu du sujet, indices, temps (contrôle
             // commun aux trois correcteurs)
+            issues.AddRange(ExamIntegrity.CheckTrail(lab.Exam, submission.Trail, submission.SessionId, submission.StartedOn, submission.SavedAt, culture));
             issues.AddRange(ExamIntegrity.Check(Settings(lab), Settings(submission.Lab), submission.HintsUsed, submission.ElapsedMinutes,
                                                 lab.DurationMinutes, culture));
             // Entraînement : les vérifications du QCM sont comptées ; plus que permis, c'est un exercice reçu retouché
@@ -243,6 +254,10 @@ namespace SMADX.Services.Labs
                 foreach (var row in group)
                     Add(row, LabIssueLevel.Warning, "Cet apprenant a rendu plusieurs copies.", "This learner handed in several submissions.");
 
+            // Un même identifiant (Moodle, ENT) sous plusieurs noms : à l'import, la note de l'un remplacerait celle de l'autre
+            foreach (var (row, issue) in StudentIds.SharedIssues(sameLab, r => r.Submission!.StudentId, r => r.Submission!.Student, culture))
+                extra[row].Add(issue);
+
             // Une même session sur plusieurs copies : une copie rendue sous plusieurs noms
             foreach (var group in sameLab.Where(r => r.Submission!.SessionId != Guid.Empty).GroupBy(r => r.Submission!.SessionId).Where(g => g.Count() > 1))
                 foreach (var row in group)
@@ -265,10 +280,68 @@ namespace SMADX.Services.Labs
                                                   $"Its domain comes from {string.Join(", ", owners)}'s session.");
             }
 
+            // Le travail lui-même : deux apprenants ne modifient pas un objet au même dix-millionième de seconde, et un objet
+            // créé reçoit un identifiant tiré au hasard. Ces traces restent quand le copieur a recalculé les identifiants
+            // de session de la copie d'un autre.
+            var traces = sameLab.Where(r => r.Submission!.SessionId != Guid.Empty)
+                .ToDictionary(r => r, r => WorkTraces(r.Submission!));
+            foreach (var row in traces.Keys)
+            {
+                var common = traces.Keys
+                    .Where(o => o != row && o.Submission!.SessionId != row.Submission!.SessionId && traces[o].Overlaps(traces[row]))
+                    .Select(o => o.Student).ToList();
+                if (common.Count > 0)
+                    Add(row, LabIssueLevel.Error,
+                        $"Travail commun avec la copie de {string.Join(", ", common)} : des objets modifiés au même instant, au dix-millionième de seconde près, ou créés avec le même identifiant.",
+                        $"Shared work with {string.Join(", ", common)}'s submission: objects modified at the same instant, to the ten-millionth of a second, or created with the same identifier.");
+            }
+
             return rows
                 .Select(r => extra[r].Count > 0 ? r with { Issues = [.. r.Issues, .. extra[r]] } : r)
                 .OrderBy(r => r.Student, StringComparer.CurrentCultureIgnoreCase)
                 .ToList();
+        }
+
+        /// <summary>Marge autour d'une séance pour les heures de modification.</summary>
+        private static readonly TimeSpan SittingMargin = TimeSpan.FromMinutes(2);
+
+        /// <summary>
+        /// Objets que l'apprenant a modifiés (ou créés) : absents du départ préparé à sa date, ou d'une autre date de
+        /// modification.
+        /// </summary>
+        private static List<ADObject> Edited(LabSubmission submission)
+        {
+            var start = new LabService().PrepareStart(submission.Lab, submission.StartedOn);
+            var dates = Flatten(start.Domain).GroupBy(o => o.DistinguishedName, StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(g => g.Key, g => g.First().ModifiedDate, StringComparer.OrdinalIgnoreCase);
+            return Flatten(submission.Work.Domain)
+                .Where(o => !dates.TryGetValue(o.DistinguishedName, out var date) || o.ModifiedDate != date).ToList();
+        }
+
+        /// <summary>Objets modifiés à une heure qui ne tombe dans aucune séance de la trace d'examen, le plus ancien d'abord.</summary>
+        internal static List<ADObject> OutsideSittings(LabSubmission submission)
+        {
+            var sittings = submission.Trail?.Sittings.Where(s => s != null).ToList() ?? [];
+            if (sittings.Count == 0) return [];
+            return Edited(submission)
+                .Where(o => !sittings.Any(s => o.ModifiedDate >= s.OpenedAt - SittingMargin && o.ModifiedDate <= s.SavedAt + SittingMargin))
+                .OrderBy(o => o.ModifiedDate).ToList();
+        }
+
+        /// <summary>
+        /// Traces propres à un travail : l'instant exact de chaque modification (avec le DN de l'objet) et l'identifiant
+        /// de chaque objet créé.
+        /// </summary>
+        private static HashSet<string> WorkTraces(LabSubmission submission)
+        {
+            var startDns = Flatten(submission.Lab.Start.Domain).Select(o => o.DistinguishedName).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var traces = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var obj in Edited(submission))
+            {
+                traces.Add($"t:{obj.DistinguishedName}|{obj.ModifiedDate.Ticks}");
+                if (!startDns.Contains(obj.DistinguishedName)) traces.Add($"id:{obj.Id}");
+            }
+            return traces;
         }
 
         /// <summary>Copie à revoir : non corrigée, ou avec une erreur (modifiée, recopiée, autre exercice…).</summary>
@@ -363,7 +436,8 @@ namespace SMADX.Services.Labs
             string Cell(string value) => SafeText.CsvCell(value, ",");
             var sb = new StringBuilder();
             sb.AppendLine(string.Join(",", new[] { T(culture, "Identifiant", "ID"), T(culture, "Apprenant", "Learner"), lab.Id }.Select(Cell)));
-            foreach (var r in rows.Where(r => r.Graded))
+            // Une ligne par identifiant : la copie la plus récente ; rien pour un identifiant partagé par deux noms
+            foreach (var r in StudentIds.ForMoodle(rows.Where(r => r.Graded), r => r.StudentId, r => r.Student, r => r.Submission?.SavedAt ?? DateTime.MinValue))
                 sb.AppendLine(string.Join(",", new[] { r.StudentId, r.Student, Format(r.Scaled(scale), CultureInfo.InvariantCulture) }.Select(Cell)));
             return sb.ToString().ReplaceLineEndings("\n");
         }
@@ -435,6 +509,9 @@ namespace SMADX.Services.Labs
             sb.AppendLine($"- **{T(culture, "Apprenant", "Learner")}** : {Cell(row.Student)}{(row.StudentId.Length > 0 ? $" ({Cell(row.StudentId)})" : "")}");
             if (row.Submission is { } s)
                 sb.AppendLine($"- **{T(culture, "Copie enregistrée le", "Submission saved on")}** : {s.SavedAt.ToString("g", numbers)}{(s.ElapsedMinutes is { } m ? T(culture, $", après {m} min", $", after {m} min") : "")}");
+            // Examen : le code de remise, celui que l'apprenant a recopié sur la feuille d'émargement
+            if (lab.Exam && HandInCode.From(row.Submission?.Seal) is { } code)
+                sb.AppendLine($"- **{T(culture, "Code de remise", "Hand-in code")}** : {code}");
             if (row.Result is not { } result)
             {
                 sb.AppendLine().AppendLine(T(culture, "Cette copie n'a pas pu être corrigée\u00A0: voyez-le avec votre formateur.", "This submission could not be graded: see your trainer.")).AppendLine();
@@ -499,7 +576,7 @@ namespace SMADX.Services.Labs
             var name = row.Student;
             foreach (var c in Path.GetInvalidFileNameChars())
                 name = name.Replace(c, '_');
-            return $"{lab.Id}_{name}{extension}";
+            return $"{LabIds.ForFileName(lab.Id)}_{name}{extension}";
         }
     }
 }
