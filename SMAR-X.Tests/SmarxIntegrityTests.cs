@@ -116,6 +116,13 @@ public class SmarxIntegrityTests
             change(node);
             return node.ToJsonString();
         }
+        // Plus de 50 Mo : refusée sans être lue (le fichier est réservé sur le disque, pas écrit)
+        string Huge(string name)
+        {
+            var path = Path.Combine(folder, name + SmarxSubmission.FileExtension);
+            using (var stream = File.Create(path)) stream.SetLength(StrictJson.MaxFileBytes + 1);
+            return path;
+        }
 
         var bad = new[]
         {
@@ -125,9 +132,12 @@ public class SmarxIntegrityTests
             Write("reponses-null", Edit(n => n["Answers"] = null)),
             Write("tableau", "[]"),
             Write("sceau-nombre", Edit(n => n["Seal"] = 1)),
+            Huge("trop-gros"),
         };
 
         var rows = SmarxClassGrader.GradeAll(trainer, [good, .. bad], Fr);
+        File.Delete(bad[^1]);
+        Assert.Contains(rows[^1].Issues, i => i.Message.EndsWith("fichier trop volumineux (51 Mo, 50 Mo au plus)"));
 
         Assert.Equal(1 + bad.Length, rows.Count);
         Assert.NotNull(rows[0].Result);
@@ -181,7 +191,11 @@ public class SmarxIntegrityTests
             Choices = [new() { Id = a, Text = LocalizedText.Of("a", "a") }, new() { Id = b, Text = LocalizedText.Of("b", "b") }]
         };
 
+        // Hors examen, le fichier distribué contient de toute façon le corrigé : pas d'avertissement
         lab.Questions.Add(Matching("p1", "a", "p2", "b"));
+        Assert.DoesNotContain(SmarxLabValidator.Check(lab, null, Fr), i => i.Message == MatchingIds.GuessableWarning(Fr));
+
+        lab.Exam = true;
         Assert.Contains(SmarxLabValidator.Check(lab, null, Fr), i => i.Level == LabIssueLevel.Warning && i.ObjectiveId == "q9" && i.Message == MatchingIds.GuessableWarning(Fr));
 
         lab.Questions[^1] = Matching("k7m2q", "h3x9w", "r4tz8", "b6n2e");

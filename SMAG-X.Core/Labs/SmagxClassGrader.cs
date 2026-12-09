@@ -64,7 +64,7 @@ public static class SmagxClassGrader
     {
         var copies = paths.Distinct(StringComparer.OrdinalIgnoreCase).Select(path =>
         {
-            try { return (path, Submission: (SmagxSubmission?)SmagxLabService.ParseSubmission(File.ReadAllText(path)), Error: (string?)null); }
+            try { return (path, Submission: (SmagxSubmission?)SmagxLabService.ParseSubmission(StrictJson.ReadFile(path, culture)), Error: (string?)null); }
             catch (Exception ex) when (!StrictJson.IsFatal(ex)) { return (path, Submission: null, Error: ex.Message); }
         }).ToList();
 

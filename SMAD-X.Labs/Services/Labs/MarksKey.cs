@@ -139,7 +139,7 @@ namespace SMADX.Services.Labs
             if (!File.Exists(marksPath)) return default;
             try
             {
-                var node = StrictJson.ParseObject(File.ReadAllText(marksPath));
+                var node = StrictJson.ParseObject(StrictJson.ReadFile(marksPath, System.Globalization.CultureInfo.CurrentUICulture.Name));
                 var marks = node.Deserialize<SubmissionMarks>(options);
                 if (marks == null || marks.Format != format || marks.FormatVersion > SubmissionMarks.CurrentFormatVersion
                     || !string.Equals(marks.LabId, labId, StringComparison.OrdinalIgnoreCase) || marks.SessionId != sessionId)

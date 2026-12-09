@@ -394,4 +394,28 @@ public class StudioSmarxTests
         var root = SmarxLabProject.OfRoot(folder)!.Root;
         Assert.Contains(studio.RecentLabs, r => r.Path == root && r.IsSmarx && !r.IsSmadx);
     }
+
+    /// <summary>Une association d'une version précédente de Studio (p1↔a…) se renumérote aussi dans un exercice SMAR-X.</summary>
+    [Fact]
+    public async Task RenumberPairs_WorksInASmarxLab()
+    {
+        var lab = SmarxBuiltInLabs.SambaDiagnosis();
+        lab.Exam = true;
+        lab.Questions.Add(new LabQuestion
+        {
+            Id = "q9", Kind = LabQuestionKind.Matching, Points = 1, Title = LocalizedText.Of("Associez.", "Match."),
+            Prompts = [new() { Id = "p1", Text = LocalizedText.Of("x", "x"), Match = "a" }, new() { Id = "p2", Text = LocalizedText.Of("y", "y"), Match = "b" }],
+            Choices = [new() { Id = "a", Text = LocalizedText.Of("ax", "ax") }, new() { Id = "b", Text = LocalizedText.Of("by", "by") }]
+        });
+        var dialogs = new Dialogs();
+        var vm = Open(lab, dialogs);
+        var question = vm.Questions.Single(q => q.Id == "q9");
+        Assert.True(question.IsGuessable);
+
+        await vm.RenumberPairsCommand.ExecuteAsync(question);
+        Assert.False(question.IsGuessable);
+        Assert.DoesNotContain(SmarxLabValidator.Check(lab, null, "fr-FR"), i => i.Message == MatchingIds.GuessableWarning("fr-FR"));
+        Assert.Equal(["x→ax", "y→by"], question.Pairs.Select(p => p.Left + "→" + p.Right));
+        Assert.All(question.Pairs, p => Assert.Equal(p.Choice.Id, p.Prompt.Match));
+    }
 }

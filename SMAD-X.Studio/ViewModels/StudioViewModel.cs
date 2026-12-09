@@ -1095,6 +1095,20 @@ namespace SMADX.Studio.ViewModels
             SelectedQuestion = Questions.Count == 0 ? null : Questions[Math.Min(index, Questions.Count - 1)];
         }
 
+        /// <summary>
+        /// Renumérote les paires d'une association aux identifiants devinables (p1↔a…), après confirmation : les copies
+        /// faites sur l'ancien sujet ne se corrigeraient plus pour cette question.
+        /// </summary>
+        [RelayCommand]
+        private async Task RenumberPairsAsync(QuestionItem? question)
+        {
+            if (question == null || !await _dialogs.ConfirmAsync(Text["Question.RenumberPairs.Title"], Text["Question.RenumberPairs.Message"],
+                                                                 Text["Question.RenumberPairs.Accept"], Text["Question.RenumberPairs.Cancel"]))
+                return;
+            question.RenumberPairs();
+            Status = string.Format(Text["Status.PairsRenumbered"], question.Id);
+        }
+
         [RelayCommand(CanExecute = nameof(HasSelectedQuestion))]
         private void MoveQuestionUp() => MoveQuestion(-1);
 

@@ -138,7 +138,7 @@ Une réponse écrite est reconnue sans tenir compte des majuscules, des accents,
 
 Le corrigé reste dans votre exemplaire. Le sujet exporté ne contient ni les bons choix, ni les paires, ni les réponses acceptées, et les propositions d'une association y sont mélangées. En examen, SMAD-X enregistre les réponses dans la copie sans les corriger ; hors examen, l'exercice distribué contient le corrigé, et **Vérifier** corrige aussi les questions (la validation le signale).
 
-Studio tire au hasard les identifiants des éléments et des propositions d'une association (`k7m2q`, par exemple). Le sujet garde ces identifiants : s'ils suivaient l'ordre des paires (p1 avec a, p2 avec b…), qui ouvre le sujet dans un éditeur de texte y lirait le corrigé. Les associations créées par une version précédente de Studio ont de tels identifiants, et la validation l'avertit : avant de distribuer le sujet, supprimez puis recréez leurs paires.
+Studio tire au hasard les identifiants des éléments et des propositions d'une association (`k7m2q`, par exemple). Le sujet garde ces identifiants : s'ils suivaient l'ordre des paires (p1 avec a, p2 avec b…), qui ouvre le sujet dans un éditeur de texte y lirait le corrigé. Les associations créées par une version précédente de Studio ont de tels identifiants. Studio le signale sous leurs paires, et la validation d'un examen l'avertit (hors examen, le fichier distribué contient de toute façon le corrigé). Avant de distribuer le sujet, cliquez sur **Renuméroter les paires**, sous les paires : après confirmation, Studio tire de nouveaux identifiants pour les éléments, les propositions et les intrus, et chaque élément garde sa proposition. Les copies déjà faites sur l'ancien sujet ne se corrigeraient plus pour cette question : renumérotez avant la distribution, jamais après.
 
 ### Validation
 
@@ -151,7 +151,7 @@ Studio tire au hasard les identifiants des éléments et des propositions d'une 
 - objets et règles cités qui existent dans le domaine de départ : un objet absent est un avertissement (l'apprenant doit le créer), une erreur pour une garde ; pour les vérifications de découverte, les champs remplis et un conteneur qui n'est pas ambigu ;
 - aucune solution visible par l'apprenant, ni dans l'énoncé, ni dans les descriptions du domaine ;
 - questions complètes : textes, au moins deux choix, une bonne réponse (exactement une pour un choix unique ou un oui / non), chaque élément d'une association relié à une proposition ;
-- des identifiants d'association qui ne livrent pas le corrigé (un avertissement, voir [Questions](#questions)).
+- pour un examen, des identifiants d'association qui ne livrent pas le corrigé (un avertissement, voir [Questions](#questions)).
 
 #### La solution
 
@@ -205,7 +205,7 @@ Chaque ligne donne la note (au centième près avec le crédit partiel ; suivie 
 | copie faite avec une autre version de SMAD-X | ses règles d'audit diffèrent de celles de votre Studio : la note peut différer de celle de l'apprenant ; corrigez une classe avec une seule version |
 | autre domaine de départ | la copie a été faite sur une autre version de l'exercice : la note peut être fausse |
 | pas de nom, plusieurs copies | à vérifier avant de reporter la note |
-| copie illisible : *fichier* | le fichier est abîmé, piégé (une clé en double, un champ vide là où il en faut un) ou n'est pas une copie SMAD-X. Sa ligne porte le nom du fichier ; les autres copies sont corrigées normalement |
+| copie illisible : *fichier* | le fichier est abîmé, piégé (une clé en double, un champ vide là où il en faut un, plus de 50 Mo) ou n'est pas une copie SMAD-X. Sa ligne porte le nom du fichier ; les autres copies sont corrigées normalement |
 
 Les remarques en rouge demandent votre attention ; la note reste affichée. Deux solutions identiques, faites chacun de son côté, ne sont pas signalées : ce qui trahit une copie n'est pas la solution, c'est la session de travail. SMAD-X la tire au hasard à l'ouverture de l'exercice, en dérive les identifiants internes de tous les objets du domaine de l'apprenant, et scelle chaque copie d'une empreinte SHA-256 de tout son contenu.
 

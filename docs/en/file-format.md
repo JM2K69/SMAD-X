@@ -58,7 +58,7 @@ Format v3 (SMAD-X 0.10) adds `Answers`, the answers to the questions by question
 
 `AlteredResumes` only appears in a submission resumed in SMAD-X while its seal was broken (`Broken`) or missing (`Missing`), that is, edited outside SMAD-X: one entry per resume, with its date (`At`) and the state of the seal (`Seal`). Sealed with the rest, it goes into every submission saved afterwards, and Studio reports it as an error. SMAD-X does not resume an exam submission in that case.
 
-Studio reads submissions strictly: a duplicate key, or `null` instead of the lab, a list (`HintsUsed`, `Answers`, the `Children` of a domain object) or the seal, makes the submission unreadable. It gets its own line in the **Submissions** tab, without stopping the grading of the others.
+Studio reads submissions strictly: a duplicate key, or `null` instead of the lab, a list (`HintsUsed`, `Answers`, the `Children` of a domain object) or the seal, makes the submission unreadable. A submission over 50 MB is refused without being read (a real submission weighs a few hundred KB), as is a grades file of that size. It gets its own line in the **Submissions** tab, without stopping the grading of the others.
 
 ## The trainer's files
 

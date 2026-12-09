@@ -172,10 +172,19 @@ public class LabIntegrityTests
         var nullAnswers = Write("reponses-null", Edit(n => n["Answers"] = null));
         var array = Write("tableau", "[]");
         var sealNumber = Write("sceau-nombre", Edit(n => n["Seal"] = 1));
+        // Plus de 50 Mo : refusée sans être lue (le fichier est réservé sur le disque, pas écrit)
+        string Huge(string name)
+        {
+            var path = Path.Combine(folder, name + LabSubmissionService.FileExtension);
+            using (var stream = File.Create(path)) stream.SetLength(StrictJson.MaxFileBytes + 1);
+            return path;
+        }
+        var huge = Huge("trop-gros");
+        Assert.Null(StrictJson.TooLarge(good, "fr-FR"));
 
-        var rows = SubmissionGrader.GradeAll(lab, [good, duplicate, nullHints, nullChildren, nullAnswers, array, sealNumber], "fr-FR");
+        var rows = SubmissionGrader.GradeAll(lab, [good, duplicate, nullHints, nullChildren, nullAnswers, array, sealNumber, huge], "fr-FR");
 
-        Assert.Equal(7, rows.Count);
+        Assert.Equal(8, rows.Count);
         var graded = Assert.Single(rows, r => r.Path == good); // les lignes sont rangées par nom
         Assert.True(graded.Graded, string.Join(" | ", graded.Issues.Select(i => i.Message)));
         Assert.DoesNotContain(graded.Issues, i => i.Level == LabIssueLevel.Error);
@@ -188,6 +197,9 @@ public class LabIntegrityTests
         // Le sceau lui-même : rompu s'il n'est pas une chaîne, absent s'il est null (plus d'exception)
         Assert.Equal(SubmissionSeal.Broken, SubmissionSealer.Check(new JsonObject { ["Seal"] = 1 }));
         Assert.Equal(SubmissionSeal.Missing, SubmissionSealer.Check(new JsonObject { ["Seal"] = null }));
+        Assert.Contains(Assert.Single(rows, r => r.Path == huge).Issues, i => i.Message == "Copie illisible : fichier trop volumineux (51 Mo, 50 Mo au plus).");
+        Assert.Null(LabSubmissionService.ReadLabId(huge)); // un lot de copies la range parmi les fichiers illisibles
+        File.Delete(huge);
     }
 
     // ─── Reprise d'une copie retouchée hors de SMAD-X ────────────────────────
@@ -333,5 +345,13 @@ public class LabIntegrityTests
 
         lab.Questions = [Pairs(("k7m2q", "h3x9w"), ("r4tz8", "b6n2e"))];
         Assert.DoesNotContain(LabValidator.Validate(lab, "fr-FR", Reference).Issues, i => i.Message == MatchingIds.GuessableWarning("fr-FR"));
+
+        // Hors examen, le fichier distribué contient de toute façon le corrigé : pas d'avertissement
+        lab.Exam = false;
+        lab.Questions = [Pairs(("p1", "a"), ("p2", "b"))];
+        Assert.DoesNotContain(LabValidator.Validate(lab, "fr-FR", Reference).Issues, i => i.Message == MatchingIds.GuessableWarning("fr-FR"));
+        var discovery = _labs.BuiltInLabs().Where(l => l.Id.StartsWith("decouverte-")).ToList();
+        Assert.Contains(discovery, l => l.Questions.Any(MatchingIds.IsGuessable));
+        Assert.All(discovery, l => Assert.DoesNotContain(LabValidator.Validate(l, "fr-FR", Reference).Issues, i => i.Message == MatchingIds.GuessableWarning("fr-FR")));
     }
 }

@@ -180,7 +180,7 @@ namespace SMADX.Studio.ViewModels
                 if (!Model.CanBePartial) Model.Partial = false;
                 Rebuild();
                 foreach (var name in new[] { nameof(Kind), nameof(KindChoice), nameof(Partial), nameof(AcceptedAnswers), nameof(IsChoice), nameof(IsTrueFalse), nameof(IsMatching),
-                                             nameof(IsText), nameof(CanEditChoices), nameof(ShowChoices), nameof(CanBePartial), nameof(Summary) })
+                                             nameof(IsText), nameof(CanEditChoices), nameof(ShowChoices), nameof(CanBePartial), nameof(Summary), nameof(IsGuessable) })
                     OnPropertyChanged(name);
             }
         }
@@ -243,6 +243,7 @@ namespace SMADX.Studio.ViewModels
             Model.Choices.Add(choice);
             (Model.Prompts ??= []).Add(prompt);
             Pairs.Add(new PairEditItem(prompt, choice, _culture));
+            OnPropertyChanged(nameof(IsGuessable));
         }
 
         [RelayCommand]
@@ -252,6 +253,44 @@ namespace SMADX.Studio.ViewModels
             Model.Prompts?.Remove(item.Prompt);
             Model.Choices.Remove(item.Choice);
             Pairs.Remove(item);
+            OnPropertyChanged(nameof(IsGuessable));
+        }
+
+        /// <summary>
+        /// Les identifiants de l'association suivent l'ordre des paires (p1↔a, p2↔b…), comme celles créées par une version
+        /// précédente de Studio : le sujet d'un examen laisserait deviner le corrigé (voir <see cref="MatchingIds"/>).
+        /// </summary>
+        public bool IsGuessable => MatchingIds.IsGuessable(Model);
+
+        /// <summary>
+        /// Nouveaux identifiants tirés au hasard pour les éléments et les propositions, intrus compris ; chaque élément
+        /// garde sa proposition. Les copies faites sur l'ancien sujet ne se corrigent plus pour cette question : à faire
+        /// avant de distribuer le sujet.
+        /// </summary>
+        public void RenumberPairs()
+        {
+            if (Model.Kind != LabQuestionKind.Matching) return;
+            var used = new List<string>();
+            string Next()
+            {
+                var id = MatchingIds.Random(used);
+                used.Add(id);
+                return id;
+            }
+            var renamed = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var choice in Model.Choices)
+            {
+                var id = Next();
+                renamed[choice.Id] = id;
+                choice.Id = id;
+            }
+            foreach (var prompt in Model.Prompts ?? [])
+            {
+                prompt.Id = Next();
+                if (prompt.Match != null && renamed.TryGetValue(prompt.Match, out var match))
+                    prompt.Match = match;
+            }
+            OnPropertyChanged(nameof(IsGuessable));
         }
 
         internal void OnCorrectChanged(ChoiceEditItem choice)

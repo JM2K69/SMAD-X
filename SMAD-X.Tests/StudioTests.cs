@@ -1648,4 +1648,59 @@ public class StudioTests
         Assert.Single(Directory.GetFiles(folder, "*.pdf"));
         Assert.Contains("Lou", Assert.Single(vm.ReportFailures));
     }
+
+    /// <summary>
+    /// Une association créée par une version précédente de Studio (p1↔a, p2↔b…) : Studio la signale, et « Renuméroter
+    /// les paires » tire de nouveaux identifiants, après confirmation, sans défaire les paires ni les intrus.
+    /// </summary>
+    [Fact]
+    public async Task RenumberPairs_DrawsNewIdentifiers_KeepsEachPair_AndAsksFirst()
+    {
+        var (vm, dialogs) = NewStudio();
+        dialogs.Recipe = new RecipeRequest([LabRecipes.All.Single(r => r.RuleId == "ACC-01")], "fr-FR", "studio.local");
+        await vm.NewFromRecipeCommand.ExecuteAsync(null);
+        vm.IsExam = true;
+        vm.AddQuestionCommand.Execute(null);
+        var matching = vm.SelectedQuestion!;
+        matching.Title = "Associez chaque compte à son rôle.";
+        matching.Kind = LabQuestionKind.Matching;
+        matching.AddPairCommand.Execute(null);
+        matching.AddPairCommand.Execute(null);
+        matching.AddChoiceCommand.Execute(null);
+        matching.Pairs[0].Left = "krbtgt";
+        matching.Pairs[0].Right = "Signe les tickets";
+        matching.Pairs[1].Left = "Guest";
+        matching.Pairs[1].Right = "Accès anonyme";
+        matching.Choices.Single().Text = "Intrus";
+        // Les identifiants d'une version précédente
+        var model = matching.Model;
+        (model.Prompts![0].Id, model.Prompts[0].Match, model.Choices[0].Id) = ("p1", "a", "a");
+        (model.Prompts[1].Id, model.Prompts[1].Match, model.Choices[1].Id) = ("p2", "b", "b");
+        model.Choices[2].Id = "c";
+        Assert.True(matching.IsGuessable);
+        vm.ValidateCommand.Execute(null);
+        Assert.Contains(vm.Issues, i => i.Issue.Message == MatchingIds.GuessableWarning("fr-FR"));
+
+        // Refusé : rien ne change
+        dialogs.ConfirmAnswer = false;
+        await vm.RenumberPairsCommand.ExecuteAsync(matching);
+        Assert.Single(dialogs.Confirmations);
+        Assert.Equal(["p1", "p2"], model.Prompts.Select(p => p.Id));
+        Assert.Equal(["a", "b", "c"], model.Choices.Select(c => c.Id));
+
+        dialogs.ConfirmAnswer = true;
+        await vm.RenumberPairsCommand.ExecuteAsync(matching);
+        var ids = model.Prompts.Select(p => p.Id).Concat(model.Choices.Select(c => c.Id)).ToList();
+        Assert.All(ids, id => Assert.Matches("^[a-z2-9]{5}$", id));
+        Assert.Equal(ids.Count, ids.Distinct().Count());
+        Assert.False(matching.IsGuessable);
+        Assert.Contains("q1", vm.Status);
+        vm.ValidateCommand.Execute(null);
+        Assert.DoesNotContain(vm.Issues, i => i.Issue.Message == MatchingIds.GuessableWarning("fr-FR"));
+        // Chaque élément garde sa proposition, l'intrus reste un intrus
+        Assert.Equal(["krbtgt→Signe les tickets", "Guest→Accès anonyme"], matching.Pairs.Select(p => p.Left + "→" + p.Right));
+        Assert.All(matching.Pairs, p => Assert.Equal(p.Choice.Id, p.Prompt.Match));
+        Assert.Equal("Intrus", matching.Choices.Single().Text);
+        Assert.DoesNotContain(model.Prompts, p => p.Match == matching.Choices.Single().Model.Id);
+    }
 }

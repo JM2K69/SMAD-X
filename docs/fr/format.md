@@ -58,7 +58,7 @@ Le format v3 (SMAD-X 0.10) ajoute `Answers`, les réponses aux questions par ide
 
 `AlteredResumes` n'apparaît que dans une copie reprise dans SMAD-X alors que son sceau était rompu (`Broken`) ou absent (`Missing`), donc retouchée hors de SMAD-X : une entrée par reprise, avec sa date (`At`) et l'état du sceau (`Seal`). Scellée avec le reste, elle passe dans chaque copie enregistrée ensuite, et Studio la signale en erreur. SMAD-X ne reprend pas une copie d'examen dans ce cas.
 
-Studio lit les copies strictement : une clé en double, ou `null` à la place de l'exercice, d'une liste (`HintsUsed`, `Answers`, les enfants `Children` d'un objet du domaine) ou du sceau, rend la copie illisible. Elle a sa ligne dans l'onglet **Copies**, sans arrêter la correction des autres.
+Studio lit les copies strictement : une clé en double, ou `null` à la place de l'exercice, d'une liste (`HintsUsed`, `Answers`, les enfants `Children` d'un objet du domaine) ou du sceau, rend la copie illisible. Une copie de plus de 50 Mo est refusée sans être lue (une vraie copie pèse quelques centaines de Ko), comme un fichier de notes de cette taille. Elle a sa ligne dans l'onglet **Copies**, sans arrêter la correction des autres.
 
 ## Les fichiers du formateur
 

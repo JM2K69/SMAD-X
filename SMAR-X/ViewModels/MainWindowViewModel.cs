@@ -70,18 +70,29 @@ namespace SMARX.ViewModels
 
         /// <summary>L'exercice en cours ; null en mode libre.</summary>
         [ObservableProperty]
-        [NotifyPropertyChangedFor(nameof(HasLab), nameof(IsFreeMode))]
+        [NotifyPropertyChangedFor(nameof(HasLab), nameof(IsFreeMode), nameof(IsExam), nameof(CanLeaveLab))]
+        [NotifyCanExecuteChangedFor(nameof(LeaveLabCommand))]
         private SmarxLabViewModel? _lab;
 
         public bool HasLab => Lab != null;
         /// <summary>Hors exercice : charger l'exemple ou ouvrir un fichier remplacerait les serveurs de l'apprenant.</summary>
         public bool IsFreeMode => Lab == null;
 
-        /// <summary>Ouvre un exercice : ses serveurs de départ remplacent ceux des espaces concernés.</summary>
-        public void OpenLab(SmarxLab lab)
+        /// <summary>
+        /// Un examen ne se quitte pas et aucun autre exercice ne le remplace : l'apprenant le termine en enregistrant sa
+        /// copie, comme dans SMAD-X. Rouvrir le sujet tirerait une nouvelle session, et le temps repartirait de zéro.
+        /// </summary>
+        public bool IsExam => Lab?.IsExam == true;
+
+        public bool CanLeaveLab => Lab is { IsExam: false };
+
+        /// <summary>Ouvre un exercice : ses serveurs de départ remplacent ceux des espaces concernés. Refusé pendant un examen.</summary>
+        public bool OpenLab(SmarxLab lab)
         {
+            if (IsExam) return false;
             Lab = new SmarxLabViewModel(lab, () => LabWork(lab), () => LoadStart(lab));
             LoadStart(lab);
+            return true;
         }
 
         private void LoadStart(SmarxLab lab)
@@ -105,8 +116,8 @@ namespace SMARX.ViewModels
             Windows = lab.Start.Windows.Count > 0 ? [Windows.Host] : []
         };
 
-        /// <summary>Quitte l'exercice : retour aux serveurs d'exemple.</summary>
-        [RelayCommand]
+        /// <summary>Quitte l'exercice : retour aux serveurs d'exemple. Pas pendant un examen.</summary>
+        [RelayCommand(CanExecute = nameof(CanLeaveLab))]
         private void LeaveLab()
         {
             Lab = null;

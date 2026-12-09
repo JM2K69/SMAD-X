@@ -45,7 +45,7 @@ namespace SMARX.Services.Labs
         {
             var copies = paths.Distinct(StringComparer.OrdinalIgnoreCase).Select(path =>
             {
-                try { return (path, Submission: (SmarxSubmission?)SmarxLabService.ParseSubmission(File.ReadAllText(path)), Error: (string?)null); }
+                try { return (path, Submission: (SmarxSubmission?)SmarxLabService.ParseSubmission(StrictJson.ReadFile(path, culture)), Error: (string?)null); }
                 catch (Exception ex) when (!StrictJson.IsFatal(ex)) { return (path, Submission: null, Error: ex.Message); }
             }).ToList();
 

@@ -120,8 +120,8 @@ namespace SMADX.Services.Labs
                 if (q.Choices.GroupBy(c => c.Id, StringComparer.OrdinalIgnoreCase).Any(g => g.Count() > 1)
                     || prompts.GroupBy(p => p.Id, StringComparer.OrdinalIgnoreCase).Any(g => g.Count() > 1))
                     Add(LabIssueLevel.Error, "Deux choix ou deux éléments ont le même identifiant.", "Two choices or two items have the same identifier.", q.Id);
-                // Le sujet garde les identifiants : p1↔a, p2↔b… donneraient le corrigé de l'association
-                if (MatchingIds.IsGuessable(q))
+                // Le sujet d'un examen garde les identifiants : p1↔a, p2↔b… donneraient le corrigé de l'association
+                if (lab.Exam && MatchingIds.IsGuessable(q))
                     issues.Add(new LabIssue(LabIssueLevel.Warning, MatchingIds.GuessableWarning(culture), q.Id));
             }
             if (!lab.Exam && lab.Questions.Any(q => q.HasAnswerKey))

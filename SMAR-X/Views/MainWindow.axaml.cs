@@ -55,27 +55,38 @@ namespace SMARX.Views
 
         private void OnToggleTheme(object? sender, RoutedEventArgs e) => ThemeService.Instance.ToggleTheme();
 
-        /// <summary>Le menu des exercices : ceux fournis, un fichier d'exercice, quitter l'exercice en cours.</summary>
+        /// <summary>
+        /// Le menu des exercices : ceux fournis, un fichier d'exercice, quitter l'exercice en cours. Pendant un examen,
+        /// seulement « Afficher l'exercice en cours » : l'examen se termine en enregistrant sa copie.
+        /// </summary>
         private void OnLabs(object? sender, RoutedEventArgs e)
         {
             if (sender is not Button button || ViewModel == null) return;
             var text = SmarxText.Instance;
             var flyout = new MenuFlyout();
-            foreach (var lab in ViewModel.BuiltInLabs)
+            if (ViewModel.IsExam)
+                flyout.Items.Add(new MenuItem { Header = text["Lab.ExamInProgress"], IsEnabled = false });
+            else
             {
-                var item = new MenuItem { Header = lab.Title.Resolve(text.Culture) };
-                item.Click += (_, _) => OpenLab(lab);
-                flyout.Items.Add(item);
+                foreach (var lab in ViewModel.BuiltInLabs)
+                {
+                    var item = new MenuItem { Header = lab.Title.Resolve(text.Culture) };
+                    item.Click += (_, _) => OpenLab(lab);
+                    flyout.Items.Add(item);
+                }
+                flyout.Items.Add(new Separator());
+                var open = new MenuItem { Header = text["Lab.OpenFile"] };
+                open.Click += OnOpenLabFile;
+                flyout.Items.Add(open);
             }
-            flyout.Items.Add(new Separator());
-            var open = new MenuItem { Header = text["Lab.OpenFile"] };
-            open.Click += OnOpenLabFile;
-            flyout.Items.Add(open);
             if (ViewModel.HasLab)
             {
                 var show = new MenuItem { Header = text["Lab.Show"] };
                 show.Click += (_, _) => ShowLabWindow();
                 flyout.Items.Add(show);
+            }
+            if (ViewModel.CanLeaveLab)
+            {
                 var leave = new MenuItem { Header = text["Lab.Leave"] };
                 leave.Click += (_, _) =>
                 {
@@ -113,8 +124,7 @@ namespace SMARX.Views
 
         private void OpenLab(SmarxLab lab)
         {
-            if (ViewModel == null) return;
-            ViewModel.OpenLab(lab);
+            if (ViewModel == null || !ViewModel.OpenLab(lab)) return;
             _labWindow?.Close();
             _labWindow = null;
             ShowLabWindow();

@@ -50,11 +50,14 @@ namespace SMADX.Services.Labs
             return ordered.Zip(ordered.Skip(1)).All(pair => pair.First < pair.Second);
         }
 
-        /// <summary>Avertissement du validateur pour une association qui se devine à ses identifiants.</summary>
+        /// <summary>
+        /// Avertissement du validateur pour une association d'examen qui se devine à ses identifiants (hors examen, le
+        /// fichier distribué contient de toute façon le corrigé).
+        /// </summary>
         public static string GuessableWarning(string culture) =>
             culture.StartsWith("en", StringComparison.OrdinalIgnoreCase)
-                ? "The identifiers of this matching question follow the order of the pairs (p1↔a, p2↔b…): the subject handed out gives away the answer key. Before handing out the subject, delete and create these pairs again in Studio: it now draws the identifiers at random."
-                : "Les identifiants de cette association suivent l'ordre des paires (p1↔a, p2↔b…) : le sujet distribué laisse deviner le corrigé. Avant de distribuer le sujet, supprimez puis recréez ces paires dans Studio : il tire maintenant les identifiants au hasard.";
+                ? "The identifiers of this matching question follow the order of the pairs (p1↔a, p2↔b…): the subject handed out gives away the answer key. Before handing out the subject, click Renumber the pairs under the question, in Studio: it draws new identifiers at random."
+                : "Les identifiants de cette association suivent l'ordre des paires (p1↔a, p2↔b…) : le sujet distribué laisse deviner le corrigé. Avant de distribuer le sujet, cliquez sur Renuméroter les paires, sous la question, dans Studio : il tire de nouveaux identifiants au hasard.";
 
         /// <summary>« p3 » → 3 ; null pour un autre identifiant.</summary>
         private static int? PromptRank(string? id) =>

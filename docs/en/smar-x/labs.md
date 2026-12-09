@@ -18,6 +18,8 @@ The lab replaces the servers of the workspace it uses (Linux, Windows or both) w
 
 During a lab, **Sample server** and **Open…** are hidden: they would replace the learner's work. **Leave the lab** reloads the sample servers.
 
+During an exam, the menu offers only **Show the current lab**: neither **Leave the lab** nor another lab. The exam ends by saving the copy, as in SMAD-X. Reopening the subject would start a new session, and the time would start again from zero.
+
 ## The objectives
 
 | Objective | What is checked |

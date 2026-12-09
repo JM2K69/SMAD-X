@@ -18,6 +18,8 @@ L'exercice remplace les serveurs de l'espace qu'il utilise (Linux, Windows ou le
 
 Pendant un exercice, **Serveur d'exemple** et **Ouvrir…** sont masqués : ils remplaceraient le travail de l'apprenant. **Quitter l'exercice** recharge les serveurs d'exemple.
 
+Pendant un examen, le menu ne propose que **Afficher l'exercice en cours** : ni **Quitter l'exercice**, ni un autre exercice. L'examen se termine en enregistrant sa copie, comme dans SMAD-X. Rouvrir le sujet commencerait une nouvelle session, et le temps repartirait de zéro.
+
 ## Les objectifs
 
 | Objectif | Ce qui est vérifié |

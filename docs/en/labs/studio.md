@@ -138,7 +138,7 @@ A written answer is recognised regardless of case, accents, extra spaces and fin
 
 The answer key stays in your copy. The exported subject holds neither the right choices, nor the pairs, nor the accepted answers, and a matching question's proposals are shuffled in it. In an exam, SMAD-X saves the answers in the submission without grading them; outside exams, the lab handed out holds the answer key, and **Check** grades the questions too (validation points it out).
 
-Studio draws at random the identifiers of a matching question's items and proposals (`k7m2q`, for instance). The subject keeps these identifiers: if they followed the order of the pairs (p1 with a, p2 with b…), anyone opening the subject in a text editor would read the answer key there. Matching questions created by an earlier version of Studio have such identifiers, and validation warns about it: before handing out the subject, delete and create their pairs again.
+Studio draws at random the identifiers of a matching question's items and proposals (`k7m2q`, for instance). The subject keeps these identifiers: if they followed the order of the pairs (p1 with a, p2 with b…), anyone opening the subject in a text editor would read the answer key there. Matching questions created by an earlier version of Studio have such identifiers. Studio points it out under their pairs, and the validation of an exam warns about it (outside an exam, the file handed out holds the answer key anyway). Before handing out the subject, click **Renumber the pairs**, under the pairs: after confirmation, Studio draws new identifiers for the items, the proposals and the distractors, and each item keeps its proposal. Submissions already made on the old subject would no longer be graded for this question: renumber before handing out, never after.
 
 ### Validation
 
@@ -151,7 +151,7 @@ Studio draws at random the identifiers of a matching question's items and propos
 - cited objects and rules exist in the starting domain: a missing object is a warning (the learner must create it), an error for a guard; for discovery checks, the fields are filled in and the container is not ambiguous;
 - no solution visible to the learner, neither in the statement nor in the domain descriptions;
 - complete questions: texts, at least two choices, a right answer (exactly one for single choice or yes / no), each matching item linked to a proposal;
-- matching identifiers that do not give the answer key away (a warning, see [Questions](#questions)).
+- for an exam, matching identifiers that do not give the answer key away (a warning, see [Questions](#questions)).
 
 #### The solution
 
@@ -205,7 +205,7 @@ Each row gives the grade (to the hundredth with partial credit; followed by `*` 
 | submission made with another SMAD-X version | its audit rules differ from those of your Studio: the grade may differ from the learner's; grade a class with a single version |
 | other starting domain | the submission was made on another version of the lab: the grade may be wrong |
 | no name, several submissions | check before recording the grade |
-| unreadable submission: *file* | the file is damaged, trapped (a duplicate key, an empty field where one is needed) or is not a SMAD-X submission. Its line carries the file name; the other submissions are graded as usual |
+| unreadable submission: *file* | the file is damaged, trapped (a duplicate key, an empty field where one is needed, over 50 MB) or is not a SMAD-X submission. Its line carries the file name; the other submissions are graded as usual |
 
 Red remarks need your attention; the grade stays displayed. Two identical solutions, each done on its own, are not reported: what gives a copy away is not the solution, it is the work session. SMAD-X draws it at random when the lab opens, derives from it the internal identifiers of every object in the learner's domain, and seals each submission with a SHA-256 fingerprint of all its content.
 

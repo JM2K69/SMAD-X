@@ -47,6 +47,7 @@ namespace SMARX
             ["Lab.OpenFile"] = ("Ouvrir un fichier d'exercice (.smarx-lab.json)…", "Open a lab file (.smarx-lab.json)…"),
             ["Lab.Show"] = ("Afficher l'exercice en cours", "Show the current lab"),
             ["Lab.Leave"] = ("Quitter l'exercice", "Leave the lab"),
+            ["Lab.ExamInProgress"] = ("Examen en cours : enregistrez votre copie pour le terminer", "Exam in progress: save your copy to finish it"),
             ["Lab.TrainerCopy.Title"] = ("Exemplaire du formateur", "Trainer's copy"),
             ["Lab.TrainerCopy"] = ("Ce fichier est l'exemplaire du formateur d'un examen : il contient le corrigé ou les vérifications. Ouvrez le sujet distribué par votre formateur.",
                                    "This file is the trainer's copy of an exam: it holds the answer key or the checks. Open the subject handed out by your trainer."),

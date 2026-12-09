@@ -36,7 +36,11 @@ namespace SMADX.Services.Labs
 
         public void SaveFile(LabSubmission submission, string path) => File.WriteAllText(path, Serialize(submission));
 
-        public LabSubmission LoadFile(string path) => Parse(File.ReadAllText(path));
+        /// <summary>Lit une copie ; au-delà de <see cref="StrictJson.MaxFileBytes"/>, elle est refusée sans être lue.</summary>
+        public LabSubmission LoadFile(string path) =>
+            StrictJson.TooLarge(path, LocalizationService.Instance.CurrentCulture.Name) is { } reason
+                ? throw new LabFormatException(T($"Copie illisible : {reason}.", $"Unreadable submission: {reason}."))
+                : Parse(File.ReadAllText(path));
 
         /// <summary>
         /// Lit une copie ; l'exercice et le domaine sont migrés vers le format courant. Une clé en double ou un champ
@@ -120,6 +124,7 @@ namespace SMADX.Services.Labs
         {
             try
             {
+                if (new FileInfo(path).Length > StrictJson.MaxFileBytes) return null;
                 using var stream = File.OpenRead(path);
                 using var document = JsonDocument.Parse(stream);
                 var root = document.RootElement;

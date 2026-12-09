@@ -135,4 +135,33 @@ public class MainWindowViewModelTests
         Assert.Equal("bob", copy.Linux[0].Find("/srv/partage")!.Acl!.Users.Single().Name);
         Assert.Throws<InvalidDataException>(() => SmarxDocument.Parse("{\"Format\":\"autre\"}"));
     }
+
+    /// <summary>
+    /// Un examen ne se quitte pas et aucun autre exercice ne le remplace : rouvrir le sujet tirerait une nouvelle session
+    /// et le temps repartirait de zéro. Un exercice d'entraînement se quitte.
+    /// </summary>
+    [Fact]
+    public void AnExam_CannotBeLeft_NorReplacedByAnotherLab()
+    {
+        SmarxText.Instance.SetLanguage("fr-FR");
+        var vm = new MainWindowViewModel();
+        Assert.False(vm.CanLeaveLab);
+
+        Assert.True(vm.OpenLab(SMARX.Labs.SmarxBuiltInLabs.LinuxTeamFolder()));
+        Assert.True(vm.CanLeaveLab);
+        Assert.True(vm.LeaveLabCommand.CanExecute(null));
+        vm.LeaveLabCommand.Execute(null);
+        Assert.False(vm.HasLab);
+
+        var exam = SMARX.Labs.SmarxBuiltInLabs.LinuxTeamFolder();
+        exam.Exam = true;
+        Assert.True(vm.OpenLab(exam));
+        var session = vm.Lab!;
+        Assert.True(vm.IsExam);
+        Assert.False(vm.CanLeaveLab);
+        Assert.False(vm.LeaveLabCommand.CanExecute(null));
+        Assert.False(vm.OpenLab(SMARX.Labs.SmarxBuiltInLabs.SambaDiagnosis()));
+        Assert.False(vm.OpenLab(exam));
+        Assert.Same(session, vm.Lab);
+    }
 }

@@ -39,8 +39,8 @@ namespace SMARX.Services.Labs
 
             foreach (var question in lab.Questions.Where(q => !q.HasAnswerKey && q.Kind != LabQuestionKind.Text))
                 issues.Add(new(LabIssueLevel.Warning, T(culture, "Sans corrigé : à noter à la main.", "No answer key: to be graded by hand."), question.Id));
-            // Le sujet garde les identifiants : p1↔a, p2↔b… donneraient le corrigé de l'association
-            foreach (var question in lab.Questions.Where(MatchingIds.IsGuessable))
+            // Le sujet d'un examen garde les identifiants : p1↔a, p2↔b… donneraient le corrigé de l'association
+            foreach (var question in lab.Questions.Where(q => lab.Exam && MatchingIds.IsGuessable(q)))
                 issues.Add(new(LabIssueLevel.Warning, MatchingIds.GuessableWarning(culture), question.Id));
 
             if (solution == null)

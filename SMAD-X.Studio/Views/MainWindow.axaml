@@ -707,6 +707,12 @@
                                             </ItemsControl.ItemTemplate>
                                         </ItemsControl>
                                         <Button Classes="tool" Margin="0,4,0,0" Command="{Binding AddPairCommand}" Content="{Binding [Question.AddPair], Source={StaticResource S}}"/>
+                                        <!-- Paires d'une version précédente de Studio : leurs identifiants livreraient le corrigé du sujet -->
+                                        <StackPanel IsVisible="{Binding IsGuessable}" Margin="0,8,0,0" Spacing="4">
+                                            <TextBlock Text="{Binding [Question.Guessable], Source={StaticResource S}}" TextWrapping="Wrap" Foreground="#E67E22"/>
+                                            <Button Classes="tool" Command="{Binding #Root.DataContext.RenumberPairsCommand}" CommandParameter="{Binding}"
+                                                    Content="{Binding [Question.RenumberPairs], Source={StaticResource S}}"/>
+                                        </StackPanel>
                                     </StackPanel>
 
                                     <!-- Choix à cocher, ou intrus d'une association -->

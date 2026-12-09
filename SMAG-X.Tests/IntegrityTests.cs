@@ -71,17 +71,26 @@ public class IntegrityTests
                 change(node);
                 return node.ToJsonString();
             }
+            // Plus de 50 Mo : refusée sans être lue (le fichier est réservé sur le disque, pas écrit)
+            string Huge(string name)
+            {
+                var path = Path.Combine(folder, name + SmagxSubmission.FileExtension);
+                using (var stream = File.Create(path)) stream.SetLength(StrictJson.MaxFileBytes + 1);
+                return path;
+            }
             var bad = new[]
             {
                 Write("double", new Regex("\"Student\"\\s*:").Replace(json, "\"Student\": \"Bob\", \"Student\":", 1)),
                 Write("travail-null", Edit(n => n["Work"] = null)),
                 Write("indices-null", Edit(n => n["HintsUsed"] = null)),
                 Write("tableau", "[]"),
+                Huge("trop-gros"),
             };
 
             var rows = SmagxClassGrader.GradeAll(trainer, [good, .. bad], Fr);
 
-            Assert.Equal(5, rows.Count);
+            Assert.Equal(6, rows.Count);
+            Assert.Contains(rows[^1].Issues, i => i.Message.EndsWith("fichier trop volumineux (51 Mo, 50 Mo au plus)"));
             Assert.NotNull(rows[0].Result);
             Assert.DoesNotContain(rows[0].Issues, i => i.Level == LabIssueLevel.Error);
             foreach (var (row, path) in rows.Skip(1).Zip(bad))
