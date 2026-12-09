@@ -167,7 +167,7 @@ namespace SMADX.Views
             bitmap.Render(tree);
 
             using var fs = File.Create(path);
-            bitmap.Save(fs);
+            bitmap.Save(fs, PngBitmapEncoderOptions.Default);
         }
     }
 }

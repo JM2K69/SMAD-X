@@ -850,17 +850,9 @@ namespace SMADX.Graph
 
             bitmap.Render(this);
 
-            // Avalonia ne supporte pas JPEG natif — on encode en PNG puis on réencode en JPEG
-            // via le codec SixLabors si disponible ; sinon on sauvegarde en PNG avec extension .jpg.
-            using var pngStream = new MemoryStream();
-            bitmap.Save(pngStream);
-            pngStream.Position = 0;
-
-            // Écriture directe de la bitmap PNG comme JPEG (qualité 90)
-            // Avalonia 12 n'a pas d'encodeur JPEG intégré : on utilise la méthode Save() en PNG
-            // et on renomme. Pour un vrai JPEG, intégrer SixLabors.ImageSharp ou SkiaSharp.
+            // Un vrai JPEG, qualité 90 : Avalonia a son encodeur JPEG depuis la 12.2 (avant, du PNG nommé .jpg)
             using var fs = File.Create(filePath);
-            bitmap.Save(fs);
+            bitmap.Save(fs, new JpegBitmapEncoderOptions { Quality = 90 });
 
             return Task.CompletedTask;
         }

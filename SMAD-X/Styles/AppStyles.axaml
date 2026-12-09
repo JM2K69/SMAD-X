@@ -41,6 +41,9 @@
 				</ResourceDictionary>
 
 			</ResourceDictionary.ThemeDictionaries>
+
+			<!-- Retrait d'un niveau de l'arbre (16 dans Fluent), voir « TREEVIEW » plus bas -->
+			<x:Double x:Key="TreeViewItemIndent">12</x:Double>
 		</ResourceDictionary>
 	</Styles.Resources>
 
@@ -67,6 +70,17 @@
 
 	<Style Selector="TreeViewItem">
 		<Setter Property="Foreground" Value="{DynamicResource AppTreeFgBrush}"/>
+	</Style>
+
+	<!-- Arbre compact. Fluent réserve 36 px à la flèche de dépliage (12 px de chaque côté) et 16 px par niveau :
+		 l'arbre de l'annuaire, avec ses badges, dépassait du panneau de 400 px et défilait de côté, la flèche
+		 de la racine sortant de la vue ou les noms longs coupés à droite. La flèche garde sa taille (12 px).
+		 Deux sélecteurs à pseudo-classe : une marge posée par le modèle ne cède qu'à un style déclenché. -->
+	<Style Selector="TreeViewItem:empty /template/ Panel#PART_ExpandCollapseChevronContainer">
+		<Setter Property="Margin" Value="2,0,4,0"/>
+	</Style>
+	<Style Selector="TreeViewItem:not(:empty) /template/ Panel#PART_ExpandCollapseChevronContainer">
+		<Setter Property="Margin" Value="2,0,4,0"/>
 	</Style>
 
 	<Style Selector="TreeViewItem:selected /template/ Border#PART_LayoutRoot">
