@@ -3,7 +3,7 @@
 <p align="center">
   <img alt="Version" src="https://img.shields.io/github/v/release/JM2K69/SMAD-X?label=version"/>
   <img alt=".NET" src="https://img.shields.io/badge/.NET-10-purple"/>
-  <img alt="Avalonia" src="https://img.shields.io/badge/Avalonia-12.0.3-blueviolet"/>
+  <img alt="Avalonia" src="https://img.shields.io/badge/Avalonia-12.2.1-blueviolet"/>
   <img alt="Platform" src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS%20Intel%2FM-lightgrey"/>
   <img alt="Language" src="https://img.shields.io/badge/language-FR%20%7C%20EN-green"/>
   <img alt="License" src="https://img.shields.io/badge/License-Apache%202.0-blue.svg"/>
@@ -12,28 +12,40 @@
 
 > 🇫🇷 La documentation en français est disponible dans [ReadmeFR.md](./ReadmeFR.md).
 
-**SMA-X** (*Simulate, Model, Audit – eXpert*) is a suite of four applications to **learn systems administration and security** without risking a real infrastructure. Each simulator reproduces its subject faithfully, explains why an access is granted or denied, and serves as the basis for automatically graded labs, for a whole class. Built with Avalonia UI and .NET 10, for Windows, Linux and macOS.
+**SMA-X** (*Simulate, Model, Audit – eXpert*) is a suite of four applications to **learn systems administration and security** without risking a real infrastructure. Each simulator reproduces its subject faithfully, explains why an access is granted or denied, and serves as the basis for automatically graded labs and exams, for a whole class. Built with Avalonia UI and .NET 10, for Windows, Linux and macOS.
+
+The name of each simulator adds one letter to the **SMA** root: **D** for the directory (Active Directory), **R** for rights, **G** for Git.
 
 | Tool | What it does | Documentation |
 |---|---|---|
-| 🛡️ **SMAD-X** | The **Active Directory** simulator: a domain identical to a fresh Windows Server 2019, 2022 or 2025 installation, audited against ANSSI, NIST, CIS and MITRE ATT&CK, its attack paths, the tier model, graded labs | [SMAD-X](https://jm2k69.github.io/SMAD-X/en/smad-x/) |
-| 🔐 **SMAR-X** | The **file access rights** simulator, on Linux and Windows, on the server and through a share (SMB, Samba): who can do what, on what, and why | [SMAR-X](https://jm2k69.github.io/SMAD-X/en/smar-x/) |
-| 🌿 **SMAG-X** | The **Git** simulator: a terminal with the real commands, the commit graph, the three areas, GitLab and GitHub forges with SSH keys, scenarios alone or by two, on one or two computers | [SMAG-X](https://jm2k69.github.io/SMAD-X/en/smag-x/) |
+| 🛡️ **SMAD-X** | The **Active Directory** simulator: a domain identical to a fresh Windows Server 2019, 2022 or 2025 installation, audited against ANSSI, NIST, CIS and MITRE ATT&CK, its attack paths, the tier model, and 26 graded labs | [SMAD-X](https://jm2k69.github.io/SMAD-X/en/smad-x/) |
+| 🔐 **SMAR-X** | The **file access rights** simulator, on Linux and Windows, on the server and through a share (SMB, Samba): who can do what, on what, and why, step by step | [SMAR-X](https://jm2k69.github.io/SMAD-X/en/smar-x/) |
+| 🌿 **SMAG-X** | The **Git** simulator: a terminal with the real commands, the commit graph, the three areas, GitLab and GitHub forges with SSH keys, ten scenarios alone or by two, on one or two computers | [SMAG-X](https://jm2k69.github.io/SMAD-X/en/smag-x/) |
 | 🧑‍🏫 **SMAD-X Studio** | The **trainer's** tool, shared by the three simulators: creates the labs and exams, writes the subject and the trainer sheet, grades a whole class | [Studio](https://jm2k69.github.io/SMAD-X/en/labs/studio/) |
 
 > 📖 **Documentation**: [jm2k69.github.io/SMAD-X/en](https://jm2k69.github.io/SMAD-X/en/) (English) · [jm2k69.github.io/SMAD-X](https://jm2k69.github.io/SMAD-X/) (français)
 
 <p align="center">
-  <img src="./images/SMADX.png" alt="SMAD-X" width="900"/>
+  <img src="./docs/en/assets/screens/main.png" alt="The SMAD-X main window" width="900"/>
 </p>
 
-<p align="center">
-  <img src="./docs/en/assets/screens/smarx-linux.png" alt="SMAR-X" width="900"/>
-</p>
+<table>
+  <tr>
+    <td width="50%"><img src="./docs/en/assets/screens/graph-attack-path-focus.png" alt="An attack path in the SMAD-X graph"/><br/><sub><b>SMAD-X</b>: an attack path, from the help desk up to the domain</sub></td>
+    <td width="50%"><img src="./docs/en/assets/screens/smarx-security.png" alt="The Security tab in SMAR-X"/><br/><sub><b>SMAR-X</b>: the Explorer Security tab, and why each access is granted or denied</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="./docs/en/assets/screens/smagx-main.png" alt="The SMAG-X main window"/><br/><sub><b>SMAG-X</b>: the terminal, the commit graph and the three areas</sub></td>
+    <td width="50%"><img src="./docs/en/assets/screens/studio-submissions.png" alt="Grading a class in SMAD-X Studio"/><br/><sub><b>SMAD-X Studio</b>: a whole class graded, with the remarks on each copy</sub></td>
+  </tr>
+</table>
 
-<p align="center">
-  <img src="./docs/en/assets/screens/smagx-main.png" alt="SMAG-X" width="900"/>
-</p>
+## 🔁 How they fit together
+
+1. The trainer prepares a situation in **SMAD-X** (a domain) or in **SMAR-X** (servers), or starts from a **Studio** recipe or a **SMAG-X** scenario.
+2. **Studio** turns it into a lab or an exam: the subject to hand out, the solution and the trainer sheet.
+3. The learner does the lab in **SMAD-X**, **SMAR-X** or **SMAG-X**, checks their work (outside exams) and hands in a sealed **copy**.
+4. **Studio** grades the class's copies: grades, success per objective and per question, CSV and Moodle exports, individual PDF reports.
 
 ## ✅ Tested on real systems
 
@@ -43,7 +55,7 @@ The simulators are not written "from memory". Their results were compared, one b
 |---|---|---|
 | SMAD-X | freshly promoted **Windows Server 2019, 2022 and 2025** domains | the fresh domain, object by object and permission by permission, and the audit of both |
 | SMAD-X | a Windows Server 2025 domain hardened by **HardenAD** 2.9.9 | the applied model: OUs, groups, GPOs and their settings, memberships, delegations |
-| SMAR-X | **Linux kernel** 6.19, Debian 13 | 925 accesses and 140 file creations |
+| SMAR-X | **Linux kernel** 6.19, Debian 13 | 925 accesses and 140 file creations, Unix permissions and POSIX ACLs |
 | SMAR-X | **Samba** 4.22 | 20 connections, 160 operations and 72 creations through the shares |
 | SMAR-X | **Windows Server 2025**, domain controller | 1,512 opens under each account's token, the owners, the real order of the ACLs |
 | SMAR-X | Windows Server 2025, from a domain-joined **Windows 11** | 1,540 opens through the shares and 50 folders listed |
@@ -51,119 +63,86 @@ The simulators are not written "from memory". Their results were compared, one b
 | SMAR-X | Windows 11 (PowerShell 5.1, NTFSSecurity) and Debian 13 | the 50 commands of the cheat sheet, replayed as they are written |
 | SMAG-X | **Git** 2.55 | 333 commands from 9 scenarios: the same output, colours, exit codes and commit identifiers |
 | SMAG-X | **OpenSSH** 10.3 | the messages of `ssh` and `ssh-keygen`, a key's fingerprint and drawing |
+| SMAG-X | **GNU coreutils** 9.7 | 71 workstation commands, 47 of them `cp` and `mv` |
 
 ## 📦 Download
 
-Each release, on the [Releases](https://github.com/JM2K69/SMAD-X/releases/latest) page, has **one archive per application and per platform** (Windows x64, Linux x64, macOS Intel and Apple Silicon): `SMAD-X-<platform>.zip`, `SMAR-X-<platform>.zip` and `SMAG-X-<platform>.zip`. Each holds a single standalone executable: nothing to install. A learner only needs the simulator of the lab.
+Each release, on the [Releases](https://github.com/JM2K69/SMAD-X/releases/latest) page, has **one archive per application and per platform**:
 
-**SMAD-X Studio**, the trainers' tool (lab and exam authoring, grading), is for teachers only: it is distributed in a private GitHub repository. Teacher? Ask the maintainer for access.
+| Platform | SMAD-X | SMAR-X | SMAG-X |
+|---|---|---|---|
+| Windows x64 | `SMAD-X-win-x64.zip` | `SMAR-X-win-x64.zip` | `SMAG-X-win-x64.zip` |
+| Linux x64 | `SMAD-X-linux-x64.zip` | `SMAR-X-linux-x64.zip` | `SMAG-X-linux-x64.zip` |
+| macOS Intel | `SMAD-X-osx-x64.zip` | `SMAR-X-osx-x64.zip` | `SMAG-X-osx-x64.zip` |
+| macOS Apple Silicon | `SMAD-X-osx-arm64.zip` | `SMAR-X-osx-arm64.zip` | `SMAG-X-osx-arm64.zip` |
+
+Each archive holds **a single self-contained executable** and the licenses: nothing to install. A learner only needs the simulator of the lab. Each release also publishes `SHA256SUMS.txt`, to check that an archive is the release's one (see [Verify the archive](https://jm2k69.github.io/SMAD-X/en/installation/#verify-the-archive)).
+
+**SMAD-X Studio**, the trainers' tool (lab and exam authoring, grading), is for teachers only, so that a student cannot use it on their own exam copy: it is distributed in a private GitHub repository, with the same archives per platform and a provenance attestation (`gh attestation verify`). Teacher? Ask the maintainer for access, with your GitHub account.
 
 ---
 
 ## 🛡️ SMAD-X — Active Directory
 
 <p align="center">
-  <img src="./SMAD-X.png" alt="SMAD-X" width="300"/>
+  <img src="./SMAD-X.png" alt="SMAD-X" width="260"/>
 </p>
 
-**SMAD-X** (*Simulate, Model and Audit Active Directory eXpert*) generates an AD structure faithful to a fresh Windows Server installation and lets you visualize, audit, document and export it without any real infrastructure.
+**SMAD-X** (*Simulate, Model and Audit Active Directory eXpert*) generates an AD structure faithful to a fresh Windows Server installation, then lets you model, audit, attack, document and export it, without any real infrastructure ([documentation](https://jm2k69.github.io/SMAD-X/en/smad-x/)).
 
-### 🏗️ Complete and Faithful Default AD Structure
-- Automatic generation of all containers and objects present in a freshly promoted AD domain, for Windows Server 2019, 2022 or 2025 (checked against real exports of each version):
-  - **Builtin**: Administrators, Users, Guests, Server Operators, Account Operators, Backup Operators…
-  - **Users**: Administrator, Guest, krbtgt + 16 default domain groups (Domain Admins, Schema Admins, Enterprise Admins, Protected Users, Key Admins, Cloneable Domain Controllers, Denied/Allowed RODC Password Replication Group…)
-  - **Computers**: default container for domain-joined workstations
-  - **Domain Controllers** (OU): DC01 with all FSMO roles
-  - **System**: Password Settings Container, Policies (Default Domain Policy, Default Domain Controllers Policy)
-  - **ForeignSecurityPrincipals**
-- Create a custom domain via `File > New Domain`
-- Distinguished Names computed automatically
+### 🏗️ Model a domain
+- **A fresh domain like a real one**, for Windows Server 2019, 2022 or 2025 (checked against real exports of each version): Builtin, Users (Administrator, Guest, krbtgt and the default groups), Computers, Domain Controllers, System (Password Settings Container, Policies), ForeignSecurityPrincipals, with the default permissions of a real freshly installed AD
+- Your **OUs, accounts, groups, computers, gMSA, GPOs, PSOs, delegations and sites**: DNs computed automatically, names checked against the AD rules, container rules enforced
+- **Relations**: user → group memberships, group nesting, GPO links (with a `🔗 GPO` badge in the tree), PSO subjects
+- **A teaching sheet for every object**, in Markdown, with its role and security notes, editable with a preview
+- **AD sites**: sites, subnets, domain controllers, replication links and linked GPOs, as a table and as a graph
+- **Live search** in the tree (name, type, description), **copy / cut / paste** of an object and its children, **undo / redo**
+- **Light / dark theme** and **French / English**, switched live
 
-### 🌐 Interactive Relationship Graph
-- Force-directed visualization of all relationships between objects
-- Separate rendering of **User → Group** memberships and **Group → Group** nesting
-- Filters by object type (User, Group, Computer, OU, GPO, PSO…) and by tier
-- Pan, zoom and node selection
+### 🌐 A graph you can read, even on a large domain
+- Force-directed drawing of memberships, nesting, GPOs (linked and inherited), PSOs, delegations and hierarchy
+- **Filters** by link type, object type and tier (Microsoft, HardenAD or custom tiers); direct or **transitive** memberships; GPO inheritance shown on selection
+- **Names follow the zoom** and never overlap; the most connected objects serve as landmarks
+- **List of objects** beside the graph, and **focus** on an object and its neighbours (depth 1 to 3)
+- **Attack paths** highlighted in red, always drawn whole, whatever the filters and the focus
 
-### 🔗 Relationship Management
-- **User → Group**: dedicated tab to assign users to groups
-- **Group → Group**: dedicated tab to manage group nesting (groups inside groups)
-- **GPO**: Group Policy Object links to domains and OUs, with visual badge `🔗 GPO` in the tree
-- **PSO**: Password Settings Object assignment to users and groups
-- GPOs are created under `System\Policies` to match the real AD structure
+<p align="center">
+  <img src="./docs/en/assets/screens/graph-hardenad.png" alt="A whole HardenAD domain in the graph" width="900"/>
+</p>
 
-### 📤 Export
-- **Native JSON** (`.smadx.json`): full save and reload of the structure
-- **Real AD import**: a read-only PowerShell script that reads an existing domain into a `.smad-x.json` (SMAD-X never writes to a directory)
+### 🔍 Audit and attack paths
+- **Security audit**: 40 rules sourced from the ANSSI AD checklist, NIST SP 800-53 and 800-63B, CIS Controls v8, MITRE ATT&CK and Microsoft, with a score and an estimated ANSSI level; each finding has a sheet (why it is dangerous, how to fix, references) and an `AUDIT` badge in the tree
+- **Source sheets**: for each rule, the sheet of each source it cites, with its provenance and licence
+- **Attack paths**: who can take control of the domain and through which steps (Kerberoasting, AS-REP roasting, ACLs and owners, GPOs, Kerberos delegation, DCSync, Shadow Credentials, RBCD, LAPS, local administrators and sessions, AdminSDHolder…)
+- **Before / after** comparison of score, ANSSI level and attack paths, and a **domain timeline** that compares two saved files (added, removed, modified objects, CSV export)
+- **Delegations viewer**: every delegation entry, filters by trustee, target, category and inheritance, CSV export
 
-### 🎨 Microsoft Tiering Model
-- **Tier 0**: Domain controllers, critical accounts and systems
-- **Tier 1**: Infrastructure and application servers
-- **Tier 2**: Workstations and standard users
-- Per-tier colors configurable through the UI
-- **Tiering models**: apply [Microsoft's Active Directory Tier Model](https://github.com/microsoft/ActiveDirectoryTierModel) or [HardenAD](https://github.com/LoicVeirman/HardenAD) to a new or existing domain (OUs per tier, administration groups and accounts, GPOs, delegations), then audit compliance with the model (TIER-05 to TIER-08); the model's GPOs act on attack paths (logon denials remove the admin sessions they forbid, restricted groups and preferences set the local administrators); **Analysis > Simulate tiering** migrates a copy of a classic domain to each model (objects placed by role and tier, rights kept through model groups) and compares score, ANSSI level and attack paths before and after; **authentication silos** (Settings > Authentication silos): an enforced silo keeps its administrators off the other computers, which removes their sessions from attack paths (TIER-09 reports a privileged account outside an enforced silo); both models are generated from their official release, with source and MIT license cited
+### 🎨 Tiering
+- **Tier 0 / 1 / 2** labels, colours configurable
+- **Tiering models**: apply [Microsoft's Active Directory Tier Model](https://github.com/microsoft/ActiveDirectoryTierModel) or [HardenAD](https://github.com/LoicVeirman/HardenAD) to a new or existing domain (OUs per tier, administration groups and accounts, GPOs, delegations), then audit compliance (TIER-05 to TIER-08); the model's GPOs act on attack paths
+- **Simulate tiering**: migrate a copy of a classic domain to each model and compare score, ANSSI level and attack paths before and after
+- **Authentication silos**: an enforced silo keeps its administrators off the other computers, which removes their sessions from attack paths (TIER-09)
 
-### 📝 Built-in Markdown Documentation
-- Every object has a rich Markdown description with role and **security notes**
-- Edit / Preview toggle
-- Pre-filled and localized descriptions for all default objects including security posture
+### 📤 Import and export
+- **Native JSON** (`.smad-x.json`): full save and reload
+- **Real AD import**: a read-only PowerShell script that reads an existing domain, its sites included, into a `.smad-x.json`; SMAD-X never writes to a directory. **File > Pseudonymize Domain...** replaces names, descriptions and DNs before the domain leaves the organization, without changing the audit or the attack paths
+- **Documentation report**: the whole domain or chosen objects, in Markdown, DOCX and PDF, with six themes
+- **PNG image** of the graph
 
-### 🌐 AD Sites Topology
-- Full site topology management: **Sites**, **Subnets**, **Domain Controllers**, **Replication Links**
-- Sites window (Ctrl+Shift+S): table view + interactive graph layout
-- Sites panel in main TreeView with building icon and site count in status bar
-- GPOs linkable to sites; DC site assignment; linked-sites on nodes
-- Sample topology: Default-First-Site-Name, Site-Paris, Site-Lyon (DCs, subnets, replication links, GPOs)
-- PowerShell import script exports full site topology to `.smad-x.json` v2 format
-  (WhenCreated, WhenChanged, LinkedGPOs, Tier, transport IP/SMTP auto-detected)
+### 🎓 Labs and exams
+- **26 built-in labs**, in French and English, graded automatically by the audit and the attack paths ([catalog](https://jm2k69.github.io/SMAD-X/en/labs/catalog/)):
+  - 5 general labs (account hygiene, first audit, help desk delegation, Kerberoasting, tiering);
+  - the **AD discovery** series, AD1 to AD6: touring a fresh domain, users and groups, group scopes and AGDLP, designing OUs, administrator passwords (PSO), and a review;
+  - 15 **attack-path** labs, each on a realistic company.
+- **Objectives and comprehension questions**: single or multiple choice, yes / no, matching, written answer. **Check the objectives** as often as needed; **Check my answers** to the questions is limited (twice by default, set by the trainer), then the answers are frozen
+- **Lab mode**: a lab opened directly (`SMAD-X.exe lab.smadx-lab.json`) locks the domain; a recovery copy is kept every minute
+- **Exam mode**: no hints, no score, no "Start over"; the trainer can close the audit, its "How to fix" sections, the attack paths or the comparison; the time spent is measured
+- **Sealed copies** (`.smadx-submission.json`), tied to a random work session, with an exam trail and a hand-in code (see [Copies you can trust](#-copies-you-can-trust))
+- **Writing your own labs**: the [lab creation guide](https://jm2k69.github.io/SMAD-X/en/labs/create/), or SMAD-X Studio
 
-### 📄 Documentation Report Export
-- **Combined** mode: full domain report in one file
-- **Individual** mode: select objects one by one with type-filter checkboxes + scrollable list
-- Format checkboxes: **Markdown** (always on), **DOCX**, **PDF** optional
-- Theme picker: WordLike · Plain · Technical Document · GitHub · Compact · Report
-- PDF: system font embedding + emoji fallback for full Unicode rendering (no preprocessing)
-- Shortcut: Ctrl+Shift+R
-
-### 🌙 Light / Dark Theme
-- Switch between Light and Dark themes at runtime — no restart required
-- Native Avalonia FluentTheme — menus and popups always rendered in the correct theme
-
-### 🔍 Live Search in Tree
-- Search bar above the TreeView: filter nodes by **name**, **type** or **description**
-- Non-matching nodes are hidden; parent nodes are automatically expanded
-- Clear button to reset the filter instantly
-
-### 🌍 Multilingual Support
-- Full interface available in **French** and **English** — language switch at runtime
-
-### 🛡️ Delegations Viewer
-- Dedicated window listing all AD delegation entries (trustee, right, target DN, category, tier, inheritance)
-- Live filters by **trustee**, **target DN**, **category** (PasswordReset, ComputerManagement, AccountUnlock, AttributeWrite, FullControl, Other) and **hide inherited** toggle
-- Statistics bar showing delegation counts by category
-- **Export to CSV** for audit and reporting
-
-### ⏱️ AD Timeline — Diff between two snapshots
-- Load two `.smadx.json` files (older vs. newer) and compute a structured diff
-- Highlights **Added**, **Removed** and **Modified** objects
-- Filters by change type, object type and free-text search
-- Summary statistics (added / removed / modified counts)
-- **Export diff to CSV**
-
-### ✅ Active Directory Validation
-- Name validation following AD rules (forbidden characters, length, uniqueness)
-- Container rules enforced (e.g. a Container can only hold CN objects, not OUs)
-
----
-
-### 🛡️ Security Audit, Attack Paths and Labs
-- **Security audit**: 35 rules sourced from the ANSSI AD checklist, NIST, CIS, MITRE ATT&CK and Microsoft, with a score and an estimated ANSSI level; the fresh domain has the default permissions of a real freshly installed AD, so the audit finds the same defaults on both
-- **Attack paths**: who can take control of the domain and through which steps (Kerberoasting, AS-REP roasting, delegations, owners, GPOs, Kerberos delegation, DCSync, Shadow Credentials, RBCD, LAPS, local administrators and sessions, AdminSDHolder…), highlighted in the graph
-- **Before / after** comparison and **undo / redo**
-- **Labs** (`.smadx-lab.json`): realistic scenarios graded automatically, including 15 attack-path labs in French and English
-- **Lab mode and exam mode**: open a lab directly (`SMAD-X.exe lab.smadx-lab.json`) with the domain locked; an exam has no hints, no score and no start over, measures the time spent, and can close the audit, its "How to fix" sections, the attack paths or the comparison; learners save a **submission** (`.smadx-submission.json`) to resume or hand in, sealed (SHA-256) and tied to a random work session
-- Nothing is lost: closing with unsaved changes asks to save, and lab mode keeps a recovery copy every minute, offered at the next opening
-- **For trainers**: the sample domains in [`Samples/AttackPaths`](Samples/AttackPaths/README.md) describe each path and its fix, so they are the answer keys of the attack-path labs; write your own labs with the [lab creation guide](https://jm2k69.github.io/SMAD-X/en/labs/create/)
+<p align="center">
+  <img src="./docs/en/assets/screens/lab-checked.png" alt="A lab checked in SMAD-X" width="900"/>
+</p>
 
 ## 🔐 SMAR-X — file access rights, Linux and Windows
 
@@ -174,8 +153,10 @@ Each release, on the [Releases](https://github.com/JM2K69/SMAD-X/releases/latest
 - **Linux**: owner, group, `chmod`, special bits, POSIX ACLs and their mask, default ACLs, umask; **Samba** shares, with the `smb.conf` section
 - **Windows**: the Explorer **Security tab** (Edit and Advanced windows, effective access), the `icacls` output as the real `icacls` writes it, **SMB** shares (Advanced Sharing, access-based enumeration), accounts and groups in a window like the **Active Directory console** (members, member of, nesting, AGDLP rules), and each account's **whoami**
 - **From the network**: the same access on the server or through a share, side by side
-- **Cheat sheet**: every abbreviation, then example commands (`icacls`, PowerShell, the **NTFSSecurity** module next to its `icacls` equivalents, `chmod`, `setfacl`, Samba), each copied in one click, and a **PDF export**
-- **Labs** (`.smarx-lab.json`): a need to meet with only the necessary rights, graded by the engines; created from **recipes** (a company, its departments, Windows or Linux) and graded for a whole class in SMAD-X Studio
+- **Creation**: what a new file will get (umask, setgid, default ACL; inheritance, CREATOR OWNER)
+- **Commands** that recreate what is shown, each copied in one click
+- **Cheat sheet**: every abbreviation, then example commands (`icacls`, PowerShell, the **NTFSSecurity** module next to its `icacls` equivalents, `chmod`, `setfacl`, Samba), and a **PDF export**
+- **Labs** (`.smarx-lab.json`): a need to meet with only the necessary rights, graded by the engines; 3 provided labs, others created from **recipes** in Studio (a company, its departments, Windows or Linux); comprehension questions with limited checks, as in SMAD-X; during an exam, the menu offers neither **Leave the lab** nor another lab, and a hand-in code is shown after each save
 
 <p align="center">
   <img src="./docs/en/assets/screens/smarx-nesting.png" alt="SMAR-X accounts and groups" width="900"/>
@@ -187,89 +168,86 @@ Each release, on the [Releases](https://github.com/JM2K69/SMAD-X/releases/latest
 
 - **Terminal** with the real commands (`init`, `add`, `commit`, `branch`, `switch`, `merge` and conflicts, `restore`, `reset`, `remote`, `clone`, `fetch`, `pull`, `push`…, and `cp`, `mv` like GNU coreutils), the real Git's output in colour, tab completion like bash, and an explanation of each command
 - **Commit graph**, the **three areas** (working directory, index, repository) and the **files** (empty folders, files ignored by `.gitignore`)
-- **Forges** `gitlab.example` and `github.example`: projects, **SSH keys** (`ssh-keygen`, the keys page, `ssh -T`, `known_hosts`)
-- **Several workstations** on the same forge, or **two SMAG-X** linked on the room's network (one serves its forge, the other joins it)
+- **Forges** `gitlab.example` and `github.example`: projects, the remote repository, **SSH keys** (`ssh-keygen`, the keys page, `ssh -T`, `known_hosts`)
+- **Several workstations** on the same forge, or **two SMAG-X** linked on the room's network: one serves its forge, the other joins it with a six-digit code; only one partner is accepted, five wrong codes are refused, only local addresses answer
 - **Scenarios**: a path of ten, of increasing difficulty, seven alone then three by two; **Check** gives sober findings, hints apart; **exam mode** and sealed **copies**, graded in SMAD-X Studio
 - **Faithful**: 333 commands replayed on the real Git 2.55, the same output to the character, and the same commit identifiers
 
-## 🧑‍🏫 SMAD-X Studio — lab authoring for trainers
+<p align="center">
+  <img src="./docs/en/assets/screens/smagx-scenario.png" alt="A SMAG-X scenario" width="900"/>
+</p>
 
-An executable shipped in its own archive ([documentation](https://jm2k69.github.io/SMAD-X/en/labs/studio/)), light or dark, for **SMAD-X, SMAR-X and SMAG-X labs**:
-- **New SMAD-X lab from a recommendation**: one recipe per audit rule / ANSSI control point, alone or **several combined** in the same domain; Studio builds a healthy, populated domain, injects only those misconfigurations, and produces the **fixed domain**, which gets all the points
-- **New SMAR-X lab from a recipe**: a company, its departments and the platform; the correct servers are the solution, a broken copy is the start
-- **New SMAG-X lab or exam** from one of the ten built-in scenarios: setup, objectives checked on the workstations and the forge, sealed copies replayed and graded
-- **Convert** a `.smad-x.json` scenario into a lab: the context becomes the statement, the path and the fix go into the trainer notes
-- **One folder per lab**, laid out by role as soon as it is created (trainer copy, subject to hand out, submissions, results): every export goes to its place, and the lab reopens from its folder or the recent list; drop the learners' submissions on the window and they are filed and graded
-- Markdown statement editor with preview, objective editor with **suggestions** from the audit and attack paths, and **guards** against brute-force fixes: a broken guard cancels the objectives that concerned the protected object
-- **Comprehension questions** asked with the objectives: single or multiple choice, yes / no, matching, written answer; **partial credit** for objectives that can be counted and for questions with several answers
-- **Trainer's copy and subject**: your file keeps the hints and the answer key; the exported **subject** has neither, and SMAD-X refuses to open the trainer's copy of an exam
-- **Validation** like the shipped labs' tests (nothing met at start, effective guards, no visible solution, complete questions), a **suggested solution**, and a **trainer sheet**
-- **Grading a class**: each grade, written answers graded by hand with a comment, success per objective and per question; CSV export (grade out of 20 for the school platform), **Moodle**, **individual PDF reports** and a Markdown class report; suspicious submissions are flagged
-- **Source sheets**: for each audit rule, the sheet of each source it cites (ANSSI, NIST, CIS, MITRE ATT&CK, Microsoft), with its provenance and licence, exported as PDF one by one or for the ticked rules; a source can be read again on the web to see what changed since your version
-- **Command line** for batches: `SMAD-X.Studio recipe all --lang en --out labs`, `convert`, `validate`, `export-subject`, `grade lab.smadx-lab.json submissions/ --csv grades.csv --moodle moodle.csv --reports reports`, and the same `grade` for a SMAR-X lab
+## 🧑‍🏫 SMAD-X Studio — labs and grading, for trainers
 
-## 🚀 Quick Start
+An executable for teachers only ([documentation](https://jm2k69.github.io/SMAD-X/en/labs/studio/)), light or dark, for **SMAD-X, SMAR-X and SMAG-X labs**:
 
-- **Download** an archive from the [Releases](https://github.com/JM2K69/SMAD-X/releases/latest) page: nothing to install.
-- **From source** (.NET 10 SDK, Windows, macOS or Linux): `dotnet build`, then
+- **A SMAD-X lab from a recommendation**: one recipe per audit rule / ANSSI control point, alone or **several combined** in the same domain, for Windows Server 2019, 2022 or 2025; Studio builds a healthy, populated domain, injects only those misconfigurations, and produces the **fixed domain**, which gets all the points
+- **A SMAD-X lab from a domain** prepared in SMAD-X or imported from a real AD (Studio offers to pseudonymize it first), or **converted** from a scenario
+- **A SMAR-X lab from a recipe**: a company, its departments and the platform; the correct servers are the solution, a broken copy is the start
+- **A SMAG-X lab or exam** from one of the ten built-in scenarios: setup, objectives checked on the workstations and the forge
+- **One folder per lab**, laid out by role (trainer copy, subject to hand out, copies, results); every export goes to its place, and recent labs reopen in one click
+- Markdown statement editor with preview, objective editor with **suggestions** from the audit and attack paths, and **guards** against brute-force fixes
+- **Comprehension questions**, with **partial credit**, a **Renumber the pairs** button for matching questions, and the number of answer checks allowed (2 by default, none, or unlimited)
+- **Trainer copy and subject**: your file keeps the hints and the answer key; the exported **subject** has neither, and SMAD-X refuses to open the trainer copy of an exam
+- **Validation** like the shipped labs' tests, a **suggested solution**, and a **trainer sheet**
+- **Grading a class**: drop the copies, or a whole homework folder, on the window; built-in SMAD-X labs are graded without the repository; written answers graded by hand with a comment; success per objective and per question; remarks on suspicious copies
+- **Exports**: CSV (grade out of 20 for the school platform), **Moodle**, **individual PDF reports**, Markdown class results, and a **summary per learner** across several labs
+- **Source sheets** of the audit rules, exported as PDF, and read again on the web to see what changed
+- **Command line** for batches: `SMAD-X.Studio recipe all --lang en --out labs`, `convert`, `validate`, `export-subject`, `grade lab-folder`, and the same `grade` for a SMAR-X lab
+
+<p align="center">
+  <img src="./docs/en/assets/screens/studio-home.png" alt="SMAD-X Studio home" width="900"/>
+</p>
+
+## 🔏 Copies you can trust
+
+The three simulators and Studio share the same safeguards, so that a grade reflects the learner's own work:
+
+- **A sealed copy**: each copy is sealed with a SHA-256 fingerprint of all its content and tied to a work session drawn at random when the lab opens; a copy edited by hand, handed in under another name or built on someone else's domain is flagged
+- **An exam trail**, under the seal: the sittings measured by an internal clock that setting the time does not change, the openings of the exam on the computer, the learner's successive names, a resumed recovery copy, other SMA-X windows seen open during the work
+- **A hand-in code** (`ABCD-EFGH`) drawn from the seal: the learner copies it onto the attendance sheet, and Studio shows each copy's code
+- **Signed hand grades**: Studio signs the grades it saves (HMAC-SHA256) with a key the learners do not have; a grade file put beside a copy by someone else does not count
+- **Trapped files refused**: a copy with a duplicate key, a missing field or over 50 MB is reported, without stopping the grading of the class
+
+None of these checks blocks anything: Studio reports, the trainer judges. They catch the common cases, not a determined forger who would rewrite a whole file consistently: the format is public and the simulators run on the learner's computer. See [The exam trail](https://jm2k69.github.io/SMAD-X/en/labs/studio/#the-exam-trail).
+
+## 🚀 Quick start
+
+- **Download** an archive from the [Releases](https://github.com/JM2K69/SMAD-X/releases/latest) page and run the executable: nothing to install. SMAD-X opens a sample `contoso.com` domain; **Labs** opens the built-in labs.
+- **From source** (.NET 10 SDK, Windows, macOS or Linux): `dotnet build SMAD-X.slnx`, then
   - `dotnet run --project SMAD-X/SMAD-X.csproj`
   - `dotnet run --project SMAR-X/SMAR-X.csproj`
   - `dotnet run --project SMAG-X/SMAG-X.csproj`
   - `dotnet run --project SMAD-X.Studio/SMAD-X.Studio.csproj`
+- **Tests**: `dotnet test SMAD-X.Tests`, `dotnet test SMAR-X.Tests`, `dotnet test SMAG-X.Tests`
 
 ---
 
 ## 📖 Using SMAD-X
 
-### Default Structure on Startup
-On launch, SMAD-X automatically loads a `contoso.com` domain with a complete AD structure faithful to a fresh Windows Server installation.
+The [getting started guide](https://jm2k69.github.io/SMAD-X/en/getting-started/) walks through a first session. In short:
 
-### Create a New Domain
-`File > New Domain` → enter the FQDN (e.g. `corp.local`) and choose the tiering: none, Tier 0/1/2 labels, or a published model (Microsoft or HardenAD).
+- **On launch**, SMAD-X loads a `contoso.com` domain, faithful to a fresh Windows Server installation.
+- **File > New Domain** (`Ctrl+N`): enter the FQDN (e.g. `corp.local`), the Windows Server version, and the tiering: none, Tier 0/1/2 labels, or a published model (Microsoft or HardenAD).
+- **Add objects**: select a parent in the tree, then use the toolbar (📁 OU, 👤 User, 👥 Group, 💻 Computer, 🔑 gMSA…).
+- **Analysis**: audit, attack paths, before / after, delegations, timeline, sites.
 
-### Add Objects
-- Select a parent node in the tree
-- Use the toolbar buttons: 📁 OU, 👤 User, 👥 Group, 💻 Computer, 🔑 GMSA…
-- The object is created as a child of the selected node, with its DN computed automatically
-
-### Copy / Paste
-
-| Action | Shortcut |
+| Shortcut | Action |
 |---|---|
-| Copy an object (and its children) | `Ctrl+C` |
-| Paste into the selected container | `Ctrl+V` |
-| Delete | `Del` |
+| `Ctrl+N` / `Ctrl+O` / `Ctrl+S` | New domain / open / save (in lab mode: save my copy) |
+| `Ctrl+I` | Generate the AD import script |
+| `Ctrl+Shift+R` | Export the documentation report |
+| `Ctrl+Z` / `Ctrl+Y` | Undo / redo |
+| `Ctrl+C`, `Ctrl+X`, `Ctrl+V` | Copy, cut, paste an object and its children |
+| `F2` / `Del` | Rename / delete |
+| `Ctrl+Shift+A` | Security audit |
+| `Ctrl+Shift+K` | Attack paths |
+| `Ctrl+Shift+B` | Before / after |
+| `Ctrl+D` | Delegations |
+| `Ctrl+T` | Domain timeline |
+| `Ctrl+Shift+S` | AD sites |
 
-### Graph View
-`View > Graph View`: force-directed visualization of all relationships.
-Filter by object type or tier using the sidebar checkboxes.
-Toggle **Group nesting** to display Group → Group edges separately.
-
-### Relations Window
-`View > Relations`: dedicated window with four tabs:
-
-| Tab | Purpose |
-|---|---|
-| 👤 **User → Group** | Assign users to groups |
-| 👥 **Group → Group** | Manage group nesting |
-| 📋 **GPO Links → OU** | Link Group Policy Objects to OUs/Domain |
-| 🔑 **PSO Subjects** | Assign Password Settings Objects |
-
-### Delegations Window
-`Analysis > Delegations...` (`Ctrl+D`): lists all delegation entries with filters by trustee, target DN, category and inheritance.
-Export the full list to CSV for audit purposes. A column widens or narrows by dragging the right edge of its header.
-
-### AD Timeline
-`Analysis > Domain timeline...` (`Ctrl+T`): compare two `.smad-x.json` snapshots side-by-side.
-Review added, removed and modified objects with export to CSV.
-
-### Save / Load
-
-| Action | Menu |
-|---|---|
-| Save | `File > Save…` (`.smad-x.json`) |
-| Open | `File > Open…` |
-| Import a real AD | `File > Generate AD Import Script…` (read-only script) |
+The full list is in **Help > Keyboard shortcuts...** and in the [documentation](https://jm2k69.github.io/SMAD-X/en/reference/shortcuts/).
 
 ---
 
@@ -320,80 +298,24 @@ Every default object includes an in-app Markdown description with role and secur
 
 ---
 
-## 🎨 Microsoft Tiering Model
-
-| Tier | Color | Scope |
-|---|---|---|
-| **Tier 0** | 🔴 Red | Domain controllers, critical accounts and systems |
-| **Tier 1** | 🟠 Orange | Infrastructure and application servers |
-| **Tier 2** | 🟢 Green | Workstations and standard users |
-
-Colors are configurable via `Settings > Tier Configuration`.
-
----
-
 ## 🏗️ Architecture
 
 | Project | Role |
 |---|---|
-| **SMAD-X.Labs** | Shared foundation, with neither Active Directory nor UI: FR/EN translations and Markdown sheets, comprehension questions and their grading, submission seal and work session, trainer marks, log, safe text |
-| **SMAD-X.Core** | Active Directory engine: models, files, audit, attack paths, tiering, labs, exports |
+| **SMAD-X.Labs** | Shared foundation, with neither Active Directory nor UI: FR/EN translations and Markdown sheets, comprehension questions and their grading, copy seal and work session, exam trail and integrity checks, signed trainer marks, safe text |
+| **SMAD-X.Core** | Active Directory engine: models, files, audit, attack paths, tiering, labs and their grading, exports |
 | **SMAD-X.Authoring** | For Studio only: the recipes (one lab per recommendation) and the suggested solution; the learners' application does not ship them |
-| **SMAD-X.UI** | Shared Avalonia elements: Markdown rendering, light / dark theme |
-| **SMAD-X** | The application |
-| **SMAD-X.Studio** | The trainer's tool: creates labs and grades submissions |
-| **SMAD-X.Tests** | xUnit tests |
+| **SMAD-X.UI** | Shared Avalonia elements: Markdown rendering, light / dark theme, lab questions |
+| **SMAD-X** | The Active Directory application |
+| **SMAD-X.Studio** | The trainer's tool: creates labs and grades copies, for the three simulators |
 | **SMAR-X.Core** | Access rights engines: Linux kernel, Samba, NTFS, SMB, explained step by step; SMAR-X labs and their grading |
 | **SMAR-X** | The access rights application |
-| **SMAR-X.Tests** | xUnit tests, with the measurements made on real systems (`Fidelity/`) |
-| **SMAG-X.Core** | Git engine (in memory), simulated SSH, forges and their network server, scenarios, copies and their grading |
+| **SMAG-X.Core** | Git engine (in memory), simulated SSH and coreutils, forges and their network server, scenarios, copies and their grading |
 | **SMAG-X** | The Git application |
-| **SMAG-X.Tests** | xUnit tests, with the output of the real Git and OpenSSH (`Fidelity/`) |
-| **tools/** | Measurement tools (real systems), documentation screenshots, lab generators, the source sheets tool (`SmadxSources`) |
-| **sources/** | One sheet per item cited by the audit rules (ANSSI, NIST, CIS, MITRE ATT&CK, Microsoft, tiering models), in French and in English, with its provenance and licence; one PDF per sheet on demand |
-
-The SMAD-X application:
-
-```
-SMAD-X/
-├── Models/
-│   ├── ADObject.cs                  # Core data model (DN, GPO, PSO, MemberOf…)
-│   ├── ADObjectType.cs              # AD object type enumeration
-│   ├── ADTreeNode.cs                # TreeView display node (GPO badge, tier color)
-│   └── TierConfiguration.cs        # Tier color configuration
-├── Services/
-│   ├── ADDataService.cs             # Default structure, JSON save/load
-│   ├── ADImportPowerShellService.cs # Read-only import script for a real AD
-│   ├── ADValidationService.cs       # Name validation and container rules
-│   ├── LocalizationService.cs       # FR/EN multilingual support + security descriptions
-│   └── ThemeService.cs              # Light/Dark theme management
-├── ViewModels/
-│   ├── MainWindowViewModel.cs       # Main ViewModel (MVVM)
-│   ├── GraphViewModel.cs            # Graph view ViewModel
-│   ├── RelationsViewModel.cs        # Relations ViewModel (User→Group, Group→Group, GPO, PSO)
-│   ├── DelegationsViewModel.cs       # Delegations ViewModel (filter, stats, CSV export)
-│   ├── DomainTimelineViewModel.cs    # Timeline ViewModel (diff, filters, CSV export)
-│   └── TierConfigurationViewModel.cs
-├── Views/
-│   ├── MainWindow.axaml             # Main interface with GPO badge in tree
-│   ├── GraphWindow.axaml            # Force-directed graph view
-│   ├── RelationsWindow.axaml        # Relations window (4 tabs)
-│   ├── DelegationsWindow.axaml      # Delegations viewer with filters and CSV export
-│   ├── DomainTimelineWindow.axaml   # AD Timeline diff viewer
-│   ├── NewDomainDialog.axaml        # New domain dialog
-│   ├── TierConfigurationWindow.axaml
-│   └── AboutDialog.axaml
-├── Graph/
-│   ├── GraphBuilder.cs              # Build graph from AD tree
-│   ├── GraphCanvas.cs               # Avalonia graph renderer (zoom/pan/hit-test)
-│   ├── GraphNode.cs / GraphEdge.cs  # Graph model
-│   ├── GraphFilter.cs               # Type/tier/nesting filters
-│   └── ForceSimulation.cs           # Force-directed algorithm
-└── Converters/
-	├── BoolToStringConverter.cs
-	├── LocalizeConverter.cs
-	└── MarkdownConverter.cs
-```
+| **SMAD-X.Tests**, **SMAR-X.Tests**, **SMAG-X.Tests** | xUnit tests; SMAR-X and SMAG-X keep the measurements made on real systems in `Fidelity/` |
+| **tools/** | Measurement tools (real systems), headless documentation screenshots, lab generators, the source sheets tool (`SmadxSources`) |
+| **sources/** | One sheet per item cited by the audit rules (ANSSI, NIST, CIS, MITRE ATT&CK, Microsoft, tiering models), in French and in English, with its provenance and licence |
+| **docs/** | The documentation site, in French and in English (Zensical) |
 
 ---
 
@@ -402,7 +324,7 @@ SMAD-X/
 | Component | Version | Role |
 |---|---|---|
 | **.NET** | 10 | Cross-platform runtime |
-| **Avalonia UI** | 12.0.3 | Cross-platform UI framework |
+| **Avalonia UI** | 12.2.1 | Cross-platform UI framework (Avalonia.Headless for the screenshots and UI tests) |
 | **CommunityToolkit.Mvvm** | 8.4.2 | MVVM implementation |
 | **OfficeIMO** (Markdown, Markdown.Pdf, Word, Word.Markdown) | 3.6.2 | Markdown model, PDF and DOCX export |
 | **xUnit** | 2.9.3 | Tests |
@@ -414,46 +336,33 @@ SMAD-X/
 
 | Profile | Use Case |
 |---|---|
-| **Trainer / Student** | Learn and teach AD concepts without real infrastructure |
-| **Administrator** | Document and audit an existing AD architecture |
-| **Architect** | Design and validate a new AD structure before deployment |
-| **Pentester / Red Team** | Visualize attack paths via group relations, tiers and default account security notes |
-| **Trainer (file rights)** | Teach Linux and NTFS permissions, shares and least privilege with SMAR-X, and grade the labs |
-| **Student** | See why an access is granted or denied, step by step, on the server and through a share |
+| **Student / trainee administrator** | Understand an Active Directory, the tier model, Linux and NTFS permissions, shares, and the misconfigurations that lead to compromise; learn Git, alone then with others |
+| **Trainer** | Prepare a situation, hand it out as a lab or an exam, and let Studio grade the class |
+| **Administrator** | Document and audit an existing AD (import script), produce a report, and spot its weaknesses before an audit |
+| **Architect** | Design and validate a new AD structure, or a tiering model, before deployment |
+| **Pentester / Red Team** | Visualize attack paths via group relations, ACLs, tiers and sessions |
 
 ---
-<p align="center">
-  <img src="./images/SMADX-1.png" alt="SMAD-X screenshot" width="900"/>
-</p>
-
 
 ## 🎯 Roadmap
 
-- [x] Complete default AD structure faithful to a fresh domain
-- [x] Force-directed relationship graph view
-- [x] GPO / PSO / MemberOf management
-- [x] Multilingual support FR/EN
-- [x] Rich Markdown descriptions with security notes for all default accounts/groups
-- [x] Import from a real Active Directory (via PowerShell — v2 JSON format with full site topology)
-- [x] Group nesting (Group → Group) in graph and relations
-- [x] GPO visual badge in TreeView
-- [x] Split Relations window: User → Group and Group → Group tabs
-- [x] Avalonia upgrade to 12.0.3 (FluentTheme, performance improvements)
-- [x] Light / Dark theme (native Avalonia FluentTheme)
-- [x] Search and filtering in the tree (live search by name / type / description)
-- [x] Delegations viewer (filter by trustee / target DN / category / inheritance, CSV export)
-- [x] AD Timeline — diff between two snapshots (added / removed / modified, CSV export)
-- [x] **AD Sites topology** (sites, subnets, DCs, replication links, linked GPOs, tier)
-- [x] **Documentation report export** (Markdown, DOCX, PDF with theme selection)
-- [x] **SMAD-X Studio**: labs for SMAD-X and SMAR-X, from recipes, and a whole class graded
+- [x] Complete default AD structure, faithful to fresh Windows Server 2019, 2022 and 2025 domains
+- [x] Force-directed relationship graph, readable on a large domain (filters, focus, names by zoom, list)
+- [x] Security audit (40 rules) and attack paths, with source sheets
+- [x] Tiering models (Microsoft, HardenAD), tiering simulation and authentication silos
+- [x] Import from a real Active Directory (read-only PowerShell script), with pseudonymization
+- [x] AD sites topology, delegations viewer, domain timeline, documentation report (Markdown, DOCX, PDF)
+- [x] Graded labs and exam mode, with the AD discovery series and 15 attack-path labs
 - [x] **SMAR-X**: file access rights on Linux and Windows, local and through shares, verified on real systems
+- [x] **SMAG-X**: learning Git, with forges, SSH, pair work and scenarios, verified against the real Git
+- [x] **SMAD-X Studio**: labs and exams for the three simulators, a whole class graded, sealed copies and exam trail
 - [ ] Multi-domain / forest support
 
 ---
 
 ## 📄 License
 
-The SMA-X suite (SMAD-X, SMAD-X Studio and SMAR-X) is licensed under the **[Apache License 2.0](./LICENSE)**: you may use it, change it and distribute it, including in paid training, provided you keep the license and the [NOTICE](./NOTICE) file. It comes with no warranty.
+The SMA-X suite (SMAD-X, SMAR-X, SMAG-X and SMAD-X Studio) is licensed under the **[Apache License 2.0](./LICENSE)**: you may use it, change it and distribute it, including in paid training, provided you keep the license and the [NOTICE](./NOTICE) file. It comes with no warranty.
 
 Third-party libraries and fonts keep their own licenses (MIT, BSD, SIL Open Font License): see [THIRD-PARTY-NOTICES.md](./THIRD-PARTY-NOTICES.md). These files are also in every release archive.
 
