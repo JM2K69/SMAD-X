@@ -197,6 +197,8 @@ public static partial class GitCli
         repo.Objects.CopyFrom(remote.Remote.Objects);
         foreach (var (refName, id) in remote.Remote.Refs.Where(r => r.Key.StartsWith("refs/heads/")))
             repo.UpdateRef("refs/remotes/origin/" + refName["refs/heads/".Length..], id, who, $"clone: from {url}");
+        foreach (var (refName, id) in remote.Remote.Refs.Where(r => r.Key.StartsWith("refs/tags/")))
+            repo.Refs[refName] = id;
         var defaultBranch = remote.Remote.HeadRef is { } h && h.StartsWith("refs/heads/") ? h["refs/heads/".Length..] : "main";
         repo.HeadRef = "refs/heads/" + defaultBranch;
         repo.Config[$"branch.{defaultBranch}.remote"] = "origin";
@@ -256,6 +258,15 @@ public static partial class GitCli
             else lines.Add(('+', $"{old.Value.Short}...{id.Short}", branch, $"{name}/{branch}", "  (forced update)"));
             repo.UpdateRef(tracking, id, who, old is null ? "fetch: storing head" : "fetch: fast-forward");
         }
+        // Les étiquettes qui mènent à un commit désormais présent, et qu'on n'a pas encore, suivent (auto-follow)
+        foreach (var (refName, id) in remote.Remote.Refs.Where(r => r.Key.StartsWith("refs/tags/")))
+        {
+            if (repo.Refs.ContainsKey(refName) || remote.Remote.CommitOf(id) is not { } tagged) continue;
+            if (!repo.Refs.Where(r => r.Key.StartsWith($"refs/remotes/{name}/")).Any(r => repo.IsAncestor(tagged, r.Value))) continue;
+            repo.Refs[refName] = id;
+            var tag = refName["refs/tags/".Length..];
+            lines.Add(('*', "[new tag]", tag, tag, ""));
+        }
         // Git 2.48 et suivants (fetch.followRemoteHEAD=create) : refs/remotes/origin/HEAD est créée si elle manque
         if (!repo.RemoteHeads.ContainsKey(name) && remote.Remote.HeadRef is { } remoteHead && remote.Remote.Refs.ContainsKey(remoteHead))
             repo.RemoteHeads[name] = remoteHead["refs/heads/".Length..];
@@ -280,6 +291,7 @@ public static partial class GitCli
         var args = c.Args.ToList();
         var setUpstream = args.Remove("-u") | args.Remove("--set-upstream");
         var force = args.Remove("-f") | args.Remove("--force") | args.Remove("--force-with-lease");
+        var tags = args.Remove("--tags");
         var positional = args.Where(a => !a.StartsWith('-')).ToList();
 
         string remoteName;
@@ -303,7 +315,7 @@ public static partial class GitCli
         {
             remoteName = positional[0];
             var specs = positional.Skip(1).ToList();
-            if (specs.Count == 0)
+            if (specs.Count == 0 && !tags)
             {
                 if (repo.CurrentBranch is not { } branch)
                     return c.Out.Fatal("You are not currently on a branch.\nTo push the history leading to the current (detached HEAD)\nstate now, use\n\n    git push origin HEAD:<name-of-remote-branch>\n");
@@ -329,24 +341,43 @@ public static partial class GitCli
         }
         var url = remote.Url;
         var who = c.Identity() ?? Fallback(c);
-        var planned = new List<(string Local, string Target, ObjectId? Old, ObjectId New)>();
-        var refused = new List<(string Local, string Target, bool FetchFirst)>();
+        // Chaque envoi : la référence locale (branche, ou étiquette si aucune branche ne porte ce nom) et celle de la forge
+        var refUpdates = new List<(string Local, string Target, string Ref, ObjectId Id)>();
         foreach (var (local, target) in updates)
         {
-            var source = local == "HEAD" ? repo.Head : repo.Refs.TryGetValue("refs/heads/" + local, out var l) ? l : Resolve(repo, local);
+            var isTag = local != "HEAD" && !repo.Refs.ContainsKey("refs/heads/" + local) && repo.Refs.ContainsKey("refs/tags/" + local);
+            var source = local == "HEAD" ? repo.Head
+                : repo.Refs.TryGetValue("refs/heads/" + local, out var l) ? l
+                : isTag ? repo.Refs["refs/tags/" + local]
+                : Resolve(repo, local);
             if (source is not { } id)
             {
                 c.Out.Error($"error: src refspec {local} does not match any\nerror: failed to push some refs to '{url.Anonymized}'\n");
                 return 1;
             }
-            var old = remote.Remote.Refs.TryGetValue("refs/heads/" + target, out var o) ? o : (ObjectId?)null;
+            refUpdates.Add((local, target, (isTag ? "refs/tags/" : "refs/heads/") + target, id));
+        }
+        // « --tags » : toutes les étiquettes locales en plus
+        if (tags)
+            foreach (var (full, id) in repo.Refs.Where(r => r.Key.StartsWith("refs/tags/")))
+                if (!refUpdates.Any(u => u.Ref == full)) refUpdates.Add((Short(full), Short(full), full, id));
+        var planned = new List<(string Local, string Target, string Ref, ObjectId? Old, ObjectId New)>();
+        var refused = new List<(string Local, string Target, string Reason)>();
+        foreach (var (local, target, refName, id) in refUpdates)
+        {
+            var old = remote.Remote.Refs.TryGetValue(refName, out var o) ? o : (ObjectId?)null;
             if (old is { } same && same.Equals(id)) continue;
-            if (old is { } previous && !force && (!repo.Objects.Contains(previous) || !repo.IsAncestor(previous, id)))
+            if (old is not null && !force && refName.StartsWith("refs/tags/"))
             {
-                refused.Add((local, target, !repo.Objects.Contains(previous)));
+                refused.Add((local, target, "already exists"));
                 continue;
             }
-            planned.Add((local, target, old, id));
+            if (old is { } previous && !force && (!repo.Objects.Contains(previous) || !repo.IsAncestor(previous, id)))
+            {
+                refused.Add((local, target, repo.Objects.Contains(previous) ? "non-fast-forward" : "fetch first"));
+                continue;
+            }
+            planned.Add((local, target, refName, old, id));
         }
         if (planned.Count == 0 && refused.Count == 0)
         {
@@ -360,7 +391,7 @@ public static partial class GitCli
         try
         {
             raced = planned.Count == 0 ? [] : remote.Forge.Push(url.Project, repo.Objects,
-                planned.Select(p => new RefUpdate("refs/heads/" + p.Target, p.Old, p.New)).ToList());
+                planned.Select(p => new RefUpdate(p.Ref, p.Old, p.New)).ToList());
         }
         catch (ForgeUnavailableException e)
         {
@@ -369,13 +400,18 @@ public static partial class GitCli
         }
         var lines = new StringBuilder();
         var serverMessages = new StringBuilder();
-        var fetchFirst = refused.Any(r => r.FetchFirst);
-        foreach (var (local, target, old, id) in planned)
+        var fetchFirst = refused.Any(r => r.Reason == "fetch first");
+        foreach (var (local, target, refName, old, id) in planned)
         {
-            if (raced.Contains("refs/heads/" + target))
+            if (raced.Contains(refName))
             {
                 lines.Append($" ! {"[rejected]",-17} {local} -> {target} (fetch first)\n");
                 fetchFirst = true;
+                continue;
+            }
+            if (refName.StartsWith("refs/tags/"))
+            {
+                lines.Append(old is null ? $" * {"[new tag]",-17} {local} -> {target}\n" : $" + {$"{old.Value.Short}...{id.Short}",-17} {local} -> {target} (forced update)\n");
                 continue;
             }
             repo.UpdateRef($"refs/remotes/{remoteName}/{target}", id, who, "update by push");
@@ -388,14 +424,16 @@ public static partial class GitCli
             else if (repo.IsAncestor(old.Value, id)) lines.Append($"   {$"{old.Value.Short}..{id.Short}",-17} {local} -> {target}\n");
             else lines.Append($" + {$"{old.Value.Short}...{id.Short}",-17} {local} -> {target} (forced update)\n");
         }
-        foreach (var (local, target, first) in refused)
-            lines.Append($" ! {"[rejected]",-17} {local} -> {target} ({(first ? "fetch first" : "non-fast-forward")})\n");
+        foreach (var (local, target, reason) in refused)
+            lines.Append($" ! {"[rejected]",-17} {local} -> {target} ({reason})\n");
 
         c.Out.Error(serverMessages + $"To {url.Anonymized}\n" + lines);
         if (refused.Count > 0 || raced.Count > 0)
         {
             c.Out.Error($"error: failed to push some refs to '{url.Anonymized}'\n");
-            c.Hint(fetchFirst
+            c.Hint(refused.All(r => r.Reason == "already exists") && raced.Count == 0
+                ? "Updates were rejected because the tag already exists in the remote."
+                : fetchFirst
                 ? "Updates were rejected because the remote contains work that you do not\nhave locally. This is usually caused by another repository pushing to\nthe same ref. If you want to integrate the remote changes, use\n'git pull' before pushing again.\nSee the 'Note about fast-forwards' in 'git push --help' for details."
                 : "Updates were rejected because the tip of your current branch is behind\nits remote counterpart. If you want to integrate the remote changes,\nuse 'git pull' before pushing again.\nSee the 'Note about fast-forwards' in 'git push --help' for details.", color: false);
             return 1;

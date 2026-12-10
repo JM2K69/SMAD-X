@@ -7,7 +7,7 @@ namespace SMAGX.Explain;
 /// Ce que vient de faire une commande, expliqué en français (ou en anglais) à côté de la sortie de Git, qui reste en
 /// anglais : la zone touchée, ce qui a bougé, et pour une erreur courante, ce qu'il faut faire.
 /// </summary>
-public static class Explainer
+public static partial class Explainer
 {
     /// <summary>L'explication, ou null pour une commande du shell qui n'en demande pas (cd, ls…).</summary>
     public static string? Explain(Workstation ws, string line, CommandResult result, string culture)
@@ -48,6 +48,8 @@ public static class Explainer
                 $"Git does not know who you are: every commit carries a name and an email. Introduce yourself once and for all, for all your repositories:\ngit config --global user.name \"{name}\"\ngit config --global user.email {email}");
         }
         if (ConnectionProblem(err, T) is { } connection) return connection;
+        if (command is "diff" or "show" or "tag" or "reflog" or "revert" or "cherry-pick" or "rebase" or "stash")
+            return ExplainHistory(command, args, result, T);
         if (err.Contains("did not match any file"))
             return T("Aucun fichier ne correspond à ce nom : vérifiez-le avec « ls » ou « git status ».",
                 "No file matches this name: check it with \"ls\" or \"git status\".");
@@ -182,8 +184,14 @@ public static class Explainer
                     return T("Refusé : votre branche est en retard sur celle de la forge. « git pull » réunit les deux historiques, puis « git push ».",
                         "Rejected: your branch is behind the forge's one. \"git pull\" joins both histories, then \"git push\".");
                 if (result.ExitCode != 0) return null;
+                if (err.Contains("(already exists)"))
+                    return T("Refusé : cette étiquette existe déjà sur la forge et désigne un autre commit. Une étiquette publiée ne doit pas bouger : choisissez un autre nom.",
+                        "Rejected: this tag already exists on the forge and points to another commit. A published tag must not move: choose another name.");
                 return FirstVisit(err, T) + (err.Contains("Everything up-to-date")
                     ? T("Rien à envoyer : la forge a déjà tous vos commits.", "Nothing to send: the forge already has all your commits.")
+                    : err.Contains("[new tag]") && !err.Contains("[new branch]")
+                        ? T("L'étiquette est publiée sur la forge : vos camarades la reçoivent avec « git fetch » (ou en clonant).",
+                            "The tag is published on the forge: your classmates get it with \"git fetch\" (or by cloning).")
                     : err.Contains("[new branch]")
                         ? T("La branche est publiée sur la forge : vos camarades la récupèrent avec « git fetch » ou « git pull ».",
                             "The branch is published on the forge: your classmates get it with \"git fetch\" or \"git pull\".")

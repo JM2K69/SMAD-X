@@ -1,0 +1,483 @@
+$ git config --global user.name "Alice Martin"
+= 0
+$ git config --global user.email alice@lycee.example
+= 0
+$ git config --global init.defaultBranch main
+= 0
+$ git init
+1 Initialized empty Git repository in /home/alice/projet/.git/
+= 0
+$ git add .
+= 0
+$ git commit -m "Site du club"
+1 [main (root-commit) f28bfce] Site du club
+1  2 files changed, 2 insertions(+)
+1  create mode 100644 index.html
+1  create mode 100644 style.css
+= 0
+$ git switch -c galerie
+2 Switched to a new branch 'galerie'
+= 0
+$ git add galerie.html
+= 0
+$ git commit -m "Page galerie"
+1 [galerie 71850f4] Page galerie
+1  1 file changed, 1 insertion(+)
+1  create mode 100644 galerie.html
+= 0
+$ git commit -am "Photo du lac"
+1 [galerie 38481c3] Photo du lac
+1  1 file changed, 1 insertion(+)
+= 0
+$ git switch main
+2 Switched to branch 'main'
+= 0
+$ git add contact.html
+= 0
+$ git commit -m "Page contact"
+1 [main f54062b] Page contact
+1  1 file changed, 1 insertion(+)
+1  create mode 100644 contact.html
+= 0
+$ git log --oneline --all
+1 \e[33mf54062b\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m Page contact
+1 \e[33m38481c3\e[m\e[33m (\e[m\e[1;32mgalerie\e[m\e[33m)\e[m Photo du lac
+1 \e[33m71850f4\e[m Page galerie
+1 \e[33mf28bfce\e[m Site du club
+= 0
+$ git switch galerie
+2 Switched to branch 'galerie'
+= 0
+$ git rebase main
+2 Rebasing (1/2)\rRebasing (2/2)\rSuccessfully rebased and updated refs/heads/galerie.
+= 0
+$ git log --oneline --graph --all
+1 * \e[33m256caf6\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mgalerie\e[m\e[33m)\e[m Photo du lac
+1 * \e[33md46e6fb\e[m Page galerie
+1 * \e[33mf54062b\e[m\e[33m (\e[m\e[1;32mmain\e[m\e[33m)\e[m Page contact
+1 * \e[33mf28bfce\e[m Site du club
+= 0
+$ git log --oneline main..galerie
+1 \e[33m256caf6\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mgalerie\e[m\e[33m)\e[m Photo du lac
+1 \e[33md46e6fb\e[m Page galerie
+= 0
+$ git rebase main
+1 Current branch galerie is up to date.
+= 0
+$ git switch -c retard HEAD~2
+2 Switched to a new branch 'retard'
+= 0
+$ git rebase galerie
+2 Successfully rebased and updated refs/heads/retard.
+= 0
+$ git switch main
+2 Switched to branch 'main'
+= 0
+$ git merge galerie
+1 Updating f54062b..256caf6
+1 Fast-forward
+1  galerie.html | 2 \e[32m++\e[m
+1  1 file changed, 2 insertions(+)
+1  create mode 100644 galerie.html
+= 0
+$ git log --oneline
+1 \e[33m256caf6\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m, \e[m\e[1;32mretard\e[m\e[33m, \e[m\e[1;32mgalerie\e[m\e[33m)\e[m Photo du lac
+1 \e[33md46e6fb\e[m Page galerie
+1 \e[33mf54062b\e[m Page contact
+1 \e[33mf28bfce\e[m Site du club
+= 0
+$ git switch -c couleurs
+2 Switched to a new branch 'couleurs'
+= 0
+$ git commit -am "Titre en bleu"
+1 [couleurs e1343cb] Titre en bleu
+1  1 file changed, 1 insertion(+), 1 deletion(-)
+= 0
+$ git switch main
+2 Switched to branch 'main'
+= 0
+$ git commit -am "Titre en vert"
+1 [main dfaf5f6] Titre en vert
+1  1 file changed, 1 insertion(+), 1 deletion(-)
+= 0
+$ git switch couleurs
+2 Switched to branch 'couleurs'
+= 0
+$ git rebase main
+1 Auto-merging style.css
+1 CONFLICT (content): Merge conflict in style.css
+2 Rebasing (1/1)\rerror: could not apply e1343cb... Titre en bleu
+2 hint: Resolve all conflicts manually, mark them as resolved with
+2 hint: "git add/rm <conflicted_files>", then run "git rebase --continue".
+2 hint: You can instead skip this commit: run "git rebase --skip".
+2 hint: To abort and get back to the state before "git rebase", run "git rebase --abort".
+2 hint: Disable this message with "git config set advice.mergeConflict false"
+2 Could not apply e1343cb... # Titre en bleu
+= 1
+$ git status
+1 \e[31minteractive rebase in progress; onto \e[mdfaf5f6
+1 Last command done (1 command done):
+1    pick e1343cb # Titre en bleu
+1 No commands remaining.
+1 You are currently rebasing branch 'couleurs' on 'dfaf5f6'.
+1   (fix conflicts and then run "git rebase --continue")
+1   (use "git rebase --skip" to skip this patch)
+1   (use "git rebase --abort" to check out the original branch)
+1 
+1 Unmerged paths:
+1   (use "git restore --staged <file>..." to unstage)
+1   (use "git add <file>..." to mark resolution)
+1 \t\e[31mboth modified:   style.css\e[m
+1 
+1 no changes added to commit (use "git add" and/or "git commit -a")
+= 0
+$ git status -s
+1 \e[31mUU\e[m style.css
+= 0
+$ git diff
+1 \e[1mdiff --cc style.css\e[m
+1 \e[1mindex 954b5d8,bb5b0d6..0000000\e[m
+1 \e[1m--- a/style.css\e[m
+1 \e[1m+++ b/style.css\e[m
+1 \e[36m@@@ -1,1 -1,1 +1,5 @@@\e[m
+1 \e[32m++<<<<<<< HEAD\e[m
+1 \e[32m +h1 { color: green; }\e[m
+1 \e[32m++=======\e[m
+1 \e[32m+ h1 { color: navy; }\e[m
+1 \e[32m++>>>>>>> e1343cb (Titre en bleu)\e[m
+= 0
+$ git rebase --continue
+1 style.css: needs merge
+1 You must edit all merge conflicts and then
+1 mark them as resolved using git add
+= 1
+$ git rebase --abort
+= 0
+$ git status -s
+= 0
+$ git log --oneline
+1 \e[33me1343cb\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mcouleurs\e[m\e[33m)\e[m Titre en bleu
+1 \e[33m256caf6\e[m\e[33m (\e[m\e[1;32mretard\e[m\e[33m, \e[m\e[1;32mgalerie\e[m\e[33m)\e[m Photo du lac
+1 \e[33md46e6fb\e[m Page galerie
+1 \e[33mf54062b\e[m Page contact
+1 \e[33mf28bfce\e[m Site du club
+= 0
+$ git rebase main
+1 Auto-merging style.css
+1 CONFLICT (content): Merge conflict in style.css
+2 Rebasing (1/1)\rerror: could not apply e1343cb... Titre en bleu
+2 hint: Resolve all conflicts manually, mark them as resolved with
+2 hint: "git add/rm <conflicted_files>", then run "git rebase --continue".
+2 hint: You can instead skip this commit: run "git rebase --skip".
+2 hint: To abort and get back to the state before "git rebase", run "git rebase --abort".
+2 hint: Disable this message with "git config set advice.mergeConflict false"
+2 Could not apply e1343cb... # Titre en bleu
+= 1
+$ git add style.css
+= 0
+$ git rebase --continue
+1 [detached HEAD 1978315] Titre en bleu
+1  1 file changed, 1 insertion(+), 1 deletion(-)
+2 Successfully rebased and updated refs/heads/couleurs.
+= 0
+$ git log --oneline
+1 \e[33m1978315\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mcouleurs\e[m\e[33m)\e[m Titre en bleu
+1 \e[33mdfaf5f6\e[m\e[33m (\e[m\e[1;32mmain\e[m\e[33m)\e[m Titre en vert
+1 \e[33m256caf6\e[m\e[33m (\e[m\e[1;32mretard\e[m\e[33m, \e[m\e[1;32mgalerie\e[m\e[33m)\e[m Photo du lac
+1 \e[33md46e6fb\e[m Page galerie
+1 \e[33mf54062b\e[m Page contact
+1 \e[33mf28bfce\e[m Site du club
+= 0
+$ git switch main
+2 Switched to branch 'main'
+= 0
+$ git switch -c essai
+2 Switched to a new branch 'essai'
+= 0
+$ git commit -am "Essai"
+1 [essai 283b597] Essai
+1  1 file changed, 1 insertion(+)
+= 0
+$ git switch main
+2 Switched to branch 'main'
+= 0
+$ git commit -am "Titre complet"
+1 [main c889d69] Titre complet
+1  1 file changed, 1 insertion(+), 1 deletion(-)
+= 0
+$ git switch essai
+2 Switched to branch 'essai'
+= 0
+$ git rebase main
+2 error: cannot rebase: You have unstaged changes.
+2 error: Please commit or stash them.
+= 1
+$ git add index.html
+= 0
+$ git rebase main
+2 error: cannot rebase: Your index contains uncommitted changes.
+2 error: Please commit or stash them.
+= 1
+$ git restore --staged index.html
+= 0
+$ git restore index.html
+= 0
+$ git rebase main
+1 Auto-merging index.html
+1 CONFLICT (content): Merge conflict in index.html
+2 Rebasing (1/1)\rerror: could not apply 283b597... Essai
+2 hint: Resolve all conflicts manually, mark them as resolved with
+2 hint: "git add/rm <conflicted_files>", then run "git rebase --continue".
+2 hint: You can instead skip this commit: run "git rebase --skip".
+2 hint: To abort and get back to the state before "git rebase", run "git rebase --abort".
+2 hint: Disable this message with "git config set advice.mergeConflict false"
+2 Could not apply 283b597... # Essai
+= 1
+$ git rebase --skip
+2 Successfully rebased and updated refs/heads/essai.
+= 0
+$ git log --oneline
+1 \e[33mc889d69\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32messai\e[m\e[33m, \e[m\e[1;32mmain\e[m\e[33m)\e[m Titre complet
+1 \e[33mdfaf5f6\e[m Titre en vert
+1 \e[33m256caf6\e[m\e[33m (\e[m\e[1;32mretard\e[m\e[33m, \e[m\e[1;32mgalerie\e[m\e[33m)\e[m Photo du lac
+1 \e[33md46e6fb\e[m Page galerie
+1 \e[33mf54062b\e[m Page contact
+1 \e[33mf28bfce\e[m Site du club
+= 0
+$ git switch main
+2 Switched to branch 'main'
+= 0
+$ git switch -c correctif main~1
+2 Switched to a new branch 'correctif'
+= 0
+$ git commit -am "Nouvelle adresse"
+1 [correctif 78b7cc5] Nouvelle adresse
+1  1 file changed, 1 insertion(+), 1 deletion(-)
+= 0
+$ git commit -am "Bienvenue"
+1 [correctif 91fdc9d] Bienvenue
+1  1 file changed, 1 insertion(+)
+= 0
+$ git switch main
+2 Switched to branch 'main'
+= 0
+$ git cherry-pick correctif~1
+1 [main 5f32f4b] Nouvelle adresse
+1  Date: Fri Nov 27 10:57:00 2026 +0100
+1  1 file changed, 1 insertion(+), 1 deletion(-)
+= 0
+$ git log --oneline
+1 \e[33m5f32f4b\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m Nouvelle adresse
+1 \e[33mc889d69\e[m\e[33m (\e[m\e[1;32messai\e[m\e[33m)\e[m Titre complet
+1 \e[33mdfaf5f6\e[m Titre en vert
+1 \e[33m256caf6\e[m\e[33m (\e[m\e[1;32mretard\e[m\e[33m, \e[m\e[1;32mgalerie\e[m\e[33m)\e[m Photo du lac
+1 \e[33md46e6fb\e[m Page galerie
+1 \e[33mf54062b\e[m Page contact
+1 \e[33mf28bfce\e[m Site du club
+= 0
+$ git cherry-pick correctif~1
+1 On branch main
+1 You are currently cherry-picking commit 78b7cc5.
+1   (all conflicts fixed: run "git cherry-pick --continue")
+1   (use "git cherry-pick --skip" to skip this patch)
+1   (use "git cherry-pick --abort" to cancel the cherry-pick operation)
+1 
+1 nothing to commit, working tree clean
+2 The previous cherry-pick is now empty, possibly due to conflict resolution.
+2 If you wish to commit it anyway, use:
+2 
+2     git commit --allow-empty
+2 
+2 Otherwise, please use 'git cherry-pick --skip'
+= 1
+$ git cherry-pick --abort
+= 0
+$ git cherry-pick correctif
+1 Auto-merging index.html
+1 CONFLICT (content): Merge conflict in index.html
+2 error: could not apply 91fdc9d... Bienvenue
+2 hint: After resolving the conflicts, mark them with
+2 hint: "git add/rm <pathspec>", then run
+2 hint: "git cherry-pick --continue".
+2 hint: You can instead skip this commit with "git cherry-pick --skip".
+2 hint: To abort and get back to the state before "git cherry-pick",
+2 hint: run "git cherry-pick --abort".
+2 hint: Disable this message with "git config set advice.mergeConflict false"
+= 1
+$ git status
+1 On branch main
+1 You are currently cherry-picking commit 91fdc9d.
+1   (fix conflicts and run "git cherry-pick --continue")
+1   (use "git cherry-pick --skip" to skip this patch)
+1   (use "git cherry-pick --abort" to cancel the cherry-pick operation)
+1 
+1 Unmerged paths:
+1   (use "git add <file>..." to mark resolution)
+1 \t\e[31mboth modified:   index.html\e[m
+1 
+1 no changes added to commit (use "git add" and/or "git commit -a")
+= 0
+$ git cherry-pick --abort
+= 0
+$ git status -s
+= 0
+$ git cherry-pick correctif
+1 Auto-merging index.html
+1 CONFLICT (content): Merge conflict in index.html
+2 error: could not apply 91fdc9d... Bienvenue
+2 hint: After resolving the conflicts, mark them with
+2 hint: "git add/rm <pathspec>", then run
+2 hint: "git cherry-pick --continue".
+2 hint: You can instead skip this commit with "git cherry-pick --skip".
+2 hint: To abort and get back to the state before "git cherry-pick",
+2 hint: run "git cherry-pick --abort".
+2 hint: Disable this message with "git config set advice.mergeConflict false"
+= 1
+$ git add index.html
+= 0
+$ git cherry-pick --continue
+1 [main a3e0d1b] Bienvenue
+1  Date: Fri Nov 27 10:58:00 2026 +0100
+1  1 file changed, 1 insertion(+)
+= 0
+$ git log --oneline
+1 \e[33ma3e0d1b\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m Bienvenue
+1 \e[33m5f32f4b\e[m Nouvelle adresse
+1 \e[33mc889d69\e[m\e[33m (\e[m\e[1;32messai\e[m\e[33m)\e[m Titre complet
+1 \e[33mdfaf5f6\e[m Titre en vert
+1 \e[33m256caf6\e[m\e[33m (\e[m\e[1;32mretard\e[m\e[33m, \e[m\e[1;32mgalerie\e[m\e[33m)\e[m Photo du lac
+1 \e[33md46e6fb\e[m Page galerie
+1 \e[33mf54062b\e[m Page contact
+1 \e[33mf28bfce\e[m Site du club
+= 0
+$ git log -p -2
+1 \e[33mcommit a3e0d1be3e8bdae1f8d54a6ccd8ab7e6be06bde7\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m
+1 Author: Alice Martin <alice@lycee.example>
+1 Date:   Fri Nov 27 10:58:00 2026 +0100
+1 
+1     Bienvenue
+1 
+1 \e[1mdiff --git a/index.html b/index.html\e[m
+1 \e[1mindex daadc85..7be79f9 100644\e[m
+1 \e[1m--- a/index.html\e[m
+1 \e[1m+++ b/index.html\e[m
+1 \e[36m@@ -1 +1,2 @@\e[m
+1  <h1>Club photo du lycée</h1>\e[m
+1 \e[32m+\e[m\e[32m<p>Bienvenue</p>\e[m
+1 
+1 \e[33mcommit 5f32f4ba43b6f34778664e77c97679d1cef09066\e[m
+1 Author: Alice Martin <alice@lycee.example>
+1 Date:   Fri Nov 27 10:57:00 2026 +0100
+1 
+1     Nouvelle adresse
+1 
+1 \e[1mdiff --git a/contact.html b/contact.html\e[m
+1 \e[1mindex 2ef4dce..c892821 100644\e[m
+1 \e[1m--- a/contact.html\e[m
+1 \e[1m+++ b/contact.html\e[m
+1 \e[36m@@ -1 +1 @@\e[m
+1 \e[31m-<p>club@lycee.example</p>\e[m
+1 \e[32m+\e[m\e[32m<p>photo@lycee.example</p>\e[m
+= 0
+$ git log -p main~2..main
+1 \e[33mcommit a3e0d1be3e8bdae1f8d54a6ccd8ab7e6be06bde7\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m
+1 Author: Alice Martin <alice@lycee.example>
+1 Date:   Fri Nov 27 10:58:00 2026 +0100
+1 
+1     Bienvenue
+1 
+1 \e[1mdiff --git a/index.html b/index.html\e[m
+1 \e[1mindex daadc85..7be79f9 100644\e[m
+1 \e[1m--- a/index.html\e[m
+1 \e[1m+++ b/index.html\e[m
+1 \e[36m@@ -1 +1,2 @@\e[m
+1  <h1>Club photo du lycée</h1>\e[m
+1 \e[32m+\e[m\e[32m<p>Bienvenue</p>\e[m
+1 
+1 \e[33mcommit 5f32f4ba43b6f34778664e77c97679d1cef09066\e[m
+1 Author: Alice Martin <alice@lycee.example>
+1 Date:   Fri Nov 27 10:57:00 2026 +0100
+1 
+1     Nouvelle adresse
+1 
+1 \e[1mdiff --git a/contact.html b/contact.html\e[m
+1 \e[1mindex 2ef4dce..c892821 100644\e[m
+1 \e[1m--- a/contact.html\e[m
+1 \e[1m+++ b/contact.html\e[m
+1 \e[36m@@ -1 +1 @@\e[m
+1 \e[31m-<p>club@lycee.example</p>\e[m
+1 \e[32m+\e[m\e[32m<p>photo@lycee.example</p>\e[m
+= 0
+$ git reflog -12
+1 \e[33ma3e0d1b\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m HEAD@{0}: commit (cherry-pick): Bienvenue
+1 \e[33m5f32f4b\e[m HEAD@{1}: reset: moving to 5f32f4ba43b6f34778664e77c97679d1cef09066
+1 \e[33m5f32f4b\e[m HEAD@{2}: reset: moving to 5f32f4ba43b6f34778664e77c97679d1cef09066
+1 \e[33m5f32f4b\e[m HEAD@{3}: cherry-pick: Nouvelle adresse
+1 \e[33mc889d69\e[m\e[33m (\e[m\e[1;32messai\e[m\e[33m)\e[m HEAD@{4}: checkout: moving from correctif to main
+1 \e[33m91fdc9d\e[m\e[33m (\e[m\e[1;32mcorrectif\e[m\e[33m)\e[m HEAD@{5}: commit: Bienvenue
+1 \e[33m78b7cc5\e[m HEAD@{6}: commit: Nouvelle adresse
+1 \e[33mdfaf5f6\e[m HEAD@{7}: checkout: moving from main to correctif
+1 \e[33mc889d69\e[m\e[33m (\e[m\e[1;32messai\e[m\e[33m)\e[m HEAD@{8}: checkout: moving from essai to main
+1 \e[33mc889d69\e[m\e[33m (\e[m\e[1;32messai\e[m\e[33m)\e[m HEAD@{9}: rebase (finish): returning to refs/heads/essai
+1 \e[33mc889d69\e[m\e[33m (\e[m\e[1;32messai\e[m\e[33m)\e[m HEAD@{10}: rebase (start): checkout main
+1 \e[33m283b597\e[m HEAD@{11}: checkout: moving from main to essai
+= 0
+$ git reflog galerie
+1 \e[33m256caf6\e[m\e[33m (\e[m\e[1;32mretard\e[m\e[33m, \e[m\e[1;32mgalerie\e[m\e[33m)\e[m galerie@{0}: rebase (finish): refs/heads/galerie onto f54062b3e8634d268c69c5ad2c859d07e6b058c4
+1 \e[33m38481c3\e[m galerie@{1}: commit: Photo du lac
+1 \e[33m71850f4\e[m galerie@{2}: commit: Page galerie
+1 \e[33mf28bfce\e[m galerie@{3}: branch: Created from HEAD
+= 0
+$ git rebase nexistepas
+2 fatal: invalid upstream 'nexistepas'
+= 128
+$ git cherry-pick nexistepas
+2 fatal: bad revision 'nexistepas'
+= 128
+$ git rebase
+1 There is no tracking information for the current branch.
+1 Please specify which branch you want to rebase against.
+1 See git-rebase(1) for details.
+1 
+1     git rebase '<branch>'
+1 
+1 If you wish to set tracking information for this branch you can do so with:
+1 
+1     git branch --set-upstream-to=<remote>/<branch> main
+1 
+= 1
+$ git cherry-pick
+2 usage: git cherry-pick [--edit] [-n] [-m <parent-number>] [-s] [-x] [--ff]
+2                        [-S[<keyid>]] <commit>...
+2    or: git cherry-pick (--continue | --skip | --abort | --quit)
+2 
+2     --quit                end revert or cherry-pick sequence
+2     --continue            resume revert or cherry-pick sequence
+2     --abort               cancel revert or cherry-pick sequence
+2     --skip                skip current commit and continue
+2     --[no-]cleanup <mode> how to strip spaces and #comments from message
+2     -n, --no-commit       don't automatically commit
+2     --commit              opposite of --no-commit
+2     -e, --[no-]edit       edit the commit message
+2     -s, --[no-]signoff    add a Signed-off-by trailer
+2     -m, --[no-]mainline <parent-number>
+2                           select mainline parent
+2     --[no-]rerere-autoupdate
+2                           update the index with reused conflict resolution if possible
+2     --[no-]strategy <strategy>
+2                           merge strategy
+2     -X, --[no-]strategy-option <option>
+2                           option for merge strategy
+2     -S, --[no-]gpg-sign[=<key-id>]
+2                           GPG sign commit
+2     -x                    append commit name
+2     --[no-]ff             allow fast-forward
+2     --[no-]allow-empty    preserve initially empty commits
+2     --[no-]allow-empty-message
+2                           allow commits with empty messages
+2     --[no-]keep-redundant-commits
+2                           deprecated: use --empty=keep instead
+2     --empty (stop|drop|keep)
+2                           how to handle commits that become empty
+2 
+= 129

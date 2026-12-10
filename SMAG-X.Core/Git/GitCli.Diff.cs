@@ -1,0 +1,358 @@
+using System.Text;
+using SMAGX.Machine;
+
+namespace SMAGX.Git;
+
+public static partial class GitCli
+{
+    // ── git diff ────────────────────────────────────────────────────────────
+
+    private static int DiffCommand(GitContext c)
+    {
+        var repo = c.Repo;
+        var args = c.Args.ToList();
+        var staged = args.Remove("--staged") | args.Remove("--cached");
+        var stat = args.Remove("--stat");
+        var nameOnly = args.Remove("--name-only");
+        var nameStatus = args.Remove("--name-status");
+        args.RemoveAll(a => a is "-p" or "-u" or "--patch" or "--color" or "--color=always");
+        if (args.FirstOrDefault(a => a.StartsWith('-') && a != "--") is { } unknown)
+        {
+            c.Out.Error($"error: invalid option: {unknown}\n");
+            return 129;
+        }
+        if (SplitRevisionsAndPaths(c, args) is not var (revs, paths)) return 128;
+
+        Dictionary<string, DiffFile> before, after;
+        var unmerged = new List<string>();
+        bool Match(string path) => paths.Count == 0 || paths.Any(s => s.Length == 0 || path == s || path.StartsWith(s + "/", StringComparison.Ordinal));
+        if (revs.Count == 1 && RangeOf(revs[0]) is var (left, right, symmetric))
+        {
+            if (TreeFor(c, left.Length == 0 ? "HEAD" : left) is not { } l || TreeFor(c, right.Length == 0 ? "HEAD" : right) is not { } r) return 128;
+            if (symmetric)
+            {
+                var bases = repo.MergeBases(l, r);
+                if (bases.Count == 0) return c.Out.Fatal($"{revs[0]}: no merge base");
+                l = bases[0];
+            }
+            before = DiffOutput.Of(repo, repo.Files(l));
+            after = DiffOutput.Of(repo, repo.Files(r));
+        }
+        else if (revs.Count == 2)
+        {
+            if (TreeFor(c, revs[0]) is not { } l || TreeFor(c, revs[1]) is not { } r) return 128;
+            before = DiffOutput.Of(repo, repo.Files(l));
+            after = DiffOutput.Of(repo, repo.Files(r));
+        }
+        else if (revs.Count > 2)
+        {
+            c.Out.Error("SMAG-X : « git diff » avec plus de deux révisions n'est pas reproduite par le simulateur.\n");
+            return 1;
+        }
+        else if (staged)
+        {
+            var source = revs.Count == 1 ? TreeFor(c, revs[0]) : repo.Head;
+            if (revs.Count == 1 && source is null) return 128;
+            before = DiffOutput.Of(repo, repo.Files(source));
+            after = DiffOutput.Of(repo, repo.Index.Entries.Select(e => (e.Path, e.Mode, e.Id)));
+            unmerged.AddRange(repo.Index.Conflicts.Keys);
+            foreach (var path in unmerged) before.Remove(path);
+        }
+        else if (revs.Count == 1)
+        {
+            if (TreeFor(c, revs[0]) is not { } source) return 128;
+            before = DiffOutput.Of(repo, repo.Files(source));
+            after = WorkTreeSide(c, before.Keys);
+        }
+        else
+        {
+            before = DiffOutput.Of(repo, repo.Index.Entries.Select(e => (e.Path, e.Mode, e.Id)));
+            after = WorkTreeSide(c, []);
+        }
+        before = before.Where(f => Match(f.Key)).ToDictionary(f => f.Key, f => f.Value, StringComparer.Ordinal);
+        after = after.Where(f => Match(f.Key)).ToDictionary(f => f.Key, f => f.Value, StringComparer.Ordinal);
+        var pairs = DiffOutput.Pairs(before, after);
+
+        // Un conflit en cours : « git diff » montre le diff combiné de « nous » et « eux » contre le fichier du répertoire
+        var combined = new SortedDictionary<string, string>(StringComparer.Ordinal);
+        if (revs.Count == 0 && !staged)
+        {
+            var work = Status.WorkTree(c.Ws, repo);
+            foreach (var (path, stages) in repo.Index.Conflicts.Where(p => Match(p.Key)))
+            {
+                if (!work.TryGetValue(path, out var data)) continue;
+                DiffFile? Side(IndexEntry? e) => e is null ? null : new DiffFile(path, e.Mode, e.Id, repo.Objects.Get<Blob>(e.Id).Data);
+                combined[path] = stat || nameOnly || nameStatus ? path
+                    : DiffOutput.Combined(path, [Side(stages[1]), Side(stages[2])], new DiffFile(path, (stages[1] ?? stages[2])!.Mode, Status.BlobId(data), data), worktree: true);
+            }
+        }
+
+        if (nameOnly || nameStatus)
+        {
+            var lines = pairs.Select(p => (Key: (p.New ?? p.Old)!.Path,
+                    Line: nameOnly ? (p.New ?? p.Old)!.Path : $"{(p.Old is null ? 'A' : p.New is null ? 'D' : p.Old.Path != p.New.Path ? 'R' : 'M')}{(p.Old is not null && p.New is not null && p.Old.Path != p.New.Path ? "100\t" + p.Old.Path : "")}\t{(p.New ?? p.Old)!.Path}"))
+                .Concat(combined.Keys.Select(path => (Key: path, Line: nameOnly ? path : "U\t" + path)))
+                .Concat(unmerged.Where(Match).Select(path => (Key: path, Line: nameOnly ? path : "U\t" + path)))
+                .OrderBy(l => l.Key, StringComparer.Ordinal);
+            c.Out.Write(string.Concat(lines.Select(l => l.Line + "\n")));
+            return 0;
+        }
+        if (stat)
+        {
+            c.Out.Write(DiffOutput.Stat(pairs));
+            return 0;
+        }
+        var parts = pairs.Select(p => (Key: (p.New ?? p.Old)!.Path, Text: DiffOutput.Patch(p.Old, p.New)))
+            .Concat(combined.Select(e => (Key: e.Key, Text: e.Value)))
+            .Concat(unmerged.Where(Match).Select(path => (Key: path, Text: $"* Unmerged path {path}\n")))
+            .OrderBy(p => p.Key, StringComparer.Ordinal);
+        c.Out.Write(string.Concat(parts.Select(p => p.Text)));
+        return 0;
+    }
+
+    /// <summary>Le répertoire de travail, pour les chemins suivis (index, et ceux d'un commit comparé) : un fichier effacé n'y est plus.</summary>
+    private static Dictionary<string, DiffFile> WorkTreeSide(GitContext c, IEnumerable<string> alsoTracked)
+    {
+        var repo = c.Repo;
+        var work = Status.WorkTree(c.Ws, repo);
+        var side = new Dictionary<string, DiffFile>(StringComparer.Ordinal);
+        var modes = repo.Index.Entries.ToDictionary(e => e.Path, e => e.Mode, StringComparer.Ordinal);
+        foreach (var path in modes.Keys.Concat(alsoTracked).Distinct())
+        {
+            if (repo.Index.Conflicts.ContainsKey(path)) continue;
+            if (work.TryGetValue(path, out var data))
+                side[path] = new DiffFile(path, modes.GetValueOrDefault(path, TreeEntry.FileMode), Status.BlobId(data), data);
+        }
+        return side;
+    }
+
+    /// <summary>« a..b », « a...b », « ..b » : les deux bouts d'une plage, ou null si ce n'en est pas une.</summary>
+    private static (string Left, string Right, bool Symmetric)? RangeOf(string spec)
+    {
+        var at = spec.IndexOf("...", StringComparison.Ordinal);
+        if (at >= 0) return (spec[..at], spec[(at + 3)..], true);
+        at = spec.IndexOf("..", StringComparison.Ordinal);
+        return at >= 0 ? (spec[..at], spec[(at + 2)..], false) : null;
+    }
+
+    /// <summary>Le commit d'une révision tapée, ou l'erreur de Git (« bad revision ») et null.</summary>
+    private static ObjectId? TreeFor(GitContext c, string spec)
+    {
+        if (Resolve(c.Repo, spec) is { } id) return id;
+        c.Out.Fatal($"bad revision '{spec}'");
+        return null;
+    }
+
+    private static bool PathExists(GitContext c, string typed)
+    {
+        var absolute = c.Ws.Resolve(typed);
+        return c.Ws.FileExists(absolute) || c.Ws.DirectoryExists(absolute);
+    }
+
+    private static bool IsRevision(Repository repo, string arg) =>
+        RangeOf(arg) is var (l, r, _) ? (l.Length == 0 || Resolve(repo, l) is not null) && (r.Length == 0 || Resolve(repo, r) is not null) : Resolve(repo, arg) is not null;
+
+    /// <summary>
+    /// Sépare révisions et chemins comme Git : avant « -- », chaque argument est une révision, sinon un chemin existant
+    /// (les suivants aussi) ; un argument qui n'est ni l'un ni l'autre est refusé (« ambiguous argument »).
+    /// </summary>
+    private static (List<string> Revisions, List<string> Paths)? SplitRevisionsAndPaths(GitContext c, List<string> args)
+    {
+        var repo = c.Repo;
+        var revs = new List<string>();
+        var paths = new List<string>();
+        var dashDash = args.IndexOf("--");
+        var before = dashDash >= 0 ? args.Take(dashDash).ToList() : args;
+        foreach (var arg in before)
+        {
+            if (paths.Count == 0 && IsRevision(repo, arg))
+            {
+                if (dashDash < 0 && PathExists(c, arg) && !arg.Contains(".."))
+                {
+                    c.Out.Error($"fatal: ambiguous argument '{arg}': both revision and filename\nUse '--' to separate paths from revisions, like this:\n'git <command> [<revision>...] -- [<file>...]'\n");
+                    return null;
+                }
+                revs.Add(arg);
+            }
+            else if (dashDash >= 0)
+            {
+                c.Out.Fatal($"bad revision '{arg}'");
+                return null;
+            }
+            else if (PathExists(c, arg) && c.InsideRepository(arg)) paths.Add(c.RepoPath(arg));
+            else
+            {
+                c.Out.Error($"fatal: ambiguous argument '{arg}': unknown revision or path not in the working tree.\n" +
+                            "Use '--' to separate paths from revisions, like this:\n'git <command> [<revision>...] -- [<file>...]'\n");
+                return null;
+            }
+        }
+        if (dashDash >= 0)
+            foreach (var typed in args.Skip(dashDash + 1))
+            {
+                if (!c.InsideRepository(typed))
+                {
+                    c.Out.Fatal($"{typed}: '{typed}' is outside repository at '{repo.Root}'");
+                    return null;
+                }
+                paths.Add(c.RepoPath(typed));
+            }
+        return (revs, paths);
+    }
+
+    // ── git show ────────────────────────────────────────────────────────────
+
+    private static int Show(GitContext c)
+    {
+        var repo = c.Repo;
+        var args = c.Args.ToList();
+        var stat = args.Remove("--stat");
+        var oneline = args.Remove("--oneline");
+        var noPatch = args.Remove("-s") | args.Remove("--no-patch");
+        args.RemoveAll(a => a is "-p" or "--patch" or "--decorate");
+        var specs = args.Where(a => !a.StartsWith('-')).ToList();
+        if (specs.Count == 0) specs.Add("HEAD");
+        var text = new StringBuilder();
+        var first = true;
+        foreach (var spec in specs)
+        {
+            var colon = spec.IndexOf(':');
+            if (colon >= 0)
+            {
+                var code = ShowPath(c, spec[..colon], spec[(colon + 1)..], text);
+                if (code != 0) { c.Out.Write(text.ToString()); return code; }
+                continue;
+            }
+            if (ResolveObject(repo, spec) is not { } id || !repo.Objects.Contains(id))
+            {
+                c.Out.Write(text.ToString());
+                c.Out.Error($"fatal: ambiguous argument '{spec}': unknown revision or path not in the working tree.\n" +
+                            "Use '--' to separate paths from revisions, like this:\n'git <command> [<revision>...] -- [<file>...]'\n");
+                return 128;
+            }
+            switch (repo.Objects.Get(id))
+            {
+                case Tag tag:
+                    if (!first) text.Append('\n');
+                    text.Append(Ansi.Paint(Ansi.Yellow, "tag " + tag.Name)).Append('\n');
+                    text.Append($"Tagger: {tag.Tagger.Name} <{tag.Tagger.Email}>\n");
+                    text.Append($"Date:   {tag.Tagger.LogDate}\n\n");
+                    text.Append(tag.Message.TrimEnd('\n')).Append("\n\n");
+                    if (repo.CommitOf(id) is { } tagged)
+                        AppendCommit(repo, tagged, text, oneline, stat, patch: !noPatch && !stat, merges: true);
+                    break;
+                case Commit:
+                    if (!first && !oneline) text.Append('\n');
+                    AppendCommit(repo, id, text, oneline, stat, patch: !noPatch && !stat, merges: true);
+                    break;
+                case Blob blob:
+                    text.Append(blob.Text);
+                    break;
+                case Tree tree:
+                    AppendTree(spec, tree, text);
+                    break;
+            }
+            first = false;
+        }
+        c.Out.Write(text.ToString());
+        return 0;
+    }
+
+    /// <summary>« git show HEAD:chemin » : le fichier tel quel, ou le contenu d'un dossier.</summary>
+    private static int ShowPath(GitContext c, string rev, string path, StringBuilder text)
+    {
+        var repo = c.Repo;
+        var name = rev.Length == 0 ? "HEAD" : rev;
+        if (Resolve(repo, name) is not { } commit)
+        {
+            c.Out.Fatal($"invalid object name '{name}'.");
+            return 128;
+        }
+        path = path.Trim('/');
+        if (path.Length == 0)
+        {
+            AppendTree(rev + ":", repo.Objects.Get<Tree>(repo.GetCommit(commit).Tree), text);
+            return 0;
+        }
+        var files = repo.Files(commit);
+        if (files.TryGetValue(path, out var entry))
+        {
+            text.Append(repo.Objects.Get<Blob>(entry.Id).Text);
+            return 0;
+        }
+        var tree = repo.Objects.Get<Tree>(repo.GetCommit(commit).Tree);
+        foreach (var part in path.Split('/'))
+        {
+            if (tree.Entries.FirstOrDefault(e => e.Name == part && e.IsTree) is not { } sub) { tree = null!; break; }
+            tree = repo.Objects.Get<Tree>(sub.Id);
+        }
+        if (tree is not null)
+        {
+            AppendTree($"{rev}:{path}", tree, text);
+            return 0;
+        }
+        c.Out.Fatal($"path '{path}' does not exist in '{name}'");
+        return 128;
+    }
+
+    private static void AppendTree(string name, Tree tree, StringBuilder text)
+    {
+        text.Append(Ansi.Paint(Ansi.Yellow, "tree " + name)).Append("\n\n");
+        foreach (var entry in tree.Entries) text.Append(entry.Name).Append(entry.IsTree ? "/" : "").Append('\n');
+    }
+
+    /// <summary>
+    /// Un commit comme « git log » ou « git show » l'écrit : en-tête et message, puis son patch ou son diffstat contre
+    /// son parent (une fusion : diff combiné en mode dense pour « show », rien pour « log »).
+    /// </summary>
+    private static void AppendCommit(Repository repo, ObjectId id, StringBuilder text, bool oneline, bool stat, bool patch, bool merges, string graph = "")
+    {
+        var commit = repo.GetCommit(id);
+        if (oneline)
+            text.Append(graph).Append(Ansi.Paint(Ansi.Yellow, id.Short)).Append(Decorations(repo, id)).Append(' ').Append(commit.Subject).Append('\n');
+        else
+        {
+            var bar = graph.Length > 0 ? "| " : "";
+            text.Append(graph).Append(Ansi.Paint(Ansi.Yellow, "commit " + id.Hex)).Append(Decorations(repo, id)).Append('\n');
+            if (commit.Parents.Count > 1)
+                text.Append(bar).Append("Merge: ").Append(string.Join(' ', commit.Parents.Select(p => p.Short))).Append('\n');
+            text.Append(bar).Append($"Author: {commit.Author.Name} <{commit.Author.Email}>\n");
+            text.Append(bar).Append($"Date:   {commit.Author.LogDate}\n");
+            text.Append(bar.TrimEnd()).Append('\n');
+            foreach (var line in commit.Message.TrimEnd('\n').Split('\n'))
+                text.Append(bar).Append("    ").Append(line).Append('\n');
+        }
+        if (!stat && !patch) return;
+        var parentFiles = repo.Files(commit.Parents.Count > 0 ? commit.Parents[0] : null);
+        var pairs = DiffOutput.Pairs(DiffOutput.Of(repo, parentFiles), DiffOutput.Of(repo, repo.Files(id)));
+        string body;
+        if (commit.Parents.Count > 1)
+        {
+            if (!merges) return;
+            body = stat ? DiffOutput.Stat(pairs) : CombinedOfMerge(repo, id, commit);
+        }
+        else body = stat ? DiffOutput.Stat(pairs) : DiffOutput.Patches(pairs);
+        if (body.Length == 0) return;
+        if (!oneline) text.Append('\n');
+        text.Append(body);
+    }
+
+    /// <summary>Le diff combiné d'une fusion : les fichiers qui diffèrent de tous les parents (une résolution de conflit).</summary>
+    private static string CombinedOfMerge(Repository repo, ObjectId id, Commit commit)
+    {
+        var result = repo.Files(id);
+        var parents = commit.Parents.Select(p => repo.Files(p)).ToList();
+        var paths = result.Keys.Union(parents.SelectMany(p => p.Keys)).Order(StringComparer.Ordinal);
+        var text = new StringBuilder();
+        foreach (var path in paths)
+        {
+            var mine = result.GetValueOrDefault(path);
+            if (mine is null) continue;
+            if (parents.Any(p => p.TryGetValue(path, out var e) && e.Id.Equals(mine.Id))) continue;
+            DiffFile? Side(Dictionary<string, TreeEntry> files) =>
+                files.TryGetValue(path, out var e) ? new DiffFile(path, e.Mode, e.Id, repo.Objects.Get<Blob>(e.Id).Data) : null;
+            text.Append(DiffOutput.Combined(path, parents.Select(Side).ToList(), Side(result)!, worktree: false));
+        }
+        return text.ToString();
+    }
+}

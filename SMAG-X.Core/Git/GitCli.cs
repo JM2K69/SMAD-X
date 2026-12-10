@@ -97,6 +97,14 @@ public static partial class GitCli
             "add" => Add(ctx),
             "commit" => CommitCommand(ctx),
             "log" => Log(ctx),
+            "diff" => DiffCommand(ctx),
+            "show" => Show(ctx),
+            "tag" => TagCommand(ctx),
+            "reflog" => ReflogCommand(ctx),
+            "revert" => Revert(ctx),
+            "cherry-pick" => CherryPick(ctx),
+            "rebase" => Rebase(ctx),
+            "stash" => Stash(ctx),
             "branch" => Branch(ctx),
             "switch" => Switch(ctx),
             "checkout" => Checkout(ctx),
@@ -133,23 +141,26 @@ public static partial class GitCli
 
     // ── Révisions ───────────────────────────────────────────────────────────
 
-    /// <summary>Le commit désigné par une révision : HEAD, branche, étiquette, branche distante, SHA abrégé, suivis de ~n ou ^n.</summary>
+    /// <summary>
+    /// Le commit désigné par une révision : HEAD, branche, étiquette (annotée : son commit), branche distante, SHA abrégé,
+    /// entrée du reflog (« HEAD@{1} », « stash@{0} », « @{-1} »), suivis de ~n ou ^n.
+    /// </summary>
     public static ObjectId? Resolve(Repository repo, string spec)
     {
-        var suffix = spec.IndexOfAny(['~', '^']);
+        var suffix = SuffixStart(spec);
         var name = suffix < 0 ? spec : spec[..suffix];
-        var id = ResolveName(repo, name);
+        var id = ResolveName(repo, name) is { } found ? repo.CommitOf(found) : null;
         if (id is null || suffix < 0) return id;
         var rest = spec[suffix..];
         var pos = 0;
         while (pos < rest.Length && id is not null)
         {
             var op = rest[pos++];
-            var digits = 0;
+            if (op is not ('~' or '^')) return null;
             var start = pos;
             while (pos < rest.Length && char.IsDigit(rest[pos])) pos++;
+            if (pos - start > 6) return null;
             var n = pos > start ? int.Parse(rest[start..pos]) : 1;
-            digits++;
             if (op == '~')
                 for (var k = 0; k < n && id is not null; k++)
                     id = repo.GetCommit(id.Value).Parents is [var first, ..] ? first : null;
@@ -159,23 +170,55 @@ public static partial class GitCli
         return id;
     }
 
+    /// <summary>L'objet désigné tel quel (une étiquette annotée reste l'étiquette), pour « git show » ; null si inconnu.</summary>
+    public static ObjectId? ResolveObject(Repository repo, string spec) =>
+        SuffixStart(spec) < 0 ? ResolveName(repo, spec) : Resolve(repo, spec);
+
+    /// <summary>Où commencent les ~n et ^n d'une révision (après un éventuel « @{…} »), ou -1.</summary>
+    private static int SuffixStart(string spec)
+    {
+        var from = spec.IndexOf("@{", StringComparison.Ordinal) is var at and >= 0 && spec.IndexOf('}', at) is var close and > 0 ? close : 0;
+        return spec.IndexOfAny(['~', '^'], from);
+    }
+
     private static ObjectId? ResolveName(Repository repo, string name)
     {
         if (name is "HEAD" or "@") return repo.Head;
+        if (name.EndsWith('}') && name.IndexOf("@{", StringComparison.Ordinal) is var at and >= 0) return ReflogSelector(repo, name[..at], name[(at + 2)..^1]);
         foreach (var full in new[] { name, "refs/" + name, "refs/tags/" + name, "refs/heads/" + name, "refs/remotes/" + name, "refs/remotes/" + name + "/HEAD" })
             if (repo.Refs.TryGetValue(full, out var id)) return id;
         if (name.Length >= 4 && name.All(Uri.IsHexDigit))
         {
-            var matches = repo.Objects.WithPrefix(name).Where(id => repo.Objects.Get(id) is Commit).ToList();
+            var matches = repo.Objects.WithPrefix(name).Where(id => repo.Objects.Get(id) is Commit or Tag).ToList();
             if (matches.Count == 1) return matches[0];
         }
+        return null;
+    }
+
+    /// <summary>« HEAD@{2} », « main@{1} », « stash@{0} » : la n-ième valeur passée de la référence ; « @{-1} » : la branche d'avant.</summary>
+    private static ObjectId? ReflogSelector(Repository repo, string refName, string selector)
+    {
+        if (!int.TryParse(selector, System.Globalization.NumberStyles.AllowLeadingSign, System.Globalization.CultureInfo.InvariantCulture, out var n)) return null;
+        if (n < 0)
+            return refName.Length == 0 && n == -1 && repo.PreviousBranch is { } previous && repo.Refs.TryGetValue("refs/heads/" + previous, out var p) ? p : null;
+        if (ReflogName(repo, refName) is not { } full || !repo.Reflogs.TryGetValue(full, out var log) || n >= log.Count) return null;
+        return log[log.Count - 1 - n].New;
+    }
+
+    /// <summary>Le reflog d'un nom tapé : HEAD, « stash » (refs/stash), une branche, ou la branche courante pour « @{n} ».</summary>
+    internal static string? ReflogName(Repository repo, string typed)
+    {
+        if (typed.Length == 0) return repo.HeadRef;
+        if (typed is "HEAD" or "@") return "HEAD";
+        foreach (var full in new[] { typed, "refs/" + typed, "refs/tags/" + typed, "refs/heads/" + typed, "refs/remotes/" + typed })
+            if (repo.Refs.ContainsKey(full) || repo.Reflogs.ContainsKey(full)) return full;
         return null;
     }
 
     /// <summary>Les décorations d'un commit (« (HEAD -> main, origin/main) »), colorées comme Git : références triées puis inversées, HEAD en tête.</summary>
     public static string Decorations(Repository repo, ObjectId id)
     {
-        var names = repo.Refs.Where(r => r.Value.Equals(id) && !r.Key.StartsWith("refs/stash"))
+        var names = repo.Refs.Where(r => repo.Peel(r.Value).Equals(id))
             .Select(r => r.Key).Reverse().ToList();
         var items = new List<string>();
         if (repo.HeadRef is { } head && names.Contains(head))
@@ -188,7 +231,8 @@ public static partial class GitCli
         foreach (var name in names)
             items.Add(name.StartsWith("refs/heads/") ? Ansi.Paint(Ansi.BoldGreen, Short(name))
                 : name.StartsWith("refs/remotes/") ? Ansi.Paint(Ansi.BoldRed, Short(name))
-                : name.StartsWith("refs/tags/") ? Ansi.Paint(Ansi.BoldYellow, "tag: " + Short(name))
+                : name.StartsWith("refs/tags/") ? Ansi.Paint(Ansi.BoldYellow, "tag: ") + Ansi.Paint(Ansi.BoldYellow, Short(name))
+                : name == "refs/stash" ? Ansi.Paint(Ansi.BoldMagenta, name)
                 : Short(name));
         if (items.Count == 0) return "";
         return Ansi.Paint(Ansi.Yellow, " (") + string.Join(Ansi.Paint(Ansi.Yellow, ", "), items) + Ansi.Paint(Ansi.Yellow, ")");

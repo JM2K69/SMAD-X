@@ -504,7 +504,7 @@ Le départ prépare les postes et la forge, une action par ligne :
 
 *Capture : un scénario de démonstration, propre à la documentation.*
 
-Chaque objectif a un titre, un indice, des points et une vérification. Seuls les champs utiles à la vérification choisie s'affichent : le rôle (son poste), le dépôt (un dossier relatif au dossier personnel, `projet` par défaut), la branche (sans branche, HEAD), le fichier, le texte, le projet et la forge.
+Chaque objectif a un titre, un indice, des points et une vérification. Seuls les champs utiles à la vérification choisie s'affichent : le rôle (son poste), le dépôt (un dossier relatif au dossier personnel, `projet` par défaut), la branche (sans branche, HEAD), le fichier, le texte, le message d'une étiquette annotée, le projet et la forge.
 
 | Vérification | Ce qui est vrai |
 |---|---|
@@ -513,7 +513,7 @@ Chaque objectif a un titre, un indice, des points et une vérification. Seuls le
 | Nombre de commits | la branche compte au moins ce nombre de commits |
 | Fichier dans le dernier commit | le dernier commit de la branche contient le fichier (et le texte, s'il est donné) |
 | Fichier du répertoire de travail | le fichier existe sur le poste (et contient le texte) |
-| Rien à valider | l'index et le répertoire de travail sont ceux du dernier commit, sans fusion en cours |
+| Rien à valider | l'index et le répertoire de travail sont ceux du dernier commit, sans fusion, revert, cherry-pick ni rebase en cours |
 | Fichier ignoré (.gitignore) | le fichier, non suivi, est ignoré par un `.gitignore` |
 | Branche créée, Sur la branche | la branche existe ; HEAD est sur elle |
 | Commit de fusion | l'historique de la branche contient une fusion |
@@ -525,6 +525,9 @@ Chaque objectif a un titre, un indice, des points et une vérification. Seuls le
 | Branche sur la forge, Fichier sur la forge, Fusion sur la forge | le projet de la forge a la branche, le fichier dans son dernier commit, une fusion |
 | Commit du rôle sur la forge | l'historique de la branche, sur la forge, a un commit de l'auteur du rôle |
 | Poste et forge au même commit | la branche du poste et celle de la forge pointent sur le même commit |
+| Étiquette (git tag), Étiquette sur la forge | l'étiquette (le texte) existe sur le poste, ou sur le projet de la forge ; avec une branche, elle marque son dernier commit ; avec un message, elle est annotée et porte ce message |
+| Stash vide | aucune modification n'attend dans le stash (inversée : au moins une) |
+| Commit annulé (git revert) | l'historique de la branche contient le revert du commit qui a ce message |
 
 **Inverser la vérification** la retourne (« le fichier ne contient pas de marqueur de conflit », « la branche n'existe plus »). Une **garde** est vraie au départ et ne rapporte rien ; violée, elle annule les objectifs du même rôle.
 

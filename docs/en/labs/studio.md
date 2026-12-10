@@ -504,7 +504,7 @@ The setup prepares the workstations and the forge, one action per line:
 
 *Screenshot: a demonstration scenario, made for the documentation.*
 
-Each objective has a title, a hint, points and a check. Only the fields the chosen check needs are shown: the role (its workstation), the repository (a folder relative to the home folder, `projet` by default), the branch (without a branch, HEAD), the file, the text, the project and the forge.
+Each objective has a title, a hint, points and a check. Only the fields the chosen check needs are shown: the role (its workstation), the repository (a folder relative to the home folder, `projet` by default), the branch (without a branch, HEAD), the file, the text, the message of an annotated tag, the project and the forge.
 
 | Check | What is true |
 |---|---|
@@ -513,7 +513,7 @@ Each objective has a title, a hint, points and a check. Only the fields the chos
 | Number of commits | the branch has at least this number of commits |
 | File in the last commit | the branch's last commit holds the file (and the text, if given) |
 | Working tree file | the file exists on the workstation (and holds the text) |
-| Nothing to commit | the index and the working directory are those of the last commit, with no merge in progress |
+| Nothing to commit | the index and the working directory are those of the last commit, with no merge, revert, cherry-pick or rebase in progress |
 | Ignored file (.gitignore) | the file, untracked, is ignored by a `.gitignore` |
 | Branch created, On the branch | the branch exists; HEAD is on it |
 | Merge commit | the branch's history holds a merge |
@@ -525,6 +525,9 @@ Each objective has a title, a hint, points and a check. Only the fields the chos
 | Branch on the forge, File on the forge, Merge on the forge | the forge's project has the branch, the file in its last commit, a merge |
 | Role's commit on the forge | the branch's history, on the forge, has a commit by the role's author |
 | Workstation and forge on the same commit | the workstation's branch and the forge's point to the same commit |
+| Tag (git tag), Tag on the forge | the tag (the text) exists on the workstation, or on the forge's project; with a branch, it marks its last commit; with a message, it is annotated and carries this message |
+| Empty stash | no change waits in the stash (inverted: at least one) |
+| Commit reverted (git revert) | the branch's history holds the revert of the commit that has this message |
 
 **Invert the check** turns it around ("the file contains no conflict marker", "the branch no longer exists"). A **guard** is true at the start and earns nothing; broken, it cancels the objectives of the same role.
 

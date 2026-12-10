@@ -138,7 +138,10 @@ public static class Status
     {
         var repo = s.Repository;
         var text = new StringBuilder();
-        if (repo.CurrentBranch is { } branch) text.Append("On branch ").Append(branch).Append('\n');
+        var sequencer = repo.Sequencer;
+        if (sequencer is { Kind: SequencerKind.Rebase, Onto: { } onto })
+            text.Append(Ansi.Paint(Ansi.Red, "interactive rebase in progress; onto ")).Append(onto.Short).Append('\n');
+        else if (repo.CurrentBranch is { } branch) text.Append("On branch ").Append(branch).Append('\n');
         else text.Append(Detached(repo)).Append('\n');
         if (tracking is not null) text.Append(tracking).Append("\n\n");
         if (repo.MergeHead is not null)
@@ -148,12 +151,15 @@ public static class Status
             else
                 text.Append("All conflicts fixed but you are still merging.\n  (use \"git commit\" to conclude merge)\n\n");
         }
+        if (sequencer is not null) text.Append(SequencerState(repo, sequencer, s.Conflicts.Count > 0));
+        // Pendant une fusion ou un cherry-pick, Git ne propose pas de désindexer (wt-status : whence)
+        var fromCommit = repo.MergeHead is null && sequencer is not { Kind: SequencerKind.CherryPick, Current: not null };
         if (s.IsInitial) text.Append("\nNo commits yet\n\n");
 
         if (s.Staged.Count > 0)
         {
             text.Append("Changes to be committed:\n");
-            if (repo.MergeHead is null)
+            if (fromCommit)
                 text.Append(s.IsInitial ? "  (use \"git rm --cached <file>...\" to unstage)\n" : "  (use \"git restore --staged <file>...\" to unstage)\n");
             foreach (var change in s.Staged)
                 text.Append('\t').Append(Ansi.Paint(Ansi.Green, Label(change.Kind) + Shown(ws, repo, change))).Append('\n');
@@ -162,6 +168,7 @@ public static class Status
         if (s.Conflicts.Count > 0)
         {
             text.Append("Unmerged paths:\n");
+            if (fromCommit) text.Append("  (use \"git restore --staged <file>...\" to unstage)\n");
             text.Append(s.Conflicts.Any(c => c.Short is "DU" or "UD" or "DD" or "AU" or "UA")
                 ? "  (use \"git add/rm <file>...\" as appropriate to mark resolution)\n"
                 : "  (use \"git add <file>...\" to mark resolution)\n");
@@ -198,12 +205,59 @@ public static class Status
         return text.ToString();
     }
 
+    /// <summary>Le paragraphe d'un revert, d'un cherry-pick ou d'un rebase en cours, comme wt-status de Git.</summary>
+    private static string SequencerState(Repository repo, SequencerState state, bool conflicts)
+    {
+        var text = new StringBuilder();
+        switch (state.Kind)
+        {
+            case SequencerKind.Revert or SequencerKind.CherryPick when state.Current is { } current:
+                var verb = state.Kind == SequencerKind.Revert ? "revert" : "cherry-pick";
+                text.Append(state.Kind == SequencerKind.Revert ? $"You are currently reverting commit {current.Short}.\n" : $"You are currently cherry-picking commit {current.Short}.\n");
+                text.Append(conflicts ? $"  (fix conflicts and run \"git {verb} --continue\")\n" : $"  (all conflicts fixed: run \"git {verb} --continue\")\n");
+                text.Append($"  (use \"git {verb} --skip\" to skip this patch)\n");
+                text.Append($"  (use \"git {verb} --abort\" to cancel the {verb} operation)\n\n");
+                break;
+            case SequencerKind.Revert:
+                text.Append("Revert currently in progress.\n  (run \"git revert --continue\" to continue)\n  (use \"git revert --skip\" to skip this patch)\n  (use \"git revert --abort\" to cancel the revert operation)\n\n");
+                break;
+            case SequencerKind.CherryPick:
+                text.Append("Cherry-pick currently in progress.\n  (run \"git cherry-pick --continue\" to continue)\n  (use \"git cherry-pick --skip\" to skip this patch)\n  (use \"git cherry-pick --abort\" to cancel the cherry-pick operation)\n\n");
+                break;
+            case SequencerKind.Rebase:
+                string Line(ObjectId id) => $"   pick {id.Short} # {repo.GetCommit(id).Subject}\n";
+                var done = state.Done;
+                if (done.Count == 0) text.Append("No commands done.\n");
+                else
+                {
+                    text.Append(done.Count == 1 ? "Last command done (1 command done):\n" : $"Last commands done ({done.Count} commands done):\n");
+                    foreach (var id in done.Skip(Math.Max(0, done.Count - 2))) text.Append(Line(id));
+                    if (done.Count > 2) text.Append("  (see more in file .git/rebase-merge/done)\n");
+                }
+                var todo = state.Todo;
+                if (todo.Count == 0) text.Append("No commands remaining.\n");
+                else
+                {
+                    text.Append(todo.Count == 1 ? "Next command to do (1 remaining command):\n" : $"Next commands to do ({todo.Count} remaining commands):\n");
+                    foreach (var id in todo.Take(2)) text.Append(Line(id));
+                    text.Append("  (use \"git rebase --edit-todo\" to view and edit)\n");
+                }
+                text.Append(state.HeadName is { } branch
+                    ? $"You are currently rebasing branch '{branch["refs/heads/".Length..]}' on '{state.Onto!.Value.Short}'.\n"
+                    : $"You are currently rebasing.\n");
+                text.Append(conflicts ? "  (fix conflicts and then run \"git rebase --continue\")\n" : "  (all conflicts fixed: run \"git rebase --continue\")\n");
+                text.Append("  (use \"git rebase --skip\" to skip this patch)\n  (use \"git rebase --abort\" to check out the original branch)\n\n");
+                break;
+        }
+        return text.ToString();
+    }
+
     /// <summary>« HEAD detached at abc1234 » (en rouge, sauf l'identifiant), ou « detached from » après de nouveaux commits.</summary>
     public static string Detached(Repository repo)
     {
-        var at = repo.DetachedAt ?? repo.DetachedHead!.Value;
-        var where = repo.DetachedHead!.Value.Equals(at) ? "at" : "from";
-        return Ansi.Paint(Ansi.Red, $"HEAD detached {where} ") + at.Short;
+        var place = GitCli.DetachedPlace(repo);
+        var space = place.IndexOf(' ');
+        return Ansi.Paint(Ansi.Red, $"HEAD detached {place[..(space + 1)]}") + place[(space + 1)..];
     }
 
     /// <summary>« git status -s » : deux colonnes (index en vert, répertoire de travail en rouge), puis le chemin.</summary>

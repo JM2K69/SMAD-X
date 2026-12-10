@@ -227,6 +227,11 @@ public static partial class GitCli
 
         IReadOnlyList<ObjectId> parents;
         Signature commitAuthor = author;
+        // Un revert, un cherry-pick ou un rebase arrêté sur un conflit : ce commit le termine (l'auteur d'origine est gardé)
+        var picking = repo.Sequencer is { Current: { } pickedId } sequencer ? sequencer : null;
+        var picked = picking?.Current is { } p ? repo.GetCommit(p) : null;
+        var keepsAuthor = picking is { Kind: SequencerKind.CherryPick or SequencerKind.Rebase } && !amend;
+        if (keepsAuthor) commitAuthor = picked!.Author;
         if (amend)
         {
             var old = repo.GetCommit(repo.Head!.Value);
@@ -243,14 +248,20 @@ public static partial class GitCli
         var commit = new Commit(tree, parents, commitAuthor, author, message);
         var id = repo.Objects.Put(commit);
         var root = parents.Count == 0;
-        var logMessage = (amend ? "commit (amend): " : root ? "commit (initial): " : repo.MergeHead is not null ? "commit (merge): " : "commit: ") + commit.Subject;
+        var logMessage = (amend ? "commit (amend): " : root ? "commit (initial): " : repo.MergeHead is not null ? "commit (merge): "
+            : picking is { Kind: SequencerKind.CherryPick } ? "commit (cherry-pick): " : "commit: ") + commit.Subject;
         MoveHead(repo, id, author, logMessage);
         repo.MergeHead = null;
         repo.MergeMessage = null;
+        if (picking is not null)
+        {
+            picking.Current = null;
+            if (picking.Kind != SequencerKind.Rebase && picking.Todo.Count == 0) repo.Sequencer = null;
+        }
 
         var branch = repo.CurrentBranch ?? "detached HEAD";
         c.Out.Write($"[{branch}{(root ? " (root-commit)" : "")} {id.Short}] {commit.Subject}\n");
-        if (amend) c.Out.Write($" Date: {commitAuthor.LogDate}\n");
+        if (amend || picking is { Kind: SequencerKind.CherryPick }) c.Out.Write($" Date: {commitAuthor.LogDate}\n");
         if (parents.Count < 2) c.Out.Write(Summary(repo, parentFiles, repo.Files(id), modes: true));
         return 0;
     }
@@ -394,6 +405,8 @@ public static partial class GitCli
         var oneline = args.Remove("--oneline");
         var graph = args.Remove("--graph");
         var allRefs = args.Remove("--all");
+        var patch = args.Remove("-p") | args.Remove("-u") | args.Remove("--patch");
+        var stat = args.Remove("--stat");
         args.Remove("--decorate");
         int? limit = null;
         var revisions = new List<string>();
@@ -408,45 +421,53 @@ public static partial class GitCli
         }
 
         var starts = new List<ObjectId>();
-        if (allRefs) starts.AddRange(repo.Refs.Where(r => !r.Key.StartsWith("refs/stash")).Select(r => r.Value));
+        var excluded = new List<ObjectId>();
+        if (allRefs)
+        {
+            starts.AddRange(repo.Refs.Values.Select(repo.CommitOf).OfType<ObjectId>());
+            if (repo.Head is { } current) starts.Add(current);
+        }
+        var positive = false;
         foreach (var rev in revisions)
         {
-            if (Resolve(repo, rev) is { } id) starts.Add(id);
-            else
+            // « a..b » : ce qui est accessible depuis b mais pas depuis a ; « a...b » : depuis l'un des deux seulement ; « ^a » : sauf a
+            var range = RangeOf(rev);
+            var parts = range is var (left, right, symmetric)
+                ? new[] { (left.Length == 0 ? "HEAD" : left, !symmetric), (right.Length == 0 ? "HEAD" : right, false) }
+                : rev.StartsWith('^') ? [(rev[1..], true)] : [(rev, false)];
+            var ids = new List<ObjectId>();
+            foreach (var (spec, exclude) in parts)
             {
-                c.Out.Error($"fatal: ambiguous argument '{rev}': unknown revision or path not in the working tree.\n" +
-                            "Use '--' to separate paths from revisions, like this:\n'git <command> [<revision>...] -- [<file>...]'\n");
-                return 128;
+                if (Resolve(repo, spec) is not { } id)
+                {
+                    c.Out.Error($"fatal: ambiguous argument '{rev}': unknown revision or path not in the working tree.\n" +
+                                "Use '--' to separate paths from revisions, like this:\n'git <command> [<revision>...] -- [<file>...]'\n");
+                    return 128;
+                }
+                ids.Add(id);
+                if (exclude) excluded.Add(id);
+                else { starts.Add(id); positive = true; }
+            }
+            if (range is (_, _, true))
+            {
+                starts.Add(ids[0]);
+                excluded.AddRange(repo.MergeBases(ids[0], ids[1]));
             }
         }
-        if (revisions.Count == 0 && repo.Head is { } head) starts.Add(head);
-        if (revisions.Count == 0 && repo.Head is null && !allRefs)
+        if (!positive && !allRefs && repo.Head is { } head) starts.Add(head);
+        if (!positive && !allRefs && repo.Head is null)
             return c.Out.Fatal($"your current branch '{repo.CurrentBranch}' does not have any commits yet");
 
-        var commits = Walk(repo, starts);
+        var hidden = excluded.Count > 0 ? repo.Ancestors(excluded) : [];
+        var commits = Walk(repo, starts).Where(id => !hidden.Contains(id)).ToList();
         if (limit is { } max) commits = commits.Take(max).ToList();
         var text = new StringBuilder();
         var first = true;
         foreach (var id in commits)
         {
-            var commit = repo.GetCommit(id);
-            var prefix = graph ? "* " : "";
-            if (oneline)
-            {
-                text.Append(prefix).Append(Ansi.Paint(Ansi.Yellow, id.Short)).Append(Decorations(repo, id)).Append(' ').Append(commit.Subject).Append('\n');
-                continue;
-            }
-            if (!first) text.Append(graph ? "|\n" : "\n");
+            if (!first && !oneline) text.Append(graph ? "|\n" : "\n");
             first = false;
-            text.Append(prefix).Append(Ansi.Paint(Ansi.Yellow, "commit " + id.Hex)).Append(Decorations(repo, id)).Append('\n');
-            var bar = graph ? "| " : "";
-            if (commit.Parents.Count > 1)
-                text.Append(bar).Append("Merge: ").Append(string.Join(' ', commit.Parents.Select(p => p.Short))).Append('\n');
-            text.Append(bar).Append($"Author: {commit.Author.Name} <{commit.Author.Email}>\n");
-            text.Append(bar).Append($"Date:   {commit.Author.LogDate}\n");
-            text.Append(bar.TrimEnd()).Append('\n');
-            foreach (var line in commit.Message.TrimEnd('\n').Split('\n'))
-                text.Append(bar).Append(line.Length == 0 ? "" : "    " + line).Append('\n');
+            AppendCommit(repo, id, text, oneline, stat, patch && !stat, merges: false, graph ? "* " : "");
         }
         c.Out.Write(text.ToString());
         return 0;
@@ -464,7 +485,8 @@ public static partial class GitCli
             var at = queue.FindIndex(q => repo.GetCommit(q).Committer.When < date);
             if (at < 0) queue.Add(id); else queue.Insert(at, id);
         }
-        foreach (var start in starts) Insert(start);
+        foreach (var start in starts)
+            if (repo.CommitOf(start) is { } commit) Insert(commit);
         var result = new List<ObjectId>();
         while (queue.Count > 0)
         {

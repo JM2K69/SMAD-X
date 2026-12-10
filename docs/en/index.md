@@ -76,7 +76,7 @@ Each engine was confronted with reality: the situation is reproduced on a real s
 | SMAR-X | the **Windows 11 Explorer** | the Security tab: 96 account views, 103 entries of the Advanced window, 8 sequences of ticked boxes |
 | SMAR-X | Windows 11's **icacls** | how rights are shown, for the 16,383 combinations of special rights and the inheritance flags (see [How icacls writes rights](smar-x/windows-rules.md#how-icacls-writes-rights)) |
 | SMAR-X | **Windows 11** (PowerShell 5.1, NTFSSecurity module) and **Debian 13** | the 50 commands of the [cheat sheet](smar-x/index.md#the-cheat-sheet), replayed as they are written; each NTFSSecurity command leaves the same ACEs as its `icacls` equivalent |
-| SMAG-X | **Git** 2.55 | 333 commands from 9 scenarios: the same output character for character, colours included, the same exit codes, the same commit identifiers (see [Faithful to real Git](smag-x/index.md#faithful-to-real-git)) |
+| SMAG-X | **Git** 2.55 | 655 commands from 14 scenarios: the same output character for character, colours included, the same exit codes, the same commit identifiers (see [Faithful to real Git](smag-x/index.md#faithful-to-real-git)) |
 | SMAG-X | **OpenSSH** 10.3 | the messages of `ssh` and `ssh-keygen`, a key's fingerprint and drawing |
 | SMAG-X | **GNU coreutils** 9.7 | 71 workstation commands, 47 of them `cp` and `mv` |
 

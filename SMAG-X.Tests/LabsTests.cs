@@ -76,6 +76,52 @@ public class LabsTests
             $ git commit -m "Ignorer secret.txt"
             $ git branch v1 HEAD~3
             """,
+        ["publier-une-version"] = """
+            $ git log --oneline v1.0..main
+            $ git diff --stat v1.0 main
+            $ git diff
+            $ git commit -am "Tarifs de la saison"
+            $ git tag -a v1.1 -m "Version 1.1"
+            $ git push
+            $ git push origin v1.1
+            """,
+        ["mettre-de-cote"] = """
+            $ git stash -u
+            $ git switch main
+            write index.html <h1>Agence Méridien</h1>\n<p>Bienvenue</p>\n
+            $ git commit -am "Nom de l'agence corrigé"
+            $ git push
+            $ git switch lisbonne
+            $ git stash list
+            $ git stash pop
+            $ git add .
+            $ git commit -m "Séjour à Lisbonne"
+            $ git stash show -p
+            $ git stash drop
+            """,
+        ["annuler-un-commit-publie"] = """
+            $ git log --oneline
+            $ git show HEAD~1
+            $ git revert --no-edit HEAD~1
+            $ git push
+            """,
+        ["retrouver-un-commit"] = """
+            $ git reflog
+            $ git show HEAD@{2}
+            $ git branch sauvetage HEAD@{2}
+            $ git cherry-pick main..sauvetage
+            """,
+        ["rebaser-avant-la-fusion"] = """
+            $ git fetch
+            $ git rebase origin/main
+            write index.html <h1>Agence Méridien</h1>\n<nav>Accueil | Tarifs | Contact</nav>\n<p>Bienvenue</p>\n
+            $ git add index.html
+            $ git rebase --continue
+            $ git switch main
+            $ git pull
+            $ git merge contact
+            $ git push
+            """,
         ["a-deux"] = """
             @alice
             $ git clone git@gitlab.example:classe/agence.git
@@ -122,7 +168,8 @@ public class LabsTests
             $ git push -u origin tarifs
             @alice
             $ git fetch
-            $ git log --oneline origin/tarifs
+            $ git log --oneline main..origin/tarifs
+            $ git diff main...origin/tarifs
             $ git merge origin/tarifs
             $ git push
             @bob
@@ -216,6 +263,73 @@ public class LabsTests
         var json = SmagxLabService.Serialize(lab);
         Assert.Equal(json, SmagxLabService.Serialize(SmagxLabService.Parse(json)));
         Assert.DoesNotContain(SmagxLabValidator.Check(lab, "fr-FR"), i => i.Level == SMADX.Services.Labs.LabIssueLevel.Error);
+    }
+
+    /// <summary>
+    /// Les fausses routes des scénarios sur l'historique : une étiquette légère au lieu d'annotée, un commit publié retiré
+    /// par reset au lieu d'un revert, un travail en cours publié avec le correctif, des commits sauvés au prix d'un autre.
+    /// </summary>
+    [Theory]
+    [InlineData("publier-une-version", """
+        $ git commit -am "Tarifs"
+        $ git tag v1.1
+        $ git push
+        $ git push origin v1.1
+        """, "forge-etiquette", "légère")]
+    [InlineData("annuler-un-commit-publie", """
+        $ git reset --hard HEAD~2
+        $ git push --force
+        """, "forge", "Annulé")]
+    [InlineData("annuler-un-commit-publie", """
+        $ git revert --no-edit HEAD
+        $ git revert --no-edit HEAD~2
+        """, "annule", "Annulé : « La page contact reste »")]
+    [InlineData("mettre-de-cote", """
+        $ git stash
+        $ git switch main
+        write index.html <h1>Agence Méridien</h1>\n<p>Bienvenue</p>\n
+        $ git add .
+        $ git commit -m "Correction"
+        $ git push
+        """, "correctif", "Annulé")]
+    [InlineData("retrouver-un-commit", """
+        $ git reset --hard HEAD@{2}
+        $ git branch sauvetage
+        """, "tarifs", "Annulé")]
+    public void HistoryLab_WrongPath_IsCaught(string id, string attempt, string objective, string feedback)
+    {
+        var lab = Lab(id);
+        var forges = Forges();
+        var stations = lab.Roles.ToDictionary(r => r.Id, r => Station(r, forges));
+        Assert.Empty(SmagxLabSetup.Apply(lab, stations, forges, Start));
+        Play(lab, attempt, stations);
+
+        var result = SmagxLabGrader.Grade(lab, stations, forges, null, "fr-FR").Objectives.Single(o => o.Objective.Id == objective);
+        Assert.False(result.Passed);
+        Assert.Contains(feedback, result.Feedback);
+    }
+
+    /// <summary>Le stash, le revert et les étiquettes vus par le correcteur, pendant le travail.</summary>
+    [Fact]
+    public void HistoryChecks_FollowTheWork()
+    {
+        var lab = Lab("mettre-de-cote");
+        var forges = Forges();
+        var stations = lab.Roles.ToDictionary(r => r.Id, r => Station(r, forges));
+        SmagxLabSetup.Apply(lab, stations, forges, Start);
+        string Feedback(string id) => SmagxLabGrader.Grade(lab, stations, forges, null, "fr-FR").Objectives.Single(o => o.Objective.Id == id).Feedback;
+
+        Assert.Contains("1 modification(s)", Feedback("stash"));
+        Play(lab, "$ git stash -u", stations);
+        Assert.Contains("2 modification(s)", Feedback("stash"));
+
+        var undo = Lab("annuler-un-commit-publie");
+        var undoStations = undo.Roles.ToDictionary(r => r.Id, r => Station(r, forges = Forges()));
+        SmagxLabSetup.Apply(undo, undoStations, forges, Start);
+        SmagxObjectiveResult Undone() => SmagxLabGrader.Grade(undo, undoStations, forges, null, "fr-FR").Objectives.Single(o => o.Objective.Id == "annule");
+        Assert.Contains("Aucun revert du commit « Promo de printemps »", Undone().Feedback);
+        Play(undo, "$ git revert --no-edit HEAD~1", undoStations);
+        Assert.True(Undone().Passed);
     }
 
     /// <summary>

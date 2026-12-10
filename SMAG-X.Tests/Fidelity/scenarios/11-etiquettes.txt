@@ -1,0 +1,78 @@
+# Étiquettes : git tag (légère, annotée, liste, -n, -l, suppression), git show d'une étiquette, push d'une étiquette et --tags, clone et fetch des étiquettes
+forge classe/cafeteria
+$ git config --global user.name "Alice Martin"
+$ git config --global user.email alice@lycee.example
+$ cd ..
+$ git clone git@gitlab.example:classe/cafeteria.git
+$ cd cafeteria
+write tarifs.txt Café 1,20\n
+$ git add tarifs.txt
+$ git commit -m "Tarifs"
+$ git push -u origin main
+$ git tag
+$ git tag v1.0
+$ git tag
+$ git log --oneline
+$ git tag v1.0
+append tarifs.txt Thé 1,50\n
+$ git commit -am "Thé"
+$ git tag -a v1.1 -m "Version 1.1 : le thé"
+$ git tag
+$ git tag -n
+$ git log --oneline
+$ git log
+$ git show v1.1
+$ git show v1.0 --stat
+$ git show v1.1 --stat
+$ git tag -l "v1.*"
+$ git tag -l "v2*"
+$ git tag brouillon HEAD~1
+$ git tag
+$ git tag -d brouillon
+$ git tag -d brouillon
+$ git tag "mauvais nom"
+$ git tag v3.0 nexistepas
+$ git push
+$ git push origin v1.1
+$ git push origin v1.1
+$ git push --tags
+$ git push --tags
+$ git switch --detach v1.0
+$ git status
+$ git switch main
+$ git checkout v1.0
+$ git switch -
+$ git diff v1.0 v1.1
+$ git log --oneline v1.0..v1.1
+$ git log --oneline v1.1..v1.0
+$ git log --oneline main..v1.1
+$ git switch v1.1
+@bob
+$ git config --global user.name "Bob Durand"
+$ git config --global user.email bob@lycee.example
+$ cd ..
+$ git clone git@gitlab.example:classe/cafeteria.git
+$ cd cafeteria
+$ git tag
+$ git log --oneline
+$ git fetch
+@alice
+append tarifs.txt Chocolat 1,80\n
+$ git commit -am "Chocolat"
+$ git tag -a v1.2 -m "Version 1.2"
+$ git push
+$ git push origin v1.2
+$ git log --oneline
+@bob
+$ git fetch
+$ git tag
+$ git status
+$ git pull
+$ git log --oneline
+$ git show v1.2 --stat
+$ git reflog
+$ git tag -a v2.0
+$ git tag -d v1.0 v1.1
+$ git tag -f v1.2 HEAD~1
+$ git show HEAD:
+$ git show HEAD:nexistepas

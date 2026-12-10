@@ -108,20 +108,23 @@ namespace SMADX.Studio.ViewModels
 
         // Les champs utiles à chaque type
         private SmagxCheckType T => Check.Type;
-        private bool IsForgeOnly => T is SmagxCheckType.ForgeBranch or SmagxCheckType.ForgeFile or SmagxCheckType.ForgeMergeCommit;
+        private bool IsForgeOnly => T is SmagxCheckType.ForgeBranch or SmagxCheckType.ForgeFile or SmagxCheckType.ForgeMergeCommit or SmagxCheckType.ForgeTag;
         public bool NeedsRole => !IsForgeOnly;
         public bool ShowRole => NeedsRole;
         public bool ShowRepo => NeedsRole && T is not (SmagxCheckType.Config or SmagxCheckType.KeyOnForge or SmagxCheckType.KnownHost or SmagxCheckType.ForgeAuthor);
         public bool ShowBranch => T is SmagxCheckType.CommitCount or SmagxCheckType.FileInCommit or SmagxCheckType.BranchExists or SmagxCheckType.OnBranch
             or SmagxCheckType.MergeCommit or SmagxCheckType.CommitMessage or SmagxCheckType.HistoryContains or SmagxCheckType.Tracks
-            or SmagxCheckType.ForgeBranch or SmagxCheckType.ForgeFile or SmagxCheckType.ForgeAuthor or SmagxCheckType.ForgeMergeCommit or SmagxCheckType.Synced;
+            or SmagxCheckType.ForgeBranch or SmagxCheckType.ForgeFile or SmagxCheckType.ForgeAuthor or SmagxCheckType.ForgeMergeCommit or SmagxCheckType.Synced
+            or SmagxCheckType.TagExists or SmagxCheckType.ForgeTag or SmagxCheckType.CommitReverted;
         public bool ShowFile => T is SmagxCheckType.FileInCommit or SmagxCheckType.WorkFile or SmagxCheckType.Ignored or SmagxCheckType.ForgeFile;
-        public bool ShowText => T is SmagxCheckType.FileInCommit or SmagxCheckType.WorkFile or SmagxCheckType.CommitMessage or SmagxCheckType.HistoryContains or SmagxCheckType.ForgeFile;
+        public bool ShowText => T is SmagxCheckType.FileInCommit or SmagxCheckType.WorkFile or SmagxCheckType.CommitMessage or SmagxCheckType.HistoryContains or SmagxCheckType.ForgeFile
+            or SmagxCheckType.TagExists or SmagxCheckType.ForgeTag or SmagxCheckType.CommitReverted;
         public bool ShowKey => T == SmagxCheckType.Config;
+        public bool ShowTagMessage => T is SmagxCheckType.TagExists or SmagxCheckType.ForgeTag;
         public bool ShowCount => T == SmagxCheckType.CommitCount;
         public bool ShowRemote => T == SmagxCheckType.Remote;
         public bool ShowProject => T is SmagxCheckType.Remote or SmagxCheckType.ForgeBranch or SmagxCheckType.ForgeFile or SmagxCheckType.ForgeAuthor
-            or SmagxCheckType.ForgeMergeCommit or SmagxCheckType.Synced;
+            or SmagxCheckType.ForgeMergeCommit or SmagxCheckType.Synced or SmagxCheckType.ForgeTag;
         public bool ShowHost => ShowProject || T is SmagxCheckType.KeyOnForge or SmagxCheckType.KnownHost;
 
         /// <summary>La ligne de la liste : numéro, points ou garde, ce qui est vérifié.</summary>

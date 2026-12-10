@@ -13,6 +13,7 @@ public static partial class AnsiText
     public static readonly IBrush Yellow = new SolidColorBrush(Color.Parse("#D29922"));
     public static readonly IBrush Blue = new SolidColorBrush(Color.Parse("#58A6FF"));
     public static readonly IBrush Cyan = new SolidColorBrush(Color.Parse("#39C5CF"));
+    public static readonly IBrush Magenta = new SolidColorBrush(Color.Parse("#D2A8FF"));
     public static readonly IBrush Muted = new SolidColorBrush(Color.Parse("#8B949E"));
 
     [GeneratedRegex("\u001b\\[([0-9;]*)m")]
@@ -21,6 +22,7 @@ public static partial class AnsiText
     /// <summary>Ajoute le texte aux Inlines, couleurs comprises.</summary>
     public static void Append(InlineCollection inlines, string text)
     {
+        text = Overwrite(text);
         IBrush brush = Normal;
         var bold = false;
         var at = 0;
@@ -38,11 +40,31 @@ public static partial class AnsiText
                     case "32": brush = Green; break;
                     case "33": brush = Yellow; break;
                     case "34": brush = Blue; break;
+                    case "35": brush = Magenta; break;
                     case "36": brush = Cyan; break;
                 }
             }
         }
         Add(inlines, text[at..], brush, bold);
+    }
+
+    /// <summary>
+    /// Un retour chariot ramène au début de la ligne, comme dans un terminal : « Rebasing (1/2)\rRebasing (2/2)\r… »
+    /// n'affiche que le dernier état (le texte plus long d'avant reste visible au-delà).
+    /// </summary>
+    internal static string Overwrite(string text)
+    {
+        if (!text.Contains('\r')) return text;
+        var lines = text.Split('\n');
+        for (var i = 0; i < lines.Length; i++)
+        {
+            if (!lines[i].Contains('\r')) continue;
+            var shown = "";
+            foreach (var part in lines[i].Split('\r'))
+                shown = part.Length >= shown.Length || Sequence().IsMatch(shown) ? part : part + shown[part.Length..];
+            lines[i] = shown;
+        }
+        return string.Join('\n', lines);
     }
 
     /// <summary>L'invite façon bash : « alice@poste » en vert, le dossier en bleu, la branche en jaune.</summary>

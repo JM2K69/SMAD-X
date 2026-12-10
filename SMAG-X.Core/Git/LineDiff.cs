@@ -21,64 +21,32 @@ public sealed record TextLines(IReadOnlyList<string> Lines, bool MissingFinalNew
         return new TextLines(lines, missing);
     }
 
+    /// <summary>La marque ajoutée à la clé de la dernière ligne quand elle n'a pas de fin de ligne.</summary>
+    public const string NoNewline = "\\ No newline";
+
     /// <summary>Les lignes comparées par Git : la dernière ligne sans fin de ligne diffère de la même avec.</summary>
     public IReadOnlyList<string> Keys =>
-        MissingFinalNewline ? [.. Lines.Take(Lines.Count - 1), Lines[^1] + "\\ No newline"] : Lines;
+        MissingFinalNewline ? [.. Lines.Take(Lines.Count - 1), Lines[^1] + NoNewline] : Lines;
 }
 
-/// <summary>Différence ligne à ligne, algorithme de Myers (celui de Git par défaut) : le plus court script d'édition.</summary>
+/// <summary>Différence ligne à ligne : celle de Git (Xdiff), en script d'édition ou en nombres de lignes.</summary>
 public static class LineDiff
 {
-    public static IReadOnlyList<Edit> Compute(IReadOnlyList<string> a, IReadOnlyList<string> b)
-    {
-        int n = a.Count, m = b.Count, max = n + m;
-        var v = new int[2 * max + 2];
-        var trace = new List<int[]>();
-        for (var d = 0; d <= max; d++)
-        {
-            trace.Add((int[])v.Clone());
-            for (var k = -d; k <= d; k += 2)
-            {
-                int x;
-                if (k == -d || (k != d && v[max + k - 1] < v[max + k + 1])) x = v[max + k + 1];
-                else x = v[max + k - 1] + 1;
-                var y = x - k;
-                while (x < n && y < m && a[x] == b[y]) { x++; y++; }
-                v[max + k] = x;
-                if (x >= n && y >= m) return Backtrack(trace, a, b, max, d);
-            }
-        }
-        return [];
-    }
-
-    private static IReadOnlyList<Edit> Backtrack(List<int[]> trace, IReadOnlyList<string> a, IReadOnlyList<string> b, int max, int depth)
+    /// <summary>
+    /// Le script d'édition (lignes gardées, supprimées, ajoutées). Sans l'heuristique d'indentation : c'est la
+    /// comparaison de la fusion de Git, qui ne l'applique pas.
+    /// </summary>
+    public static IReadOnlyList<Edit> Compute(IReadOnlyList<string> a, IReadOnlyList<string> b, bool indentHeuristic = false)
     {
         var edits = new List<Edit>();
-        int x = a.Count, y = b.Count;
-        for (var d = depth; d >= 0; d--)
+        int x = 0, y = 0;
+        foreach (var change in Xdiff.Diff(a, b, indentHeuristic))
         {
-            var v = trace[d];
-            var k = x - y;
-            int prevK;
-            if (d == 0) prevK = 0;
-            else if (k == -d || (k != d && v[max + k - 1] < v[max + k + 1])) prevK = k + 1;
-            else prevK = k - 1;
-            var prevX = d == 0 ? 0 : v[max + prevK];
-            var prevY = prevX - prevK;
-            while (x > prevX && y > prevY)
-            {
-                x--; y--;
-                edits.Add(new Edit(EditKind.Same, x, y));
-            }
-            if (d > 0)
-            {
-                if (x == prevX) edits.Add(new Edit(EditKind.Insert, x, y - 1));
-                else edits.Add(new Edit(EditKind.Delete, x - 1, y));
-            }
-            x = prevX;
-            y = prevY;
+            for (; x < change.I1; x++, y++) edits.Add(new Edit(EditKind.Same, x, y));
+            for (var k = 0; k < change.Chg1; k++, x++) edits.Add(new Edit(EditKind.Delete, x, y));
+            for (var k = 0; k < change.Chg2; k++, y++) edits.Add(new Edit(EditKind.Insert, x, y));
         }
-        edits.Reverse();
+        for (; x < a.Count; x++, y++) edits.Add(new Edit(EditKind.Same, x, y));
         return edits;
     }
 
@@ -87,7 +55,7 @@ public static class LineDiff
     {
         var a = before is null ? [] : TextLines.Of(before).Keys;
         var b = after is null ? [] : TextLines.Of(after).Keys;
-        var edits = Compute(a, b);
-        return (edits.Count(e => e.Kind == EditKind.Insert), edits.Count(e => e.Kind == EditKind.Delete));
+        var changes = Xdiff.Diff(a, b);
+        return (changes.Sum(c => c.Chg2), changes.Sum(c => c.Chg1));
     }
 }

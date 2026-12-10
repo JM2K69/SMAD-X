@@ -1,0 +1,523 @@
+$ git config --global user.name "Alice Martin"
+= 0
+$ git config --global user.email alice@lycee.example
+= 0
+$ git config --global init.defaultBranch main
+= 0
+$ git init
+1 Initialized empty Git repository in /home/alice/projet/.git/
+= 0
+$ git diff
+= 0
+$ git diff
+= 0
+$ git add .
+= 0
+$ git diff
+= 0
+$ git diff --staged
+1 \e[1mdiff --git a/lisezmoi.txt b/lisezmoi.txt\e[m
+1 \e[1mnew file mode 100644\e[m
+1 \e[1mindex 0000000..f45daa3\e[m
+1 \e[1m--- /dev/null\e[m
+1 \e[1m+++ b/lisezmoi.txt\e[m
+1 \e[36m@@ -0,0 +1 @@\e[m
+1 \e[32m+\e[m\e[32mLes tarifs de la cafétéria\e[m
+1 \e[1mdiff --git a/tarifs.txt b/tarifs.txt\e[m
+1 \e[1mnew file mode 100644\e[m
+1 \e[1mindex 0000000..9eedb41\e[m
+1 \e[1m--- /dev/null\e[m
+1 \e[1m+++ b/tarifs.txt\e[m
+1 \e[36m@@ -0,0 +1,3 @@\e[m
+1 \e[32m+\e[m\e[32mCafé 1,20\e[m
+1 \e[32m+\e[m\e[32mThé 1,50\e[m
+1 \e[32m+\e[m\e[32mChocolat 1,80\e[m
+= 0
+$ git commit -m "Tarifs"
+1 [main (root-commit) e7ccb91] Tarifs
+1  2 files changed, 4 insertions(+)
+1  create mode 100644 lisezmoi.txt
+1  create mode 100644 tarifs.txt
+= 0
+$ git diff
+1 \e[1mdiff --git a/tarifs.txt b/tarifs.txt\e[m
+1 \e[1mindex 9eedb41..b9bd26a 100644\e[m
+1 \e[1m--- a/tarifs.txt\e[m
+1 \e[1m+++ b/tarifs.txt\e[m
+1 \e[36m@@ -1,3 +1,4 @@\e[m
+1  Café 1,20\e[m
+1  Thé 1,50\e[m
+1  Chocolat 1,80\e[m
+1 \e[32m+\e[m\e[32mJus 2,00\e[m
+= 0
+$ git diff --stat
+1  tarifs.txt | 1 \e[32m+\e[m
+1  1 file changed, 1 insertion(+)
+= 0
+$ git add tarifs.txt
+= 0
+$ git diff
+= 0
+$ git diff --cached
+1 \e[1mdiff --git a/tarifs.txt b/tarifs.txt\e[m
+1 \e[1mindex 9eedb41..b9bd26a 100644\e[m
+1 \e[1m--- a/tarifs.txt\e[m
+1 \e[1m+++ b/tarifs.txt\e[m
+1 \e[36m@@ -1,3 +1,4 @@\e[m
+1  Café 1,20\e[m
+1  Thé 1,50\e[m
+1  Chocolat 1,80\e[m
+1 \e[32m+\e[m\e[32mJus 2,00\e[m
+= 0
+$ git diff HEAD
+1 \e[1mdiff --git a/tarifs.txt b/tarifs.txt\e[m
+1 \e[1mindex 9eedb41..b9bd26a 100644\e[m
+1 \e[1m--- a/tarifs.txt\e[m
+1 \e[1m+++ b/tarifs.txt\e[m
+1 \e[36m@@ -1,3 +1,4 @@\e[m
+1  Café 1,20\e[m
+1  Thé 1,50\e[m
+1  Chocolat 1,80\e[m
+1 \e[32m+\e[m\e[32mJus 2,00\e[m
+= 0
+$ git commit -m "Ajoute le jus"
+1 [main 4a53a07] Ajoute le jus
+1  1 file changed, 1 insertion(+)
+= 0
+$ git diff
+1 \e[1mdiff --git a/tarifs.txt b/tarifs.txt\e[m
+1 \e[1mindex b9bd26a..0390e94 100644\e[m
+1 \e[1m--- a/tarifs.txt\e[m
+1 \e[1m+++ b/tarifs.txt\e[m
+1 \e[36m@@ -1,4 +1,4 @@\e[m
+1 \e[31m-Café 1,20\e[m
+1 \e[32m+\e[m\e[32mCafé 1,30\e[m
+1  Thé 1,50\e[m
+1  Chocolat 1,80\e[m
+1  Jus 2,00\e[m
+= 0
+$ git diff tarifs.txt
+1 \e[1mdiff --git a/tarifs.txt b/tarifs.txt\e[m
+1 \e[1mindex b9bd26a..0390e94 100644\e[m
+1 \e[1m--- a/tarifs.txt\e[m
+1 \e[1m+++ b/tarifs.txt\e[m
+1 \e[36m@@ -1,4 +1,4 @@\e[m
+1 \e[31m-Café 1,20\e[m
+1 \e[32m+\e[m\e[32mCafé 1,30\e[m
+1  Thé 1,50\e[m
+1  Chocolat 1,80\e[m
+1  Jus 2,00\e[m
+= 0
+$ git diff -- lisezmoi.txt
+= 0
+$ git commit -am "Café plus cher"
+1 [main 29aac8a] Café plus cher
+1  1 file changed, 1 insertion(+), 1 deletion(-)
+= 0
+$ git show
+1 \e[33mcommit 29aac8a64c0010fedfd9a23ca740de019fd8d180\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m
+1 Author: Alice Martin <alice@lycee.example>
+1 Date:   Fri Nov 27 10:20:00 2026 +0100
+1 
+1     Café plus cher
+1 
+1 \e[1mdiff --git a/tarifs.txt b/tarifs.txt\e[m
+1 \e[1mindex b9bd26a..0390e94 100644\e[m
+1 \e[1m--- a/tarifs.txt\e[m
+1 \e[1m+++ b/tarifs.txt\e[m
+1 \e[36m@@ -1,4 +1,4 @@\e[m
+1 \e[31m-Café 1,20\e[m
+1 \e[32m+\e[m\e[32mCafé 1,30\e[m
+1  Thé 1,50\e[m
+1  Chocolat 1,80\e[m
+1  Jus 2,00\e[m
+= 0
+$ git show --stat
+1 \e[33mcommit 29aac8a64c0010fedfd9a23ca740de019fd8d180\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m
+1 Author: Alice Martin <alice@lycee.example>
+1 Date:   Fri Nov 27 10:20:00 2026 +0100
+1 
+1     Café plus cher
+1 
+1  tarifs.txt | 2 \e[32m+\e[m\e[31m-\e[m
+1  1 file changed, 1 insertion(+), 1 deletion(-)
+= 0
+$ git show HEAD~1
+1 \e[33mcommit 4a53a076ba389dce665e53c92785873480eb5e44\e[m
+1 Author: Alice Martin <alice@lycee.example>
+1 Date:   Fri Nov 27 10:16:00 2026 +0100
+1 
+1     Ajoute le jus
+1 
+1 \e[1mdiff --git a/tarifs.txt b/tarifs.txt\e[m
+1 \e[1mindex 9eedb41..b9bd26a 100644\e[m
+1 \e[1m--- a/tarifs.txt\e[m
+1 \e[1m+++ b/tarifs.txt\e[m
+1 \e[36m@@ -1,3 +1,4 @@\e[m
+1  Café 1,20\e[m
+1  Thé 1,50\e[m
+1  Chocolat 1,80\e[m
+1 \e[32m+\e[m\e[32mJus 2,00\e[m
+= 0
+$ git show --oneline
+1 \e[33m29aac8a\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m Café plus cher
+1 \e[1mdiff --git a/tarifs.txt b/tarifs.txt\e[m
+1 \e[1mindex b9bd26a..0390e94 100644\e[m
+1 \e[1m--- a/tarifs.txt\e[m
+1 \e[1m+++ b/tarifs.txt\e[m
+1 \e[36m@@ -1,4 +1,4 @@\e[m
+1 \e[31m-Café 1,20\e[m
+1 \e[32m+\e[m\e[32mCafé 1,30\e[m
+1  Thé 1,50\e[m
+1  Chocolat 1,80\e[m
+1  Jus 2,00\e[m
+= 0
+$ git diff HEAD~2 HEAD
+1 \e[1mdiff --git a/tarifs.txt b/tarifs.txt\e[m
+1 \e[1mindex 9eedb41..0390e94 100644\e[m
+1 \e[1m--- a/tarifs.txt\e[m
+1 \e[1m+++ b/tarifs.txt\e[m
+1 \e[36m@@ -1,3 +1,4 @@\e[m
+1 \e[31m-Café 1,20\e[m
+1 \e[32m+\e[m\e[32mCafé 1,30\e[m
+1  Thé 1,50\e[m
+1  Chocolat 1,80\e[m
+1 \e[32m+\e[m\e[32mJus 2,00\e[m
+= 0
+$ git diff HEAD~2..HEAD --stat
+1  tarifs.txt | 3 \e[32m++\e[m\e[31m-\e[m
+1  1 file changed, 2 insertions(+), 1 deletion(-)
+= 0
+$ git diff HEAD~1
+1 \e[1mdiff --git a/tarifs.txt b/tarifs.txt\e[m
+1 \e[1mindex b9bd26a..0390e94 100644\e[m
+1 \e[1m--- a/tarifs.txt\e[m
+1 \e[1m+++ b/tarifs.txt\e[m
+1 \e[36m@@ -1,4 +1,4 @@\e[m
+1 \e[31m-Café 1,20\e[m
+1 \e[32m+\e[m\e[32mCafé 1,30\e[m
+1  Thé 1,50\e[m
+1  Chocolat 1,80\e[m
+1  Jus 2,00\e[m
+= 0
+$ git log -p
+1 \e[33mcommit 29aac8a64c0010fedfd9a23ca740de019fd8d180\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m
+1 Author: Alice Martin <alice@lycee.example>
+1 Date:   Fri Nov 27 10:20:00 2026 +0100
+1 
+1     Café plus cher
+1 
+1 \e[1mdiff --git a/tarifs.txt b/tarifs.txt\e[m
+1 \e[1mindex b9bd26a..0390e94 100644\e[m
+1 \e[1m--- a/tarifs.txt\e[m
+1 \e[1m+++ b/tarifs.txt\e[m
+1 \e[36m@@ -1,4 +1,4 @@\e[m
+1 \e[31m-Café 1,20\e[m
+1 \e[32m+\e[m\e[32mCafé 1,30\e[m
+1  Thé 1,50\e[m
+1  Chocolat 1,80\e[m
+1  Jus 2,00\e[m
+1 
+1 \e[33mcommit 4a53a076ba389dce665e53c92785873480eb5e44\e[m
+1 Author: Alice Martin <alice@lycee.example>
+1 Date:   Fri Nov 27 10:16:00 2026 +0100
+1 
+1     Ajoute le jus
+1 
+1 \e[1mdiff --git a/tarifs.txt b/tarifs.txt\e[m
+1 \e[1mindex 9eedb41..b9bd26a 100644\e[m
+1 \e[1m--- a/tarifs.txt\e[m
+1 \e[1m+++ b/tarifs.txt\e[m
+1 \e[36m@@ -1,3 +1,4 @@\e[m
+1  Café 1,20\e[m
+1  Thé 1,50\e[m
+1  Chocolat 1,80\e[m
+1 \e[32m+\e[m\e[32mJus 2,00\e[m
+1 
+1 \e[33mcommit e7ccb914e1446f4b9fdcc5fd0ac33f7e4e759e6b\e[m
+1 Author: Alice Martin <alice@lycee.example>
+1 Date:   Fri Nov 27 10:09:00 2026 +0100
+1 
+1     Tarifs
+1 
+1 \e[1mdiff --git a/lisezmoi.txt b/lisezmoi.txt\e[m
+1 \e[1mnew file mode 100644\e[m
+1 \e[1mindex 0000000..f45daa3\e[m
+1 \e[1m--- /dev/null\e[m
+1 \e[1m+++ b/lisezmoi.txt\e[m
+1 \e[36m@@ -0,0 +1 @@\e[m
+1 \e[32m+\e[m\e[32mLes tarifs de la cafétéria\e[m
+1 \e[1mdiff --git a/tarifs.txt b/tarifs.txt\e[m
+1 \e[1mnew file mode 100644\e[m
+1 \e[1mindex 0000000..9eedb41\e[m
+1 \e[1m--- /dev/null\e[m
+1 \e[1m+++ b/tarifs.txt\e[m
+1 \e[36m@@ -0,0 +1,3 @@\e[m
+1 \e[32m+\e[m\e[32mCafé 1,20\e[m
+1 \e[32m+\e[m\e[32mThé 1,50\e[m
+1 \e[32m+\e[m\e[32mChocolat 1,80\e[m
+= 0
+$ git log -p -1
+1 \e[33mcommit 29aac8a64c0010fedfd9a23ca740de019fd8d180\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m
+1 Author: Alice Martin <alice@lycee.example>
+1 Date:   Fri Nov 27 10:20:00 2026 +0100
+1 
+1     Café plus cher
+1 
+1 \e[1mdiff --git a/tarifs.txt b/tarifs.txt\e[m
+1 \e[1mindex b9bd26a..0390e94 100644\e[m
+1 \e[1m--- a/tarifs.txt\e[m
+1 \e[1m+++ b/tarifs.txt\e[m
+1 \e[36m@@ -1,4 +1,4 @@\e[m
+1 \e[31m-Café 1,20\e[m
+1 \e[32m+\e[m\e[32mCafé 1,30\e[m
+1  Thé 1,50\e[m
+1  Chocolat 1,80\e[m
+1  Jus 2,00\e[m
+= 0
+$ git log --stat -1
+1 \e[33mcommit 29aac8a64c0010fedfd9a23ca740de019fd8d180\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m
+1 Author: Alice Martin <alice@lycee.example>
+1 Date:   Fri Nov 27 10:20:00 2026 +0100
+1 
+1     Café plus cher
+1 
+1  tarifs.txt | 2 \e[32m+\e[m\e[31m-\e[m
+1  1 file changed, 1 insertion(+), 1 deletion(-)
+= 0
+$ git show HEAD:tarifs.txt
+1 Café 1,30
+1 Thé 1,50
+1 Chocolat 1,80
+1 Jus 2,00
+= 0
+$ git add menu.txt
+= 0
+$ git commit -m "Menu"
+1 [main 74121a7] Menu
+1  1 file changed, 12 insertions(+)
+1  create mode 100644 menu.txt
+= 0
+$ git diff
+1 \e[1mdiff --git a/menu.txt b/menu.txt\e[m
+1 \e[1mindex fceb548..5abbc99 100644\e[m
+1 \e[1m--- a/menu.txt\e[m
+1 \e[1m+++ b/menu.txt\e[m
+1 \e[36m@@ -1,12 +1,12 @@\e[m
+1  Menu du jour\e[m
+1  \e[m
+1  Entrée\e[m
+1 \e[31m-Salade verte\e[m
+1 \e[32m+\e[m\e[32mSalade composée\e[m
+1  \e[m
+1  Plat\e[m
+1  Poulet rôti\e[m
+1  Frites\e[m
+1  \e[m
+1  Dessert\e[m
+1 \e[31m-Tarte aux pommes\e[m
+1 \e[32m+\e[m\e[32mTarte aux poires\e[m
+1  Yaourt\e[m
+= 0
+$ git diff
+1 \e[1mdiff --git a/menu.txt b/menu.txt\e[m
+1 \e[1mindex fceb548..018ce71 100644\e[m
+1 \e[1m--- a/menu.txt\e[m
+1 \e[1m+++ b/menu.txt\e[m
+1 \e[36m@@ -1,12 +1,13 @@\e[m
+1  Menu du jour\e[m
+1  \e[m
+1  Entrée\e[m
+1 \e[31m-Salade verte\e[m
+1 \e[32m+\e[m\e[32mSalade composée\e[m
+1  \e[m
+1  Plat\e[m
+1  Poulet rôti\e[m
+1  Frites\e[m
+1  \e[m
+1  Dessert\e[m
+1 \e[31m-Tarte aux pommes\e[m
+1 \e[32m+\e[m\e[32mTarte aux poires\e[m
+1  Yaourt\e[m
+1 \e[32m+\e[m\e[32mFromage\e[m
+1 \\ No newline at end of file\e[m
+= 0
+$ git diff --stat
+1  menu.txt | 5 \e[32m+++\e[m\e[31m--\e[m
+1  1 file changed, 3 insertions(+), 2 deletions(-)
+= 0
+$ git commit -am "Menu de lundi"
+1 [main 597b82c] Menu de lundi
+1  1 file changed, 3 insertions(+), 2 deletions(-)
+= 0
+$ git add recette.txt
+= 0
+$ git commit -m "Recette"
+1 [main ef3a5f7] Recette
+1  1 file changed, 16 insertions(+)
+1  create mode 100644 recette.txt
+= 0
+$ git diff
+1 \e[1mdiff --git a/recette.txt b/recette.txt\e[m
+1 \e[1mindex 14f2763..a24a869 100644\e[m
+1 \e[1m--- a/recette.txt\e[m
+1 \e[1m+++ b/recette.txt\e[m
+1 \e[36m@@ -1,14 +1,14 @@\e[m
+1  Recette du gâteau\e[m
+1  \e[m
+1  Ingrédients\e[m
+1 \e[31m-200 g de farine\e[m
+1 \e[32m+\e[m\e[32m250 g de farine\e[m
+1  100 g de sucre\e[m
+1  3 oeufs\e[m
+1  \e[m
+1  Préparation\e[m
+1  Mélanger la farine et le sucre\e[m
+1  Ajouter les oeufs\e[m
+1 \e[31m-Cuire 30 minutes\e[m
+1 \e[32m+\e[m\e[32mCuire 35 minutes\e[m
+1  Laisser refroidir\e[m
+1  \e[m
+1    Astuce\e[m
+= 0
+$ git commit -am "Recette ajustée"
+1 [main 72079b9] Recette ajustée
+1  1 file changed, 2 insertions(+), 2 deletions(-)
+= 0
+$ git diff
+1 \e[1mdiff --git a/recette.txt b/recette.txt\e[m
+1 \e[1mindex a24a869..a3dbe4d 100644\e[m
+1 \e[1m--- a/recette.txt\e[m
+1 \e[1m+++ b/recette.txt\e[m
+1 \e[36m@@ -12,5 +12,5 @@\e[m \e[mCuire 35 minutes\e[m
+1  Laisser refroidir\e[m
+1  \e[m
+1    Astuce\e[m
+1 \e[31m-  Servir tiède\e[m
+1 \e[32m+\e[m\e[32m  Servir froid\e[m
+1  Bon appétit\e[m
+= 0
+$ git diff
+1 \e[1mdiff --git a/recette.txt b/recette.txt\e[m
+1 \e[1mindex a24a869..a1d217f 100644\e[m
+1 \e[1m--- a/recette.txt\e[m
+1 \e[1m+++ b/recette.txt\e[m
+1 \e[36m@@ -1,6 +1,6 @@\e[m
+1  Recette du gâteau\e[m
+1  \e[m
+1 \e[31m-Ingrédients\e[m
+1 \e[32m+\e[m\e[32mIngrédients pour 6\e[m
+1  250 g de farine\e[m
+1  100 g de sucre\e[m
+1  3 oeufs\e[m
+1 \e[36m@@ -12,5 +12,5 @@\e[m \e[mCuire 35 minutes\e[m
+1  Laisser refroidir\e[m
+1  \e[m
+1    Astuce\e[m
+1 \e[31m-  Servir tiède\e[m
+1 \e[32m+\e[m\e[32m  Servir froid\e[m
+1  Bon appétit\e[m
+= 0
+$ git diff --stat
+1  recette.txt | 4 \e[32m++\e[m\e[31m--\e[m
+1  1 file changed, 2 insertions(+), 2 deletions(-)
+= 0
+$ git commit -am "Pour 6"
+1 [main 169e39c] Pour 6
+1  1 file changed, 2 insertions(+), 2 deletions(-)
+= 0
+$ git add -A
+= 0
+$ git diff --staged
+1 \e[1mdiff --git a/doc/guide.txt b/doc/guide.txt\e[m
+1 \e[1mnew file mode 100644\e[m
+1 \e[1mindex 0000000..4eb4935\e[m
+1 \e[1m--- /dev/null\e[m
+1 \e[1m+++ b/doc/guide.txt\e[m
+1 \e[36m@@ -0,0 +1 @@\e[m
+1 \e[32m+\e[m\e[32mLire les tarifs avant de commander\e[m
+1 \e[1mdiff --git a/lisezmoi.txt b/lisezmoi.txt\e[m
+1 \e[1mdeleted file mode 100644\e[m
+1 \e[1mindex f45daa3..0000000\e[m
+1 \e[1m--- a/lisezmoi.txt\e[m
+1 \e[1m+++ /dev/null\e[m
+1 \e[36m@@ -1 +0,0 @@\e[m
+1 \e[31m-Les tarifs de la cafétéria\e[m
+= 0
+$ git diff --staged --stat
+1  doc/guide.txt | 1 \e[32m+\e[m
+1  lisezmoi.txt  | 1 \e[31m-\e[m
+1  2 files changed, 1 insertion(+), 1 deletion(-)
+= 0
+$ git commit -m "Guide"
+1 [main ef9e34d] Guide
+1  2 files changed, 1 insertion(+), 1 deletion(-)
+1  create mode 100644 doc/guide.txt
+1  delete mode 100644 lisezmoi.txt
+= 0
+$ git show
+1 \e[33mcommit ef9e34d31d59dd75f65dda138e1c8cd6b6fb5d02\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m
+1 Author: Alice Martin <alice@lycee.example>
+1 Date:   Fri Nov 27 10:49:00 2026 +0100
+1 
+1     Guide
+1 
+1 \e[1mdiff --git a/doc/guide.txt b/doc/guide.txt\e[m
+1 \e[1mnew file mode 100644\e[m
+1 \e[1mindex 0000000..4eb4935\e[m
+1 \e[1m--- /dev/null\e[m
+1 \e[1m+++ b/doc/guide.txt\e[m
+1 \e[36m@@ -0,0 +1 @@\e[m
+1 \e[32m+\e[m\e[32mLire les tarifs avant de commander\e[m
+1 \e[1mdiff --git a/lisezmoi.txt b/lisezmoi.txt\e[m
+1 \e[1mdeleted file mode 100644\e[m
+1 \e[1mindex f45daa3..0000000\e[m
+1 \e[1m--- a/lisezmoi.txt\e[m
+1 \e[1m+++ /dev/null\e[m
+1 \e[36m@@ -1 +0,0 @@\e[m
+1 \e[31m-Les tarifs de la cafétéria\e[m
+= 0
+$ mv doc/guide.txt doc/aide.txt
+= 0
+$ git add -A
+= 0
+$ git diff --staged
+1 \e[1mdiff --git a/doc/guide.txt b/doc/aide.txt\e[m
+1 \e[1msimilarity index 100%\e[m
+1 \e[1mrename from doc/guide.txt\e[m
+1 \e[1mrename to doc/aide.txt\e[m
+= 0
+$ git diff --staged --stat
+1  doc/{guide.txt => aide.txt} | 0
+1  1 file changed, 0 insertions(+), 0 deletions(-)
+= 0
+$ git commit -m "Renomme le guide"
+1 [main aa79b8f] Renomme le guide
+1  1 file changed, 0 insertions(+), 0 deletions(-)
+1  rename doc/{guide.txt => aide.txt} (100%)
+= 0
+$ git show --stat
+1 \e[33mcommit aa79b8f8d2f697ab324021f4e0e8a722d3724d02\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m
+1 Author: Alice Martin <alice@lycee.example>
+1 Date:   Fri Nov 27 10:55:00 2026 +0100
+1 
+1     Renomme le guide
+1 
+1  doc/{guide.txt => aide.txt} | 0
+1  1 file changed, 0 insertions(+), 0 deletions(-)
+= 0
+$ git diff nexistepas
+2 fatal: ambiguous argument 'nexistepas': unknown revision or path not in the working tree.
+2 Use '--' to separate paths from revisions, like this:
+2 'git <command> [<revision>...] -- [<file>...]'
+= 128
+$ git show nexistepas
+2 fatal: ambiguous argument 'nexistepas': unknown revision or path not in the working tree.
+2 Use '--' to separate paths from revisions, like this:
+2 'git <command> [<revision>...] -- [<file>...]'
+= 128
+$ git diff HEAD~10
+2 fatal: ambiguous argument 'HEAD~10': unknown revision or path not in the working tree.
+2 Use '--' to separate paths from revisions, like this:
+2 'git <command> [<revision>...] -- [<file>...]'
+= 128

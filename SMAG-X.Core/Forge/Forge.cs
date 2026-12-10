@@ -162,7 +162,7 @@ public sealed class Forge(string host = "gitlab.example", ForgeKind kind = Forge
             {
                 var current = repo.Refs.TryGetValue(update.Ref, out var id) ? id : (ObjectId?)null;
                 // Comme receive-pack : une branche bien nommée, et un commit dont tout l'historique est arrivé
-                if (!IsBranchRef(update.Ref) || !Equals(current, update.Old) || !IsComplete(repo.Objects, update.New)) { rejected.Add(update.Ref); continue; }
+                if (!IsPushableRef(update.Ref) || !Equals(current, update.Old) || !IsComplete(repo.Objects, update.New)) { rejected.Add(update.Ref); continue; }
                 repo.Refs[update.Ref] = update.New;
             }
         }
@@ -174,10 +174,15 @@ public sealed class Forge(string host = "gitlab.example", ForgeKind kind = Forge
     /// Une branche poussée : « refs/heads/ » puis un nom que git check-ref-format accepte (pas de « .. », de « @{ », de
     /// caractère de contrôle, d'espace ni de « ~^:?*[\ », pas de composant vide ou commençant par un point, pas de « .lock »).
     /// </summary>
-    public static bool IsBranchRef(string? name)
+    public static bool IsBranchRef(string? name) => IsRefUnder(name, "refs/heads/");
+
+    /// <summary>Une branche ou une étiquette (« refs/tags/v1.0 ») bien nommée : ce que la forge accepte de recevoir.</summary>
+    public static bool IsPushableRef(string? name) => IsRefUnder(name, "refs/heads/") || IsRefUnder(name, "refs/tags/");
+
+    private static bool IsRefUnder(string? name, string prefix)
     {
-        if (name is null || !name.StartsWith("refs/heads/", StringComparison.Ordinal) || name.Length > 255) return false;
-        var branch = name["refs/heads/".Length..];
+        if (name is null || !name.StartsWith(prefix, StringComparison.Ordinal) || name.Length > 255) return false;
+        var branch = name[prefix.Length..];
         if (branch.Length == 0 || branch == "@" || branch.EndsWith('/') || branch.EndsWith('.') || branch.Contains("..") || branch.Contains("@{")
             || branch.Any(c => c < 0x20 || c == 0x7f || " ~^:?*[\\".Contains(c)))
             return false;
@@ -190,6 +195,12 @@ public sealed class Forge(string host = "gitlab.example", ForgeKind kind = Forge
     /// </summary>
     public static bool IsComplete(ObjectStore objects, ObjectId commit)
     {
+        // Une étiquette annotée : elle doit mener, par d'autres étiquettes au plus, à un commit complet
+        for (var depth = 0; objects.TryGet<Tag>(commit, out var tag); depth++)
+        {
+            if (depth >= 32 || tag.TargetType != "commit" && tag.TargetType != "tag") return false;
+            commit = tag.Target;
+        }
         var seen = new HashSet<ObjectId>();
         var commits = new Stack<ObjectId>([commit]);
         var trees = new Stack<(ObjectId Id, int Depth)>();

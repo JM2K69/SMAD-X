@@ -1,0 +1,321 @@
+$ git config --global user.name "Alice Martin"
+= 0
+$ git config --global user.email alice@lycee.example
+= 0
+$ cd ..
+= 0
+$ git clone git@gitlab.example:classe/cafeteria.git
+2 Cloning into 'cafeteria'...
+2 warning: You appear to have cloned an empty repository.
+= 0
+$ cd cafeteria
+= 0
+$ git add tarifs.txt
+= 0
+$ git commit -m "Tarifs"
+1 [main (root-commit) 562577d] Tarifs
+1  1 file changed, 1 insertion(+)
+1  create mode 100644 tarifs.txt
+= 0
+$ git push -u origin main
+1 branch 'main' set up to track 'origin/main'.
+2 To gitlab.example:classe/cafeteria.git
+2  * [new branch]      main -> main
+= 0
+$ git tag
+= 0
+$ git tag v1.0
+= 0
+$ git tag
+1 v1.0
+= 0
+$ git log --oneline
+1 \e[33m562577d\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m, \e[m\e[1;33mtag: \e[m\e[1;33mv1.0\e[m\e[33m, \e[m\e[1;31morigin/main\e[m\e[33m)\e[m Tarifs
+= 0
+$ git tag v1.0
+2 fatal: tag 'v1.0' already exists
+= 128
+$ git commit -am "Thé"
+1 [main 8893b5a] Thé
+1  1 file changed, 1 insertion(+)
+= 0
+$ git tag -a v1.1 -m "Version 1.1 : le thé"
+= 0
+$ git tag
+1 v1.0
+1 v1.1
+= 0
+$ git tag -n
+1 v1.0            Tarifs
+1 v1.1            Version 1.1 : le thé
+= 0
+$ git log --oneline
+1 \e[33m8893b5a\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m, \e[m\e[1;33mtag: \e[m\e[1;33mv1.1\e[m\e[33m)\e[m Thé
+1 \e[33m562577d\e[m\e[33m (\e[m\e[1;33mtag: \e[m\e[1;33mv1.0\e[m\e[33m, \e[m\e[1;31morigin/main\e[m\e[33m)\e[m Tarifs
+= 0
+$ git log
+1 \e[33mcommit 8893b5a59003fdc4bc323b497b27ff30040c829f\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m, \e[m\e[1;33mtag: \e[m\e[1;33mv1.1\e[m\e[33m)\e[m
+1 Author: Alice Martin <alice@lycee.example>
+1 Date:   Fri Nov 27 10:13:00 2026 +0100
+1 
+1     Thé
+1 
+1 \e[33mcommit 562577d46e1f32b3186798e118148c9eb24f6b37\e[m\e[33m (\e[m\e[1;33mtag: \e[m\e[1;33mv1.0\e[m\e[33m, \e[m\e[1;31morigin/main\e[m\e[33m)\e[m
+1 Author: Alice Martin <alice@lycee.example>
+1 Date:   Fri Nov 27 10:06:00 2026 +0100
+1 
+1     Tarifs
+= 0
+$ git show v1.1
+1 \e[33mtag v1.1\e[m
+1 Tagger: Alice Martin <alice@lycee.example>
+1 Date:   Fri Nov 27 10:14:00 2026 +0100
+1 
+1 Version 1.1 : le thé
+1 
+1 \e[33mcommit 8893b5a59003fdc4bc323b497b27ff30040c829f\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m, \e[m\e[1;33mtag: \e[m\e[1;33mv1.1\e[m\e[33m)\e[m
+1 Author: Alice Martin <alice@lycee.example>
+1 Date:   Fri Nov 27 10:13:00 2026 +0100
+1 
+1     Thé
+1 
+1 \e[1mdiff --git a/tarifs.txt b/tarifs.txt\e[m
+1 \e[1mindex 5fa340b..73652da 100644\e[m
+1 \e[1m--- a/tarifs.txt\e[m
+1 \e[1m+++ b/tarifs.txt\e[m
+1 \e[36m@@ -1 +1,2 @@\e[m
+1  Café 1,20\e[m
+1 \e[32m+\e[m\e[32mThé 1,50\e[m
+= 0
+$ git show v1.0 --stat
+1 \e[33mcommit 562577d46e1f32b3186798e118148c9eb24f6b37\e[m\e[33m (\e[m\e[1;33mtag: \e[m\e[1;33mv1.0\e[m\e[33m, \e[m\e[1;31morigin/main\e[m\e[33m)\e[m
+1 Author: Alice Martin <alice@lycee.example>
+1 Date:   Fri Nov 27 10:06:00 2026 +0100
+1 
+1     Tarifs
+1 
+1  tarifs.txt | 1 \e[32m+\e[m
+1  1 file changed, 1 insertion(+)
+= 0
+$ git show v1.1 --stat
+1 \e[33mtag v1.1\e[m
+1 Tagger: Alice Martin <alice@lycee.example>
+1 Date:   Fri Nov 27 10:14:00 2026 +0100
+1 
+1 Version 1.1 : le thé
+1 
+1 \e[33mcommit 8893b5a59003fdc4bc323b497b27ff30040c829f\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m, \e[m\e[1;33mtag: \e[m\e[1;33mv1.1\e[m\e[33m)\e[m
+1 Author: Alice Martin <alice@lycee.example>
+1 Date:   Fri Nov 27 10:13:00 2026 +0100
+1 
+1     Thé
+1 
+1  tarifs.txt | 1 \e[32m+\e[m
+1  1 file changed, 1 insertion(+)
+= 0
+$ git tag -l "v1.*"
+1 v1.0
+1 v1.1
+= 0
+$ git tag -l "v2*"
+= 0
+$ git tag brouillon HEAD~1
+= 0
+$ git tag
+1 brouillon
+1 v1.0
+1 v1.1
+= 0
+$ git tag -d brouillon
+1 Deleted tag 'brouillon' (was 562577d)
+= 0
+$ git tag -d brouillon
+2 error: tag 'brouillon' not found.
+= 1
+$ git tag "mauvais nom"
+2 fatal: 'mauvais nom' is not a valid tag name.
+= 128
+$ git tag v3.0 nexistepas
+2 fatal: Failed to resolve 'nexistepas' as a valid ref.
+= 128
+$ git push
+2 To gitlab.example:classe/cafeteria.git
+2    562577d..8893b5a  main -> main
+= 0
+$ git push origin v1.1
+2 To gitlab.example:classe/cafeteria.git
+2  * [new tag]         v1.1 -> v1.1
+= 0
+$ git push origin v1.1
+2 Everything up-to-date
+= 0
+$ git push --tags
+2 To gitlab.example:classe/cafeteria.git
+2  * [new tag]         v1.0 -> v1.0
+= 0
+$ git push --tags
+2 Everything up-to-date
+= 0
+$ git switch --detach v1.0
+2 HEAD is now at 562577d Tarifs
+= 0
+$ git status
+1 \e[31mHEAD detached at \e[mv1.0
+1 nothing to commit, working tree clean
+= 0
+$ git switch main
+1 Your branch is up to date with 'origin/main'.
+2 Previous HEAD position was 562577d Tarifs
+2 Switched to branch 'main'
+= 0
+$ git checkout v1.0
+2 Note: switching to 'v1.0'.
+2 
+2 You are in 'detached HEAD' state. You can look around, make experimental
+2 changes and commit them, and you can discard any commits you make in this
+2 state without impacting any branches by switching back to a branch.
+2 
+2 If you want to create a new branch to retain commits you create, you may
+2 do so (now or later) by using -c with the switch command. Example:
+2 
+2   git switch -c <new-branch-name>
+2 
+2 Or undo this operation with:
+2 
+2   git switch -
+2 
+2 Turn off this advice by setting config variable advice.detachedHead to false
+2 
+2 HEAD is now at 562577d Tarifs
+= 0
+$ git switch -
+1 Your branch is up to date with 'origin/main'.
+2 Previous HEAD position was 562577d Tarifs
+2 Switched to branch 'main'
+= 0
+$ git diff v1.0 v1.1
+1 \e[1mdiff --git a/tarifs.txt b/tarifs.txt\e[m
+1 \e[1mindex 5fa340b..73652da 100644\e[m
+1 \e[1m--- a/tarifs.txt\e[m
+1 \e[1m+++ b/tarifs.txt\e[m
+1 \e[36m@@ -1 +1,2 @@\e[m
+1  Café 1,20\e[m
+1 \e[32m+\e[m\e[32mThé 1,50\e[m
+= 0
+$ git log --oneline v1.0..v1.1
+1 \e[33m8893b5a\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m, \e[m\e[1;33mtag: \e[m\e[1;33mv1.1\e[m\e[33m, \e[m\e[1;31morigin/main\e[m\e[33m)\e[m Thé
+= 0
+$ git log --oneline v1.1..v1.0
+= 0
+$ git log --oneline main..v1.1
+= 0
+$ git switch v1.1
+2 fatal: a branch is expected, got tag 'v1.1'
+2 hint: If you want to detach HEAD at the commit, try again with the --detach option.
+= 128
+$ git config --global user.name "Bob Durand"
+= 0
+$ git config --global user.email bob@lycee.example
+= 0
+$ cd ..
+= 0
+$ git clone git@gitlab.example:classe/cafeteria.git
+2 Cloning into 'cafeteria'...
+= 0
+$ cd cafeteria
+= 0
+$ git tag
+1 v1.0
+1 v1.1
+= 0
+$ git log --oneline
+1 \e[33m8893b5a\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m, \e[m\e[1;33mtag: \e[m\e[1;33mv1.1\e[m\e[33m, \e[m\e[1;31morigin/main\e[m\e[33m, \e[m\e[1;31morigin/HEAD\e[m\e[33m)\e[m Thé
+1 \e[33m562577d\e[m\e[33m (\e[m\e[1;33mtag: \e[m\e[1;33mv1.0\e[m\e[33m)\e[m Tarifs
+= 0
+$ git fetch
+= 0
+$ git commit -am "Chocolat"
+1 [main 026e631] Chocolat
+1  1 file changed, 1 insertion(+)
+= 0
+$ git tag -a v1.2 -m "Version 1.2"
+= 0
+$ git push
+2 To gitlab.example:classe/cafeteria.git
+2    8893b5a..026e631  main -> main
+= 0
+$ git push origin v1.2
+2 To gitlab.example:classe/cafeteria.git
+2  * [new tag]         v1.2 -> v1.2
+= 0
+$ git log --oneline
+1 \e[33m026e631\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m, \e[m\e[1;33mtag: \e[m\e[1;33mv1.2\e[m\e[33m, \e[m\e[1;31morigin/main\e[m\e[33m)\e[m Chocolat
+1 \e[33m8893b5a\e[m\e[33m (\e[m\e[1;33mtag: \e[m\e[1;33mv1.1\e[m\e[33m)\e[m Thé
+1 \e[33m562577d\e[m\e[33m (\e[m\e[1;33mtag: \e[m\e[1;33mv1.0\e[m\e[33m)\e[m Tarifs
+= 0
+$ git fetch
+2 From gitlab.example:classe/cafeteria
+2    8893b5a..026e631  main       -> origin/main
+2  * [new tag]         v1.2       -> v1.2
+= 0
+$ git tag
+1 v1.0
+1 v1.1
+1 v1.2
+= 0
+$ git status
+1 On branch main
+1 Your branch is behind 'origin/main' by 1 commit, and can be fast-forwarded.
+1   (use "git pull" to update your local branch)
+1 
+1 nothing to commit, working tree clean
+= 0
+$ git pull
+1 Updating 8893b5a..026e631
+1 Fast-forward
+1  tarifs.txt | 1 \e[32m+\e[m
+1  1 file changed, 1 insertion(+)
+= 0
+$ git log --oneline
+1 \e[33m026e631\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m, \e[m\e[1;33mtag: \e[m\e[1;33mv1.2\e[m\e[33m, \e[m\e[1;31morigin/main\e[m\e[33m, \e[m\e[1;31morigin/HEAD\e[m\e[33m)\e[m Chocolat
+1 \e[33m8893b5a\e[m\e[33m (\e[m\e[1;33mtag: \e[m\e[1;33mv1.1\e[m\e[33m)\e[m Thé
+1 \e[33m562577d\e[m\e[33m (\e[m\e[1;33mtag: \e[m\e[1;33mv1.0\e[m\e[33m)\e[m Tarifs
+= 0
+$ git show v1.2 --stat
+1 \e[33mtag v1.2\e[m
+1 Tagger: Alice Martin <alice@lycee.example>
+1 Date:   Fri Nov 27 10:54:00 2026 +0100
+1 
+1 Version 1.2
+1 
+1 \e[33mcommit 026e631628a2f0ed6ffda0c1ae419ce99a390e49\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m, \e[m\e[1;33mtag: \e[m\e[1;33mv1.2\e[m\e[33m, \e[m\e[1;31morigin/main\e[m\e[33m, \e[m\e[1;31morigin/HEAD\e[m\e[33m)\e[m
+1 Author: Alice Martin <alice@lycee.example>
+1 Date:   Fri Nov 27 10:53:00 2026 +0100
+1 
+1     Chocolat
+1 
+1  tarifs.txt | 1 \e[32m+\e[m
+1  1 file changed, 1 insertion(+)
+= 0
+$ git reflog
+1 \e[33m026e631\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m, \e[m\e[1;33mtag: \e[m\e[1;33mv1.2\e[m\e[33m, \e[m\e[1;31morigin/main\e[m\e[33m, \e[m\e[1;31morigin/HEAD\e[m\e[33m)\e[m HEAD@{0}: pull: Fast-forward
+1 \e[33m8893b5a\e[m\e[33m (\e[m\e[1;33mtag: \e[m\e[1;33mv1.1\e[m\e[33m)\e[m HEAD@{1}: clone: from git@gitlab.example:classe/cafeteria.git
+= 0
+$ git tag -a v2.0
+2 fatal: no tag message?
+= 128
+$ git tag -d v1.0 v1.1
+1 Deleted tag 'v1.0' (was 562577d)
+1 Deleted tag 'v1.1' (was 7fe4da2)
+= 0
+$ git tag -f v1.2 HEAD~1
+1 Updated tag 'v1.2' (was b2d1abf)
+= 0
+$ git show HEAD:
+1 \e[33mtree HEAD:\e[m
+1 
+1 tarifs.txt
+= 0
+$ git show HEAD:nexistepas
+2 fatal: path 'nexistepas' does not exist in 'HEAD'
+= 128

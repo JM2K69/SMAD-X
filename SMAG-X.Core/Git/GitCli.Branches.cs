@@ -43,6 +43,28 @@ public static partial class GitCli
         return 0;
     }
 
+    /// <summary>
+    /// « at v1.0 » ou « from 1a2b3c4 » : où HEAD a été détachée, comme Git le relit dans le reflog. Un nom tapé qui
+    /// désigne une référence menant toujours à ce commit s'affiche (sans refs/tags/ ni refs/remotes/, mais refs/heads/
+    /// reste), sinon l'identifiant abrégé.
+    /// </summary>
+    internal static string DetachedPlace(Repository repo)
+    {
+        var at = repo.DetachedAt ?? repo.DetachedHead!.Value;
+        var where = repo.DetachedHead!.Value.Equals(at) ? "at" : "from";
+        var shown = at.Short;
+        if (repo.DetachedName is { } name)
+        {
+            var refs = new[] { name, "refs/" + name, "refs/tags/" + name, "refs/heads/" + name, "refs/remotes/" + name, "refs/remotes/" + name + "/HEAD" }
+                .Where(r => r.StartsWith("refs/", StringComparison.Ordinal) && repo.Refs.ContainsKey(r)).Distinct().ToList();
+            if (refs.Count == 1 && repo.Peel(repo.Refs[refs[0]]).Equals(at))
+                shown = refs[0].StartsWith("refs/tags/") ? refs[0]["refs/tags/".Length..]
+                    : refs[0].StartsWith("refs/remotes/") ? refs[0]["refs/remotes/".Length..]
+                    : refs[0];
+        }
+        return $"{where} {shown}";
+    }
+
     internal static bool ValidBranchName(string name) =>
         name.Length > 0 && !name.StartsWith('-') && !name.Contains("..") && !name.EndsWith('/') && !name.EndsWith(".lock")
         && name.IndexOfAny([' ', '~', '^', ':', '?', '*', '[', '\\']) < 0 && name != "HEAD";
@@ -52,7 +74,7 @@ public static partial class GitCli
         var repo = c.Repo;
         var rows = new List<(bool Current, string Name, string Display, string Color, ObjectId Id)>();
         if (!remotesOnly && repo.HeadRef is null && repo.DetachedHead is { } detached)
-            rows.Add((true, "", $"(HEAD detached at {detached.Short})", Ansi.Green, detached));
+            rows.Add((true, "", $"(HEAD detached {DetachedPlace(repo)})", Ansi.Green, detached));
         if (!remotesOnly)
             foreach (var (name, id) in repo.Refs.Where(r => r.Key.StartsWith("refs/heads/")))
                 rows.Add((name == repo.HeadRef, Short(name), Short(name), name == repo.HeadRef ? Ansi.Green : "", id));
@@ -182,7 +204,7 @@ public static partial class GitCli
                 c.Hint("If you want to detach HEAD at the commit, try again with the --detach option.", color: false);
                 return 128;
             }
-            return SwitchToCommit(c, commit, advice: false);
+            return SwitchToCommit(c, commit, advice: false, target);
         }
         return c.Out.Fatal($"invalid reference: {target}");
     }
@@ -206,6 +228,7 @@ public static partial class GitCli
         repo.HeadRef = "refs/heads/" + name;
         repo.DetachedHead = null;
         repo.DetachedAt = null;
+        repo.DetachedName = null;
         repo.Config[$"branch.{name}.remote"] = remote;
         repo.Config[$"branch.{name}.merge"] = "refs/heads/" + name;
         c.Out.Write($"branch '{name}' set up to track '{remote}/{name}'.\n");
@@ -236,6 +259,7 @@ public static partial class GitCli
         repo.HeadRef = "refs/heads/" + name;
         repo.DetachedHead = null;
         repo.DetachedAt = null;
+        repo.DetachedName = null;
         if (moved) ShowLocalChanges(c);
         c.Out.Error(exists ? $"Switched to and reset branch '{name}'\n" : $"Switched to a new branch '{name}'\n");
         return 0;
@@ -266,6 +290,7 @@ public static partial class GitCli
         repo.HeadRef = full;
         repo.DetachedHead = null;
         repo.DetachedAt = null;
+        repo.DetachedName = null;
         repo.Log("HEAD", null, target, who, $"checkout: moving from {from} to {name}");
         ShowLocalChanges(c);
         c.Out.Error($"Switched to branch '{name}'\n");
@@ -273,7 +298,7 @@ public static partial class GitCli
         return 0;
     }
 
-    internal static int SwitchToCommit(GitContext c, ObjectId commit, bool advice)
+    internal static int SwitchToCommit(GitContext c, ObjectId commit, bool advice, string name)
     {
         var repo = c.Repo;
         if (repo.Index.HasConflicts) return NeedsMerge(c);
@@ -286,10 +311,11 @@ public static partial class GitCli
                 c.Out.Error($"Previous HEAD position was {old.Short} {repo.GetCommit(old).Subject}\n");
         }
         repo.PreviousBranch = repo.CurrentBranch ?? repo.PreviousBranch;
-        repo.Log("HEAD", repo.Head, commit, who, $"checkout: moving from {repo.CurrentBranch ?? repo.Head?.Hex} to {commit.Hex}");
+        repo.Log("HEAD", repo.Head, commit, who, $"checkout: moving from {repo.CurrentBranch ?? repo.Head?.Hex} to {name}");
         repo.HeadRef = null;
         repo.DetachedHead = commit;
         repo.DetachedAt = commit;
+        repo.DetachedName = name;
         ShowLocalChanges(c);
         if (advice && !wasDetached)
             c.Out.Error($"Note: switching to '{c.Args.FirstOrDefault(a => !a.StartsWith('-'))}'.\n\n" +
@@ -443,7 +469,7 @@ public static partial class GitCli
         if (Resolve(repo, target) is { } commit)
         {
             if (args.Count > 1) return CheckoutPaths(c, target, args.Skip(1).ToList());
-            return SwitchToCommit(c, commit, advice: true);
+            return SwitchToCommit(c, commit, advice: true, target);
         }
         // « git checkout fichier » : restaure depuis l'index
         if (c.Ws.FileExists(c.Ws.Resolve(target)) || repo.Index.Contains(c.RepoPath(target)))

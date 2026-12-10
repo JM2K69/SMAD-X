@@ -4,7 +4,25 @@ A SMAG-X scenario is a mission on a prepared workstation: a repository already s
 
 ## The path
 
-**Scenarios…** opens the path: ten scenarios that come with SMAG-X, of increasing difficulty. The first seven are played **alone**: from the first commit to rewriting history, through branches, conflicts, the forge and SSH, then contributing to a project on GitHub. The last three are played **by two**: working at the same time on a project, a conflict between two learners, a branch reviewed then merged.
+**Scenarios…** opens the path: fifteen scenarios that come with SMAG-X, of increasing difficulty. The first twelve are played **alone**, the last three **by two**. Each one starts from a real case: a page published with a typo, a password file committed by mistake, a promotion released too early, a branch to update before merging it.
+
+| | Scenario | What you learn |
+|---|---|---|
+| 1 | First steps | introducing yourself to Git, creating a repository, the first commits |
+| 2 | The three areas | the working directory, the index and the repository; discarding a change; ignoring a file |
+| 3 | A branch, then the merge | working on a branch, then merging it |
+| 4 | Resolving a conflict | a merge conflict, its markers |
+| 5 | Publishing on the forge | the SSH key, the remote, the first push |
+| 6 | Contributing to a project on GitHub | cloning a project, publishing a branch |
+| 7 | Releasing a version | comparing two versions, reviewing before committing, placing and publishing an annotated tag |
+| 8 | Putting aside | the stash, for an urgent fix in the middle of work in progress |
+| 9 | Going back in time | removing a commit not published yet, ignoring a file already committed |
+| 10 | Undoing a published commit | examining a commit, undoing it without rewriting history |
+| 11 | Recovering a lost commit | the reflog, replaying commits on a branch |
+| 12 | Rebasing before merging | replaying a branch on the latest published version, a conflict during the rebase, a linear history |
+| 13 | Working by two on a project | two learners push to the same project |
+| 14 | A conflict by two | a conflict between two learners |
+| 15 | A branch reviewed, then merged | reviewing a classmate's branch before merging it |
 
 ![The scenario path](../assets/screens/smagx-parcours.png)
 

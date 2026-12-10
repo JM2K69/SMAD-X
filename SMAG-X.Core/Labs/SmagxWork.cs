@@ -78,6 +78,13 @@ public sealed class StationSnapshot
 
 public sealed record ObjectSnapshot(string Id, string Type, string Data);
 
+/// <summary>Une ligne de reflog : ancien et nouveau commit, auteur (« Nom &lt;mail&gt; horodatage fuseau »), message.</summary>
+public sealed record ReflogSnapshot(string? Old, string New, string Who, string Message);
+
+/// <summary>Un revert, un cherry-pick ou un rebase en cours, avec ses listes de commits.</summary>
+public sealed record SequencerSnapshot(SequencerKind Kind, string? Current, List<string> Todo, List<string> Done, string OrigHead,
+    string? HeadName, string? Onto, int Total);
+
 public sealed record IndexEntrySnapshot(string Path, string Mode, string Id, int Stage);
 
 /// <summary>Un dépôt : ses objets (type et contenu brut, relus et vérifiés par leur identifiant), ses références, son index.</summary>
@@ -97,6 +104,18 @@ public sealed class RepositorySnapshot
     public List<IndexEntrySnapshot> Index { get; set; } = [];
     public List<ObjectSnapshot> Objects { get; set; } = [];
 
+    /// <summary>Ce qui a été tapé pour détacher HEAD (« v1.0 »), que « git status » affiche ; absent des copies plus anciennes.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? DetachedName { get; set; }
+
+    /// <summary>Les reflogs (HEAD, branches, et refs/stash qui porte la liste des stash) ; absents des copies plus anciennes.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public SortedDictionary<string, List<ReflogSnapshot>>? Reflogs { get; set; }
+
+    /// <summary>Un revert, un cherry-pick ou un rebase arrêté sur un conflit.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public SequencerSnapshot? Sequencer { get; set; }
+
     public static RepositorySnapshot Of(Repository repo)
     {
         var snapshot = new RepositorySnapshot
@@ -106,7 +125,12 @@ public sealed class RepositorySnapshot
             Refs = new(repo.Refs.ToDictionary(r => r.Key, r => r.Value.Hex), StringComparer.Ordinal),
             Config = new(repo.Config, StringComparer.OrdinalIgnoreCase),
             RemoteHeads = new(repo.RemoteHeads, StringComparer.Ordinal),
-            Index = repo.Index.Entries.Select(e => new IndexEntrySnapshot(e.Path, e.Mode, e.Id.Hex, 0)).ToList()
+            Index = repo.Index.Entries.Select(e => new IndexEntrySnapshot(e.Path, e.Mode, e.Id.Hex, 0)).ToList(),
+            DetachedName = repo.DetachedName,
+            Reflogs = repo.Reflogs.Count == 0 ? null : new(repo.Reflogs.ToDictionary(r => r.Key,
+                r => r.Value.Select(e => new ReflogSnapshot(e.Old?.Hex, e.New.Hex, e.Who.Raw, e.Message)).ToList()), StringComparer.Ordinal),
+            Sequencer = repo.Sequencer is { } q ? new SequencerSnapshot(q.Kind, q.Current?.Hex, q.Todo.Select(i => i.Hex).ToList(),
+                q.Done.Select(i => i.Hex).ToList(), q.OrigHead.Hex, q.HeadName, q.Onto?.Hex, q.Total) : null
         };
         foreach (var (path, stages) in repo.Index.Conflicts)
             for (var stage = 0; stage < stages.Length; stage++)
@@ -121,8 +145,21 @@ public sealed class RepositorySnapshot
         var repo = new Repository(Root, Bare)
         {
             HeadRef = HeadRef, DetachedHead = Id(DetachedHead), DetachedAt = Id(DetachedAt), MergeHead = Id(MergeHead),
-            MergeMessage = MergeMessage, PreviousBranch = PreviousBranch
+            MergeMessage = MergeMessage, PreviousBranch = PreviousBranch, DetachedName = DetachedName
         };
+        foreach (var (name, entries) in Reflogs ?? [])
+            repo.Reflogs[name] = entries.Select(e => new ReflogEntry(Id(e.Old), ObjectId.Parse(e.New), ObjectCodec.DecodeSignature(e.Who), e.Message)).ToList();
+        if (Sequencer is { } q)
+        {
+            if (!Enum.IsDefined(q.Kind) || q.Total < 0) throw new InvalidDataException("opération en cours illisible");
+            var state = new SequencerState
+            {
+                Kind = q.Kind, Current = Id(q.Current), OrigHead = ObjectId.Parse(q.OrigHead), HeadName = q.HeadName, Onto = Id(q.Onto), Total = q.Total
+            };
+            state.Todo.AddRange(q.Todo.Select(ObjectId.Parse));
+            state.Done.AddRange(q.Done.Select(ObjectId.Parse));
+            repo.Sequencer = state;
+        }
         foreach (var o in Objects)
         {
             var id = repo.Objects.Put(ObjectCodec.Decode(o.Type, Convert.FromBase64String(o.Data)));

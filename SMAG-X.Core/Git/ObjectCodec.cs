@@ -15,6 +15,7 @@ public static partial class ObjectCodec
         "blob" => new Blob(body),
         "tree" => DecodeTree(body),
         "commit" => DecodeCommit(body),
+        "tag" => DecodeTag(body),
         _ => throw new FormatException($"type d'objet inconnu : {type}")
     };
 
@@ -67,10 +68,32 @@ public static partial class ObjectCodec
             author ?? throw new FormatException("commit sans auteur"), committer ?? author, message);
     }
 
+    /// <summary>Une étiquette annotée reçue : objet visé, type, nom et auteur présents, nom valide.</summary>
+    private static Tag DecodeTag(byte[] body)
+    {
+        var text = Encoding.UTF8.GetString(body);
+        var split = text.IndexOf("\n\n", StringComparison.Ordinal);
+        if (split < 0) throw new FormatException("étiquette sans message");
+        ObjectId? target = null;
+        string? type = null, name = null;
+        Signature? tagger = null;
+        foreach (var line in text[..split].Split('\n'))
+        {
+            if (line.StartsWith("object ")) target = ObjectId.Parse(line[7..]);
+            else if (line.StartsWith("type ")) type = line[5..];
+            else if (line.StartsWith("tag ")) name = line[4..];
+            else if (line.StartsWith("tagger ")) tagger = DecodeSignature(line[7..]);
+        }
+        if (type is not ("commit" or "tag" or "tree" or "blob")) throw new FormatException("étiquette au type inconnu");
+        if (name is null || !GitCli.ValidBranchName(name)) throw new FormatException("étiquette au nom invalide");
+        return new Tag(target ?? throw new FormatException("étiquette sans objet"), type, name,
+            tagger ?? throw new FormatException("étiquette sans auteur"), text[(split + 2)..]);
+    }
+
     [GeneratedRegex(@"^(.*) <(.*)> (\d+) ([+-])(\d\d)(\d\d)$", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
     private static partial Regex SignatureLine();
 
-    private static Signature DecodeSignature(string text)
+    internal static Signature DecodeSignature(string text)
     {
         Match m;
         try { m = SignatureLine().Match(text); }

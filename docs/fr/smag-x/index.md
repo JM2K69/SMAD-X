@@ -31,7 +31,7 @@ Le **terminal** occupe le bas de la fenêtre, sur toute la largeur de la zone de
 
 | Famille | Commandes |
 |---|---|
-| Git | `init`, `config`, `status`, `add`, `commit` (`-m`, `-a`, `--amend`), `log` (`--oneline`, `--graph`, `--all`), `branch`, `switch`, `checkout`, `merge` (avance rapide, fusion à trois voies, conflits, `--abort`), `restore`, `reset`, `rm`, `remote`, `clone`, `fetch`, `pull`, `push` |
+| Git | `init`, `config`, `status`, `add`, `commit` (`-m`, `-a`, `--amend`), `log` (`--oneline`, `--graph`, `--all`, `-p`, `--stat`, `v1.0..main`), `diff` (`--staged`, `--stat`, `--name-only`, `--name-status`, deux versions, `a..b`, `a...b`), `show` (un commit, une étiquette, `commit:fichier`, `--stat`), `branch`, `switch`, `checkout`, `merge` (avance rapide, fusion à trois voies, conflits, `--abort`), `restore`, `reset`, `rm`, `tag` (légère, annotée avec `-a -m`, `-l`, `-n`, `-d`, `-f`), `stash` (`push`, `-m`, `-u`, `list`, `show -p`, `pop`, `apply`, `drop`, `clear`), `revert`, `cherry-pick`, `rebase` (`--continue`, `--skip`, `--abort`), `reflog`, `remote`, `clone`, `fetch`, `pull`, `push` (`--tags`) |
 | SSH | `ssh-keygen`, `ssh -T` |
 | Poste | `cd`, `pwd`, `ls`, `cat`, `mkdir`, `touch`, `rm`, `cp` (`-r` pour un dossier), `mv`, `echo` (et `>`, `>>`), `clear` |
 
@@ -43,9 +43,20 @@ Une faute de frappe reçoit la réponse du vrai Git (« *The most similar comman
 
 Après `git init`, l'invite montre déjà `(master)`, ou `(main)` si `init.defaultBranch` vaut `main` : HEAD désigne la branche à naître, alors que `git branch` n'affiche encore rien. Le vrai Git, avec l'invite de Git Bash, fait de même. Les conseils (`hint:`) de `git init` annoncent le passage de `master` à `main` dans Git 3.0.
 
+### Voir, marquer et réécrire l'historique
+
+- **Désigner un commit.** Partout où Git attend un commit, on peut donner son identifiant (même abrégé), une branche, une étiquette, `HEAD~2` (deux commits plus tôt), `HEAD^2` (le second parent d'une fusion), `HEAD@{1}` (la position précédente de HEAD, lue dans le reflog), `stash@{0}` ou `@{-1}` (la branche d'avant).
+- **`git diff`** compare vos fichiers à l'index ; `git diff --staged`, l'index au dernier commit ; `git diff v1.0 main`, deux versions. Comme le vrai Git, il surligne en rouge les espaces ajoutés en fin de ligne. Pendant un conflit, il montre le fichier sur deux colonnes de `+` et de `-`, une par côté (`diff --cc`).
+- **`git tag`** pose une étiquette : légère, c'est un simple nom ; annotée (`-a -m`), c'est un objet qui garde son auteur, sa date et son message, que `git show` affiche. `git push` n'envoie pas les étiquettes : `git push origin v1.0` en envoie une, `git push --tags` toutes. Une étiquette déjà sur la forge n'est pas remplacée (`rejected (already exists)`). `git fetch` et `git clone` récupèrent les étiquettes des commits qu'ils reçoivent.
+- **`git stash`** range les modifications des fichiers suivis, et les fichiers non suivis avec `-u`, puis rend des fichiers propres. `git stash pop` les ressort et supprime le stash ; `git stash apply` les ressort et le garde.
+- **`git revert`** crée le commit inverse sans réécrire l'historique : c'est ainsi qu'on annule un commit déjà publié. **`git cherry-pick`** rejoue un commit, ou une suite (`a..b`), sur la branche où l'on est. **`git rebase`** rejoue les commits de la branche au-dessus d'une autre. Les trois s'arrêtent sur un conflit : `git status` dit où l'on en est, `--continue` reprend après `git add`, `--skip` laisse le commit de côté, `--abort` revient au départ. Le rebase interactif (`-i`) n'est pas simulé.
+- **`git reflog`** liste les positions prises par HEAD (ou par une branche) : on y retrouve un commit qu'un `git reset --hard` a fait disparaître de `git log`. Le reflog reste sur le poste ; la forge ne le reçoit pas.
+
+Quand un revert, un cherry-pick ou un rebase s'arrête sur un conflit, l'explication dit comment continuer ou tout annuler. Dans un scénario, la vérification « Rien à valider » n'est atteinte qu'une fois l'opération terminée.
+
 ### La tabulation
 
-**Tab** complète comme bash et la complétion de Git : les commandes, les sous-commandes et les options de `git`, les branches locales et distantes, les fichiers modifiés ou non suivis pour `git add`, les fichiers préparés pour `git restore --staged`, les dossiers pour `cd`, les fichiers cachés dès qu'on tape le point, `git@` suivi des forges pour `ssh`. Une tabulation complète ce qui est sûr ; deux tabulations listent les choix.
+**Tab** complète comme bash et la complétion de Git : les commandes, les sous-commandes et les options de `git`, les branches locales et distantes, les fichiers modifiés ou non suivis pour `git add`, les fichiers préparés pour `git restore --staged`, les étiquettes (pour `git show`, `git diff`, `git tag -d`, `git push origin`…), les sous-commandes de `git stash` et ses entrées (`stash@{0}`), les dossiers pour `cd`, les fichiers cachés dès qu'on tape le point, `git@` suivi des forges pour `ssh`. Une tabulation complète ce qui est sûr ; deux tabulations listent les choix.
 
 ![La tabulation dans le terminal](../assets/screens/smagx-tab.png)
 
@@ -131,7 +142,7 @@ Pendant le travail à deux, l'en-tête montre une pastille : **Serveur actif** c
 
 ## Scénarios
 
-**Scénarios…** ouvre le parcours : dix scénarios de difficulté croissante, sept seul puis trois à deux, vérifiés sur demande, et les sujets d'exercice ou d'examen distribués par le formateur. Voir [Scénarios et examens](scenarios.md).
+**Scénarios…** ouvre le parcours : quinze scénarios de difficulté croissante, douze seul puis trois à deux, vérifiés sur demande, et les sujets d'exercice ou d'examen distribués par le formateur. Voir [Scénarios et examens](scenarios.md).
 
 ## Fidèle au vrai Git
 
@@ -139,8 +150,10 @@ Le moteur de SMAG-X n'est pas écrit « de mémoire » : des scénarios de comma
 
 | Système réel | Ce qui est comparé | Outil |
 |---|---|---|
-| Git 2.55 | 9 scénarios, 333 commandes : dépôt, branches, annulations, erreurs et fautes de frappe, HEAD détaché, fusions et conflits, dossiers, travail à deux sur un dépôt distant, renommages | `tools/SmagxGitCheck` |
+| Git 2.55 | 14 scénarios, 655 commandes : dépôt, branches, annulations, erreurs et fautes de frappe, HEAD détaché, fusions et conflits, dossiers, travail à deux sur un dépôt distant, renommages, différences (`diff`, `show`, `log -p`), étiquettes, `revert` et `reflog`, `stash`, `rebase` et `cherry-pick` | `tools/SmagxGitCheck` |
 | OpenSSH 10.3 (`ssh-keygen`, `ssh`) | les questions et messages, l'empreinte et le dessin d'une clé, la lecture de vraies clés privées OpenSSH | relevés figés dans `SMAG-X.Tests/Fidelity/ssh` |
 | bash et GNU coreutils 9.7 | 71 commandes du poste, dont 47 `cp` et `mv` : messages, options, codes de retour et fichiers obtenus | `tools/SmagxShellCheck` |
+
+Les différences (`git diff`, `git show`, `git log -p`) suivent l'algorithme du vrai Git, avec son heuristique d'indentation : mêmes blocs, mêmes lignes de contexte, même nom de fonction après `@@`.
 
 Le vrai Git n'est pas lancé par SMAG-X : il sert seulement à vérifier le moteur, pendant le développement.

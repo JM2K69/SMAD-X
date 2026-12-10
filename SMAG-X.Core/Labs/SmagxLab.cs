@@ -157,7 +157,15 @@ public enum SmagxCheckType
     /// <summary>Sur la forge, l'historique de Branch contient un commit de fusion.</summary>
     ForgeMergeCommit,
     /// <summary>La branche Branch du poste et celle de la forge pointent sur le même commit.</summary>
-    Synced
+    Synced,
+    /// <summary>L'étiquette Text existe (sur le dernier commit de Branch, si Branch est donnée ; annotée, de message Value, si Value est donné).</summary>
+    TagExists,
+    /// <summary>Sur la forge, le projet Project a l'étiquette Text (mêmes conditions que TagExists).</summary>
+    ForgeTag,
+    /// <summary>Aucune modification n'attend dans le stash (avec Not : au moins une).</summary>
+    StashEmpty,
+    /// <summary>L'historique de Branch (sinon HEAD) contient le revert du commit de message Text.</summary>
+    CommitReverted
 }
 
 /// <summary>Vérification déclarative ; seuls les champs utiles au type sont renseignés.</summary>

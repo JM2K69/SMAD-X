@@ -1,0 +1,70 @@
+# Mettre de côté : git stash (push, -m, -u, list, show, pop, apply, drop, changements locaux, conflit), branche d'urgence
+$ git config --global user.name "Alice Martin"
+$ git config --global user.email alice@lycee.example
+$ git config --global init.defaultBranch main
+$ git init
+write menu.txt Entrée\nPlat\n
+write style.css body { color: black; }\n
+$ git add .
+$ git commit -m "Menu"
+$ git stash
+append menu.txt Dessert\n
+write idees.txt Fromage ?\n
+$ git status -s
+$ git stash
+$ git status -s
+$ git stash list
+$ git log --oneline --all
+$ git switch -c urgence
+write style.css body { color: navy; }\n
+$ git commit -am "Corrige la couleur"
+$ git switch main
+$ git merge urgence
+$ git stash list
+$ git stash show
+$ git stash show -p
+$ git stash pop
+$ git status -s
+$ git stash list
+$ git add menu.txt
+$ git status -s
+$ git stash push -m "Le dessert"
+$ git status
+$ git stash list
+write style.css body { color: green; }\n
+$ git stash
+$ git stash list
+$ git stash apply
+$ git status -s
+$ git stash list
+$ git restore style.css
+$ git stash drop
+$ git stash list
+$ git stash pop stash@{0}
+$ git status -s
+$ git stash -u
+$ git status -s
+$ git stash list
+$ git stash pop
+$ git status -s
+$ git stash
+append menu.txt Café\n
+$ git stash pop
+$ git stash list
+$ git restore menu.txt
+$ git stash pop
+$ git stash
+write menu.txt Entrée\nPlat\nFruit\n
+$ git commit -am "Fruit"
+$ git stash pop
+$ git status -s
+$ git diff
+write menu.txt Entrée\nPlat\nFruit\nDessert\n
+$ git add menu.txt
+$ git status -s
+$ git stash list
+$ git stash drop
+$ git stash list
+$ git stash drop stash@{3}
+$ git stash drop
+$ git stash pop

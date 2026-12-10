@@ -1,0 +1,95 @@
+# Rebaser et reprendre un commit : git rebase (sans conflit, à jour, conflit, --continue, --abort, --skip), git cherry-pick (simple, conflit, --abort, --continue), git log -p d'une plage
+$ git config --global user.name "Alice Martin"
+$ git config --global user.email alice@lycee.example
+$ git config --global init.defaultBranch main
+$ git init
+write index.html <h1>Club photo</h1>\n
+write style.css h1 { color: black; }\n
+$ git add .
+$ git commit -m "Site du club"
+$ git switch -c galerie
+write galerie.html <h2>Galerie</h2>\n
+$ git add galerie.html
+$ git commit -m "Page galerie"
+append galerie.html <img src="lac.jpg">\n
+$ git commit -am "Photo du lac"
+$ git switch main
+write contact.html <p>club@lycee.example</p>\n
+$ git add contact.html
+$ git commit -m "Page contact"
+$ git log --oneline --all
+$ git switch galerie
+$ git rebase main
+$ git log --oneline --graph --all
+$ git log --oneline main..galerie
+$ git rebase main
+$ git switch -c retard HEAD~2
+$ git rebase galerie
+$ git switch main
+$ git merge galerie
+$ git log --oneline
+$ git switch -c couleurs
+write style.css h1 { color: navy; }\n
+$ git commit -am "Titre en bleu"
+$ git switch main
+write style.css h1 { color: green; }\n
+$ git commit -am "Titre en vert"
+$ git switch couleurs
+$ git rebase main
+$ git status
+$ git status -s
+$ git diff
+$ git rebase --continue
+$ git rebase --abort
+$ git status -s
+$ git log --oneline
+$ git rebase main
+write style.css h1 { color: navy; }\n
+$ git add style.css
+$ git rebase --continue
+$ git log --oneline
+$ git switch main
+$ git switch -c essai
+append index.html <p>Essai</p>\n
+$ git commit -am "Essai"
+$ git switch main
+write index.html <h1>Club photo du lycée</h1>\n
+$ git commit -am "Titre complet"
+$ git switch essai
+append index.html <p>Brouillon</p>
+$ git rebase main
+$ git add index.html
+$ git rebase main
+$ git restore --staged index.html
+$ git restore index.html
+$ git rebase main
+$ git rebase --skip
+$ git log --oneline
+$ git switch main
+$ git switch -c correctif main~1
+write contact.html <p>photo@lycee.example</p>\n
+$ git commit -am "Nouvelle adresse"
+append index.html <p>Bienvenue</p>\n
+$ git commit -am "Bienvenue"
+$ git switch main
+$ git cherry-pick correctif~1
+$ git log --oneline
+$ git cherry-pick correctif~1
+$ git cherry-pick --abort
+$ git cherry-pick correctif
+$ git status
+$ git cherry-pick --abort
+$ git status -s
+$ git cherry-pick correctif
+write index.html <h1>Club photo du lycée</h1>\n<p>Bienvenue</p>\n
+$ git add index.html
+$ git cherry-pick --continue
+$ git log --oneline
+$ git log -p -2
+$ git log -p main~2..main
+$ git reflog -12
+$ git reflog galerie
+$ git rebase nexistepas
+$ git cherry-pick nexistepas
+$ git rebase
+$ git cherry-pick

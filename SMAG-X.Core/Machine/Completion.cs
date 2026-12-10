@@ -22,25 +22,33 @@ public static class Completer
 
     /// <summary>Les commandes de Git que SMAG-X simule.</summary>
     private static readonly string[] GitCommands =
-        ["add", "branch", "checkout", "clone", "commit", "config", "fetch", "init", "log", "merge", "pull", "push", "remote", "reset", "restore", "rm", "status", "switch", "version"];
+        ["add", "branch", "checkout", "cherry-pick", "clone", "commit", "config", "diff", "fetch", "init", "log", "merge", "pull", "push", "rebase",
+         "reflog", "remote", "reset", "restore", "revert", "rm", "show", "stash", "status", "switch", "tag", "version"];
 
     private static readonly Dictionary<string, string[]> GitOptions = new()
     {
         ["add"] = ["--all", "-A"],
         ["branch"] = ["--all", "--delete", "--move", "--verbose", "-D", "-a", "-d", "-m", "-v", "-vv"],
         ["checkout"] = ["-b", "--detach"],
+        ["cherry-pick"] = ["--abort", "--continue", "--skip"],
         ["commit"] = ["--all", "--amend", "--message", "-a", "-m"],
         ["config"] = ["--get", "--global", "--list", "--unset"],
+        ["diff"] = ["--cached", "--name-only", "--name-status", "--staged", "--stat"],
         ["fetch"] = ["--all"],
-        ["log"] = ["--all", "--graph", "--oneline", "-n"],
+        ["log"] = ["--all", "--graph", "--oneline", "--patch", "--stat", "-n", "-p"],
         ["merge"] = ["--abort", "--ff-only", "--no-ff", "-m"],
         ["pull"] = ["--ff-only", "--no-rebase"],
-        ["push"] = ["--force", "--set-upstream", "-u"],
+        ["push"] = ["--force", "--set-upstream", "--tags", "-u"],
+        ["rebase"] = ["--abort", "--continue", "--skip"],
         ["remote"] = ["-v"],
         ["reset"] = ["--hard", "--mixed", "--soft"],
         ["restore"] = ["--source", "--staged", "-S"],
+        ["revert"] = ["--abort", "--continue", "--no-edit", "--skip"],
         ["rm"] = ["--cached", "-f", "-r"],
+        ["show"] = ["--oneline", "--stat"],
+        ["stash"] = ["--include-untracked", "--index", "--message", "-m", "-p", "-u"],
         ["status"] = ["--short", "-s"],
+        ["tag"] = ["--annotate", "--delete", "--force", "--list", "--message", "-a", "-d", "-f", "-l", "-m", "-n"],
         ["switch"] = ["--create", "--detach", "-C", "-c"]
     };
 
@@ -134,11 +142,21 @@ public static class Completer
                 if (repo is null) return [];
                 return args.Any(a => a is "-d" or "-D" or "-m" or "--delete" or "--move") || positional >= 1
                     ? Words(LocalBranches(repo)) : [];
-            case "merge" or "log" or "reset":
-                return repo is null ? [] : Words(LocalBranches(repo).Concat(RemoteBranches(repo)).Append("HEAD"));
+            case "merge" or "log" or "reset" or "show" or "diff" or "revert" or "cherry-pick" or "rebase":
+                return repo is null ? [] : Words(LocalBranches(repo).Concat(RemoteBranches(repo)).Concat(Tags(repo)).Append("HEAD"));
+            case "tag":
+                if (repo is null || last is "-m" or "--message") return [];
+                return args.Any(a => a is "-d" or "--delete") ? Words(Tags(repo))
+                    : positional >= 1 ? Words(LocalBranches(repo).Concat(RemoteBranches(repo)).Append("HEAD")) : [];
+            case "stash":
+                if (positional == 0) return Words(["apply", "clear", "drop", "list", "pop", "push", "show"]);
+                return repo is not null && positional == 1 && args.First(a => !a.StartsWith('-')) is "apply" or "drop" or "pop" or "show"
+                    ? Words(StashEntries(repo)) : [];
+            case "reflog":
+                return repo is null ? [] : Words(LocalBranches(repo).Append("HEAD"));
             case "push":
                 if (repo is null) return [];
-                return positional == 0 ? Words(Remotes(repo)) : Words(LocalBranches(repo));
+                return positional == 0 ? Words(Remotes(repo)) : Words(LocalBranches(repo).Concat(Tags(repo)));
             case "pull" or "fetch":
                 if (repo is null) return [];
                 return positional == 0 ? Words(Remotes(repo)) : Words(RemoteBranchesOf(repo, args.First(a => !a.StartsWith('-'))));
@@ -172,6 +190,12 @@ public static class Completer
 
     private static IEnumerable<string> RemoteBranchesOf(Repository repo, string remote) =>
         RemoteBranches(repo).Where(r => r.StartsWith(remote + "/")).Select(r => r[(remote.Length + 1)..]);
+
+    private static IEnumerable<string> Tags(Repository repo) =>
+        repo.Refs.Keys.Where(r => r.StartsWith("refs/tags/")).Select(r => r["refs/tags/".Length..]);
+
+    private static IEnumerable<string> StashEntries(Repository repo) =>
+        Enumerable.Range(0, repo.Reflogs.TryGetValue("refs/stash", out var log) ? log.Count : 0).Select(n => $"stash@{{{n}}}");
 
     private static IEnumerable<string> Remotes(Repository repo) =>
         repo.Config.Keys.Where(k => k.StartsWith("remote.") && k.EndsWith(".url")).Select(k => k["remote.".Length..^".url".Length]);

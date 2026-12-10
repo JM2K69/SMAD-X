@@ -21,7 +21,7 @@ public sealed class CommitGraph
     /// <summary>Le graphe de tous les commits accessibles depuis les références et HEAD (comme « git log --all »).</summary>
     public static CommitGraph Build(Repository repo)
     {
-        var starts = repo.Refs.Where(r => !r.Key.StartsWith("refs/stash")).Select(r => r.Value).ToList();
+        var starts = repo.Refs.Where(r => !r.Key.StartsWith("refs/stash")).Select(r => repo.CommitOf(r.Value)).OfType<ObjectId>().ToList();
         if (repo.Head is { } head) starts.Add(head);
         var order = Topological(repo, GitCli.Walk(repo, starts));
 
@@ -98,7 +98,7 @@ public sealed class CommitGraph
             labels.Add(new GraphLabel("HEAD", LabelKind.Head));
         foreach (var (name, target) in repo.Refs)
         {
-            if (!target.Equals(id)) continue;
+            if (!repo.Peel(target).Equals(id)) continue;
             if (name.StartsWith("refs/heads/"))
             {
                 var current = name == repo.HeadRef;

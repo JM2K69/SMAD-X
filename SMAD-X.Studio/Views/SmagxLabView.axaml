@@ -170,6 +170,10 @@
                                         <TextBox Classes="mono" Text="{Binding Value}" PlaceholderText="{}{name}"/>
                                     </StackPanel>
                                 </Grid>
+                                <StackPanel IsVisible="{Binding ShowTagMessage}">
+                                    <TextBlock Classes="label" Text="{Binding [Smagx.TagMessage], Source={StaticResource S}}"/>
+                                    <TextBox Classes="mono" Text="{Binding Value}" PlaceholderText="{Binding [Smagx.TagMessage.Placeholder], Source={StaticResource S}}"/>
+                                </StackPanel>
                                 <StackPanel IsVisible="{Binding ShowCount}">
                                     <TextBlock Classes="label" Text="{Binding [Smagx.Count], Source={StaticResource S}}"/>
                                     <NumericUpDown Minimum="1" Maximum="100" FormatString="0" Value="{Binding Count}" Width="120" HorizontalAlignment="Left"/>

@@ -3,15 +3,17 @@ using SMADX.Models;
 namespace SMAGX.Labs;
 
 /// <summary>
-/// Les scénarios fournis avec SMAG-X, un parcours à difficulté croissante : sept seul (du premier commit à la
-/// réécriture de l'historique, en passant par la forge et SSH), puis trois à deux (sur un SMAG-X, ou sur deux en
-/// réseau). Leur solution n'est pas ici : les tests la jouent et vérifient que chaque objectif est atteint.
+/// Les scénarios fournis avec SMAG-X, un parcours à difficulté croissante : douze seul (du premier commit à la
+/// réécriture de l'historique, en passant par la forge et SSH, les versions, le stash, le revert, le reflog et le
+/// rebase), puis trois à deux (sur un SMAG-X, ou sur deux en réseau). Leur solution n'est pas ici : les tests la jouent
+/// et vérifient que chaque objectif est atteint.
 /// </summary>
-public static class SmagxBuiltInLabs
+public static partial class SmagxBuiltInLabs
 {
     public static IReadOnlyList<SmagxLab> All() =>
     [
-        FirstSteps(), ThreeAreas(), BranchAndMerge(), Conflict(), Publish(), Contribute(), BackInTime(),
+        FirstSteps(), ThreeAreas(), BranchAndMerge(), Conflict(), Publish(), Contribute(), ReleaseVersion(), PutAside(),
+        BackInTime(), UndoPublished(), RecoverLost(), RebaseBeforeMerge(),
         PairWork(), PairConflict(), PairReview()
     ];
 
@@ -458,12 +460,12 @@ public static class SmagxBuiltInLabs
         ]
     };
 
-    // ─── 7. Remonter le temps ───────────────────────────────────────────────
+    // ─── 9. Remonter le temps ───────────────────────────────────────────────
 
     public static SmagxLab BackInTime() => new()
     {
         Id = "remonter-le-temps",
-        Step = 7,
+        Step = 9,
         Level = LabLevel.Advanced,
         DurationMinutes = 25,
         Title = L("Remonter le temps", "Going back in time"),
@@ -585,12 +587,12 @@ public static class SmagxBuiltInLabs
         This scenario is played **by two on this SMAG-X** (one workstation per role, in tabs) or **on two SMAG-X**: Alice's serves the forge, Bob's joins it (**Pair work…**).
         """;
 
-    // ─── 8. Travailler à deux ───────────────────────────────────────────────
+    // ─── 13. Travailler à deux ───────────────────────────────────────────────
 
     public static SmagxLab PairWork() => new()
     {
         Id = "a-deux",
-        Step = 8,
+        Step = 13,
         Level = LabLevel.Intermediate,
         DurationMinutes = 30,
         Title = L("Travailler à deux sur un projet", "Working by two on a project"),
@@ -654,12 +656,12 @@ public static class SmagxBuiltInLabs
         ]
     };
 
-    // ─── 9. Un conflit à deux ───────────────────────────────────────────────
+    // ─── 14. Un conflit à deux ───────────────────────────────────────────────
 
     public static SmagxLab PairConflict() => new()
     {
         Id = "conflit-a-deux",
-        Step = 9,
+        Step = 14,
         Level = LabLevel.Advanced,
         DurationMinutes = 30,
         Title = L("Un conflit à deux", "A conflict by two"),
@@ -728,12 +730,12 @@ public static class SmagxBuiltInLabs
         ]
     };
 
-    // ─── 10. Une branche relue, puis fusionnée ──────────────────────────────
+    // ─── 15. Une branche relue, puis fusionnée ──────────────────────────────
 
     public static SmagxLab PairReview() => new()
     {
         Id = "branche-relue",
-        Step = 10,
+        Step = 15,
         Level = LabLevel.Advanced,
         DurationMinutes = 30,
         Title = L("Une branche relue, puis fusionnée", "A branch reviewed, then merged"),
@@ -746,7 +748,7 @@ public static class SmagxBuiltInLabs
             ## La mission
 
             - **Bob** ajoute `tarifs.html` sur sa branche `tarifs` et publie cette branche sur la forge.
-            - **Alice** récupère la branche de Bob, la relit (son historique, ses fichiers), la fusionne dans son `main` et envoie `main`.
+            - **Alice** récupère la branche de Bob, la relit (les commits qu'elle apporte, et ce qu'ils changent), la fusionne dans son `main` et envoie `main`.
             - **Bob** met son `main` à jour, puis supprime sa branche `tarifs`, devenue inutile.
             """ + PairNote,
             """
@@ -757,7 +759,7 @@ public static class SmagxBuiltInLabs
             ## The mission
 
             - **Bob** adds `tarifs.html` on his `tarifs` branch and publishes this branch on the forge.
-            - **Alice** gets Bob's branch, reviews it (its history, its files), merges it into her `main` and sends `main`.
+            - **Alice** gets Bob's branch, reviews it (the commits it brings, and what they change), merges it into her `main` and sends `main`.
             - **Bob** updates his `main`, then deletes his `tarifs` branch, no longer needed.
             """ + PairNoteEn),
         Roles =
@@ -772,7 +774,8 @@ public static class SmagxBuiltInLabs
                 L("git push, en nommant la branche ; la forge propose alors une demande de fusion.", "git push, naming the branch; the forge then suggests a merge request."),
                 new SmagxCheck { Type = SmagxCheckType.ForgeBranch, Project = "classe/agence", Branch = "tarifs" }),
             O("fusion-alice", 2, L("Le main d'Alice contient tarifs.html", "Alice's main contains tarifs.html"),
-                L("git fetch récupère origin/tarifs ; git merge le réunit à main.", "git fetch gets origin/tarifs; git merge joins it to main."),
+                L("git fetch récupère origin/tarifs ; git log main..origin/tarifs liste ses commits, git diff main...origin/tarifs montre ce qu'ils changent ; git merge la réunit à main.",
+                    "git fetch gets origin/tarifs; git log main..origin/tarifs lists its commits, git diff main...origin/tarifs shows what they change; git merge joins it to main."),
                 new SmagxCheck { Type = SmagxCheckType.FileInCommit, Role = "alice", Repo = "projet/agence", Branch = "main", File = "tarifs.html" }),
             O("forge-main", 2, L("main contient tarifs.html sur la forge", "main contains tarifs.html on the forge"),
                 L("Alice envoie son main.", "Alice sends her main."),

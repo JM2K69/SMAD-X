@@ -1,0 +1,75 @@
+# Voir les changements : git diff (répertoire, index, HEAD, révisions, --stat, chemins), git show, git log -p
+$ git config --global user.name "Alice Martin"
+$ git config --global user.email alice@lycee.example
+$ git config --global init.defaultBranch main
+$ git init
+$ git diff
+write tarifs.txt Café 1,20\nThé 1,50\nChocolat 1,80\n
+write lisezmoi.txt Les tarifs de la cafétéria\n
+$ git diff
+$ git add .
+$ git diff
+$ git diff --staged
+$ git commit -m "Tarifs"
+append tarifs.txt Jus 2,00\n
+$ git diff
+$ git diff --stat
+$ git add tarifs.txt
+$ git diff
+$ git diff --cached
+$ git diff HEAD
+$ git commit -m "Ajoute le jus"
+write tarifs.txt Café 1,30\nThé 1,50\nChocolat 1,80\nJus 2,00\n
+$ git diff
+$ git diff tarifs.txt
+$ git diff -- lisezmoi.txt
+$ git commit -am "Café plus cher"
+$ git show
+$ git show --stat
+$ git show HEAD~1
+$ git show --oneline
+$ git diff HEAD~2 HEAD
+$ git diff HEAD~2..HEAD --stat
+$ git diff HEAD~1
+$ git log -p
+$ git log -p -1
+$ git log --stat -1
+$ git show HEAD:tarifs.txt
+write menu.txt Menu du jour\n\nEntrée\nSalade verte\n\nPlat\nPoulet rôti\nFrites\n\nDessert\nTarte aux pommes\nYaourt\n
+$ git add menu.txt
+$ git commit -m "Menu"
+write menu.txt Menu du jour\n\nEntrée\nSalade composée\n\nPlat\nPoulet rôti\nFrites\n\nDessert\nTarte aux poires\nYaourt\n
+$ git diff
+write menu.txt Menu du jour\n\nEntrée\nSalade composée\n\nPlat\nPoulet rôti\nFrites\n\nDessert\nTarte aux poires\nYaourt\nFromage
+$ git diff
+$ git diff --stat
+$ git commit -am "Menu de lundi"
+write recette.txt Recette du gâteau\n\nIngrédients\n200 g de farine\n100 g de sucre\n3 oeufs\n\nPréparation\nMélanger la farine et le sucre\nAjouter les oeufs\nCuire 30 minutes\nLaisser refroidir\n\n  Astuce\n  Servir tiède\nBon appétit\n
+$ git add recette.txt
+$ git commit -m "Recette"
+write recette.txt Recette du gâteau\n\nIngrédients\n250 g de farine\n100 g de sucre\n3 oeufs\n\nPréparation\nMélanger la farine et le sucre\nAjouter les oeufs\nCuire 35 minutes\nLaisser refroidir\n\n  Astuce\n  Servir tiède\nBon appétit\n
+$ git diff
+$ git commit -am "Recette ajustée"
+write recette.txt Recette du gâteau\n\nIngrédients\n250 g de farine\n100 g de sucre\n3 oeufs\n\nPréparation\nMélanger la farine et le sucre\nAjouter les oeufs\nCuire 35 minutes\nLaisser refroidir\n\n  Astuce\n  Servir froid\nBon appétit\n
+$ git diff
+write recette.txt Recette du gâteau\n\nIngrédients pour 6\n250 g de farine\n100 g de sucre\n3 oeufs\n\nPréparation\nMélanger la farine et le sucre\nAjouter les oeufs\nCuire 35 minutes\nLaisser refroidir\n\n  Astuce\n  Servir froid\nBon appétit\n
+$ git diff
+$ git diff --stat
+$ git commit -am "Pour 6"
+mkdir doc
+write doc/guide.txt Lire les tarifs avant de commander\n
+delete lisezmoi.txt
+$ git add -A
+$ git diff --staged
+$ git diff --staged --stat
+$ git commit -m "Guide"
+$ git show
+$ mv doc/guide.txt doc/aide.txt
+$ git add -A
+$ git diff --staged
+$ git diff --staged --stat
+$ git commit -m "Renomme le guide"
+$ git show --stat
+$ git diff nexistepas
+$ git show nexistepas
+$ git diff HEAD~10

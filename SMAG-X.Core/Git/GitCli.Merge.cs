@@ -38,11 +38,13 @@ public static partial class GitCli
         }
         var who = c.Identity();
         var head = repo.Head;
+        // Le reflog nomme l'opération : « pull: Fast-forward » pour une fusion lancée par git pull
+        var action = pullMessage is not null ? "pull" : $"merge {name}";
 
         if (head is null)
         {
             if (!SwitchTree(c, new(StringComparer.Ordinal), repo.Files(theirs), "merge")) return 2;
-            MoveHead(repo, theirs, who ?? Fallback(c), $"merge {name}: Fast-forward");
+            MoveHead(repo, theirs, who ?? Fallback(c), $"{action}: Fast-forward");
             return 0;
         }
         if (repo.IsAncestor(theirs, head.Value))
@@ -56,7 +58,7 @@ public static partial class GitCli
             c.Out.Write($"Updating {head.Value.Short}..{theirs.Short}\nFast-forward\n");
             var before = repo.Files(head);
             if (!SwitchTree(c, before, repo.Files(theirs), "merge")) return 1;
-            MoveHead(repo, theirs, who ?? Fallback(c), $"merge {name}: Fast-forward");
+            MoveHead(repo, theirs, who ?? Fallback(c), $"{action}: Fast-forward");
             c.Out.Write(Stat(repo, before, repo.Files(theirs)));
             return 0;
         }
@@ -71,55 +73,13 @@ public static partial class GitCli
         var baseFiles = bases.Count > 0 ? repo.Files(bases[0]) : new Dictionary<string, TreeEntry>(StringComparer.Ordinal);
         var ours = repo.Files(head);
         var theirsFiles = repo.Files(theirs);
-        var result = new Dictionary<string, TreeEntry>(StringComparer.Ordinal);
-        var conflicts = new Dictionary<string, (TreeEntry? Base, TreeEntry? Ours, TreeEntry? Theirs, byte[]? Content)>(StringComparer.Ordinal);
-        var messages = new StringBuilder();
+        var (result, conflicts, mergeOutput) = MergeTrees(repo, baseFiles, ours, theirsFiles, "HEAD", name);
+        if (!ApplyMerge(c, ours, result, conflicts, "merge")) return 2;
 
-        foreach (var path in baseFiles.Keys.Union(ours.Keys).Union(theirsFiles.Keys).Order(StringComparer.Ordinal))
-        {
-            var b = baseFiles.GetValueOrDefault(path);
-            var o = ours.GetValueOrDefault(path);
-            var t = theirsFiles.GetValueOrDefault(path);
-            if (Same(o, t)) { if (o is not null) result[path] = o; continue; }
-            if (Same(o, b)) { if (t is not null) result[path] = t; continue; }
-            if (Same(t, b)) { if (o is not null) result[path] = o; continue; }
-            if (o is not null && t is not null)
-            {
-                messages.Append($"Auto-merging {path}\n");
-                var merged = ThreeWayMerge.Merge(b is null ? null : Data(repo, b), Data(repo, o), Data(repo, t), "HEAD", name);
-                if (merged.Conflict)
-                {
-                    messages.Append(b is null ? $"CONFLICT (add/add): Merge conflict in {path}\n" : $"CONFLICT (content): Merge conflict in {path}\n");
-                    conflicts[path] = (b, o, t, merged.Content);
-                }
-                else result[path] = new TreeEntry(o.Mode, path, repo.Objects.Put(new Blob(merged.Content)));
-                continue;
-            }
-            // Modifié d'un côté, supprimé de l'autre
-            var kept = o ?? t!;
-            messages.Append(o is null
-                ? $"CONFLICT (modify/delete): {path} deleted in HEAD and modified in {name}.  Version {name} of {path} left in tree.\n"
-                : $"CONFLICT (modify/delete): {path} deleted in {name} and modified in HEAD.  Version HEAD of {path} left in tree.\n");
-            conflicts[path] = (b, o, t, Data(repo, kept));
-        }
-
-        // Le répertoire de travail ne doit rien perdre : les chemins que la fusion touche doivent être propres
-        var touched = ours.Keys.Union(result.Keys).Union(conflicts.Keys)
-            .Where(p => conflicts.ContainsKey(p) || !Same(ours.GetValueOrDefault(p), result.GetValueOrDefault(p))).ToList();
-        var target = new Dictionary<string, TreeEntry>(result, StringComparer.Ordinal);
-        foreach (var (path, conflict) in conflicts)
-            target[path] = new TreeEntry((conflict.Ours ?? conflict.Theirs)!.Mode, path, repo.Objects.Put(new Blob(conflict.Content!)));
-        if (!SwitchTree(c, ours, target, "merge")) return 2;
-
-        c.Out.Write(messages.ToString());
+        c.Out.Write(mergeOutput);
         var defaultMessage = pullMessage?["--pull-message=".Length..] ?? MergeMessage(repo, name);
         if (conflicts.Count > 0)
         {
-            foreach (var (path, conflict) in conflicts)
-            {
-                IndexEntry? Stage(TreeEntry? e) => e is null ? null : new IndexEntry(path, e.Mode, e.Id);
-                repo.Index.SetConflict(path, Stage(conflict.Base), Stage(conflict.Ours), Stage(conflict.Theirs));
-            }
             repo.MergeHead = theirs;
             repo.MergeMessage = (message is null ? defaultMessage : message + "\n") + "\n# Conflicts:\n" + string.Concat(conflicts.Keys.Select(p => "#\t" + p + "\n"));
             c.Out.Write("Automatic merge failed; fix conflicts and then commit the result.\n");
@@ -132,10 +92,79 @@ public static partial class GitCli
         var tree = repo.WriteTree(result.Select(r => (r.Key, r.Value.Mode, r.Value.Id)));
         var commit = new Commit(tree, [head.Value, theirs], who, who, commitMessage);
         var id = repo.Objects.Put(commit);
-        MoveHead(repo, id, who, $"merge {name}: Merge made by the 'ort' strategy.");
+        MoveHead(repo, id, who, $"{action}: Merge made by the 'ort' strategy.");
         c.Out.Write("Merge made by the 'ort' strategy.\n");
         c.Out.Write(Stat(repo, ours, repo.Files(id)));
         return 0;
+    }
+
+    /// <summary>Un fichier en conflit après une fusion : ses trois versions et le contenu à marqueurs laissé dans le répertoire.</summary>
+    internal sealed record FileConflict(TreeEntry? Base, TreeEntry? Ours, TreeEntry? Theirs, byte[] Content);
+
+    /// <summary>
+    /// La fusion à trois voies de deux arbres (stratégie « ort ») : le résultat sans conflit, les conflits, et les lignes
+    /// « Auto-merging » et « CONFLICT » que Git écrit. Les étiquettes nomment les deux côtés dans les marqueurs.
+    /// </summary>
+    internal static (Dictionary<string, TreeEntry> Result, SortedDictionary<string, FileConflict> Conflicts, string Output) MergeTrees(
+        Repository repo, Dictionary<string, TreeEntry> baseFiles, Dictionary<string, TreeEntry> ours, Dictionary<string, TreeEntry> theirsFiles,
+        string oursLabel, string theirsLabel)
+    {
+        var result = new Dictionary<string, TreeEntry>(StringComparer.Ordinal);
+        var conflicts = new SortedDictionary<string, FileConflict>(StringComparer.Ordinal);
+        var messages = new StringBuilder();
+        foreach (var path in baseFiles.Keys.Union(ours.Keys).Union(theirsFiles.Keys).Order(StringComparer.Ordinal))
+        {
+            var b = baseFiles.GetValueOrDefault(path);
+            var o = ours.GetValueOrDefault(path);
+            var t = theirsFiles.GetValueOrDefault(path);
+            if (Same(o, t)) { if (o is not null) result[path] = o; continue; }
+            if (Same(o, b)) { if (t is not null) result[path] = t; continue; }
+            if (Same(t, b)) { if (o is not null) result[path] = o; continue; }
+            if (o is not null && t is not null)
+            {
+                messages.Append($"Auto-merging {path}\n");
+                var merged = ThreeWayMerge.Merge(b is null ? null : Data(repo, b), Data(repo, o), Data(repo, t), oursLabel, theirsLabel);
+                if (merged.Conflict)
+                {
+                    messages.Append(b is null ? $"CONFLICT (add/add): Merge conflict in {path}\n" : $"CONFLICT (content): Merge conflict in {path}\n");
+                    conflicts[path] = new FileConflict(b, o, t, merged.Content);
+                }
+                else result[path] = new TreeEntry(o.Mode, path, repo.Objects.Put(new Blob(merged.Content)));
+                continue;
+            }
+            // Modifié d'un côté, supprimé de l'autre
+            var kept = o ?? t!;
+            messages.Append(o is null
+                ? $"CONFLICT (modify/delete): {path} deleted in {oursLabel} and modified in {theirsLabel}.  Version {theirsLabel} of {path} left in tree.\n"
+                : $"CONFLICT (modify/delete): {path} deleted in {theirsLabel} and modified in {oursLabel}.  Version {oursLabel} of {path} left in tree.\n");
+            conflicts[path] = new FileConflict(b, o, t, Data(repo, kept));
+        }
+        return (result, conflicts, messages.ToString());
+    }
+
+    /// <summary>
+    /// Écrit le résultat d'une fusion dans l'index et le répertoire de travail (les fichiers en conflit avec leurs
+    /// marqueurs), sauf si des modifications locales seraient écrasées : Git refuse alors, et rien ne change.
+    /// </summary>
+    internal static bool ApplyMerge(GitContext c, Dictionary<string, TreeEntry> ours, Dictionary<string, TreeEntry> result,
+        SortedDictionary<string, FileConflict> conflicts, string operation)
+    {
+        var repo = c.Repo;
+        var target = new Dictionary<string, TreeEntry>(result, StringComparer.Ordinal);
+        foreach (var (path, conflict) in conflicts)
+            target[path] = new TreeEntry((conflict.Ours ?? conflict.Theirs)!.Mode, path, repo.Objects.Put(new Blob(conflict.Content)));
+        if (!SwitchTree(c, ours, target, operation)) return false;
+        StageConflicts(repo, conflicts);
+        return true;
+    }
+
+    internal static void StageConflicts(Repository repo, SortedDictionary<string, FileConflict> conflicts)
+    {
+        foreach (var (path, conflict) in conflicts)
+        {
+            IndexEntry? Stage(TreeEntry? e) => e is null ? null : new IndexEntry(path, e.Mode, e.Id);
+            repo.Index.SetConflict(path, Stage(conflict.Base), Stage(conflict.Ours), Stage(conflict.Theirs));
+        }
     }
 
     /// <summary>Le message d'une fusion : « Merge branch 'feature' », suivi de « into dev » hors de la branche principale.</summary>

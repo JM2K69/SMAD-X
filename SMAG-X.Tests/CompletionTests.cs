@@ -45,6 +45,24 @@ public class CompletionTests
     [InlineData("ssh-keygen -t ed", "ssh-keygen -t ed25519 ")]
     public void Tab_CompletesLikeBash(string typed, string expected) => Assert.Equal(expected, Tab(Station().Ws, typed).Line);
 
+    [Theory]
+    [InlineData("git cherry-p", "git cherry-pick ")]
+    [InlineData("git reb", "git rebase ")]
+    [InlineData("git rebase --con", "git rebase --continue ")]
+    [InlineData("git show v", "git show v1.0 ")]
+    [InlineData("git diff --sta", "git diff --sta")]
+    [InlineData("git tag -d v", "git tag -d v1.0 ")]
+    [InlineData("git push origin v", "git push origin v1.0 ")]
+    [InlineData("git stash dr", "git stash drop ")]
+    [InlineData("git stash pop st", "git stash pop stash@{0} ")]
+    public void Tab_CompletesTheHistoryCommands(string typed, string expected)
+    {
+        var (ws, shell) = Station();
+        shell.Run("git tag v1.0");
+        shell.Run("git stash");
+        Assert.Equal(expected, Tab(ws, typed).Line);
+    }
+
     [Fact]
     public void Ambiguous_KeepsTheLine_AndListsTheChoices()
     {

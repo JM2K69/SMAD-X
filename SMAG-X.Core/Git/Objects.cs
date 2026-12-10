@@ -27,7 +27,7 @@ public readonly record struct ObjectId(string Hex)
         : throw new FormatException($"identifiant d'objet invalide : {(hex is { Length: > 48 } ? hex[..48] + "…" : hex)}");
 }
 
-public enum ObjectKind { Blob, Tree, Commit }
+public enum ObjectKind { Blob, Tree, Commit, Tag }
 
 /// <summary>Un objet Git : son type et son contenu, tels que Git les hache (« type taille\0contenu »).</summary>
 public abstract class GitObject
@@ -40,6 +40,7 @@ public abstract class GitObject
     {
         ObjectKind.Blob => "blob",
         ObjectKind.Tree => "tree",
+        ObjectKind.Tag => "tag",
         _ => "commit"
     };
 }
@@ -139,6 +140,24 @@ public sealed class Commit(ObjectId tree, IReadOnlyList<ObjectId> parents, Signa
         text.Append('\n').Append(Message);
         return Encoding.UTF8.GetBytes(text.ToString());
     }
+}
+
+/// <summary>
+/// Une étiquette annotée (« git tag -a ») : l'objet visé et son type, le nom, l'auteur de l'étiquette (tagger) et le
+/// message, écrits comme Git les hache.
+/// </summary>
+public sealed class Tag(ObjectId target, string targetType, string name, Signature tagger, string message) : GitObject
+{
+    public ObjectId Target { get; } = target;
+    public string TargetType { get; } = targetType;
+    public string Name { get; } = name;
+    public Signature Tagger { get; } = tagger;
+    public string Message { get; } = message;
+
+    public override ObjectKind Kind => ObjectKind.Tag;
+
+    public override byte[] Body() =>
+        Encoding.UTF8.GetBytes($"object {Target.Hex}\ntype {TargetType}\ntag {Name}\ntagger {Tagger.Raw}\n\n{Message}");
 }
 
 /// <summary>La base d'objets d'un dépôt (le dossier .git/objects), en mémoire.</summary>

@@ -1,0 +1,61 @@
+# Annuler un commit publié : git revert (simple, suppression de fichier, conflit, --abort, --continue, --no-edit, revert d'un revert, changements locaux), git reflog
+forge classe/site
+$ git config --global user.name "Alice Martin"
+$ git config --global user.email alice@lycee.example
+$ cd ..
+$ git clone git@gitlab.example:classe/site.git
+$ cd site
+write index.html <h1>Accueil</h1>\n
+$ git add .
+$ git commit -m "Accueil"
+write horaires.html <p>Ouvert de 8 h à 17 h</p>\n
+$ git add .
+$ git commit -m "Horaires"
+append index.html <p>Promo -50 % sur tout</p>\n
+$ git commit -am "Promo erronée"
+$ git push -u origin main
+$ git revert HEAD
+$ git log --oneline
+$ git show
+$ git status
+$ git push
+$ git revert HEAD~2
+$ git log --oneline
+$ git reset --hard HEAD~1
+$ git reflog
+$ git reflog -3
+$ git reset --hard HEAD@{1}
+$ git log --oneline
+$ git reset --hard origin/main
+$ git reflog -4
+$ git revert --no-edit HEAD
+$ git log --oneline
+$ git show --stat
+$ git reset --hard HEAD~1
+append index.html <p>Tarifs : 1 €</p>\n
+$ git commit -am "Tarifs"
+write index.html <h1>Accueil</h1>\n<p>Tarifs : 2 €</p>\n
+$ git commit -am "Tarifs à 2 €"
+$ git revert HEAD~1
+$ git status
+$ git status -s
+$ git diff
+$ git revert --continue
+$ git revert --abort
+$ git status -s
+$ git log --oneline
+$ git revert HEAD~1
+write index.html <h1>Accueil</h1>\n
+$ git add index.html
+$ git status
+$ git revert --continue
+$ git log --oneline
+$ git show --stat
+$ git push
+$ git revert --abort
+$ git revert --continue
+$ git revert nexistepas
+$ git revert
+append index.html <p>Plan</p>\n
+$ git revert HEAD
+$ git reflog -3

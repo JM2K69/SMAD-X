@@ -142,6 +142,13 @@ public static class SmagxLabGrader
             {
                 if (repo is null) return (false, noRepo);
                 if (repo.MergeHead is not null) return (false, c.T("Une fusion est encore en cours.", "A merge is still in progress."));
+                if (repo.Sequencer is { } running)
+                    return (false, running.Kind switch
+                    {
+                        SequencerKind.Revert => c.T("Un revert est encore en cours.", "A revert is still in progress."),
+                        SequencerKind.CherryPick => c.T("Un cherry-pick est encore en cours.", "A cherry-pick is still in progress."),
+                        _ => c.T("Un rebase est encore en cours.", "A rebase is still in progress.")
+                    });
                 var status = Status.Compute(ws!, repo);
                 return (repo.Head is not null && status.WorkTreeClean,
                     c.T("Des modifications attendent encore.", "Changes are still waiting."));
@@ -237,9 +244,54 @@ public static class SmagxLabGrader
                 return (local is not null && Equals(local, remote),
                     c.T($"{Where()} du poste et celle de la forge ne pointent pas sur le même commit.", $"{Where()} on the workstation and on the forge do not point to the same commit."));
             }
+            case SmagxCheckType.TagExists:
+                return repo is null ? (false, noRepo) : TagIn(c, repo, Tip(repo), check, "");
+            case SmagxCheckType.ForgeTag:
+            {
+                var project = c.Project(check.Host, check.Project ?? "");
+                if (project is null) return (false, c.T($"Pas de projet {check.Project} sur la forge.", $"No project {check.Project} on the forge."));
+                return TagIn(c, project, Tip(project), check, c.T(" sur la forge", " on the forge"));
+            }
+            case SmagxCheckType.StashEmpty:
+            {
+                if (repo is null) return (false, noRepo);
+                var count = repo.Refs.ContainsKey("refs/stash") && repo.Reflogs.TryGetValue("refs/stash", out var stashes) ? stashes.Count : 0;
+                return (count == 0, check.Not
+                    ? c.T("Aucune modification n'a été mise de côté (git stash).", "No change has been put aside (git stash).")
+                    : c.T($"{count} modification(s) attendent encore dans le stash.", $"{count} change(s) are still waiting in the stash."));
+            }
+            case SmagxCheckType.CommitReverted:
+            {
+                if (repo is null) return (false, noRepo);
+                if (Tip(repo) is not { } tip) return (false, c.T($"{Where()} n'a pas de commit.", $"{Where()} has no commit."));
+                var history = repo.Ancestors([tip]);
+                var targets = history.Where(id => repo.GetCommit(id).Subject == check.Text).Select(id => $"This reverts commit {id.Hex}.").ToList();
+                var reverted = targets.Count > 0 && history.Any(id => targets.Any(t => repo.GetCommit(id).Message.Contains(t, StringComparison.Ordinal)));
+                return (reverted, check.Not
+                    ? c.T($"Le commit « {check.Text} » a été annulé par un revert dans {Where()}.", $"Commit \"{check.Text}\" was reverted in {Where()}.")
+                    : c.T($"Aucun revert du commit « {check.Text} » dans {Where()}.", $"No revert of commit \"{check.Text}\" in {Where()}."));
+            }
             default:
                 return (false, "");
         }
+    }
+
+    // Une étiquette : présente, et sur le dernier commit de la branche demandée
+    private static (bool, string) TagIn(Context c, Repository repo, ObjectId? tip, SmagxCheck check, string where)
+    {
+        var name = check.Text ?? "";
+        if (!repo.Refs.TryGetValue("refs/tags/" + name, out var id))
+            return (false, c.T($"Pas d'étiquette {name}{where}.", $"No tag {name}{where}."));
+        if (check.Branch is { } branch && !Equals(repo.CommitOf(id), tip))
+            return (false, c.T($"L'étiquette {name}{where} n'est pas sur le dernier commit de {branch}.", $"Tag {name}{where} is not on the last commit of {branch}."));
+        if (check.Value is { } message)
+        {
+            if (!repo.Objects.TryGet<Tag>(id, out var tag))
+                return (false, c.T($"L'étiquette {name}{where} est légère : elle n'a pas de message.", $"Tag {name}{where} is lightweight: it has no message."));
+            if (tag.Message.Trim() != message.Trim())
+                return (false, c.T($"L'étiquette {name}{where} n'a pas le message attendu.", $"Tag {name}{where} does not have the expected message."));
+        }
+        return (true, c.T($"L'étiquette {name} existe{where}.", $"Tag {name} exists{where}."));
     }
 
     private static (bool, string) FileIn(Context c, Repository repo, ObjectId? tip, SmagxCheck check, string where)

@@ -4,7 +4,25 @@ Un scénario de SMAG-X est une mission sur un poste préparé : un dépôt déj�
 
 ## Le parcours
 
-**Scénarios…** ouvre le parcours : dix scénarios fournis avec SMAG-X, de difficulté croissante. Les sept premiers se jouent **seul** : du premier commit à la réécriture de l'historique, en passant par les branches, les conflits, la forge et SSH, puis la contribution à un projet sur GitHub. Les trois derniers se jouent **à deux** : travailler en même temps sur un projet, un conflit entre deux élèves, une branche relue puis fusionnée.
+**Scénarios…** ouvre le parcours : quinze scénarios fournis avec SMAG-X, de difficulté croissante. Les douze premiers se jouent **seul**, les trois derniers **à deux**. Chacun part d'un cas réel : une page publiée avec une faute, un fichier de mots de passe validé par erreur, une promotion sortie trop tôt, une branche à mettre à jour avant de la fusionner.
+
+| | Scénario | Ce qu'on y apprend |
+|---|---|---|
+| 1 | Premiers pas | se présenter à Git, créer un dépôt, les premiers commits |
+| 2 | Les trois zones | le répertoire de travail, l'index et le dépôt ; annuler une modification ; ignorer un fichier |
+| 3 | Une branche, puis la fusion | travailler sur une branche, puis la fusionner |
+| 4 | Résoudre un conflit | un conflit de fusion, ses marqueurs |
+| 5 | Publier sur la forge | la clé SSH, le dépôt distant, le premier envoi |
+| 6 | Contribuer à un projet sur GitHub | cloner un projet, publier une branche |
+| 7 | Publier une version | comparer deux versions, relire avant de valider, poser et publier une étiquette annotée |
+| 8 | Mettre de côté | le stash, pour un correctif urgent au milieu d'un travail en cours |
+| 9 | Remonter le temps | retirer un commit pas encore publié, ignorer un fichier déjà validé |
+| 10 | Annuler un commit publié | examiner un commit, l'annuler sans réécrire l'historique |
+| 11 | Retrouver un commit perdu | le reflog, rejouer des commits sur une branche |
+| 12 | Rebaser avant la fusion | rejouer une branche sur la dernière version publiée, un conflit pendant le rebase, un historique linéaire |
+| 13 | Travailler à deux sur un projet | deux élèves envoient sur le même projet |
+| 14 | Un conflit à deux | un conflit entre deux élèves |
+| 15 | Une branche relue, puis fusionnée | relire la branche d'un camarade avant de la fusionner |
 
 ![Le parcours des scénarios](../assets/screens/smagx-parcours.png)
 

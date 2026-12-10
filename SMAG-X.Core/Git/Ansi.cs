@@ -16,6 +16,8 @@ public static class Ansi
     public const string BoldGreen = "\u001b[1;32m";
     public const string BoldYellow = "\u001b[1;33m";
     public const string BoldCyan = "\u001b[1;36m";
+    public const string BoldMagenta = "\u001b[1;35m";
+    public const string RedBackground = "\u001b[41m";
 
     public static string Paint(string color, string text) => color + text + Reset;
 }

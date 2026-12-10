@@ -60,6 +60,37 @@ public sealed class GitIndex
 /// <summary>Une ligne du journal des références (reflog) : ancien et nouveau commit, auteur, message.</summary>
 public sealed record ReflogEntry(ObjectId? Old, ObjectId New, Signature Who, string Message);
 
+/// <summary>L'opération du séquenceur de Git interrompue par un conflit : revert, cherry-pick ou rebase.</summary>
+public enum SequencerKind { Revert, CherryPick, Rebase }
+
+/// <summary>
+/// Un revert, un cherry-pick ou un rebase en cours (le dossier .git/sequencer ou .git/rebase-merge de Git) : le commit
+/// arrêté sur un conflit, ceux qui restent, ceux déjà faits, et de quoi tout annuler.
+/// </summary>
+public sealed class SequencerState
+{
+    public required SequencerKind Kind { get; init; }
+
+    /// <summary>Le commit en cours d'application (REVERT_HEAD, CHERRY_PICK_HEAD, ou le pick arrêté du rebase), null s'il n'y en a plus.</summary>
+    public ObjectId? Current { get; set; }
+
+    /// <summary>Les commits qui restent à appliquer, dans l'ordre.</summary>
+    public List<ObjectId> Todo { get; } = [];
+
+    /// <summary>Les commits déjà traités (rebase : « Last commands done »).</summary>
+    public List<ObjectId> Done { get; } = [];
+
+    /// <summary>HEAD avant l'opération (ORIG_HEAD) : là où --abort ramène.</summary>
+    public required ObjectId OrigHead { get; init; }
+
+    /// <summary>Rebase : la branche rebasée (refs/heads/…) et le commit sur lequel elle est rejouée.</summary>
+    public string? HeadName { get; init; }
+    public ObjectId? Onto { get; init; }
+
+    /// <summary>Rebase : le nombre total de commits à rejouer (« Rebasing (2/3) »).</summary>
+    public int Total { get; set; }
+}
+
 /// <summary>Un dépôt Git : objets, références, HEAD, index et configuration locale. Le répertoire de travail est sur le poste.</summary>
 public sealed class Repository(string root, bool bare = false)
 {
@@ -81,6 +112,15 @@ public sealed class Repository(string root, bool bare = false)
 
     /// <summary>Le commit où HEAD a été détachée (« HEAD detached at », puis « detached from » après de nouveaux commits).</summary>
     public ObjectId? DetachedAt { get; set; }
+
+    /// <summary>
+    /// Ce qui a été tapé pour détacher HEAD (« v1.0 », « origin/main », « HEAD~1 ») : « git status » l'affiche s'il
+    /// désigne une référence, comme Git le relit dans le reflog.
+    /// </summary>
+    public string? DetachedName { get; set; }
+
+    /// <summary>Un revert, un cherry-pick ou un rebase interrompu par un conflit, ou null.</summary>
+    public SequencerState? Sequencer { get; set; }
 
     public GitIndex Index { get; } = new();
 
@@ -106,6 +146,16 @@ public sealed class Repository(string root, bool bare = false)
     public string? CurrentBranch => HeadRef is { } r && r.StartsWith("refs/heads/") ? r["refs/heads/".Length..] : null;
 
     public Commit GetCommit(ObjectId id) => Objects.Get<Commit>(id);
+
+    /// <summary>L'objet désigné, débarrassé de ses étiquettes annotées (git rev-parse x^{}) : le commit d'une étiquette.</summary>
+    public ObjectId Peel(ObjectId id)
+    {
+        for (var depth = 0; depth < 32 && Objects.TryGet<Tag>(id, out var tag); depth++) id = tag.Target;
+        return id;
+    }
+
+    /// <summary>Le commit d'une référence (étiquette annotée déroulée), ou null si elle ne mène pas à un commit présent.</summary>
+    public ObjectId? CommitOf(ObjectId id) => Objects.TryGet<Commit>(Peel(id), out _) ? Peel(id) : null;
 
     /// <summary>Le contenu d'un commit, à plat : chemin → entrée (mode et objet).</summary>
     public Dictionary<string, TreeEntry> Files(ObjectId? commit)
@@ -212,9 +262,10 @@ public sealed class Repository(string root, bool bare = false)
         var stack = new Stack<ObjectId>(starts);
         while (stack.Count > 0)
         {
-            var id = stack.Pop();
-            if (!seen.Add(id)) continue;
-            foreach (var parent in GetCommit(id).Parents) stack.Push(parent);
+            // Une étiquette annotée compte pour son commit ; un objet qui n'est pas un commit ne mène à rien
+            var id = Peel(stack.Pop());
+            if (!Objects.TryGet<Commit>(id, out var commit) || !seen.Add(id)) continue;
+            foreach (var parent in commit.Parents) stack.Push(parent);
         }
         return seen;
     }
