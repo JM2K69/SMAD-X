@@ -123,7 +123,7 @@ The window stays open alongside and is read again after each command. It shows w
 - **Serve my forge**: **Start the server** shows the computer's address and a six-digit **code**, drawn at random, to give to the classmate. The server listens on port **7878** (another free port if it is taken). If Windows asks for network access, allow private networks. Keep SMAG-X open.
 - **Join a classmate**: type their address and code, then **Connect**. Your workstations then use their forge; **Back to my forge** returns them to yours.
 
-A wrong code is refused like an unknown key (`Permission denied (publickey)`); a stopped server answers `Connection refused`.
+A wrong code is refused like an unknown key (`Permission denied (publickey)`); a stopped server answers `Connection refused`; a computer that does not answer at all (wrong address, computer turned off) gives `Connection timed out`, after 10 seconds.
 
 Pair work is for two, and the server protects itself from the other computers in the room:
 

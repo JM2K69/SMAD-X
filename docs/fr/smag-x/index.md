@@ -123,7 +123,7 @@ La fenêtre reste ouverte à côté et se relit après chaque commande. Elle mon
 - **Servir ma forge** : **Démarrer le serveur** affiche l'adresse de l'ordinateur et un **code** à six chiffres, tiré au hasard, à donner au camarade. Le serveur écoute sur le port **7878** (un autre port libre s'il est pris). Si Windows demande l'accès au réseau, autorisez les réseaux privés. Gardez SMAG-X ouvert.
 - **Rejoindre un camarade** : tapez son adresse et son code, puis **Se connecter**. Vos postes utilisent alors sa forge ; **Revenir à ma forge** les rend à la vôtre.
 
-Un code faux est refusé comme une clé inconnue (`Permission denied (publickey)`) ; un serveur arrêté répond `Connection refused`.
+Un code faux est refusé comme une clé inconnue (`Permission denied (publickey)`) ; un serveur arrêté répond `Connection refused` ; un ordinateur qui ne répond pas du tout (adresse fausse, ordinateur éteint) donne `Connection timed out`, au bout de 10 secondes.
 
 Le travail est à deux, et le serveur se protège des autres postes de la salle :
 

@@ -407,6 +407,13 @@ public sealed class RemoteForge(string address, int port, string code, string ho
     /// <summary>Délai pour toute la réponse : un faux serveur qui envoie un octet toutes les 14 s ne bloque plus le terminal.</summary>
     public static TimeSpan ResponseTimeout { get; set; } = TimeSpan.FromSeconds(30);
 
+    /// <summary>
+    /// Délai de connexion, au-delà duquel la forge est « Connection timed out ». Windows met environ 2 s à signaler un
+    /// port fermé (il réessaie après le refus), davantage sur un poste chargé : à 4 s, un serveur arrêté passait parfois
+    /// pour injoignable. La commande attend hors de l'interface, qui reste utilisable.
+    /// </summary>
+    public static TimeSpan ConnectTimeout { get; set; } = TimeSpan.FromSeconds(10);
+
     private ForgeResponse Call(ForgeRequest request)
     {
         request.Code = code;
@@ -415,7 +422,7 @@ public sealed class RemoteForge(string address, int port, string code, string ho
         try
         {
             using var client = new TcpClient();
-            if (!client.ConnectAsync(Address, Port).Wait(TimeSpan.FromSeconds(4)) || !client.Connected)
+            if (!client.ConnectAsync(Address, Port).Wait(ConnectTimeout) || !client.Connected)
                 throw new ForgeUnavailableException($"{Address}:{Port}");
             var stream = client.GetStream();
             using var writer = new StreamWriter(stream, new UTF8Encoding(false), leaveOpen: true) { AutoFlush = true };
