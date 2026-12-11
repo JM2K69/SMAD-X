@@ -75,7 +75,7 @@ public static partial class GitCli
         {
             if (args[i] == "-c" && i + 1 < args.Count) i += 2;
             else if (args[i] == "-C" && i + 1 < args.Count) { ws.Cwd = ws.Resolve(args[i + 1]); i += 2; }
-            else if (args[i] is "--version" or "-v") { r.Write("git version 2.55.0\n"); return 0; }
+            else if (args[i] is "--version" or "-v") { r.Write("git version 2.56.1\n"); return 0; }
             else break;
         }
         if (i >= args.Count)
@@ -134,7 +134,7 @@ public static partial class GitCli
 
     private static int Version(CommandResult r)
     {
-        r.Write("git version 2.55.0\n");
+        r.Write("git version 2.56.1\n");
         return 0;
     }
 

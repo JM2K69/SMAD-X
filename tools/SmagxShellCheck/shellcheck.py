@@ -8,10 +8,12 @@ lance une commande dans le dossier courant (cd compris). Les commandes tournent 
 la fin, en langue C, l'entrée vide (une question de -i reçoit la fin du fichier) ; « ls » est lancé en colonnes
 (ls -C, sur 500 colonnes), comme dans un terminal, sans tabulations (-T0) : à l'écran, les deux s'alignent pareil.
 
-Usage : python shellcheck.py <scénario.txt> <hôte ssh> > <scénario>.coreutils.txt
-L'hôte doit avoir bash et GNU coreutils ; rien n'est laissé sur lui.
+Usage : python shellcheck.py <scénario.txt> <hôte ssh | local> > <scénario>.coreutils.txt
+L'hôte doit avoir bash et GNU coreutils ; rien n'est laissé sur lui. « local » lance le bash de ce poste (sous Windows,
+celui de Git, ou celui que désigne la variable BASH), pour les commandes internes de bash comme echo.
 """
 import base64
+import os
 import subprocess
 import sys
 
@@ -85,8 +87,11 @@ def stream(tag, text):
 def main():
     scenario, host = sys.argv[1], sys.argv[2]
     # En octets : sous Windows, le mode texte changerait les fins de ligne du script en CRLF
-    result = subprocess.run(["ssh", "-o", "BatchMode=yes", host, "bash -s"], input=script(scenario).encode("utf-8"),
-                            capture_output=True)
+    if host == "local":
+        command = [os.environ.get("BASH", r"C:\Program Files\Git\bin\bash.exe" if os.name == "nt" else "bash"), "-s"]
+    else:
+        command = ["ssh", "-o", "BatchMode=yes", host, "bash -s"]
+    result = subprocess.run(command, input=script(scenario).encode("utf-8"), capture_output=True)
     if result.returncode != 0:
         raise SystemExit(result.stderr.decode("utf-8", "replace"))
     out = []

@@ -2,7 +2,7 @@ namespace SMAGX.Git;
 
 public static partial class GitCli
 {
-    /// <summary>Les commandes de Git 2.55 (git --list-cmds=main), parmi lesquelles il cherche la plus proche d'une faute de frappe.</summary>
+    /// <summary>Les commandes de Git 2.56.1 (git --list-cmds=main), parmi lesquelles il cherche la plus proche d'une faute de frappe.</summary>
     private static readonly string[] MainCommands =
     [
         "add", "am", "annotate", "apply", "archive", "backfill", "bisect", "blame", "branch", "bugreport", "bundle", "cat-file",

@@ -1,0 +1,73 @@
+$ echo Bonjour
+1 Bonjour
+= 0
+$ echo Bonjour > a.txt
+= 0
+$ cat a.txt
+1 Bonjour
+= 0
+$ echo Suite >> a.txt
+= 0
+$ cat a.txt
+1 Bonjour
+1 Suite
+= 0
+$ echo "<h1>Agence Méridien</h1>" > index.html
+= 0
+$ cat index.html
+1 <h1>Agence Méridien</h1>
+= 0
+$ echo '<p>Bienvenue</p>' >> index.html
+= 0
+$ cat index.html
+1 <h1>Agence Méridien</h1>
+1 <p>Bienvenue</p>
+= 0
+$ echo "<a href=\"contact.html\">Contact</a>" >> index.html
+= 0
+$ cat index.html
+1 <h1>Agence Méridien</h1>
+1 <p>Bienvenue</p>
+1 <a href="contact.html">Contact</a>
+= 0
+$ echo "a > b"
+1 a > b
+= 0
+$ echo 'x >> y'
+1 x >> y
+= 0
+$ echo un deux   trois > b.txt
+= 0
+$ cat b.txt
+1 un deux trois
+= 0
+$ echo un>c.txt
+= 0
+$ cat c.txt
+1 un
+= 0
+$ echo > d.txt avant
+= 0
+$ cat d.txt
+1 avant
+= 0
+$ echo a > e.txt > f.txt
+= 0
+$ cat e.txt
+= 0
+$ cat f.txt
+1 a
+= 0
+$ echo "deux mots" >"g.txt"
+= 0
+$ cat "g.txt"
+1 deux mots
+= 0
+$ echo secret.txt > .gitignore
+= 0
+$ cat .gitignore
+1 secret.txt
+= 0
+$ ls
+1 a.txt  b.txt  c.txt  d.txt  e.txt  f.txt  g.txt  index.html
+= 0

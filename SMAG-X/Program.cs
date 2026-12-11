@@ -42,7 +42,7 @@ internal sealed class Program
                 $ git commit -m "Page d'accueil"
                 """);
             var results = EngineReplay.Run(steps);
-            // Le même commit que le vrai Git 2.55 (SMAG-X.Tests/Fidelity/01-premiers-pas.git.txt)
+            // Le même commit que le vrai Git 2.56.1 (SMAG-X.Tests/Fidelity/01-premiers-pas.git.txt)
             var engine = results[^1].Out.StartsWith("[main (root-commit) ");
             var fr = SmagxText.Instance.Translate("Zones.Index", "fr-FR");
             var en = SmagxText.Instance.Translate("Zones.Index", "en-US");

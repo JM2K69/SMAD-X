@@ -119,7 +119,7 @@ public static partial class GitCli
         if (log.Count == 0 || !repo.Refs.ContainsKey(StashRef))
         {
             c.Out.Error(spec is null ? "No stash entries found.\n" : $"error: {spec} is not a valid reference\n");
-            code = 1;
+            code = 128;
             return null;
         }
         int n;
@@ -129,7 +129,7 @@ public static partial class GitCli
         else
         {
             c.Out.Error($"error: {spec} is not a valid reference\n");
-            code = 1;
+            code = 128;
             return null;
         }
         if (n >= log.Count)
@@ -168,7 +168,7 @@ public static partial class GitCli
             c.Out.Write(string.Concat(repo.Index.Conflicts.Keys.Select(p => $"{p}: needs merge\n")));
             c.Out.Error("error: could not write index\n");
             if (pop) c.Out.Write(Kept);
-            return 1;
+            return 128;
         }
         var commit = repo.GetCommit(stash);
         var baseFiles = repo.Files(commit.Parents[0]);
@@ -183,7 +183,7 @@ public static partial class GitCli
         {
             c.Out.Error(string.Concat(existing.Select(p => $"{p} already exists, no checkout\n")) + "error: could not restore untracked files from stash\n");
             if (pop) c.Out.Write(Kept);
-            return 1;
+            return 128;
         }
 
         var (result, conflicts, output) = MergeTrees(repo, baseFiles, ours, stashed, "Updated upstream", "Stashed changes");
@@ -191,7 +191,7 @@ public static partial class GitCli
         {
             c.Out.Write(Status.Long(c.Ws, Status.Compute(c.Ws, repo), Tracking(repo)));
             if (pop) c.Out.Write(Kept);
-            return 1;
+            return 128;
         }
         c.Out.Write(output);
         foreach (var (path, entry) in untracked)

@@ -305,22 +305,31 @@ public static partial class GitCli
     /// Un commit comme « git log » ou « git show » l'écrit : en-tête et message, puis son patch ou son diffstat contre
     /// son parent (une fusion : diff combiné en mode dense pour « show », rien pour « log »).
     /// </summary>
-    private static void AppendCommit(Repository repo, ObjectId id, StringBuilder text, bool oneline, bool stat, bool patch, bool merges, string graph = "")
+    private static void AppendCommit(Repository repo, ObjectId id, StringBuilder text, bool oneline, bool stat, bool patch, bool merges, LogGraph? graph = null)
     {
         var commit = repo.GetCommit(id);
+        // Avec --graph, les lignes du graphe précèdent l'en-tête, puis chaque ligne du message (graph_show_commit_msg)
+        graph?.ShowCommit(text);
         if (oneline)
-            text.Append(graph).Append(Ansi.Paint(Ansi.Yellow, id.Short)).Append(Decorations(repo, id)).Append(' ').Append(commit.Subject).Append('\n');
+        {
+            text.Append(Ansi.Paint(Ansi.Yellow, id.Short)).Append(Decorations(repo, id)).Append(' ');
+            if (graph is null) text.Append(commit.Subject);
+            else graph.ShowCommitMessage(text, commit.Subject);
+            text.Append('\n');
+        }
         else
         {
-            var bar = graph.Length > 0 ? "| " : "";
-            text.Append(graph).Append(Ansi.Paint(Ansi.Yellow, "commit " + id.Hex)).Append(Decorations(repo, id)).Append('\n');
+            text.Append(Ansi.Paint(Ansi.Yellow, "commit " + id.Hex)).Append(Decorations(repo, id)).Append('\n');
+            graph?.ShowOneline(text);
+            var message = new StringBuilder();
             if (commit.Parents.Count > 1)
-                text.Append(bar).Append("Merge: ").Append(string.Join(' ', commit.Parents.Select(p => p.Short))).Append('\n');
-            text.Append(bar).Append($"Author: {commit.Author.Name} <{commit.Author.Email}>\n");
-            text.Append(bar).Append($"Date:   {commit.Author.LogDate}\n");
-            text.Append(bar.TrimEnd()).Append('\n');
+                message.Append("Merge: ").Append(string.Join(' ', commit.Parents.Select(p => p.Short))).Append('\n');
+            message.Append($"Author: {commit.Author.Name} <{commit.Author.Email}>\n");
+            message.Append($"Date:   {commit.Author.LogDate}\n\n");
             foreach (var line in commit.Message.TrimEnd('\n').Split('\n'))
-                text.Append(bar).Append("    ").Append(line).Append('\n');
+                message.Append("    ").Append(line).Append('\n');
+            if (graph is null) text.Append(message);
+            else graph.ShowCommitMessage(text, message.ToString());
         }
         if (!stat && !patch) return;
         var parentFiles = repo.Files(commit.Parents.Count > 0 ? commit.Parents[0] : null);
@@ -333,8 +342,15 @@ public static partial class GitCli
         }
         else body = stat ? DiffOutput.Stat(pairs) : DiffOutput.Patches(pairs);
         if (body.Length == 0) return;
-        if (!oneline) text.Append('\n');
-        text.Append(body);
+        if (!oneline) text.Append(graph?.PaddingLine()).Append('\n');
+        if (graph is null)
+        {
+            text.Append(body);
+            return;
+        }
+        // Chaque ligne du diff est précédée des colonnes du graphe (le préfixe de sortie de diff)
+        foreach (var line in body.Split('\n').SkipLast(1))
+            text.Append(graph.PaddingLine()).Append(line).Append('\n');
     }
 
     /// <summary>Le diff combiné d'une fusion : les fichiers qui diffèrent de tous les parents (une résolution de conflit).</summary>

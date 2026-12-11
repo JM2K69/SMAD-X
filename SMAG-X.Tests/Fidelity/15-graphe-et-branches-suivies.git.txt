@@ -1,0 +1,479 @@
+$ git config --global user.name "Alice Martin"
+= 0
+$ git config --global user.email alice@lycee.example
+= 0
+$ git config --global init.defaultBranch main
+= 0
+$ git init
+1 Initialized empty Git repository in /home/alice/projet/.git/
+= 0
+$ git add index.html
+= 0
+$ git commit -m "Page d'accueil"
+1 [main (root-commit) e957940] Page d'accueil
+1  1 file changed, 1 insertion(+)
+1  create mode 100644 index.html
+= 0
+$ git log --oneline --graph
+1 * \e[33me957940\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m Page d'accueil
+= 0
+$ git log --graph
+1 * \e[33mcommit e9579402e00c5b73dc1d1e557f49f1e1ab29f5f6\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m
+1   Author: Alice Martin <alice@lycee.example>
+1   Date:   Fri Nov 27 10:05:00 2026 +0100
+1   
+1       Page d'accueil
+= 0
+$ git branch tarifs
+= 0
+$ git branch equipe
+= 0
+$ git switch -c contact
+2 Switched to a new branch 'contact'
+= 0
+$ git add contact.html
+= 0
+$ git commit -m "Page contact"
+1 [contact f779ebd] Page contact
+1  1 file changed, 1 insertion(+)
+1  create mode 100644 contact.html
+= 0
+$ git commit -am "Plan d'accès"
+1 [contact 7a9f2ad] Plan d'accès
+1  1 file changed, 1 insertion(+)
+= 0
+$ git switch main
+2 Switched to branch 'main'
+= 0
+$ git commit -am "Accueil"
+1 [main 33a7bd8] Accueil
+1  1 file changed, 1 insertion(+)
+= 0
+$ git log --oneline --graph --all
+1 * \e[33m33a7bd8\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m Accueil
+1 \e[31m|\e[m * \e[33m7a9f2ad\e[m\e[33m (\e[m\e[1;32mcontact\e[m\e[33m)\e[m Plan d'accès
+1 \e[31m|\e[m * \e[33mf779ebd\e[m Page contact
+1 \e[31m|\e[m\e[31m/\e[m  
+1 * \e[33me957940\e[m\e[33m (\e[m\e[1;32mtarifs\e[m\e[33m, \e[m\e[1;32mequipe\e[m\e[33m)\e[m Page d'accueil
+= 0
+$ git switch tarifs
+2 Switched to branch 'tarifs'
+= 0
+$ git add tarifs.html
+= 0
+$ git commit -m "Page tarifs"
+1 [tarifs 7d74692] Page tarifs
+1  1 file changed, 1 insertion(+)
+1  create mode 100644 tarifs.html
+= 0
+$ git log --oneline --graph --all
+1 * \e[33m7d74692\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mtarifs\e[m\e[33m)\e[m Page tarifs
+1 \e[31m|\e[m * \e[33m33a7bd8\e[m\e[33m (\e[m\e[1;32mmain\e[m\e[33m)\e[m Accueil
+1 \e[31m|\e[m\e[31m/\e[m  
+1 \e[31m|\e[m * \e[33m7a9f2ad\e[m\e[33m (\e[m\e[1;32mcontact\e[m\e[33m)\e[m Plan d'accès
+1 \e[31m|\e[m * \e[33mf779ebd\e[m Page contact
+1 \e[31m|\e[m\e[31m/\e[m  
+1 * \e[33me957940\e[m\e[33m (\e[m\e[1;32mequipe\e[m\e[33m)\e[m Page d'accueil
+= 0
+$ git log --oneline --graph
+1 * \e[33m7d74692\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mtarifs\e[m\e[33m)\e[m Page tarifs
+1 * \e[33me957940\e[m\e[33m (\e[m\e[1;32mequipe\e[m\e[33m)\e[m Page d'accueil
+= 0
+$ git switch equipe
+2 Switched to branch 'equipe'
+= 0
+$ git add equipe.html
+= 0
+$ git commit -m "Page équipe"
+1 [equipe 79a72c8] Page équipe
+1  1 file changed, 1 insertion(+)
+1  create mode 100644 equipe.html
+= 0
+$ git log --oneline --graph --all
+1 * \e[33m79a72c8\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mequipe\e[m\e[33m)\e[m Page équipe
+1 \e[31m|\e[m * \e[33m7d74692\e[m\e[33m (\e[m\e[1;32mtarifs\e[m\e[33m)\e[m Page tarifs
+1 \e[31m|\e[m\e[31m/\e[m  
+1 \e[31m|\e[m * \e[33m33a7bd8\e[m\e[33m (\e[m\e[1;32mmain\e[m\e[33m)\e[m Accueil
+1 \e[31m|\e[m\e[31m/\e[m  
+1 \e[31m|\e[m * \e[33m7a9f2ad\e[m\e[33m (\e[m\e[1;32mcontact\e[m\e[33m)\e[m Plan d'accès
+1 \e[31m|\e[m * \e[33mf779ebd\e[m Page contact
+1 \e[31m|\e[m\e[31m/\e[m  
+1 * \e[33me957940\e[m Page d'accueil
+= 0
+$ git switch main
+2 Switched to branch 'main'
+= 0
+$ git merge contact
+1 Merge made by the 'ort' strategy.
+1  contact.html | 2 \e[32m++\e[m
+1  1 file changed, 2 insertions(+)
+1  create mode 100644 contact.html
+= 0
+$ git log --oneline --graph
+1 *   \e[33m3ccf315\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m Merge branch 'contact'
+1 \e[31m|\e[m\e[32m\\\e[m  
+1 \e[31m|\e[m * \e[33m7a9f2ad\e[m\e[33m (\e[m\e[1;32mcontact\e[m\e[33m)\e[m Plan d'accès
+1 \e[31m|\e[m * \e[33mf779ebd\e[m Page contact
+1 * \e[32m|\e[m \e[33m33a7bd8\e[m Accueil
+1 \e[32m|\e[m\e[32m/\e[m  
+1 * \e[33me957940\e[m Page d'accueil
+= 0
+$ git log --oneline --graph --all
+1 *   \e[33m3ccf315\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m Merge branch 'contact'
+1 \e[31m|\e[m\e[32m\\\e[m  
+1 \e[31m|\e[m * \e[33m7a9f2ad\e[m\e[33m (\e[m\e[1;32mcontact\e[m\e[33m)\e[m Plan d'accès
+1 \e[31m|\e[m * \e[33mf779ebd\e[m Page contact
+1 * \e[32m|\e[m \e[33m33a7bd8\e[m Accueil
+1 \e[32m|\e[m\e[32m/\e[m  
+1 \e[32m|\e[m * \e[33m79a72c8\e[m\e[33m (\e[m\e[1;32mequipe\e[m\e[33m)\e[m Page équipe
+1 \e[32m|\e[m\e[32m/\e[m  
+1 \e[32m|\e[m * \e[33m7d74692\e[m\e[33m (\e[m\e[1;32mtarifs\e[m\e[33m)\e[m Page tarifs
+1 \e[32m|\e[m\e[32m/\e[m  
+1 * \e[33me957940\e[m Page d'accueil
+= 0
+$ git merge tarifs
+1 Merge made by the 'ort' strategy.
+1  tarifs.html | 1 \e[32m+\e[m
+1  1 file changed, 1 insertion(+)
+1  create mode 100644 tarifs.html
+= 0
+$ git log --oneline --graph --all
+1 *   \e[33m0ed6da4\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m Merge branch 'tarifs'
+1 \e[31m|\e[m\e[32m\\\e[m  
+1 \e[31m|\e[m * \e[33m7d74692\e[m\e[33m (\e[m\e[1;32mtarifs\e[m\e[33m)\e[m Page tarifs
+1 * \e[32m|\e[m   \e[33m3ccf315\e[m Merge branch 'contact'
+1 \e[33m|\e[m\e[34m\\\e[m \e[32m\\\e[m  
+1 \e[33m|\e[m * \e[32m|\e[m \e[33m7a9f2ad\e[m\e[33m (\e[m\e[1;32mcontact\e[m\e[33m)\e[m Plan d'accès
+1 \e[33m|\e[m * \e[32m|\e[m \e[33mf779ebd\e[m Page contact
+1 \e[33m|\e[m \e[32m|\e[m\e[32m/\e[m  
+1 * \e[32m/\e[m \e[33m33a7bd8\e[m Accueil
+1 \e[32m|\e[m\e[32m/\e[m  
+1 \e[32m|\e[m * \e[33m79a72c8\e[m\e[33m (\e[m\e[1;32mequipe\e[m\e[33m)\e[m Page équipe
+1 \e[32m|\e[m\e[32m/\e[m  
+1 * \e[33me957940\e[m Page d'accueil
+= 0
+$ git log --graph
+1 *   \e[33mcommit 0ed6da461afa78d16821ff6df3d5d367974f201c\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m
+1 \e[31m|\e[m\e[32m\\\e[m  Merge: 3ccf315 7d74692
+1 \e[31m|\e[m \e[32m|\e[m Author: Alice Martin <alice@lycee.example>
+1 \e[31m|\e[m \e[32m|\e[m Date:   Fri Nov 27 10:30:00 2026 +0100
+1 \e[31m|\e[m \e[32m|\e[m 
+1 \e[31m|\e[m \e[32m|\e[m     Merge branch 'tarifs'
+1 \e[31m|\e[m \e[32m|\e[m 
+1 \e[31m|\e[m * \e[33mcommit 7d74692a7ed05651993f6fc782ef8a58b8ddf0fb\e[m\e[33m (\e[m\e[1;32mtarifs\e[m\e[33m)\e[m
+1 \e[31m|\e[m \e[32m|\e[m Author: Alice Martin <alice@lycee.example>
+1 \e[31m|\e[m \e[32m|\e[m Date:   Fri Nov 27 10:19:00 2026 +0100
+1 \e[31m|\e[m \e[32m|\e[m 
+1 \e[31m|\e[m \e[32m|\e[m     Page tarifs
+1 \e[31m|\e[m \e[32m|\e[m   
+1 * \e[32m|\e[m   \e[33mcommit 3ccf31576a1a1e59e423bc80db2a60ad61f647f4\e[m
+1 \e[33m|\e[m\e[34m\\\e[m \e[32m\\\e[m  Merge: 33a7bd8 7a9f2ad
+1 \e[33m|\e[m \e[34m|\e[m \e[32m|\e[m Author: Alice Martin <alice@lycee.example>
+1 \e[33m|\e[m \e[34m|\e[m \e[32m|\e[m Date:   Fri Nov 27 10:27:00 2026 +0100
+1 \e[33m|\e[m \e[34m|\e[m \e[32m|\e[m 
+1 \e[33m|\e[m \e[34m|\e[m \e[32m|\e[m     Merge branch 'contact'
+1 \e[33m|\e[m \e[34m|\e[m \e[32m|\e[m 
+1 \e[33m|\e[m * \e[32m|\e[m \e[33mcommit 7a9f2ad6186f5416ad0e3acf5a6af13e6e5e2358\e[m\e[33m (\e[m\e[1;32mcontact\e[m\e[33m)\e[m
+1 \e[33m|\e[m \e[34m|\e[m \e[32m|\e[m Author: Alice Martin <alice@lycee.example>
+1 \e[33m|\e[m \e[34m|\e[m \e[32m|\e[m Date:   Fri Nov 27 10:13:00 2026 +0100
+1 \e[33m|\e[m \e[34m|\e[m \e[32m|\e[m 
+1 \e[33m|\e[m \e[34m|\e[m \e[32m|\e[m     Plan d'accès
+1 \e[33m|\e[m \e[34m|\e[m \e[32m|\e[m 
+1 \e[33m|\e[m * \e[32m|\e[m \e[33mcommit f779ebd787becf610ad35c4ade1cb83314ef00b3\e[m
+1 \e[33m|\e[m \e[32m|\e[m\e[32m/\e[m  Author: Alice Martin <alice@lycee.example>
+1 \e[33m|\e[m \e[32m|\e[m   Date:   Fri Nov 27 10:12:00 2026 +0100
+1 \e[33m|\e[m \e[32m|\e[m   
+1 \e[33m|\e[m \e[32m|\e[m       Page contact
+1 \e[33m|\e[m \e[32m|\e[m 
+1 * \e[32m|\e[m \e[33mcommit 33a7bd8e5f34e707b0cf6fa39efe324beb7f11c4\e[m
+1 \e[32m|\e[m\e[32m/\e[m  Author: Alice Martin <alice@lycee.example>
+1 \e[32m|\e[m   Date:   Fri Nov 27 10:15:00 2026 +0100
+1 \e[32m|\e[m   
+1 \e[32m|\e[m       Accueil
+1 \e[32m|\e[m 
+1 * \e[33mcommit e9579402e00c5b73dc1d1e557f49f1e1ab29f5f6\e[m
+1   Author: Alice Martin <alice@lycee.example>
+1   Date:   Fri Nov 27 10:05:00 2026 +0100
+1   
+1       Page d'accueil
+= 0
+$ git log --graph -3
+1 *   \e[33mcommit 0ed6da461afa78d16821ff6df3d5d367974f201c\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m
+1 \e[31m|\e[m\e[32m\\\e[m  Merge: 3ccf315 7d74692
+1 \e[31m|\e[m \e[32m|\e[m Author: Alice Martin <alice@lycee.example>
+1 \e[31m|\e[m \e[32m|\e[m Date:   Fri Nov 27 10:30:00 2026 +0100
+1 \e[31m|\e[m \e[32m|\e[m 
+1 \e[31m|\e[m \e[32m|\e[m     Merge branch 'tarifs'
+1 \e[31m|\e[m \e[32m|\e[m 
+1 \e[31m|\e[m * \e[33mcommit 7d74692a7ed05651993f6fc782ef8a58b8ddf0fb\e[m\e[33m (\e[m\e[1;32mtarifs\e[m\e[33m)\e[m
+1 \e[31m|\e[m \e[32m|\e[m Author: Alice Martin <alice@lycee.example>
+1 \e[31m|\e[m \e[32m|\e[m Date:   Fri Nov 27 10:19:00 2026 +0100
+1 \e[31m|\e[m \e[32m|\e[m 
+1 \e[31m|\e[m \e[32m|\e[m     Page tarifs
+1 \e[31m|\e[m \e[32m|\e[m   
+1 * \e[32m|\e[m   \e[33mcommit 3ccf31576a1a1e59e423bc80db2a60ad61f647f4\e[m
+1 \e[33m|\e[m\e[34m\\\e[m \e[32m\\\e[m  Merge: 33a7bd8 7a9f2ad
+1 \e[33m|\e[m \e[34m|\e[m \e[32m|\e[m Author: Alice Martin <alice@lycee.example>
+1 \e[33m|\e[m \e[34m|\e[m \e[32m|\e[m Date:   Fri Nov 27 10:27:00 2026 +0100
+1 \e[33m|\e[m \e[34m|\e[m \e[32m|\e[m 
+1 \e[33m|\e[m \e[34m|\e[m \e[32m|\e[m     Merge branch 'contact'
+= 0
+$ git log --oneline --graph main..equipe
+1 * \e[33m79a72c8\e[m\e[33m (\e[m\e[1;32mequipe\e[m\e[33m)\e[m Page équipe
+= 0
+$ git log --oneline --graph equipe..main
+1 *   \e[33m0ed6da4\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m Merge branch 'tarifs'
+1 \e[31m|\e[m\e[32m\\\e[m  
+1 \e[31m|\e[m * \e[33m7d74692\e[m\e[33m (\e[m\e[1;32mtarifs\e[m\e[33m)\e[m Page tarifs
+1 *   \e[33m3ccf315\e[m Merge branch 'contact'
+1 \e[33m|\e[m\e[34m\\\e[m  
+1 \e[33m|\e[m * \e[33m7a9f2ad\e[m\e[33m (\e[m\e[1;32mcontact\e[m\e[33m)\e[m Plan d'accès
+1 \e[33m|\e[m * \e[33mf779ebd\e[m Page contact
+1 * \e[33m33a7bd8\e[m Accueil
+= 0
+$ git log --oneline --graph --stat -3
+1 *   \e[33m0ed6da4\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m Merge branch 'tarifs'
+1 \e[31m|\e[m\e[32m\\\e[m  
+1 \e[31m|\e[m * \e[33m7d74692\e[m\e[33m (\e[m\e[1;32mtarifs\e[m\e[33m)\e[m Page tarifs
+1 \e[31m|\e[m \e[32m|\e[m  tarifs.html | 1 \e[32m+\e[m
+1 \e[31m|\e[m \e[32m|\e[m  1 file changed, 1 insertion(+)
+1 * \e[32m|\e[m   \e[33m3ccf315\e[m Merge branch 'contact'
+1 \e[33m|\e[m\e[34m\\\e[m \e[32m\\\e[m  
+= 0
+$ git log --graph -p -2
+1 *   \e[33mcommit 0ed6da461afa78d16821ff6df3d5d367974f201c\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m
+1 \e[31m|\e[m\e[32m\\\e[m  Merge: 3ccf315 7d74692
+1 \e[31m|\e[m \e[32m|\e[m Author: Alice Martin <alice@lycee.example>
+1 \e[31m|\e[m \e[32m|\e[m Date:   Fri Nov 27 10:30:00 2026 +0100
+1 \e[31m|\e[m \e[32m|\e[m 
+1 \e[31m|\e[m \e[32m|\e[m     Merge branch 'tarifs'
+1 \e[31m|\e[m \e[32m|\e[m 
+1 \e[31m|\e[m * \e[33mcommit 7d74692a7ed05651993f6fc782ef8a58b8ddf0fb\e[m\e[33m (\e[m\e[1;32mtarifs\e[m\e[33m)\e[m
+1 \e[31m|\e[m \e[32m|\e[m Author: Alice Martin <alice@lycee.example>
+1 \e[31m|\e[m \e[32m|\e[m Date:   Fri Nov 27 10:19:00 2026 +0100
+1 \e[31m|\e[m \e[32m|\e[m 
+1 \e[31m|\e[m \e[32m|\e[m     Page tarifs
+1 \e[31m|\e[m \e[32m|\e[m 
+1 \e[31m|\e[m \e[32m|\e[m \e[1mdiff --git a/tarifs.html b/tarifs.html\e[m
+1 \e[31m|\e[m \e[32m|\e[m \e[1mnew file mode 100644\e[m
+1 \e[31m|\e[m \e[32m|\e[m \e[1mindex 0000000..79a3d57\e[m
+1 \e[31m|\e[m \e[32m|\e[m \e[1m--- /dev/null\e[m
+1 \e[31m|\e[m \e[32m|\e[m \e[1m+++ b/tarifs.html\e[m
+1 \e[31m|\e[m \e[32m|\e[m \e[36m@@ -0,0 +1 @@\e[m
+1 \e[31m|\e[m \e[32m|\e[m \e[32m+\e[m\e[32m<p>Tarifs</p>\e[m
+= 0
+$ git switch equipe
+2 Switched to branch 'equipe'
+= 0
+$ git merge main
+1 Merge made by the 'ort' strategy.
+1  contact.html | 2 \e[32m++\e[m
+1  index.html   | 1 \e[32m+\e[m
+1  tarifs.html  | 1 \e[32m+\e[m
+1  3 files changed, 4 insertions(+)
+1  create mode 100644 contact.html
+1  create mode 100644 tarifs.html
+= 0
+$ git log --oneline --graph --all
+1 *   \e[33mbb9a5e9\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mequipe\e[m\e[33m)\e[m Merge branch 'main' into equipe
+1 \e[31m|\e[m\e[32m\\\e[m  
+1 \e[31m|\e[m *   \e[33m0ed6da4\e[m\e[33m (\e[m\e[1;32mmain\e[m\e[33m)\e[m Merge branch 'tarifs'
+1 \e[31m|\e[m \e[33m|\e[m\e[34m\\\e[m  
+1 \e[31m|\e[m \e[33m|\e[m * \e[33m7d74692\e[m\e[33m (\e[m\e[1;32mtarifs\e[m\e[33m)\e[m Page tarifs
+1 \e[31m|\e[m * \e[34m|\e[m   \e[33m3ccf315\e[m Merge branch 'contact'
+1 \e[31m|\e[m \e[35m|\e[m\e[36m\\\e[m \e[34m\\\e[m  
+1 \e[31m|\e[m \e[35m|\e[m * \e[34m|\e[m \e[33m7a9f2ad\e[m\e[33m (\e[m\e[1;32mcontact\e[m\e[33m)\e[m Plan d'accès
+1 \e[31m|\e[m \e[35m|\e[m * \e[34m|\e[m \e[33mf779ebd\e[m Page contact
+1 \e[31m|\e[m \e[35m|\e[m \e[34m|\e[m\e[34m/\e[m  
+1 \e[31m|\e[m * \e[34m/\e[m \e[33m33a7bd8\e[m Accueil
+1 \e[31m|\e[m \e[34m|\e[m\e[34m/\e[m  
+1 * \e[34m/\e[m \e[33m79a72c8\e[m Page équipe
+1 \e[34m|\e[m\e[34m/\e[m  
+1 * \e[33me957940\e[m Page d'accueil
+= 0
+$ git switch contact
+2 Switched to branch 'contact'
+= 0
+$ git commit -am "Horaires"
+1 [contact e383188] Horaires
+1  1 file changed, 1 insertion(+)
+= 0
+$ git log --oneline --graph --all
+1 * \e[33me383188\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mcontact\e[m\e[33m)\e[m Horaires
+1 \e[31m|\e[m *   \e[33mbb9a5e9\e[m\e[33m (\e[m\e[1;32mequipe\e[m\e[33m)\e[m Merge branch 'main' into equipe
+1 \e[31m|\e[m \e[32m|\e[m\e[33m\\\e[m  
+1 \e[31m|\e[m \e[32m|\e[m *   \e[33m0ed6da4\e[m\e[33m (\e[m\e[1;32mmain\e[m\e[33m)\e[m Merge branch 'tarifs'
+1 \e[31m|\e[m \e[32m|\e[m \e[34m|\e[m\e[35m\\\e[m  
+1 \e[31m|\e[m \e[32m|\e[m \e[34m|\e[m * \e[33m7d74692\e[m\e[33m (\e[m\e[1;32mtarifs\e[m\e[33m)\e[m Page tarifs
+1 \e[31m|\e[m \e[32m|\e[m * \e[35m|\e[m   \e[33m3ccf315\e[m Merge branch 'contact'
+1 \e[31m|\e[m \e[32m|\e[m \e[36m|\e[m\e[31m\\\e[m \e[35m\\\e[m  
+1 \e[31m|\e[m \e[32m|\e[m\e[31m_\e[m\e[36m|\e[m\e[31m/\e[m \e[35m/\e[m  
+1 \e[31m|\e[m\e[31m/\e[m\e[32m|\e[m \e[36m|\e[m \e[35m|\e[m   
+1 * \e[32m|\e[m \e[36m|\e[m \e[35m|\e[m \e[33m7a9f2ad\e[m Plan d'accès
+1 * \e[32m|\e[m \e[36m|\e[m \e[35m|\e[m \e[33mf779ebd\e[m Page contact
+1 \e[35m|\e[m \e[32m|\e[m\e[35m_\e[m\e[36m|\e[m\e[35m/\e[m  
+1 \e[35m|\e[m\e[35m/\e[m\e[32m|\e[m \e[36m|\e[m   
+1 \e[35m|\e[m \e[32m|\e[m * \e[33m33a7bd8\e[m Accueil
+1 \e[35m|\e[m \e[32m|\e[m\e[35m/\e[m  
+1 \e[35m|\e[m\e[35m/\e[m\e[32m|\e[m   
+1 \e[35m|\e[m * \e[33m79a72c8\e[m Page équipe
+1 \e[35m|\e[m\e[35m/\e[m  
+1 * \e[33me957940\e[m Page d'accueil
+= 0
+$ git switch main
+2 Switched to branch 'main'
+= 0
+$ git merge equipe
+1 Updating 0ed6da4..bb9a5e9
+1 Fast-forward
+1  equipe.html | 1 \e[32m+\e[m
+1  1 file changed, 1 insertion(+)
+1  create mode 100644 equipe.html
+= 0
+$ git merge contact
+1 Merge made by the 'ort' strategy.
+1  contact.html | 1 \e[32m+\e[m
+1  1 file changed, 1 insertion(+)
+= 0
+$ git log --oneline --graph
+1 *   \e[33mecaebc0\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m Merge branch 'contact'
+1 \e[31m|\e[m\e[32m\\\e[m  
+1 \e[31m|\e[m * \e[33me383188\e[m\e[33m (\e[m\e[1;32mcontact\e[m\e[33m)\e[m Horaires
+1 * \e[32m|\e[m   \e[33mbb9a5e9\e[m\e[33m (\e[m\e[1;32mequipe\e[m\e[33m)\e[m Merge branch 'main' into equipe
+1 \e[33m|\e[m\e[34m\\\e[m \e[32m\\\e[m  
+1 \e[33m|\e[m * \e[32m\\\e[m   \e[33m0ed6da4\e[m Merge branch 'tarifs'
+1 \e[33m|\e[m \e[35m|\e[m\e[36m\\\e[m \e[32m\\\e[m  
+1 \e[33m|\e[m \e[35m|\e[m * \e[32m|\e[m \e[33m7d74692\e[m\e[33m (\e[m\e[1;32mtarifs\e[m\e[33m)\e[m Page tarifs
+1 \e[33m|\e[m * \e[36m|\e[m \e[32m|\e[m   \e[33m3ccf315\e[m Merge branch 'contact'
+1 \e[33m|\e[m \e[1;31m|\e[m\e[32m\\\e[m \e[36m\\\e[m \e[32m\\\e[m  
+1 \e[33m|\e[m \e[1;31m|\e[m \e[32m|\e[m \e[36m|\e[m\e[32m/\e[m  
+1 \e[33m|\e[m \e[1;31m|\e[m \e[32m|\e[m\e[32m/\e[m\e[36m|\e[m   
+1 \e[33m|\e[m \e[1;31m|\e[m * \e[36m|\e[m \e[33m7a9f2ad\e[m Plan d'accès
+1 \e[33m|\e[m \e[1;31m|\e[m * \e[36m|\e[m \e[33mf779ebd\e[m Page contact
+1 \e[33m|\e[m \e[1;31m|\e[m \e[36m|\e[m\e[36m/\e[m  
+1 \e[33m|\e[m * \e[36m/\e[m \e[33m33a7bd8\e[m Accueil
+1 \e[33m|\e[m \e[36m|\e[m\e[36m/\e[m  
+1 * \e[36m/\e[m \e[33m79a72c8\e[m Page équipe
+1 \e[36m|\e[m\e[36m/\e[m  
+1 * \e[33me957940\e[m Page d'accueil
+= 0
+$ git log --oneline --graph -4
+1 *   \e[33mecaebc0\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m Merge branch 'contact'
+1 \e[31m|\e[m\e[32m\\\e[m  
+1 \e[31m|\e[m * \e[33me383188\e[m\e[33m (\e[m\e[1;32mcontact\e[m\e[33m)\e[m Horaires
+1 * \e[32m|\e[m   \e[33mbb9a5e9\e[m\e[33m (\e[m\e[1;32mequipe\e[m\e[33m)\e[m Merge branch 'main' into equipe
+1 \e[33m|\e[m\e[34m\\\e[m \e[32m\\\e[m  
+1 \e[33m|\e[m * \e[32m\\\e[m   \e[33m0ed6da4\e[m Merge branch 'tarifs'
+1 \e[33m|\e[m \e[35m|\e[m\e[36m\\\e[m \e[32m\\\e[m  
+= 0
+$ git remote add origin git@gitlab.example:classe/agence.git
+= 0
+$ git push -u origin main
+1 branch 'main' set up to track 'origin/main'.
+2 To gitlab.example:classe/agence.git
+2  * [new branch]      main -> main
+= 0
+$ git switch -c revue
+2 Switched to a new branch 'revue'
+= 0
+$ git add revue.html
+= 0
+$ git commit -m "Page revue"
+1 [revue 2b00f06] Page revue
+1  1 file changed, 1 insertion(+)
+1  create mode 100644 revue.html
+= 0
+$ git push -u origin revue
+1 branch 'revue' set up to track 'origin/revue'.
+2 To gitlab.example:classe/agence.git
+2  * [new branch]      revue -> revue
+= 0
+$ git switch main
+1 Your branch is up to date with 'origin/main'.
+2 Switched to branch 'main'
+= 0
+$ git branch -d revue
+1 Deleted branch revue (was 2b00f06).
+2 warning: deleting branch 'revue' that has been merged to
+2          'refs/remotes/origin/revue', but not yet merged to HEAD
+= 0
+$ git branch -a
+1   contact\e[m
+1   equipe\e[m
+1 * \e[32mmain\e[m
+1   tarifs\e[m
+1   \e[31mremotes/origin/main\e[m
+1   \e[31mremotes/origin/revue\e[m
+= 0
+$ git switch -c essai
+2 Switched to a new branch 'essai'
+= 0
+$ git add essai.html
+= 0
+$ git commit -m "Essai"
+1 [essai 98e9e8e] Essai
+1  1 file changed, 1 insertion(+)
+1  create mode 100644 essai.html
+= 0
+$ git push -u origin essai
+1 branch 'essai' set up to track 'origin/essai'.
+2 To gitlab.example:classe/agence.git
+2  * [new branch]      essai -> essai
+= 0
+$ git commit -am "Suite de l'essai"
+1 [essai 57329fc] Suite de l'essai
+1  1 file changed, 1 insertion(+)
+= 0
+$ git switch main
+1 Your branch is up to date with 'origin/main'.
+2 Switched to branch 'main'
+= 0
+$ git merge essai
+1 Updating ecaebc0..57329fc
+1 Fast-forward
+1  essai.html | 2 \e[32m++\e[m
+1  1 file changed, 2 insertions(+)
+1  create mode 100644 essai.html
+= 0
+$ git branch -d essai
+2 warning: not deleting branch 'essai' that is not yet merged to
+2          'refs/remotes/origin/essai', even though it is merged to HEAD
+2 error: the branch 'essai' is not fully merged
+2 \e[33mhint: If you are sure you want to delete it, run 'git branch -D essai'\e[m
+2 \e[33mhint: Disable this message with "git config set advice.forceDeleteBranch false"\e[m
+= 1
+$ git branch -D essai
+1 Deleted branch essai (was 57329fc).
+= 0
+$ git switch -c brouillon
+2 Switched to a new branch 'brouillon'
+= 0
+$ git add brouillon.html
+= 0
+$ git commit -m "Brouillon"
+1 [brouillon 9b6c244] Brouillon
+1  1 file changed, 1 insertion(+)
+1  create mode 100644 brouillon.html
+= 0
+$ git switch main
+1 Your branch is ahead of 'origin/main' by 2 commits.
+1   (use "git push" to publish your local commits)
+2 Switched to branch 'main'
+= 0
+$ git branch -d brouillon
+2 error: the branch 'brouillon' is not fully merged
+2 \e[33mhint: If you are sure you want to delete it, run 'git branch -D brouillon'\e[m
+2 \e[33mhint: Disable this message with "git config set advice.forceDeleteBranch false"\e[m
+= 1
+$ git branch -D brouillon
+1 Deleted branch brouillon (was 9b6c244).
+= 0
+$ git log --oneline --graph --all -5
+1 * \e[33m57329fc\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m Suite de l'essai
+1 * \e[33m98e9e8e\e[m\e[33m (\e[m\e[1;31morigin/essai\e[m\e[33m)\e[m Essai
+1 \e[31m|\e[m * \e[33m2b00f06\e[m\e[33m (\e[m\e[1;31morigin/revue\e[m\e[33m)\e[m Page revue
+1 \e[31m|\e[m\e[31m/\e[m  
+1 *   \e[33mecaebc0\e[m\e[33m (\e[m\e[1;31morigin/main\e[m\e[33m)\e[m Merge branch 'contact'
+1 \e[33m|\e[m\e[34m\\\e[m  
+1 \e[33m|\e[m * \e[33me383188\e[m\e[33m (\e[m\e[1;32mcontact\e[m\e[33m)\e[m Horaires
+= 0

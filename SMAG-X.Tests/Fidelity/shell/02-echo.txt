@@ -1,0 +1,28 @@
+# Écrire dans un fichier avec echo : > remplace, >> ajoute ; un chevron entre guillemets fait partie du texte (une balise HTML)
+$ echo Bonjour
+$ echo Bonjour > a.txt
+$ cat a.txt
+$ echo Suite >> a.txt
+$ cat a.txt
+$ echo "<h1>Agence Méridien</h1>" > index.html
+$ cat index.html
+$ echo '<p>Bienvenue</p>' >> index.html
+$ cat index.html
+$ echo "<a href=\"contact.html\">Contact</a>" >> index.html
+$ cat index.html
+$ echo "a > b"
+$ echo 'x >> y'
+$ echo un deux   trois > b.txt
+$ cat b.txt
+$ echo un>c.txt
+$ cat c.txt
+$ echo > d.txt avant
+$ cat d.txt
+$ echo a > e.txt > f.txt
+$ cat e.txt
+$ cat f.txt
+$ echo "deux mots" >"g.txt"
+$ cat "g.txt"
+$ echo secret.txt > .gitignore
+$ cat .gitignore
+$ ls

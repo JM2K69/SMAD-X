@@ -209,7 +209,7 @@ $ git stash pop
 2 \tmenu.txt
 2 Please commit your changes or stash them before you merge.
 2 Aborting
-= 1
+= 128
 $ git stash list
 1 stash@{0}: WIP on main: 7ada602 Corrige la couleur
 = 0
@@ -286,10 +286,10 @@ $ git stash list
 = 0
 $ git stash drop stash@{3}
 2 error: stash@{3} is not a valid reference
-= 1
+= 128
 $ git stash drop
 2 No stash entries found.
-= 1
+= 128
 $ git stash pop
 2 No stash entries found.
-= 1
+= 128

@@ -39,6 +39,8 @@ A typo gets the real Git's answer ("*The most similar command is* …"). An unkn
 
 `cp` and `mv` answer like GNU coreutils, on Debian: the same messages ("cannot stat", "-r not specified; omitting directory"…), the same options (`-r`, `-v`, `-n`, `-i`, `-f`), the same exit codes. A folder moved or copied takes along the repository it holds; the current folder follows a `mv` of its folder.
 
+**`echo` and redirections.** `echo text > file` replaces the file's content, `echo text >> file` adds the text at the end. As in bash, a chevron between quotes is part of the text: `echo "<h1>Home</h1>" > index.html` writes the tag into the file. A text that holds `<` or `>` therefore goes between quotes.
+
 **Renaming a tracked file.** After `mv index.html accueil.html`, Git sees a deleted file (`deleted: index.html`) and an untracked file (`accueil.html`). Once both are added (`git add -A`, or `git add` of both paths), `git status` shows `renamed: index.html -> accueil.html`, and the commit sums it up as `rename index.html => accueil.html (100%)`, factoring out what is shared (`rename src/{app.js => main.js} (100%)`). SMAG-X recognises exact renames, with identical content; a file renamed and modified at the same time stays, for it, a deleted file and a new one, where Git may still see a rename.
 
 After `git init`, the prompt already shows `(master)`, or `(main)` if `init.defaultBranch` is `main`: HEAD names the branch to be born, while `git branch` shows nothing yet. The real Git, with the Git Bash prompt, does the same. The tips (`hint:`) of `git init` announce the move from `master` to `main` in Git 3.0.
@@ -47,6 +49,7 @@ After `git init`, the prompt already shows `(master)`, or `(main)` if `init.defa
 
 - **Naming a commit.** Wherever Git expects a commit, you can give its identifier (even abbreviated), a branch, a tag, `HEAD~2` (two commits earlier), `HEAD^2` (the second parent of a merge), `HEAD@{1}` (the previous position of HEAD, read in the reflog), `stash@{0}` or `@{-1}` (the previous branch).
 - **`git diff`** compares your files to the index; `git diff --staged`, the index to the last commit; `git diff v1.0 main`, two versions. Like the real Git, it highlights in red the spaces added at the end of a line. During a conflict, it shows the file on two columns of `+` and `-`, one per side (`diff --cc`).
+- **`git log --graph`** draws the branches to the left of the commits, like the real Git: one column per open branch, `|\` where a merge joins two branches, `|/` where a branch joins another, one colour per column. The commits are put in topological order: a commit always comes after its children, and the commits of a merged branch follow the merge instead of mixing, by date, with those of the main branch. `--all` adds every branch; `-3` stops at the third commit.
 - **`git tag`** places a tag: lightweight, it is just a name; annotated (`-a -m`), it is an object that keeps its author, its date and its message, which `git show` displays. `git push` does not send tags: `git push origin v1.0` sends one, `git push --tags` all of them. A tag already on the forge is not replaced (`rejected (already exists)`). `git fetch` and `git clone` get the tags of the commits they receive.
 - **`git stash`** stores the changes of tracked files, and untracked files with `-u`, then leaves clean files. `git stash pop` brings them back and deletes the stash; `git stash apply` brings them back and keeps it.
 - **`git revert`** creates the opposite commit without rewriting history: that is how you undo a commit already published. **`git cherry-pick`** replays a commit, or a series (`a..b`), on the branch you are on. **`git rebase`** replays the branch's commits on top of another one. All three stop on a conflict: `git status` tells where you stand, `--continue` resumes after `git add`, `--skip` drops the commit, `--abort` goes back to the start. The interactive rebase (`-i`) is not simulated.
@@ -106,6 +109,11 @@ The window stays open alongside and is read again after each command. It shows w
 
 *Screenshot: the recipe book on the forge, with the branch Bob just sent.*
 
+**Deleting a tracked branch.** `git branch -d` refuses to delete a branch whose commits would be lost (`error: the branch '…' is not fully merged`); `git branch -D` deletes it anyway. A tracked branch, sent with `git push -u`, is not compared with HEAD but with its remote branch (`origin/…`), as in the real Git:
+
+- a branch sent to the forge but not merged is deleted, with a warning (`deleting branch '…' that has been merged to 'refs/remotes/origin/…', but not yet merged to HEAD`): its commits stay on the forge;
+- a branch merged into the current branch, but whose last commits were not sent, is refused (`not deleting branch '…' that is not yet merged to 'refs/remotes/origin/…', even though it is merged to HEAD`): `git push` first, or `-D`.
+
 ## Several workstations
 
 **Add a workstation** creates the workstation of another learner in the room, with their own identity: it shares the same forge. Each workstation has its tab, its terminal, its files, its keys and its account on the forge: this way you play two learners working on the same project, on a single computer.
@@ -146,13 +154,13 @@ During pair work, the header shows a chip: **Server on** for the one who serves,
 
 ## Faithful to real Git
 
-SMAG-X's engine is not written "from memory": command scenarios are replayed on the **real Git 2.55** and their output is frozen in the tests (`SMAG-X.Tests/Fidelity`). For each command, SMAG-X must give the same output, character for character, colours included, the same exit code and the same commit identifiers (SHA-1), identity and dates being fixed.
+SMAG-X's engine is not written "from memory": command scenarios are replayed on the **real Git 2.56.1** and their output is frozen in the tests (`SMAG-X.Tests/Fidelity`). For each command, SMAG-X must give the same output, character for character, colours included, the same exit code and the same commit identifiers (SHA-1), identity and dates being fixed.
 
 | Real system | What is compared | Tool |
 |---|---|---|
-| Git 2.55 | 14 scenarios, 655 commands: repository, branches, undoing, errors and typos, detached HEAD, merges and conflicts, folders, pair work on a remote repository, renames, differences (`diff`, `show`, `log -p`), tags, `revert` and `reflog`, `stash`, `rebase` and `cherry-pick` | `tools/SmagxGitCheck` |
+| Git 2.56.1 | 15 scenarios, 729 commands: repository, branches, undoing, errors and typos, detached HEAD, merges and conflicts, folders, pair work on a remote repository, renames, differences (`diff`, `show`, `log -p`), tags, `revert` and `reflog`, `stash`, `rebase` and `cherry-pick`, the `log --graph` graph and deleting tracked branches | `tools/SmagxGitCheck` |
 | OpenSSH 10.3 (`ssh-keygen`, `ssh`) | the questions and messages, a key's fingerprint and drawing, reading real OpenSSH private keys | measurements frozen in `SMAG-X.Tests/Fidelity/ssh` |
-| bash and GNU coreutils 9.7 | 71 workstation commands, 47 of them `cp` and `mv`: messages, options, exit codes and resulting files | `tools/SmagxShellCheck` |
+| bash and GNU coreutils 9.7 | 98 workstation commands, 47 of them `cp` and `mv`, and the `echo` redirections: messages, options, exit codes and resulting files | `tools/SmagxShellCheck` |
 
 Differences (`git diff`, `git show`, `git log -p`) follow the real Git's algorithm, with its indent heuristic: same hunks, same context lines, same function name after `@@`.
 

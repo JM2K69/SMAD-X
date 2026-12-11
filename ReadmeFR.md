@@ -61,9 +61,9 @@ Les simulateurs ne sont pas écrits « de mémoire ». Leurs résultats ont ét�
 | SMAR-X | Windows Server 2025, depuis un **Windows 11** du domaine | 1 540 ouvertures par les partages et 50 dossiers listés |
 | SMAR-X | l'**Explorateur** et **icacls** de Windows 11 | l'onglet Sécurité (96 vues de comptes, 103 entrées de la fenêtre Avancé, 8 séquences de cases cochées) et l'affichage des droits par icacls (16 383 combinaisons) |
 | SMAR-X | Windows 11 (PowerShell 5.1, NTFSSecurity) et Debian 13 | les 50 commandes de l'aide-mémoire, rejouées telles qu'elles sont écrites |
-| SMAG-X | **Git** 2.55 | 655 commandes de 14 scénarios : même sortie, mêmes couleurs, mêmes codes de retour et mêmes identifiants de commit |
+| SMAG-X | **Git** 2.56.1 | 729 commandes de 15 scénarios : même sortie, mêmes couleurs, mêmes codes de retour et mêmes identifiants de commit |
 | SMAG-X | **OpenSSH** 10.3 | les messages de `ssh` et `ssh-keygen`, l'empreinte et le dessin d'une clé |
-| SMAG-X | **GNU coreutils** 9.7 | 71 commandes du poste, dont 47 `cp` et `mv` |
+| SMAG-X | **GNU coreutils** 9.7 | 98 commandes du poste, dont 47 `cp` et `mv` |
 
 ## 📦 Téléchargement
 
@@ -171,7 +171,7 @@ Chaque archive contient **un seul exécutable autonome** et les licences : rien 
 - **Forges** `gitlab.example` et `github.example` : projets, dépôt distant, **clés SSH** (`ssh-keygen`, la page des clés, `ssh -T`, `known_hosts`)
 - **Plusieurs postes** sur la même forge, ou **deux SMAG-X** reliés sur le réseau de la salle : l'un sert sa forge, l'autre la rejoint avec un code à six chiffres ; un seul binôme est accepté, cinq codes faux sont refusés, seules les adresses locales ont une réponse
 - **Scénarios** : un parcours de quinze cas réels, de difficulté croissante, douze seul puis trois à deux (une version à publier, un correctif urgent au milieu d'un travail, un commit publié par erreur, un commit perdu, une branche à rebaser…) ; **Vérifier** donne des constats sobres, les indices à part ; **mode examen** et **copies** scellées, corrigées dans SMAD-X Studio
-- **Fidèle** : 655 commandes rejouées sur le vrai Git 2.55, même sortie au caractère près, et mêmes identifiants de commit
+- **Fidèle** : 729 commandes rejouées sur le vrai Git 2.56.1, même sortie au caractère près, et mêmes identifiants de commit
 
 <p align="center">
   <img src="./docs/fr/assets/screens/smagx-scenario.png" alt="Un scénario de SMAG-X" width="900"/>

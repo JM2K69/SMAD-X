@@ -1,0 +1,87 @@
+# Le graphe de git log --graph (branches qui divergent, fusions, plages, format complet, --stat, -p) et git branch -d face à l'amont d'une branche suivie
+forge classe/agence
+$ git config --global user.name "Alice Martin"
+$ git config --global user.email alice@lycee.example
+$ git config --global init.defaultBranch main
+$ git init
+write index.html <h1>Agence</h1>\n
+$ git add index.html
+$ git commit -m "Page d'accueil"
+$ git log --oneline --graph
+$ git log --graph
+$ git branch tarifs
+$ git branch equipe
+$ git switch -c contact
+write contact.html <p>Contact</p>\n
+$ git add contact.html
+$ git commit -m "Page contact"
+append contact.html <p>Plan</p>\n
+$ git commit -am "Plan d'accès"
+$ git switch main
+append index.html <p>Bienvenue</p>\n
+$ git commit -am "Accueil"
+$ git log --oneline --graph --all
+$ git switch tarifs
+write tarifs.html <p>Tarifs</p>\n
+$ git add tarifs.html
+$ git commit -m "Page tarifs"
+$ git log --oneline --graph --all
+$ git log --oneline --graph
+$ git switch equipe
+write equipe.html <p>Équipe</p>\n
+$ git add equipe.html
+$ git commit -m "Page équipe"
+$ git log --oneline --graph --all
+$ git switch main
+$ git merge contact
+$ git log --oneline --graph
+$ git log --oneline --graph --all
+$ git merge tarifs
+$ git log --oneline --graph --all
+$ git log --graph
+$ git log --graph -3
+$ git log --oneline --graph main..equipe
+$ git log --oneline --graph equipe..main
+$ git log --oneline --graph --stat -3
+$ git log --graph -p -2
+$ git switch equipe
+$ git merge main
+$ git log --oneline --graph --all
+$ git switch contact
+append contact.html <p>Horaires</p>\n
+$ git commit -am "Horaires"
+$ git log --oneline --graph --all
+$ git switch main
+$ git merge equipe
+$ git merge contact
+$ git log --oneline --graph
+$ git log --oneline --graph -4
+$ git remote add origin git@gitlab.example:classe/agence.git
+$ git push -u origin main
+$ git switch -c revue
+write revue.html <p>Revue</p>\n
+$ git add revue.html
+$ git commit -m "Page revue"
+$ git push -u origin revue
+$ git switch main
+$ git branch -d revue
+$ git branch -a
+$ git switch -c essai
+write essai.html <p>Essai</p>\n
+$ git add essai.html
+$ git commit -m "Essai"
+$ git push -u origin essai
+append essai.html <p>Suite</p>\n
+$ git commit -am "Suite de l'essai"
+$ git switch main
+$ git merge essai
+$ git branch -d essai
+$ git branch -D essai
+$ git switch -c brouillon
+write brouillon.html <p>Brouillon</p>\n
+$ git add brouillon.html
+$ git commit -m "Brouillon"
+$ git switch main
+$ git branch -d brouillon
+$ git branch -D brouillon
+$ git log --oneline --graph --all -5

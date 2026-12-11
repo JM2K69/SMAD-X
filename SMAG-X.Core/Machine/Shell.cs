@@ -220,19 +220,74 @@ public sealed class Shell(Workstation ws)
         return code;
     }
 
-    /// <summary>« echo texte », « echo texte > fichier » (remplace) et « echo texte >> fichier » (ajoute).</summary>
+    /// <summary>
+    /// « echo texte », « echo texte > fichier » (remplace) et « echo texte >> fichier » (ajoute), comme bash : un chevron
+    /// entre guillemets fait partie du texte (« echo "&lt;h1&gt;Titre&lt;/h1&gt;" > index.html »), la redirection peut être
+    /// collée ou placée avant le texte, et chaque fichier redirigé est ouvert dans l'ordre, la sortie allant au dernier.
+    /// </summary>
     private int EchoCommand(string line, List<string> args, CommandResult r)
     {
-        var append = line.Contains(">>");
-        var redirect = line.IndexOf('>');
-        if (redirect < 0) return Echo(string.Join(' ', args.Skip(1)), r);
-        var words = Tokenize(line[..redirect]);
-        var target = Tokenize(line[(redirect + (append ? 2 : 1))..]);
-        if (target.Count == 0) { r.Error("bash: syntax error near unexpected token `newline'\n"); return 2; }
-        var path = Workstation.Resolve(target[0]);
-        var text = string.Join(' ', words.Skip(1)) + "\n";
-        Workstation.WriteText(path, append && Workstation.FileExists(path) ? Workstation.ReadText(path) + text : text);
+        var (command, redirects, unexpected) = SplitRedirections(line);
+        if (unexpected is not null) { r.Error($"bash: syntax error near unexpected token `{unexpected}'\n"); return 2; }
+        if (redirects.Count == 0) return Echo(string.Join(' ', args.Skip(1)), r);
+        var text = string.Join(' ', Expand(Tokenize(command)).Skip(1)) + "\n";
+        for (var i = 0; i < redirects.Count; i++)
+        {
+            var (target, append) = redirects[i];
+            var path = Workstation.Resolve(target);
+            if (Workstation.DirectoryExists(path)) { r.Error($"bash: {target}: Is a directory\n"); return 1; }
+            if (!Workstation.DirectoryExists(Workstation.Parent(path))) { r.Error($"bash: {target}: No such file or directory\n"); return 1; }
+            var before = append && Workstation.FileExists(path) ? Workstation.ReadText(path) : "";
+            Workstation.WriteText(path, before + (i == redirects.Count - 1 ? text : ""));
+        }
         return 0;
+    }
+
+    /// <summary>
+    /// La ligne sans ses redirections de sortie (« > » et « >> » hors guillemets), et la cible de chacune, guillemets
+    /// retirés ; un chevron sans cible donne le mot que bash signale (« newline » en fin de ligne, ou le chevron suivant).
+    /// </summary>
+    internal static (string Command, List<(string Target, bool Append)> Redirects, string? Unexpected) SplitRedirections(string line)
+    {
+        var command = new StringBuilder();
+        var redirects = new List<(string, bool)>();
+        char quote = '\0';
+        for (var i = 0; i < line.Length; i++)
+        {
+            var c = line[i];
+            if (quote == '\0' && c == '>')
+            {
+                var append = i + 1 < line.Length && line[i + 1] == '>';
+                if (append) i++;
+                var start = i + 1;
+                while (start < line.Length && char.IsWhiteSpace(line[start])) start++;
+                if (start >= line.Length) return (command.ToString(), redirects, "newline");
+                if (line[start] == '>') return (command.ToString(), redirects, start + 1 < line.Length && line[start + 1] == '>' ? ">>" : ">");
+                // La cible : un mot, jusqu'au premier blanc ou chevron hors guillemets
+                var end = start;
+                char inner = '\0';
+                for (; end < line.Length; end++)
+                {
+                    var d = line[end];
+                    if (inner == '\0' && (char.IsWhiteSpace(d) || d == '>')) break;
+                    if (inner == '\0' && d == '\\' && end + 1 < line.Length) { end++; continue; }
+                    if (inner == '\0' && d is '"' or '\'') inner = d;
+                    else if (d == inner) inner = '\0';
+                    else if (inner == '"' && d == '\\' && end + 1 < line.Length) end++;
+                }
+                var words = Tokenize(line[start..end]);
+                redirects.Add((words.Count > 0 ? words[0] : "", append));
+                command.Append(' ');
+                i = end - 1;
+                continue;
+            }
+            if (quote == '\0' && c == '\\' && i + 1 < line.Length) { command.Append(c).Append(line[++i]); continue; }
+            if (quote == '\0' && c is '"' or '\'') quote = c;
+            else if (c == quote) quote = '\0';
+            else if (quote == '"' && c == '\\' && i + 1 < line.Length) { command.Append(c).Append(line[++i]); continue; }
+            command.Append(c);
+        }
+        return (command.ToString(), redirects, null);
     }
 
     // ── cp et mv, comme GNU coreutils 9.7 (messages relevés : SMAG-X.Tests/Fidelity/shell) ──

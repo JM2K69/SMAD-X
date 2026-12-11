@@ -61,9 +61,9 @@ The simulators are not written "from memory". Their results were compared, one b
 | SMAR-X | Windows Server 2025, from a domain-joined **Windows 11** | 1,540 opens through the shares and 50 folders listed |
 | SMAR-X | Windows 11 **Explorer** and **icacls** | the Security tab (96 account views, 103 Advanced entries, 8 sequences of ticked boxes) and how icacls shows rights (16,383 combinations) |
 | SMAR-X | Windows 11 (PowerShell 5.1, NTFSSecurity) and Debian 13 | the 50 commands of the cheat sheet, replayed as they are written |
-| SMAG-X | **Git** 2.55 | 655 commands from 14 scenarios: the same output, colours, exit codes and commit identifiers |
+| SMAG-X | **Git** 2.56.1 | 729 commands from 15 scenarios: the same output, colours, exit codes and commit identifiers |
 | SMAG-X | **OpenSSH** 10.3 | the messages of `ssh` and `ssh-keygen`, a key's fingerprint and drawing |
-| SMAG-X | **GNU coreutils** 9.7 | 71 workstation commands, 47 of them `cp` and `mv` |
+| SMAG-X | **GNU coreutils** 9.7 | 98 workstation commands, 47 of them `cp` and `mv` |
 
 ## 📦 Download
 
@@ -171,7 +171,7 @@ Each archive holds **a single self-contained executable** and the licenses: noth
 - **Forges** `gitlab.example` and `github.example`: projects, the remote repository, **SSH keys** (`ssh-keygen`, the keys page, `ssh -T`, `known_hosts`)
 - **Several workstations** on the same forge, or **two SMAG-X** linked on the room's network: one serves its forge, the other joins it with a six-digit code; only one partner is accepted, five wrong codes are refused, only local addresses answer
 - **Scenarios**: a path of fifteen real cases, of increasing difficulty, twelve alone then three by two (a version to release, an urgent fix in the middle of work, a commit published by mistake, a lost commit, a branch to rebase…); **Check** gives sober findings, hints apart; **exam mode** and sealed **copies**, graded in SMAD-X Studio
-- **Faithful**: 655 commands replayed on the real Git 2.55, the same output to the character, and the same commit identifiers
+- **Faithful**: 729 commands replayed on the real Git 2.56.1, the same output to the character, and the same commit identifiers
 
 <p align="center">
   <img src="./docs/en/assets/screens/smagx-scenario.png" alt="A SMAG-X scenario" width="900"/>

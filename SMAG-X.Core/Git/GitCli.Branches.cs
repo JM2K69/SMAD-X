@@ -108,6 +108,27 @@ public static partial class GitCli
         return 0;
     }
 
+    /// <summary>
+    /// « git branch -d » : une branche suivie doit être fusionnée dans sa branche distante, une autre dans HEAD (comme
+    /// branch_merged() de Git). Quand HEAD dirait autre chose que l'amont, Git prévient, que la branche parte ou non.
+    /// </summary>
+    private static bool MergedForDeletion(GitContext c, string name, ObjectId id)
+    {
+        var repo = c.Repo;
+        var head = repo.Head;
+        string? referenceName = null;
+        ObjectId? reference = null;
+        if (Upstream(repo, name) is { } up && repo.Refs.TryGetValue(up.TrackingRef, out var tracked) && repo.CommitOf(tracked) is { } upstream)
+            (referenceName, reference) = (up.TrackingRef, upstream);
+        reference ??= head;
+        var merged = reference is { } r && repo.IsAncestor(id, r);
+        if (referenceName is not null && (head is { } h && repo.IsAncestor(id, h)) != merged)
+            c.Out.Error(merged
+                ? $"warning: deleting branch '{name}' that has been merged to\n         '{referenceName}', but not yet merged to HEAD\n"
+                : $"warning: not deleting branch '{name}' that is not yet merged to\n         '{referenceName}', even though it is merged to HEAD\n");
+        return merged;
+    }
+
     private static int DeleteBranches(GitContext c, List<string> names, bool force)
     {
         var repo = c.Repo;
@@ -128,7 +149,7 @@ public static partial class GitCli
                 code = 1;
                 continue;
             }
-            if (!force && repo.Head is { } head && !repo.IsAncestor(id, head))
+            if (!force && !MergedForDeletion(c, name, id))
             {
                 c.Out.Error($"error: the branch '{name}' is not fully merged\n");
                 c.Hint($"If you are sure you want to delete it, run 'git branch -D {name}'\nDisable this message with \"git config set advice.forceDeleteBranch false\"");

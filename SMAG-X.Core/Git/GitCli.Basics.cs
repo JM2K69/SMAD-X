@@ -460,14 +460,18 @@ public static partial class GitCli
 
         var hidden = excluded.Count > 0 ? repo.Ancestors(excluded) : [];
         var commits = Walk(repo, starts).Where(id => !hidden.Contains(id)).ToList();
+        // --graph range les commits dans l'ordre topologique (--topo-order) avant de les compter
+        if (graph) commits = LogGraph.TopoOrder(repo, commits);
         if (limit is { } max) commits = commits.Take(max).ToList();
+        var drawing = graph ? new LogGraph(repo, id => !hidden.Contains(id)) : null;
         var text = new StringBuilder();
         var first = true;
         foreach (var id in commits)
         {
-            if (!first && !oneline) text.Append(graph ? "|\n" : "\n");
+            drawing?.Update(id);
+            if (!first && !oneline) text.Append(drawing?.PaddingLine()).Append('\n');
             first = false;
-            AppendCommit(repo, id, text, oneline, stat, patch && !stat, merges: false, graph ? "* " : "");
+            AppendCommit(repo, id, text, oneline, stat, patch && !stat, merges: false, drawing);
         }
         c.Out.Write(text.ToString());
         return 0;

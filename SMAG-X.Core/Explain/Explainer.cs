@@ -102,14 +102,23 @@ public static partial class Explainer
                         "Nothing to commit: the index matches the last commit. First pick the changes with \"git add\" (or \"git commit -a\" for files already tracked).");
                 return null;
             case "log":
+                if (args.Contains("--graph"))
+                    return T("« git log --graph » dessine les branches à gauche des commits : une colonne par branche, « |\\ » là où une fusion réunit deux branches, « |/ » là où une branche en rejoint une autre. Un commit vient toujours après ses enfants.",
+                        "\"git log --graph\" draws the branches to the left of the commits: one column per branch, \"|\\\" where a merge joins two branches, \"|/\" where a branch joins another. A commit always comes after its children.");
                 return T("« git log » liste les commits du plus récent au plus ancien : identifiant, auteur, date et message. « (HEAD -> main) » montre où vous êtes.",
                     "\"git log\" lists commits from newest to oldest: identifier, author, date and message. \"(HEAD -> main)\" shows where you are.");
             case "branch":
+                if (result.ExitCode != 0 && output.Contains("even though it is merged to HEAD"))
+                    return T("Cette branche suit une branche de la forge, et ses derniers commits n'y ont pas été envoyés : Git compare une branche suivie à sa branche distante, pas à HEAD. Envoyez-les avec « git push », ou forcez avec -D.",
+                        "This branch tracks a branch on the forge, and its last commits were not sent there: Git compares a tracked branch with its remote branch, not with HEAD. Send them with \"git push\", or force with -D.");
                 if (result.ExitCode != 0)
                     return output.Contains("not fully merged")
                         ? T("Cette branche a des commits qui ne sont dans aucune autre : la supprimer les perdrait. Fusionnez-la d'abord, ou forcez avec -D si vous êtes sûr.",
                             "This branch has commits found nowhere else: deleting it would lose them. Merge it first, or force with -D if you are sure.")
                         : null;
+                if (output.Contains("but not yet merged to HEAD"))
+                    return T("La branche est supprimée sans avoir été fusionnée ici : Git l'a comparée à sa branche distante, qui a déjà ses commits. Ils restent sur la forge (origin/…), mais pas dans votre branche.",
+                        "The branch is deleted without having been merged here: Git compared it with its remote branch, which already has its commits. They stay on the forge (origin/…), but not in your branch.");
                 if (args.Any(a => a is "-d" or "-D"))
                     return T("La branche est supprimée : seule l'étiquette disparaît, les commits fusionnés restent dans l'historique.", "The branch is deleted: only the label goes, merged commits stay in the history.");
                 if (args.Any(a => !a.StartsWith('-')))
