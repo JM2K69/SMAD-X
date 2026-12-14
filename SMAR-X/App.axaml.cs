@@ -35,7 +35,14 @@ namespace SMARX
             // Trace des examens : registre des ouvertures sur ce poste, autres fenêtres de SMAD-X, SMAR-X ou SMAG-X repérées
             SMADX.Services.Labs.ExamTrailRecorder.Configure("SMAR-X");
             if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
-                desktop.MainWindow = new MainWindow { DataContext = new MainWindowViewModel() };
+            {
+                var viewModel = new MainWindowViewModel();
+                var window = new MainWindow { DataContext = viewModel };
+                desktop.MainWindow = window;
+                // Mise à jour de la suite : vérifiée une fois la fenêtre ouverte, jamais proposée pendant un examen
+                SMADX.Services.SuiteUpdates.Busy = () => viewModel.IsExam;
+                window.Opened += (_, _) => SMADX.Services.SuiteUpdates.StartupCheck(window);
+            }
             base.OnFrameworkInitializationCompleted();
         }
     }

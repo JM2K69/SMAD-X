@@ -36,6 +36,7 @@ namespace SMADX.Services
                 // Menu Aide
                 ["Menu.Help"] = "Aide",
                 ["Menu.Help.About"] = "À propos...",
+                ["Menu.Help.Update"] = "Rechercher une mise à jour...",
                 ["Menu.Help.Shortcuts"] = "Raccourcis clavier...",
 
                 // Menu Édition
@@ -1132,6 +1133,7 @@ namespace SMADX.Services
                 // Menu Help
                 ["Menu.Help"] = "Help",
                 ["Menu.Help.About"] = "About...",
+                ["Menu.Help.Update"] = "Check for updates...",
                 ["Menu.Help.Shortcuts"] = "Keyboard shortcuts...",
 
                 // Menu Edit

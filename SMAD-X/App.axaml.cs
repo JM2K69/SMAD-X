@@ -36,6 +36,9 @@ namespace SMADX
                 var viewModel = new MainWindowViewModel(new AvaloniaDialogService(mainWindow));
                 mainWindow.DataContext = viewModel;
                 desktop.MainWindow = mainWindow;
+                // Mise à jour de la suite : vérifiée une fois la fenêtre ouverte, jamais proposée pendant un examen
+                SuiteUpdates.Busy = () => viewModel.CurrentLab?.IsExam == true;
+                mainWindow.Opened += (_, _) => SuiteUpdates.StartupCheck(mainWindow);
 
                 // Exercice, copie ou domaine donné au lancement (double-clic, « SMAD-X.exe fichier ») :
                 // ouvert une fois la fenêtre affichée, pour que la fenêtre de l'exercice ait son propriétaire

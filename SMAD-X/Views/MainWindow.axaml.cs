@@ -55,6 +55,9 @@ namespace SMADX.Views
             Close();
         }
 
+        /// <summary>Aide → Rechercher une mise à jour… : demande à GitHub la dernière version de la suite.</summary>
+        private void OnCheckUpdateClick(object? sender, RoutedEventArgs e) => _ = SuiteUpdates.CheckNowAsync(this);
+
         /// <summary>
         /// Raccourcis affichés dans les menus (InputGesture n'est qu'un libellé dans Avalonia).
         /// Géré sur KeyDown, et non par KeyBindings, pour qu'une zone de texte qui traite déjà

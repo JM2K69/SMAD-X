@@ -1,5 +1,6 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="using:SMADX.Controls"
         xmlns:vm="using:SMARX.ViewModels"
         xmlns:views="using:SMARX.Views"
         x:Class="SMARX.Views.MainWindow"
@@ -55,6 +56,8 @@
                     </Border>
                 </StackPanel>
                 <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <!-- Une version plus récente de la suite : rouvre la fenêtre de mise à jour -->
+                    <ui:UpdateBadge/>
                     <Button Classes="accent" Content="{DynamicResource Button.Labs}" Click="OnLabs"/>
                     <Button Classes="header" Content="{DynamicResource Button.Sample}" Command="{Binding LoadSampleCommand}" IsVisible="{Binding IsFreeMode}"/>
                     <Button Classes="header" Content="{DynamicResource Button.Open}" Click="OnOpen" IsVisible="{Binding IsFreeMode}"/>

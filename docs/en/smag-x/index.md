@@ -25,7 +25,7 @@ The **terminal** fills the bottom of the window, across the whole width of the w
 | **Forge** | the forge's shared projects, GitLab or GitHub, and the workstation's account |
 | **What just happened** | an explanation of the last command: what it did, and what an error means |
 
-**Français** switches the interface and the explanations to French; Git's output stays in English, like the real Git's. **Theme** switches between dark and light.
+**Français** switches the interface and the explanations to French; Git's output stays in English, like the real Git's. **Theme** switches between dark and light. When a newer version of the suite is published, a **↑** button followed by its number appears in the header: it opens the [update](../installation.md#automatic-update).
 
 ### The commands
 

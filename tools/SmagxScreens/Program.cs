@@ -286,6 +286,18 @@ static void Session(string outDir)
     copy.Show();
     Capture(copy, Path.Combine(outDir, "smagx-copie.png"));
     copy.Close();
+
+    // La mise à jour de la suite : la fenêtre proposée au lancement quand une version plus récente est publiée (une
+    // release d'exemple, un dossier d'exemple : rien n'est demandé à GitHub)
+    var release = new SMADX.Services.Updates.ReleaseInfo(new Version(0, 23, 0), "v0.23.0",
+        new Uri("https://github.com/JM2K69/SMAD-X/releases/tag/v0.23.0"),
+        "- feat: mise à jour automatique de SMAD-X, SMAR-X et SMAG-X (a1b2c3d)\n- feat: une archive par système, Windows, Linux et macOS (e4f5a6b)\n- fix(smag-x): echo entre guillemets (c7d8e9f)",
+        new Uri("https://github.com/JM2K69/SMAD-X/releases/download/v0.23.0/SMA-X-Windows.zip"), 170_000_000,
+        new Uri("https://github.com/JM2K69/SMAD-X/releases/download/v0.23.0/SHA256SUMS.txt"));
+    var update = SuiteUpdates.CreateWindow(release, @"C:\Outils\SMA-X", ["SMAD-X", "SMAR-X", "SMAG-X"]);
+    update.Show();
+    Capture(update, Path.Combine(outDir, "smagx-mise-a-jour.png"));
+    update.Close();
     window.Close();
 }
 

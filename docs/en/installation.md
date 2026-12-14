@@ -2,14 +2,13 @@
 
 ## Download
 
-Each version of the SMA-X suite is published on the repository's [Releases](https://github.com/JM2K69/SMAD-X/releases/latest) page, with **one archive per application and per platform**:
+Each version of the SMA-X suite is published on the repository's [Releases](https://github.com/JM2K69/SMAD-X/releases/latest) page, with **one archive per system**, holding the three programs:
 
-| Platform | SMAD-X | SMAR-X | SMAG-X |
-|---|---|---|---|
-| :fontawesome-brands-windows: Windows x64 | `SMAD-X-win-x64.zip` | `SMAR-X-win-x64.zip` | `SMAG-X-win-x64.zip` |
-| :fontawesome-brands-linux: Linux x64 | `SMAD-X-linux-x64.zip` | `SMAR-X-linux-x64.zip` | `SMAG-X-linux-x64.zip` |
-| :fontawesome-brands-apple: macOS Intel | `SMAD-X-osx-x64.zip` | `SMAR-X-osx-x64.zip` | `SMAG-X-osx-x64.zip` |
-| :fontawesome-brands-apple: macOS Apple Silicon (M1 to M5) | `SMAD-X-osx-arm64.zip` | `SMAR-X-osx-arm64.zip` | `SMAG-X-osx-arm64.zip` |
+| System | Archive | Content |
+|---|---|---|
+| :fontawesome-brands-windows: Windows x64 | `SMA-X-Windows.zip` | `SMAD-X.exe`, `SMAR-X.exe`, `SMAG-X.exe` |
+| :fontawesome-brands-linux: Linux x64 | `SMA-X-Linux.zip` | `SMAD-X`, `SMAR-X`, `SMAG-X` |
+| :fontawesome-brands-apple: macOS | `SMA-X-macOS.zip` | one folder per processor: `Apple Silicon` (M1 to M5) and `Intel`, each with `SMAD-X`, `SMAR-X`, `SMAG-X` |
 
 - **SMAD-X**: the Active Directory simulator.
 - **SMAR-X**: the [file access rights simulator](smar-x/index.md), Linux and Windows.
@@ -18,40 +17,40 @@ Each version of the SMA-X suite is published on the repository's [Releases](http
 !!! note "SMAD-X Studio, for teachers only"
     [SMAD-X Studio](labs/studio.md) creates labs and exams, and grades submissions. It is not published with the simulators, so that a student cannot use it on their own exam submission: it is distributed in a private GitHub repository, with the same archives per platform (`SMAD-X-Studio-<platform>.zip`) for each version. Teacher? Ask the project's maintainer for access, with your GitHub account.
 
-Download only the application you need. Each archive holds **a single self-contained executable** and the licenses. The .NET runtime, graphics libraries and the application's content (sheets, labs and PDF report fonts for SMAD-X, sample servers for SMAR-X, scenarios for SMAG-X) are included. Nothing to install.
+Each program is **a single self-contained executable**, with the licenses; a learner only runs the one of the lab. The .NET runtime, graphics libraries and the application's content (sheets, labs and PDF report fonts for SMAD-X, sample servers for SMAR-X, scenarios for SMAG-X) are included. Nothing to install.
 
 ### Verify the archive
 
 The executables are not signed: Windows and macOS therefore ask you to allow them. Before that, check that the archive is the one from the release.
 
-Each release also publishes `SHA256SUMS.txt`, the SHA-256 checksum of each archive. Download this file into the archive's folder, then compare the checksums (here for SMAD-X; use the name of your archive):
+Each release also publishes `SHA256SUMS.txt`, the SHA-256 checksum of each archive. Download this file into the archive's folder, then compare the checksums:
 
 === "macOS"
 
     In a terminal, in the download folder:
 
     ```bash
-    grep SMAD-X-osx-arm64.zip SHA256SUMS.txt | shasum -a 256 -c
+    grep SMA-X-macOS.zip SHA256SUMS.txt | shasum -a 256 -c
     ```
 
-    `SMAD-X-osx-arm64.zip: OK`: the archive is intact. `FAILED`: it differs from the release's archive.
+    `SMA-X-macOS.zip: OK`: the archive is intact. `FAILED`: it differs from the release's archive.
 
 === "Linux"
 
     In a terminal, in the download folder:
 
     ```bash
-    grep SMAD-X-linux-x64.zip SHA256SUMS.txt | sha256sum -c
+    grep SMA-X-Linux.zip SHA256SUMS.txt | sha256sum -c
     ```
 
-    `SMAD-X-linux-x64.zip: OK`: the archive is intact. `FAILED`: it differs from the release's archive.
+    `SMA-X-Linux.zip: OK`: the archive is intact. `FAILED`: it differs from the release's archive.
 
 === "Windows"
 
     In PowerShell, in the download folder:
 
     ```powershell
-    $hash = (Get-FileHash .\SMAD-X-win-x64.zip -Algorithm SHA256).Hash
+    $hash = (Get-FileHash .\SMA-X-Windows.zip -Algorithm SHA256).Hash
     Select-String -Path .\SHA256SUMS.txt -Pattern $hash -SimpleMatch
     ```
 
@@ -62,19 +61,19 @@ An archive that differs was damaged or modified: do not run it, and download it 
 The checksum detects an archive that is damaged, or received another way (USB key, share, link sent by someone). But `SHA256SUMS.txt` comes from the same page as the archive. To check that the archive was built by the project's CI, use its provenance attestation, with the [GitHub CLI](https://cli.github.com/) signed in to a GitHub account (`gh auth login`):
 
 ```bash
-gh attestation verify SMAD-X-win-x64.zip --repo JM2K69/SMAD-X
+gh attestation verify SMA-X-Windows.zip --repo JM2K69/SMAD-X
 ```
 
 The command fails if the archive was not built by a GitHub Actions workflow of the JM2K69/SMAD-X repository. SMAD-X Studio archives have an attestation too: same command, with the public repository (`--repo JM2K69/SMAD-X`), not Studio's private repository.
 
 ### Unzip and run
 
-1. Unzip the archive anywhere.
+1. Unzip the archive in a folder you can write to (your documents, a USB stick, `C:\Tools\SMA-X`…): the [update](#version-and-updates) puts the new version in this same folder. On macOS, keep the folder of your processor, `Apple Silicon` or `Intel` (Apple menu > About This Mac: "Apple chip" or "Intel processor").
 2. Run the executable: `SMAD-X.exe`, `SMAD-X.Studio.exe`, `SMAR-X.exe` or `SMAG-X.exe` on Windows; `SMAD-X`, `SMAD-X.Studio`, `SMAR-X` or `SMAG-X` on Linux and macOS.
 
 === "macOS"
 
-    The downloaded file is quarantined by Gatekeeper. Once the archive is verified, in a terminal, in the unzipped folder (here for SMAD-X; use `SMAD-X.Studio`, `SMAR-X` or `SMAG-X` depending on the archive):
+    The downloaded file is quarantined by Gatekeeper. Once the archive is verified, in a terminal, in the folder of your processor (here for SMAD-X; likewise for `SMAR-X`, `SMAG-X` and `SMAD-X.Studio`):
 
     ```bash
     chmod +x SMAD-X && xattr -d com.apple.quarantine SMAD-X
@@ -82,7 +81,7 @@ The command fails if the archive was not built by a GitHub Actions workflow of t
 
 === "Linux"
 
-    Make the file executable (here for SMAD-X; use `SMAD-X.Studio`, `SMAR-X` or `SMAG-X` depending on the archive):
+    The executables keep their execute permission in the archive. If it was lost (copied through a Windows share, for example), give it back (here for SMAD-X; likewise for `SMAR-X`, `SMAG-X` and `SMAD-X.Studio`):
 
     ```bash
     chmod +x SMAD-X
@@ -113,7 +112,33 @@ Two exceptions stay as line art, in the text color:
 
 ## Version and updates
 
-The version is shown in **Help > About**. It is defined in a single place in the source code (`<Version>` in `Directory.Build.props`, shared by SMAD-X, SMAD-X Studio, SMAR-X and SMAG-X), and each release matches a `vX.Y.Z` tag.
+The version is shown in **Help > About**. It is defined in a single place in the source code (`<Version>` in `Directory.Build.props`, shared by SMAD-X, SMAD-X Studio, SMAR-X and SMAG-X), and each release matches a `vX.Y.Z` tag. The three programs always have the same version.
+
+### Automatic update
+
+SMAD-X, SMAR-X and SMAG-X update themselves, without installation: a few seconds after start, they ask GitHub for the latest published version. If it is newer, a window offers it.
+
+![The update window](assets/screens/smagx-mise-a-jour.png)
+
+- **Update** downloads your system's archive (`SMA-X-Windows.zip`, `SMA-X-Linux.zip` or `SMA-X-macOS.zip`), then replaces the programs of the suite **that are in the folder**: a folder holding only SMAG-X does not get SMAD-X. A click on **Restart now** starts the program again in its new version; if it has unsaved work, it first asks to save it.
+- **Skip this version** no longer offers it at start; a later version will be offered.
+- **Later** closes the window. A **↑ 0.23.0** button stays in the main window's header to come back to it.
+
+In SMAD-X, **Help > Check for updates…** asks GitHub right away, and also says when the version is the latest.
+
+Before replacing anything, the update checks the archive: its SHA-256 checksum must be the one in `SHA256SUMS.txt`, and each new executable must pass its `--self-test`. Only the suite's executables and the licenses are taken from the archive. If a file cannot be replaced (antivirus, locked file), the old ones are put back: nothing changes. A program open during the update keeps its version until it is closed; the old executable, renamed `SMAG-X.exe.old`, is deleted at the next start.
+
+The update is not offered during an exam: it restarts the program. The header button appears, but **Update** stays disabled until the exam is over.
+
+To spare GitHub's limit (60 requests per hour and per IP address without an account, which a classroom behind a single address can reach), the suite only asks once every 20 hours, for the three programs together; if GitHub refuses, it reads the latest version's page. The request holds nothing that identifies the computer or the student: it only presents itself as `SMA-X-updater`, with the version.
+
+!!! note "A read-only folder"
+    A folder you cannot write to (`C:\Program Files`, a read-only share) cannot receive the new version: the window says so, and points to the releases page to download it by hand.
+
+!!! tip "Turning the check off on a fleet"
+    In a managed classroom (central deployment, exam network without Internet), set the environment variable `SMAX_NO_UPDATE=1` on the computers: the suite no longer asks GitHub anything, and the window no longer opens by itself. The update settings (last request, skipped version) are in `%LOCALAPPDATA%\SMA-X\updates.json` on Windows, `~/.local/share/SMA-X/updates.json` on Linux and `~/Library/Application Support/SMA-X/updates.json` on macOS.
+
+SMAD-X Studio, distributed separately in the private repository, does not update itself: download the new version from that repository. An executable started from source (`dotnet run`) does not update itself either.
 
 ## Build from source
 
@@ -137,7 +162,7 @@ To produce the self-contained executable, like the release:
 dotnet publish SMAD-X/SMAD-X.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
 ```
 
-Same command with `SMAD-X.Studio/SMAD-X.Studio.csproj` for Studio, `SMAR-X/SMAR-X.csproj` for SMAR-X and `SMAG-X/SMAG-X.csproj` for SMAG-X. Replace `win-x64` with `linux-x64`, `osx-x64` or `osx-arm64` as needed.
+Same command with `SMAD-X.Studio/SMAD-X.Studio.csproj` for Studio, `SMAR-X/SMAR-X.csproj` for SMAR-X and `SMAG-X/SMAG-X.csproj` for SMAG-X. Replace `win-x64` with `linux-x64`, `osx-x64` or `osx-arm64` as needed. The CI then puts the three programs together in each system's archive; the macOS one has a folder per processor (`osx-arm64` in `Apple Silicon`, `osx-x64` in `Intel`).
 
 Before publishing a release, the CI runs each published executable, without a window: `SMAD-X --self-test` checks that the labs, sheets and fonts can be read inside the exe; `SMAR-X --self-test` builds the sample servers and checks the verdict of its four engines (Linux kernel, Samba, NTFS, SMB); `SMAG-X --self-test` checks that a first commit gets the identifier the real Git gives, and that the texts exist in both languages; Studio validates a lab. An exit code other than 0 fails the release.
 

@@ -25,7 +25,7 @@ Le **terminal** occupe le bas de la fenêtre, sur toute la largeur de la zone de
 | **Forge** | les projets partagés de la forge, GitLab ou GitHub, et le compte du poste |
 | **Ce qui vient de se passer** | une explication en français de la dernière commande : ce qu'elle a fait, et ce que signifie une erreur |
 
-**English** passe l'interface et les explications en anglais ; les sorties de Git restent en anglais, comme celles du vrai Git. **Thème** passe du sombre au clair.
+**English** passe l'interface et les explications en anglais ; les sorties de Git restent en anglais, comme celles du vrai Git. **Thème** passe du sombre au clair. Quand une version plus récente de la suite est publiée, un bouton **↑** suivi de son numéro apparaît dans l'en-tête : il ouvre la [mise à jour](../installation.md#la-mise-a-jour-automatique).
 
 ### Les commandes
 

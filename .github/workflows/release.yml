@@ -138,23 +138,28 @@ jobs:
             ForEach-Object { "| ${{ matrix.rid }} | $($_.Directory.Name) | $($_.Name) | $([math]::Round($_.Length / 1MB, 1)) Mo |" } |
             Add-Content $env:GITHUB_STEP_SUMMARY
 
-      # Une archive par application : SMAD-X-<rid>.zip, SMAD-X-Studio-<rid>.zip, SMAR-X-<rid>.zip, SMAG-X-<rid>.zip
+      # Les trois logiciels de la suite dans une archive par plateforme, SMA-X-<rid>.zip : leurs exécutables et les
+      # licences côte à côte (les licences sont les mêmes). Le job « release » en fait une archive par système.
+      # Studio garde son archive à lui, SMAD-X-Studio-<rid>.zip, qui ne part que dans le dépôt privé.
       - name: Zip artifacts (Windows)
         if: matrix.rid == 'win-x64'
         shell: pwsh
         run: |
-          foreach ($dir in Get-ChildItem publish/${{ matrix.rid }} -Directory) {
-            Compress-Archive -Path "$($dir.FullName)/*" -DestinationPath "$($dir.Name)-${{ matrix.rid }}.zip"
+          $suite = New-Item -ItemType Directory -Path suite -Force
+          foreach ($app in 'SMAD-X', 'SMAR-X', 'SMAG-X') {
+            Copy-Item -Path "publish/${{ matrix.rid }}/$app/*" -Destination $suite -Force
           }
+          Compress-Archive -Path "suite/*" -DestinationPath "SMA-X-${{ matrix.rid }}.zip"
+          Compress-Archive -Path "publish/${{ matrix.rid }}/SMAD-X-Studio/*" -DestinationPath "SMAD-X-Studio-${{ matrix.rid }}.zip"
 
       # zip garde le bit exécutable des fichiers
       - name: Zip artifacts (Linux / macOS)
         if: matrix.rid != 'win-x64'
         run: |
-          for dir in publish/${{ matrix.rid }}/*/; do
-            name=$(basename "$dir")
-            (cd "$dir" && zip -r "../../../$name-${{ matrix.rid }}.zip" .)
-          done
+          mkdir -p suite
+          for app in SMAD-X SMAR-X SMAG-X; do cp -p "publish/${{ matrix.rid }}/$app/"* suite/; done
+          (cd suite && zip -r "../SMA-X-${{ matrix.rid }}.zip" .)
+          (cd "publish/${{ matrix.rid }}/SMAD-X-Studio" && zip -r "../../../SMAD-X-Studio-${{ matrix.rid }}.zip" .)
 
       # SMAD-X Studio est réservé aux enseignants : son archive ne passe ni par les artefacts (téléchargeables par tout
       # compte GitHub sur un dépôt public) ni par la release publique. Elle passe par le cache d'Actions, limité au tag
@@ -171,10 +176,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-${{ matrix.rid }}
-          path: |
-            SMAD-X-${{ matrix.rid }}.zip
-            SMAR-X-${{ matrix.rid }}.zip
-            SMAG-X-${{ matrix.rid }}.zip
+          path: SMA-X-${{ matrix.rid }}.zip
           if-no-files-found: error
 
   # Studio part dans la release du même nom du dépôt privé JM2K69/SMAD-X-Studio, où les enseignants sont invités.
@@ -306,6 +308,35 @@ jobs:
           merge-multiple: true
           path: artifacts
 
+      # Une archive par système, celles que la mise à jour intégrée attend (SMADX.Services.Updates.SuitePlatform) :
+      # SMA-X-Windows.zip et SMA-X-Linux.zip à plat ; SMA-X-macOS.zip avec un dossier par processeur, « Apple Silicon »
+      # (arm64) et « Intel » (x64), car .NET ne fait pas d'exécutable universel en un seul fichier. unzip et zip gardent
+      # le bit exécutable ; il est vérifié avant la publication.
+      - name: Une archive par système
+        shell: bash
+        working-directory: artifacts
+        run: |
+          set -euo pipefail
+          mv SMA-X-win-x64.zip SMA-X-Windows.zip
+          mv SMA-X-linux-x64.zip SMA-X-Linux.zip
+          mkdir -p "mac/Apple Silicon" mac/Intel
+          unzip -q SMA-X-osx-arm64.zip -d "mac/Apple Silicon"
+          unzip -q SMA-X-osx-x64.zip -d mac/Intel
+          (cd mac && zip -qr ../SMA-X-macOS.zip .)
+          rm -rf mac SMA-X-osx-arm64.zip SMA-X-osx-x64.zip
+          for archive in SMA-X-Windows.zip SMA-X-Linux.zip SMA-X-macOS.zip; do
+            for app in SMAD-X SMAR-X SMAG-X; do
+              unzip -Z1 "$archive" | grep -Eq "(^|/)$app(\.exe)?$" || { echo "::error::$app manque dans $archive"; exit 1; }
+            done
+          done
+          executables=$( (zipinfo SMA-X-Linux.zip; zipinfo SMA-X-macOS.zip) | grep -Ec '^-rwx.*(SMAD-X|SMAR-X|SMAG-X)$' || true)
+          if [ "$executables" -ne 9 ]; then
+            zipinfo SMA-X-Linux.zip; zipinfo SMA-X-macOS.zip
+            echo "::error::$executables exécutables marqués comme tels au lieu de 9 (Linux : 3, macOS : 6)"
+            exit 1
+          fi
+          ls -l
+
       # Empreintes SHA-256 des archives publiées, pour vérifier un téléchargement (docs : Installation)
       - name: SHA256SUMS.txt
         shell: bash
@@ -335,22 +366,21 @@ jobs:
 
             ### Téléchargements / Downloads
 
-            | Plateforme | SMAD-X | SMAR-X | SMAG-X |
-            |---|---|---|---|
-            | 🪟 Windows x64       | `SMAD-X-win-x64.zip` | `SMAR-X-win-x64.zip` | `SMAG-X-win-x64.zip` |
-            | 🐧 Linux x64         | `SMAD-X-linux-x64.zip` | `SMAR-X-linux-x64.zip` | `SMAG-X-linux-x64.zip` |
-            | 🍎 macOS x64 (Intel) | `SMAD-X-osx-x64.zip` | `SMAR-X-osx-x64.zip` | `SMAG-X-osx-x64.zip` |
-            | 🍎 macOS arm64 (M1–M5) | `SMAD-X-osx-arm64.zip` | `SMAR-X-osx-arm64.zip` | `SMAG-X-osx-arm64.zip` |
+            | Système / System | Archive | Contenu / Content |
+            |---|---|---|
+            | 🪟 Windows x64 | `SMA-X-Windows.zip` | `SMAD-X.exe`, `SMAR-X.exe`, `SMAG-X.exe` |
+            | 🐧 Linux x64 | `SMA-X-Linux.zip` | `SMAD-X`, `SMAR-X`, `SMAG-X` |
+            | 🍎 macOS | `SMA-X-macOS.zip` | `Apple Silicon/` (M1–M5) et / and `Intel/` : `SMAD-X`, `SMAR-X`, `SMAG-X` |
 
-            Une archive par application, chacune avec un seul exécutable autonome : **SMAD-X** (le simulateur Active Directory), **SMAR-X** (le simulateur des droits d'accès aux fichiers, Linux et Windows), **SMAG-X** (le simulateur Git : terminal, graphe des commits, forges GitLab et GitHub, scénarios seul ou à deux).
-            One archive per application, each with a single standalone executable: **SMAD-X** (the Active Directory simulator), **SMAR-X** (the file access rights simulator, Linux and Windows), **SMAG-X** (the Git simulator: terminal, commit graph, GitLab and GitHub forges, scenarios alone or by two).
+            Une archive par système, avec les trois logiciels de la suite, chacun en un seul exécutable autonome : **SMAD-X** (le simulateur Active Directory), **SMAR-X** (le simulateur des droits d'accès aux fichiers, Linux et Windows), **SMAG-X** (le simulateur Git : terminal, graphe des commits, forges GitLab et GitHub, scénarios seul ou à deux). Une fois installés, ils se mettent à jour eux-mêmes : au lancement, ils proposent la nouvelle version et la posent dans leur dossier.
+            One archive per system, with the three programs of the suite, each a single standalone executable: **SMAD-X** (the Active Directory simulator), **SMAR-X** (the file access rights simulator, Linux and Windows), **SMAG-X** (the Git simulator: terminal, commit graph, GitLab and GitHub forges, scenarios alone or by two). Once installed, they update themselves: at start, they offer the new version and put it in their folder.
 
             **SMAD-X Studio**, l'outil des formateurs (création des exercices et des examens, correction des copies), est réservé aux enseignants : il est distribué à part. Enseignant ? Demandez l'accès au mainteneur.
             **SMAD-X Studio**, the trainers' tool (lab and exam authoring, grading), is for teachers only: it is distributed separately. Teacher? Ask the maintainer for access.
 
             > **Vérifier l'archive avant de la lancer / Verify the archive before running it** : `SHA256SUMS.txt` (empreintes SHA-256 / SHA-256 checksums) ou / or `gh attestation verify <archive> --repo JM2K69/SMAD-X`. Voir / See https://jm2k69.github.io/SMAD-X/installation/
 
-            > **macOS** : si nécessaire, dans le dossier décompressé, exécutez `chmod +x SMAD-X && xattr -d com.apple.quarantine SMAD-X` (de même pour `SMAR-X` et `SMAG-X`)
+            > **macOS** : si nécessaire, dans le dossier de votre processeur (`Apple Silicon` ou `Intel`), exécutez `chmod +x SMAD-X && xattr -d com.apple.quarantine SMAD-X` (de même pour `SMAR-X` et `SMAG-X`)
           files: |
             artifacts/*.zip
             artifacts/SHA256SUMS.txt

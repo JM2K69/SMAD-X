@@ -67,16 +67,15 @@ Les simulateurs ne sont pas écrits « de mémoire ». Leurs résultats ont ét�
 
 ## 📦 Téléchargement
 
-Chaque version, sur la page [Releases](https://github.com/JM2K69/SMAD-X/releases/latest), a **une archive par application et par plateforme** :
+Chaque version, sur la page [Releases](https://github.com/JM2K69/SMAD-X/releases/latest), a **une archive par système**, avec les trois logiciels :
 
-| Plateforme | SMAD-X | SMAR-X | SMAG-X |
-|---|---|---|---|
-| Windows x64 | `SMAD-X-win-x64.zip` | `SMAR-X-win-x64.zip` | `SMAG-X-win-x64.zip` |
-| Linux x64 | `SMAD-X-linux-x64.zip` | `SMAR-X-linux-x64.zip` | `SMAG-X-linux-x64.zip` |
-| macOS Intel | `SMAD-X-osx-x64.zip` | `SMAR-X-osx-x64.zip` | `SMAG-X-osx-x64.zip` |
-| macOS Apple Silicon | `SMAD-X-osx-arm64.zip` | `SMAR-X-osx-arm64.zip` | `SMAG-X-osx-arm64.zip` |
+| Système | Archive | Contenu |
+|---|---|---|
+| Windows x64 | `SMA-X-Windows.zip` | `SMAD-X.exe`, `SMAR-X.exe`, `SMAG-X.exe` |
+| Linux x64 | `SMA-X-Linux.zip` | `SMAD-X`, `SMAR-X`, `SMAG-X` |
+| macOS | `SMA-X-macOS.zip` | un dossier `Apple Silicon` (M1 à M5) et un dossier `Intel` |
 
-Chaque archive contient **un seul exécutable autonome** et les licences : rien à installer. Un apprenant n'a besoin que du simulateur de l'exercice. Chaque version publie aussi `SHA256SUMS.txt`, pour vérifier qu'une archive est bien celle de la version (voir [Vérifier l'archive](https://jm2k69.github.io/SMAD-X/installation/#verifier-larchive)).
+Chaque logiciel est **un seul exécutable autonome**, avec les licences : rien à installer, et un apprenant ne lance que le simulateur de l'exercice. Une fois décompressés, les logiciels **se mettent à jour eux-mêmes** : au lancement, ils proposent la nouvelle version et la posent dans leur dossier (voir [La mise à jour automatique](https://jm2k69.github.io/SMAD-X/installation/#la-mise-a-jour-automatique)). Chaque version publie aussi `SHA256SUMS.txt`, pour vérifier qu'une archive est bien celle de la version (voir [Vérifier l'archive](https://jm2k69.github.io/SMAD-X/installation/#verifier-larchive)).
 
 **SMAD-X Studio**, l'outil des formateurs (création des exercices et des examens, correction des copies), est réservé aux enseignants, pour qu'un élève ne puisse pas s'en servir sur sa propre copie d'examen : il est distribué dans un dépôt GitHub privé, avec les mêmes archives par plateforme et une attestation de provenance (`gh attestation verify`). Enseignant ? Demandez l'accès au mainteneur, avec votre compte GitHub.
 

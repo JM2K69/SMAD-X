@@ -67,16 +67,15 @@ The simulators are not written "from memory". Their results were compared, one b
 
 ## 📦 Download
 
-Each release, on the [Releases](https://github.com/JM2K69/SMAD-X/releases/latest) page, has **one archive per application and per platform**:
+Each release, on the [Releases](https://github.com/JM2K69/SMAD-X/releases/latest) page, has **one archive per system**, with the three programs:
 
-| Platform | SMAD-X | SMAR-X | SMAG-X |
-|---|---|---|---|
-| Windows x64 | `SMAD-X-win-x64.zip` | `SMAR-X-win-x64.zip` | `SMAG-X-win-x64.zip` |
-| Linux x64 | `SMAD-X-linux-x64.zip` | `SMAR-X-linux-x64.zip` | `SMAG-X-linux-x64.zip` |
-| macOS Intel | `SMAD-X-osx-x64.zip` | `SMAR-X-osx-x64.zip` | `SMAG-X-osx-x64.zip` |
-| macOS Apple Silicon | `SMAD-X-osx-arm64.zip` | `SMAR-X-osx-arm64.zip` | `SMAG-X-osx-arm64.zip` |
+| System | Archive | Content |
+|---|---|---|
+| Windows x64 | `SMA-X-Windows.zip` | `SMAD-X.exe`, `SMAR-X.exe`, `SMAG-X.exe` |
+| Linux x64 | `SMA-X-Linux.zip` | `SMAD-X`, `SMAR-X`, `SMAG-X` |
+| macOS | `SMA-X-macOS.zip` | an `Apple Silicon` folder (M1 to M5) and an `Intel` folder |
 
-Each archive holds **a single self-contained executable** and the licenses: nothing to install. A learner only needs the simulator of the lab. Each release also publishes `SHA256SUMS.txt`, to check that an archive is the release's one (see [Verify the archive](https://jm2k69.github.io/SMAD-X/en/installation/#verify-the-archive)).
+Each program is **a single self-contained executable**, with the licenses: nothing to install, and a learner only runs the simulator of the lab. Once unzipped, the programs **update themselves**: at start, they offer the new version and put it in their folder (see [Automatic update](https://jm2k69.github.io/SMAD-X/en/installation/#automatic-update)). Each release also publishes `SHA256SUMS.txt`, to check that an archive is the release's one (see [Verify the archive](https://jm2k69.github.io/SMAD-X/en/installation/#verify-the-archive)).
 
 **SMAD-X Studio**, the trainers' tool (lab and exam authoring, grading), is for teachers only, so that a student cannot use it on their own exam copy: it is distributed in a private GitHub repository, with the same archives per platform and a provenance attestation (`gh attestation verify`). Teacher? Ask the maintainer for access, with your GitHub account.
 

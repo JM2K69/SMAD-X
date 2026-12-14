@@ -9,6 +9,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="SMAD-X.Tests" />
+    <InternalsVisibleTo Include="SmagxScreens" />
   </ItemGroup>
 
   <ItemGroup>

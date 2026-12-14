@@ -53,8 +53,12 @@ public partial class App : Application
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             var window = new MainWindow();
-            window.DataContext = new MainWindowViewModel(SmagxSettings.Load(), new WindowDialogs(window));
+            var viewModel = new MainWindowViewModel(SmagxSettings.Load(), new WindowDialogs(window));
+            window.DataContext = viewModel;
             desktop.MainWindow = window;
+            // Mise à jour de la suite : vérifiée une fois la fenêtre ouverte, jamais proposée pendant un examen
+            SuiteUpdates.Busy = () => viewModel.InExam;
+            window.Opened += (_, _) => SuiteUpdates.StartupCheck(window);
         }
         base.OnFrameworkInitializationCompleted();
     }
