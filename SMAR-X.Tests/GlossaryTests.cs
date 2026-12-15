@@ -62,8 +62,8 @@ public class GlossaryTests
     }
 
     /// <summary>
-    /// Le PDF : le bouclier de SMAR-X en tête, d'où vient l'aide-mémoire (SMAR-X et sa version, la suite SMA-X et son
-    /// dépôt GitHub), les deux onglets, et chaque commande dans un bloc de code.
+    /// Le Markdown et le PDF : d'où vient l'aide-mémoire (SMAR-X et sa version, la suite SMA-X et son dépôt GitHub), les
+    /// deux onglets, et chaque commande dans un bloc de code ; le PDF, avec le bouclier et un sommaire qui mène aux sections.
     /// </summary>
     [Fact]
     public void Pdf_ShowsTheShield_AndWhereItComesFrom()
@@ -86,6 +86,9 @@ public class GlossaryTests
             var pdf = System.Text.Encoding.Latin1.GetString(File.ReadAllBytes(file));
             Assert.StartsWith("%PDF", pdf);
             Assert.Contains("/Subtype /Image", pdf);
+            // Le sommaire mène à chaque section : une destination par section, de 1.1 à la dernière de Linux
+            Assert.Contains("smarx-1-1", pdf);
+            Assert.Contains($"smarx-2-{Glossary.Linux("en-US").Count}", pdf);
         }
         finally
         {

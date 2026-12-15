@@ -223,6 +223,8 @@ namespace SMARX
             ["Whoami.Local"] = ("Session sur le serveur", "Session on the server"),
             ["Whoami.Network"] = ("Session réseau (par un partage)", "Network session (through a share)"),
             ["Whoami.Elevated"] = ("Session élevée", "Elevated session"),
+            ["Whoami.AlwaysElevated"] = ("Toujours élevée : l'UAC ne filtre pas le compte Administrator intégré, Administrators y est actif dès l'ouverture de session.",
+                "Always elevated: UAC does not filter the built-in Administrator account, Administrators is enabled from sign-in."),
             ["Whoami.Relogon"] = ("Fermer et rouvrir la session", "Sign out and in again"),
             ["Whoami.Name"] = ("Nom du groupe", "Group name"),
             ["Whoami.Attributes"] = ("Attributs", "Attributes"),

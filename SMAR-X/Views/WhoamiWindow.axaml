@@ -20,9 +20,12 @@
             <RadioButton GroupName="WhoamiSession" IsChecked="{Binding Network}" VerticalAlignment="Center">
                 <TextBlock Text="{DynamicResource Whoami.Network}"/>
             </RadioButton>
-            <CheckBox IsChecked="{Binding Elevated}" IsEnabled="{Binding CanElevate}" VerticalAlignment="Center">
+            <CheckBox IsChecked="{Binding ElevatedBox}" IsEnabled="{Binding CanElevate}" VerticalAlignment="Center">
                 <TextBlock Text="{DynamicResource Whoami.Elevated}"/>
             </CheckBox>
+            <!-- Le compte Administrator intégré : la case ne change rien, et la fenêtre dit pourquoi -->
+            <TextBlock Classes="muted" Text="{DynamicResource Whoami.AlwaysElevated}" IsVisible="{Binding AlwaysElevated}"
+                       VerticalAlignment="Center" FontSize="12" TextWrapping="Wrap" MaxWidth="420"/>
         </StackPanel>
 
         <!-- La session ouverte a encore l'ancien jeton -->

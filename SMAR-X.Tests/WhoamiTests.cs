@@ -61,6 +61,52 @@ public class WhoamiTests
         Assert.True(network.Groups.Single(g => g.Key == WellKnown.Administrators).DenyOnly);
     }
 
+    [Fact]
+    public void ElevatedBox_TurnsAdministratorsOn_InTheWindow()
+    {
+        SmarxText.Instance.SetLanguage("fr-FR");
+        var vm = new MainWindowViewModel().Windows;
+        var whoami = new WhoamiViewModel(vm, "carol", network: false, elevated: false);
+        Assert.True(whoami.CanElevate);
+        Assert.Equal("Group used for deny only", whoami.Rows.Single(r => r.Name == @"BUILTIN\Administrators").Attributes);
+
+        whoami.ElevatedBox = true;
+        Assert.EndsWith("Group owner", whoami.Rows.Single(r => r.Name == @"BUILTIN\Administrators").Attributes);
+        Assert.Contains("High Mandatory Level", whoami.SessionText);
+        whoami.Dispose();
+    }
+
+    /// <summary>
+    /// Administrator, le compte intégré : l'UAC ne le filtre pas, sa session a toujours le jeton complet. La case est cochée
+    /// et grisée, et la fenêtre dit pourquoi cocher ne change rien.
+    /// </summary>
+    [Fact]
+    public void BuiltInAdministrator_IsAlwaysElevated()
+    {
+        SmarxText.Instance.SetLanguage("fr-FR");
+        var vm = new MainWindowViewModel().Windows;
+        var whoami = new WhoamiViewModel(vm, "carol", network: false, elevated: false);
+        Assert.False(whoami.ElevatedBox);
+
+        whoami.Account = "Administrator";
+        Assert.True(whoami.AlwaysElevated);
+        Assert.False(whoami.CanElevate);
+        Assert.True(whoami.ElevatedBox);
+        var admins = whoami.Rows.Single(r => r.Name == @"BUILTIN\Administrators");
+        Assert.EndsWith("Group owner", admins.Attributes);
+        Assert.Contains("ne filtre pas le compte Administrator intégré", admins.Meaning);
+        Assert.Contains("High Mandatory Level", whoami.SessionText);
+
+        // Cocher ou décocher ne change rien ; de retour sur carol, la case reprend son état
+        whoami.ElevatedBox = false;
+        Assert.True(whoami.ElevatedBox);
+        whoami.Account = "carol";
+        Assert.False(whoami.AlwaysElevated);
+        Assert.False(whoami.ElevatedBox);
+        Assert.Equal("Group used for deny only", whoami.Rows.Single(r => r.Name == @"BUILTIN\Administrators").Attributes);
+        whoami.Dispose();
+    }
+
     /// <summary>
     /// dave, mis dans G_RH depuis l'onglet Membres de « Comptes et groupes » : le testeur le voit aussitôt ; la fenêtre whoami montre le jeton de
     /// la prochaine session (+ G_RH, + DL_RH_LM par G_RH), et whoami, dans la session ouverte, l'ancien, jusqu'à ce que

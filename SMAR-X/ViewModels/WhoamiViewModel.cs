@@ -50,6 +50,22 @@ namespace SMARX.ViewModels
         [ObservableProperty] private bool _hasChanges;
         [ObservableProperty] private string _changes = "";
         [ObservableProperty] private bool _canElevate;
+        [ObservableProperty] private bool _alwaysElevated;
+
+        /// <summary>
+        /// La case « Session élevée » : cochée et grisée pour le compte Administrator intégré, que l'UAC ne filtre pas (sa
+        /// session a toujours le jeton complet) ; sinon, le choix de l'utilisateur, possible pour un administrateur en local.
+        /// </summary>
+        public bool ElevatedBox
+        {
+            get => Elevated || AlwaysElevated;
+            set
+            {
+                if (!AlwaysElevated) Elevated = value;
+            }
+        }
+
+        partial void OnAlwaysElevatedChanged(bool value) => OnPropertyChanged(nameof(ElevatedBox));
 
         public bool Local
         {
@@ -63,7 +79,11 @@ namespace SMARX.ViewModels
             OnPropertyChanged(nameof(Local));
             Refresh();
         }
-        partial void OnElevatedChanged(bool value) => Refresh();
+        partial void OnElevatedChanged(bool value)
+        {
+            OnPropertyChanged(nameof(ElevatedBox));
+            Refresh();
+        }
 
         /// <summary>Le compte ferme et rouvre sa session (ou se reconnecte au partage) : son jeton prend ses groupes d'aujourd'hui.</summary>
         [RelayCommand]
@@ -90,7 +110,9 @@ namespace SMARX.ViewModels
                     return;
                 }
                 Title = $"whoami · {host.Qualified(user.Name)}";
-                CanElevate = !Network && WindowsGroups.IsAdministrator(host, user);
+                // Le compte Administrator intégré n'est pas filtré par l'UAC : élevée ou non, sa session a le jeton complet
+                AlwaysElevated = user.IsBuiltInAdministrator && WindowsGroups.IsAdministrator(host, user);
+                CanElevate = !Network && !AlwaysElevated && WindowsGroups.IsAdministrator(host, user);
                 var elevated = Elevated && CanElevate;
 
                 // Le jeton d'après la reconnexion, et celui de la session ouverte (ce que whoami affiche maintenant)
@@ -143,10 +165,14 @@ namespace SMARX.ViewModels
                 WhoamiOrigin.Session => Network ? Text.T("session réseau, par un partage", "network session, through a share")
                                                 : Text.T("session ouverte sur le serveur", "session open on the server"),
                 WhoamiOrigin.Authenticated => Text.T("tout compte authentifié", "any authenticated account"),
-                WhoamiOrigin.Label => g.Sid == "S-1-16-12288" ? Text.T("niveau d'intégrité élevé : session élevée", "high integrity level: elevated session")
-                                                              : Text.T("niveau d'intégrité moyen", "medium integrity level"),
+                WhoamiOrigin.Label => g.Sid != "S-1-16-12288" ? Text.T("niveau d'intégrité moyen", "medium integrity level")
+                    : AlwaysElevated ? Text.T("niveau d'intégrité élevé : compte intégré, jamais filtré par l'UAC", "high integrity level: built-in account, never filtered by UAC")
+                    : Text.T("niveau d'intégrité élevé : session élevée", "high integrity level: elevated session"),
                 _ => (g.Via is { } via ? Text.T($"par {WellKnown.Display(via, french)}", $"through {via}") : Text.T("membre direct", "direct member"))
                      + (g.DenyOnly ? Text.T(" ; sans élévation, refus seulement (UAC)", "; without elevation, deny only (UAC)") : "")
+                     + (AlwaysElevated && g.Key.Equals(WellKnown.Administrators, StringComparison.OrdinalIgnoreCase)
+                         ? Text.T(" ; actif même sans élévation : l'UAC ne filtre pas le compte Administrator intégré", "; enabled even without elevation: UAC does not filter the built-in Administrator account")
+                         : "")
             };
         }
 
