@@ -93,6 +93,10 @@ The command fails if the archive was not built by a GitHub Actions workflow of t
 
 On first launch, SMAD-X opens the `contoso.com` sample domain, with three AD sites; SMAR-X opens its sample servers, Linux (`srv-fic`) and Windows (`SRV-FIC`); SMAG-X asks for your identity, then opens a terminal in an empty folder.
 
+### Dark and light themes
+
+SMAD-X, SMAR-X and SMAG-X open in the dark theme, SMAD-X Studio in the last theme chosen; the **Theme** button (**Light / dark** in SMAR-X, **View > Theme** menu in SMAD-X) switches to the light theme, and back. Everything follows the change, including the statements and sheets already shown. Status colors (green for a met objective or an allowed access, red for a failure or a denial, orange, yellow, blue) are bright on the dark background and darker on the light one, to stay readable on white. The SMAG-X terminal and the SMAD-X relations graph stay dark in both themes.
+
 ### Emoji
 
 Emoji are in color in every window, whatever the order you open them in. When the text font lacks a character, the suite looks for it first in the system emoji font:

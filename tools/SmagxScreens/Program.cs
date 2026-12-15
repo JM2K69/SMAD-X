@@ -51,6 +51,7 @@ static void Pump(int milliseconds = 300)
 static void Capture(Window window, string path)
 {
     Pump(600);
+    ThemeCheck.Apply(window, () => Pump(600), Path.GetFileName(path));
     var frame = window.CaptureRenderedFrame() ?? throw new Exception("Aucune image rendue pour " + path);
     frame.Save(path);
     Console.WriteLine(path);

@@ -1,4 +1,5 @@
 <Window xmlns="https://github.com/avaloniaui"
+        xmlns:theme="using:SMADX.Controls"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:SMADX.ViewModels"
         x:Class="SMADX.Views.AttackPathsWindow"
@@ -57,7 +58,7 @@
                 <Grid RowDefinitions="Auto,*,Auto">
                     <TextBlock Grid.Row="0" Classes="h" Text="{Binding Source={StaticResource Loc}, Path=AttackPathSteps}" Margin="8,0,0,8"/>
                     <TextBlock Grid.Row="1" Text="{Binding Source={StaticResource Loc}, Path=AttackPathNone}" IsVisible="{Binding HasNoPath}"
-                               Foreground="#27AE60" FontWeight="SemiBold" FontSize="15" TextWrapping="Wrap" Margin="8,4"/>
+                               Foreground="{theme:Themed '#27AE60'}" FontWeight="SemiBold" FontSize="15" TextWrapping="Wrap" Margin="8,4"/>
                     <ListBox Grid.Row="1" Classes="plain" ItemsSource="{Binding Steps}" SelectedItem="{Binding SelectedStep}" IsVisible="{Binding HasSelection}">
                         <ListBox.ItemTemplate>
                             <DataTemplate x:DataType="vm:AttackStepItem">
@@ -68,10 +69,10 @@
                                     <StackPanel Grid.Column="1" Spacing="2">
                                         <TextBlock TextWrapping="Wrap">
                                             <Run Text="{Binding From}" FontWeight="SemiBold"/>
-                                            <Run Text="  →  " Foreground="#E74C3C"/>
+                                            <Run Text="  →  " Foreground="{theme:Themed '#E74C3C'}"/>
                                             <Run Text="{Binding To}" FontWeight="SemiBold"/>
                                             <Run Text="   "/>
-                                            <Run Text="{Binding KindLabel}" Foreground="#E67E22"/>
+                                            <Run Text="{Binding KindLabel}" Foreground="{theme:Themed '#E67E22'}"/>
                                         </TextBlock>
                                         <TextBlock Classes="muted" Text="{Binding Detail}" FontSize="12"/>
                                     </StackPanel>

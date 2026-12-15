@@ -44,7 +44,7 @@ public class MarkdownConverterTests
     }
 
     private static StackPanel Render(string markdown) =>
-        Assert.IsType<StackPanel>(new MarkdownConverter().Convert(markdown, typeof(object), null, CultureInfo.InvariantCulture));
+        Assert.IsType<StackPanel>(Assert.IsType<MarkdownView>(new MarkdownConverter().Convert(markdown, typeof(object), null, CultureInfo.InvariantCulture)).Child);
 
     /// <summary>Le nombre de citations imbriquées dans ce contrôle (un encadré dont le contenu est rendu en Markdown).</summary>
     private static int QuoteDepth(Control control) => control switch
@@ -117,6 +117,23 @@ public class MarkdownConverterTests
 
         Assert.Equal(["lancez ", "git add", " puis validez"], runs.Select(r => r.Text));
         Assert.All(runs, r => Assert.Equal(FontWeight.Bold, r.FontWeight));
+    }
+
+    /// <summary>Le texte d'un paragraphe et son code, dans les couleurs de chaque thème : jamais le gris clair du sombre sur le blanc.</summary>
+    [Fact]
+    public void EachTheme_HasItsOwnColors()
+    {
+        static (string Text, string Code) Colors(bool dark)
+        {
+            var block = Assert.IsType<TextBlock>(Assert.Single(new MarkdownConverter().Render("le titre `<h1>`", dark).Children));
+            var runs = block.Inlines!.OfType<Run>().ToList();
+            return (Hex(runs[0].Foreground), Hex(runs[1].Background));
+        }
+
+        static string Hex(IBrush? brush) => ((ISolidColorBrush)brush!).Color.ToUInt32().ToString("X8");
+
+        Assert.Equal(("FFE0E0E0", "FF2D2D30"), Colors(dark: true));
+        Assert.Equal(("FF1A1A1A", "FFF5F5F5"), Colors(dark: false));
     }
 
     [Fact]

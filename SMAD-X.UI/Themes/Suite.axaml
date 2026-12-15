@@ -22,6 +22,12 @@
                     <SolidColorBrush x:Key="AccentSoft" Color="#1F3A5F"/>
                     <SolidColorBrush x:Key="Danger" Color="#E5534B"/>
                     <SolidColorBrush x:Key="DangerSoft" Color="#4A2023"/>
+                    <!-- La sélection des listes et des arbres : celle de Fluent, l'accent à 60 % -->
+                    <SolidColorBrush x:Key="SelectionBg" Color="#0078D7" Opacity="0.6"/>
+                    <!-- Le texte d'exemple des champs de saisie : Fluent l'affiche à moitié transparent, du blanc donne un gris lisible -->
+                    <SolidColorBrush x:Key="TextControlPlaceholderForeground" Color="#FFFFFF"/>
+                    <SolidColorBrush x:Key="TextControlPlaceholderForegroundPointerOver" Color="#FFFFFF"/>
+                    <SolidColorBrush x:Key="TextControlPlaceholderForegroundFocused" Color="#FFFFFF"/>
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="Light">
                     <SolidColorBrush x:Key="WindowBg" Color="#EEF1F5"/>
@@ -36,6 +42,13 @@
                     <SolidColorBrush x:Key="AccentSoft" Color="#DCEBFF"/>
                     <SolidColorBrush x:Key="Danger" Color="#CF222E"/>
                     <SolidColorBrush x:Key="DangerSoft" Color="#FFE3E3"/>
+                    <!-- Un bleu pâle : sur le bleu vif de Fluent, un texte gris ou coloré ne se lit plus -->
+                    <SolidColorBrush x:Key="SelectionBg" Color="#CFE3FF"/>
+                    <!-- Le texte d'exemple : Fluent l'affiche à moitié transparent ; du noir donne un gris moyen, lisible
+                         sur blanc (près de 4:1), là où le sien donnait un gris très clair (2:1) -->
+                    <SolidColorBrush x:Key="TextControlPlaceholderForeground" Color="#000000"/>
+                    <SolidColorBrush x:Key="TextControlPlaceholderForegroundPointerOver" Color="#000000"/>
+                    <SolidColorBrush x:Key="TextControlPlaceholderForegroundFocused" Color="#000000"/>
                 </ResourceDictionary>
             </ResourceDictionary.ThemeDictionaries>
         </ResourceDictionary>
@@ -178,6 +191,23 @@
         <Setter Property="Margin" Value="0,1"/>
         <Setter Property="CornerRadius" Value="8"/>
     </Style>
+    <!-- La sélection des listes et des arbres, selon le thème (SelectionBg) -->
+    <Style Selector="ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource SelectionBg}"/>
+    </Style>
+    <Style Selector="ListBoxItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource SelectionBg}"/>
+    </Style>
+    <Style Selector="ListBoxItem:selected:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource SelectionBg}"/>
+    </Style>
+    <Style Selector="TreeViewItem:selected /template/ Border#PART_LayoutRoot">
+        <Setter Property="Background" Value="{DynamicResource SelectionBg}"/>
+    </Style>
+    <Style Selector="TreeViewItem:selected:pointerover /template/ Border#PART_LayoutRoot">
+        <Setter Property="Background" Value="{DynamicResource SelectionBg}"/>
+    </Style>
+
     <Style Selector="ListBox.plain ListBoxItem /template/ ContentPresenter#PART_ContentPresenter">
         <Setter Property="CornerRadius" Value="8"/>
     </Style>

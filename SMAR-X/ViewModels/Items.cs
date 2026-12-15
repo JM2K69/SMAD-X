@@ -9,18 +9,21 @@ using SMARX.Services.Linux;
 
 namespace SMARX.ViewModels
 {
-    /// <summary>Couleurs de l'interface : accordé, refusé, non atteint ou neutre, et une couleur par compte.</summary>
+    /// <summary>
+    /// Couleurs de l'interface : accordé, refusé, non atteint ou neutre, et une couleur par compte. Elles suivent le thème :
+    /// vives en sombre, plus foncées en clair, pour rester lisibles sur fond blanc (voir <see cref="SMADX.Services.ThemeColors"/>).
+    /// </summary>
     public static class Palette
     {
-        public static readonly IBrush Allowed = new SolidColorBrush(Color.Parse("#2EA043"));
-        public static readonly IBrush Denied = new SolidColorBrush(Color.Parse("#E5534B"));
-        public static readonly IBrush NotReached = new SolidColorBrush(Color.Parse("#768390"));
-        public static readonly IBrush AllowedBack = new SolidColorBrush(Color.Parse("#2EA043"), 0.16);
-        public static readonly IBrush DeniedBack = new SolidColorBrush(Color.Parse("#E5534B"), 0.16);
-        public static readonly IBrush NotReachedBack = new SolidColorBrush(Color.Parse("#768390"), 0.14);
+        public static readonly IBrush Allowed = SMADX.Services.ThemeColors.Text("#2EA043");
+        public static readonly IBrush Denied = SMADX.Services.ThemeColors.Text("#E5534B");
+        public static readonly IBrush NotReached = SMADX.Services.ThemeColors.Text("#768390");
+        public static readonly IBrush AllowedBack = SMADX.Services.ThemeColors.Tint("#2EA043", 0.16);
+        public static readonly IBrush DeniedBack = SMADX.Services.ThemeColors.Tint("#E5534B", 0.16);
+        public static readonly IBrush NotReachedBack = SMADX.Services.ThemeColors.Tint("#768390", 0.14);
 
         private static readonly IBrush[] Accounts =
-            new[] { "#D29922", "#539BF5", "#B083F0", "#57AB5A", "#E0823D", "#DB61A2", "#39C5CF" }.Select(c => (IBrush)new SolidColorBrush(Color.Parse(c))).ToArray();
+            new[] { "#D29922", "#539BF5", "#B083F0", "#57AB5A", "#E0823D", "#DB61A2", "#39C5CF" }.Select(SMADX.Services.ThemeColors.Text).ToArray();
 
         public static IBrush Account(int index) => Accounts[index % Accounts.Length];
     }

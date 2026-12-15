@@ -1,4 +1,6 @@
 <Window xmlns="https://github.com/avaloniaui"
+        xmlns:conv="using:SMADX.Converters"
+        xmlns:theme="using:SMADX.Controls"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:SMADX.ViewModels"
         xmlns:ui="using:SMADX.Controls"
@@ -33,7 +35,7 @@
                 </StackPanel>
                 <StackPanel Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center" IsVisible="{Binding ShowGrading}">
                     <TextBlock Text="{Binding ScoreLabel}" FontSize="24" FontWeight="Bold" HorizontalAlignment="Right"/>
-                    <TextBlock Text="{Binding Source={StaticResource Loc}, Path=LabCompleted}" Foreground="#27AE60" FontWeight="SemiBold"
+                    <TextBlock Text="{Binding Source={StaticResource Loc}, Path=LabCompleted}" Foreground="{theme:Themed '#27AE60'}" FontWeight="SemiBold"
                                IsVisible="{Binding IsCompleted}"/>
                 </StackPanel>
             </Grid>
@@ -58,12 +60,12 @@
                                 <DataTemplate x:DataType="vm:LabObjectiveItem">
                                     <Border BorderBrush="{DynamicResource CardBorder}" BorderThickness="0,0,0,1" Padding="4,10">
                                         <Grid ColumnDefinitions="Auto,*,Auto">
-                                            <TextBlock Grid.Column="0" Text="{Binding StatusIcon}" Foreground="{Binding StatusColor}"
+                                            <TextBlock Grid.Column="0" Text="{Binding StatusIcon}" Foreground="{Binding StatusColor, Converter={x:Static conv:ThemedColorConverter.Instance}}"
                                                        FontSize="18" FontWeight="Bold" Margin="0,0,10,0" VerticalAlignment="Top"/>
                                             <StackPanel Grid.Column="1" Spacing="3">
                                                 <TextBlock Text="{Binding Title}" TextWrapping="Wrap" FontWeight="SemiBold"/>
                                                 <TextBlock Text="{Binding Feedback}" TextWrapping="Wrap" FontSize="12"
-                                                           Foreground="{Binding StatusColor}" IsVisible="{Binding Passed, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+                                                           Foreground="{Binding StatusColor, Converter={x:Static conv:ThemedColorConverter.Instance}}" IsVisible="{Binding Passed, Converter={x:Static ObjectConverters.IsNotNull}}"/>
                                                 <Border Background="{DynamicResource AccentSoft}" CornerRadius="8" Padding="10,6" IsVisible="{Binding IsHintVisible}">
                                                     <TextBlock Text="{Binding Hint}" TextWrapping="Wrap" FontSize="12"/>
                                                 </Border>
@@ -92,7 +94,7 @@
                                 <DataTemplate x:DataType="vm:LabQuestionItem">
                                     <Border BorderBrush="{DynamicResource CardBorder}" BorderThickness="0,0,0,1" Padding="4,10">
                                         <Grid ColumnDefinitions="Auto,*,Auto">
-                                            <TextBlock Grid.Column="0" Text="{Binding StatusIcon}" Foreground="{Binding StatusColor}"
+                                            <TextBlock Grid.Column="0" Text="{Binding StatusIcon}" Foreground="{Binding StatusColor, Converter={x:Static conv:ThemedColorConverter.Instance}}"
                                                        FontSize="18" FontWeight="Bold" Margin="0,0,10,0" VerticalAlignment="Top"/>
                                             <StackPanel Grid.Column="1" Spacing="4">
                                                 <TextBlock Text="{Binding Title}" TextWrapping="Wrap" FontWeight="SemiBold"/>
@@ -129,7 +131,7 @@
                                                 <TextBox Text="{Binding Text}" IsVisible="{Binding IsText}" IsReadOnly="{Binding IsLocked}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="50"
                                                          PlaceholderText="{Binding Source={StaticResource Loc}, Path=LabAnswerWatermark}"/>
                                                 <TextBlock Text="{Binding Feedback}" TextWrapping="Wrap" FontSize="12"
-                                                           Foreground="{Binding StatusColor}" IsVisible="{Binding Feedback, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                                                           Foreground="{Binding StatusColor, Converter={x:Static conv:ThemedColorConverter.Instance}}" IsVisible="{Binding Feedback, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                                                 <Border Background="{DynamicResource AccentSoft}" CornerRadius="8" Padding="10,6" IsVisible="{Binding IsHintVisible}">
                                                     <TextBlock Text="{Binding Hint}" TextWrapping="Wrap" FontSize="12"/>
                                                 </Border>
@@ -184,7 +186,7 @@
             </ui:SplitBar>
             <TextBlock Margin="0,8,0,0" Classes="muted"
                        Text="{Binding Source={StaticResource Loc}, Path=LabSubmissionNeedName}" IsVisible="{Binding !HasStudentName}"/>
-            <TextBlock Margin="0,6,0,0" FontSize="12" Foreground="#27AE60" TextWrapping="Wrap"
+            <TextBlock Margin="0,6,0,0" FontSize="12" Foreground="{theme:Themed '#27AE60'}" TextWrapping="Wrap"
                        Text="{Binding SubmissionStatus}" IsVisible="{Binding HasStudentName}"/>
             <!-- Examen : le code de remise de la dernière copie enregistrée, à recopier sur la feuille d'émargement -->
             <Border Margin="0,6,0,0" Background="{DynamicResource AccentSoft}" CornerRadius="6" Padding="10,6" IsVisible="{Binding HasHandInCode}">

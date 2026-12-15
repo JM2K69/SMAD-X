@@ -1,4 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+        xmlns:theme="using:SMADX.Controls"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ui="using:SMADX.Controls"
              xmlns:vm="using:SMARX.ViewModels"
@@ -327,7 +328,7 @@
                                     <Grid ColumnDefinitions="*,44,44,44,36" Margin="0,0,0,4">
                                         <StackPanel VerticalAlignment="Center">
                                             <TextBlock Classes="mono" Text="{Binding Tag}"/>
-                                            <TextBlock Classes="muted mono" Text="{Binding Effective}" Foreground="#E5534B" IsVisible="{Binding Effective, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+                                            <TextBlock Classes="muted mono" Text="{Binding Effective}" Foreground="{theme:Themed '#E5534B'}" IsVisible="{Binding Effective, Converter={x:Static ObjectConverters.IsNotNull}}"/>
                                         </StackPanel>
                                         <CheckBox Grid.Column="1" IsChecked="{Binding Bits.R}" HorizontalAlignment="Center"/>
                                         <CheckBox Grid.Column="2" IsChecked="{Binding Bits.W}" HorizontalAlignment="Center"/>
@@ -381,7 +382,7 @@
                                     <Grid ColumnDefinitions="*,44,44,44,36" Margin="0,0,0,4">
                                         <StackPanel VerticalAlignment="Center">
                                             <TextBlock Classes="mono" Text="{Binding Tag}"/>
-                                            <TextBlock Classes="muted mono" Text="{Binding Effective}" Foreground="#E5534B" IsVisible="{Binding Effective, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+                                            <TextBlock Classes="muted mono" Text="{Binding Effective}" Foreground="{theme:Themed '#E5534B'}" IsVisible="{Binding Effective, Converter={x:Static ObjectConverters.IsNotNull}}"/>
                                         </StackPanel>
                                         <CheckBox Grid.Column="1" IsChecked="{Binding Bits.R}" HorizontalAlignment="Center"/>
                                         <CheckBox Grid.Column="2" IsChecked="{Binding Bits.W}" HorizontalAlignment="Center"/>

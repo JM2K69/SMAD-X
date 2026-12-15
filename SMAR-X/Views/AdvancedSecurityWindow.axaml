@@ -1,4 +1,5 @@
 <Window xmlns="https://github.com/avaloniaui"
+        xmlns:theme="using:SMADX.Controls"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:ui="using:SMADX.Controls"
         xmlns:vm="using:SMARX.ViewModels"
@@ -43,7 +44,7 @@
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate x:DataType="vm:AdvancedEntryItem">
                                             <Grid ColumnDefinitions="90,2*,1.2*,1.4*,2.5*" Margin="0,3">
-                                                <TextBlock Text="{Binding Type}" FontSize="13" FontWeight="SemiBold" Foreground="#E5534B" IsVisible="{Binding IsDeny}"/>
+                                                <TextBlock Text="{Binding Type}" FontSize="13" FontWeight="SemiBold" Foreground="{theme:Themed '#E5534B'}" IsVisible="{Binding IsDeny}"/>
                                                 <TextBlock Text="{Binding Type}" FontSize="13" IsVisible="{Binding !IsDeny}"/>
                                                 <TextBlock Grid.Column="1" Text="{Binding Principal}" FontSize="13" TextTrimming="CharacterEllipsis" Margin="0,0,8,0"/>
                                                 <TextBlock Grid.Column="2" Text="{Binding Access}" FontSize="13" TextTrimming="CharacterEllipsis" Margin="0,0,8,0"/>

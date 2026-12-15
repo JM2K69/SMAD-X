@@ -1,4 +1,6 @@
 <Window xmlns="https://github.com/avaloniaui"
+        xmlns:conv="using:SMADX.Converters"
+        xmlns:theme="using:SMADX.Controls"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:SMADX.ViewModels"
         xmlns:audit="using:SMADX.Services.Audit"
@@ -18,7 +20,7 @@
                 <StackPanel Grid.Column="0" Margin="0,0,32,0">
                     <TextBlock Classes="label" Text="{Binding Source={StaticResource Loc}, Path=AuditScore}"/>
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="{Binding Score}" FontSize="36" FontWeight="Bold" Foreground="{Binding ScoreColor}"/>
+                        <TextBlock Text="{Binding Score}" FontSize="36" FontWeight="Bold" Foreground="{Binding ScoreColor, Converter={x:Static conv:ThemedColorConverter.Instance}}"/>
                         <TextBlock Classes="muted" Text=" / 100" FontSize="16" VerticalAlignment="Bottom" Margin="0,0,0,7"/>
                     </StackPanel>
                 </StackPanel>
@@ -39,17 +41,17 @@
                                 <Run Text="{Binding CriticalCount}"/><Run Text=" "/><Run Text="{Binding Source={StaticResource Loc}, Path=AuditSeverityCritical}"/>
                             </TextBlock>
                         </Border>
-                        <Border Background="#E67E22" CornerRadius="999" Padding="10,3">
+                        <Border Background="{theme:Fill '#E67E22'}" CornerRadius="999" Padding="10,3">
                             <TextBlock Foreground="White" FontWeight="SemiBold">
                                 <Run Text="{Binding HighCount}"/><Run Text=" "/><Run Text="{Binding Source={StaticResource Loc}, Path=AuditSeverityHigh}"/>
                             </TextBlock>
                         </Border>
-                        <Border Background="#D4AC0D" CornerRadius="999" Padding="10,3">
+                        <Border Background="{theme:Fill '#D4AC0D'}" CornerRadius="999" Padding="10,3">
                             <TextBlock Foreground="White" FontWeight="SemiBold">
                                 <Run Text="{Binding MediumCount}"/><Run Text=" "/><Run Text="{Binding Source={StaticResource Loc}, Path=AuditSeverityMedium}"/>
                             </TextBlock>
                         </Border>
-                        <Border Background="#2E86C1" CornerRadius="999" Padding="10,3">
+                        <Border Background="{theme:Fill '#2E86C1'}" CornerRadius="999" Padding="10,3">
                             <TextBlock Foreground="White" FontWeight="SemiBold">
                                 <Run Text="{Binding LowCount}"/><Run Text=" "/><Run Text="{Binding Source={StaticResource Loc}, Path=AuditSeverityLow}"/>
                             </TextBlock>
@@ -73,7 +75,7 @@
                     <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="vm:AuditFindingItem">
                             <Grid ColumnDefinitions="Auto,*" Margin="0,2">
-                                <Border Grid.Column="0" Background="{Binding SeverityColor}" CornerRadius="6" Padding="6,2"
+                                <Border Grid.Column="0" Background="{Binding SeverityColor, Converter={x:Static conv:ThemedColorConverter.Fill}}" CornerRadius="6" Padding="6,2"
                                         VerticalAlignment="Top" Margin="0,2,10,0" MinWidth="70">
                                     <TextBlock Text="{Binding SeverityLabel}" Foreground="White" FontSize="11" FontWeight="SemiBold"
                                                HorizontalAlignment="Center"/>
@@ -99,7 +101,7 @@
                 <ScrollViewer>
                     <StackPanel Spacing="10" DataContext="{Binding SelectedFinding}" x:DataType="vm:AuditFindingItem">
                         <StackPanel Orientation="Horizontal" Spacing="8">
-                            <Border Background="{Binding SeverityColor}" CornerRadius="6" Padding="8,3">
+                            <Border Background="{Binding SeverityColor, Converter={x:Static conv:ThemedColorConverter.Fill}}" CornerRadius="6" Padding="8,3">
                                 <TextBlock Text="{Binding SeverityLabel}" Foreground="White" FontWeight="SemiBold"/>
                             </Border>
                             <TextBlock Classes="mono" Text="{Binding RuleId}" VerticalAlignment="Center"/>

@@ -1,4 +1,6 @@
 <Window xmlns="https://github.com/avaloniaui"
+        xmlns:conv="using:SMADX.Converters"
+        xmlns:theme="using:SMADX.Controls"
 		xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 		xmlns:vm="using:SMADX.ViewModels"
 		xmlns:models="using:SMADX.Models"
@@ -27,15 +29,15 @@
 				</StackPanel>
 				<StackPanel>
 					<TextBlock Text="{Binding Source={StaticResource Loc}, Path=DelegationCategoryComputerManagement}" Classes="label"/>
-					<TextBlock Text="{Binding CountComputerManagement}" FontSize="20" FontWeight="Bold" Foreground="#107C10"/>
+					<TextBlock Text="{Binding CountComputerManagement}" FontSize="20" FontWeight="Bold" Foreground="{theme:Themed '#107C10'}"/>
 				</StackPanel>
 				<StackPanel>
 					<TextBlock Text="{Binding Source={StaticResource Loc}, Path=DelegationCategoryAccountUnlock}" Classes="label"/>
-					<TextBlock Text="{Binding CountAccountUnlock}" FontSize="20" FontWeight="Bold" Foreground="#E3A21A"/>
+					<TextBlock Text="{Binding CountAccountUnlock}" FontSize="20" FontWeight="Bold" Foreground="{theme:Themed '#E3A21A'}"/>
 				</StackPanel>
 				<StackPanel>
 					<TextBlock Text="{Binding Source={StaticResource Loc}, Path=DelegationCategoryAttributeWrite}" Classes="label"/>
-					<TextBlock Text="{Binding CountAttributeWrite}" FontSize="20" FontWeight="Bold" Foreground="#8764B8"/>
+					<TextBlock Text="{Binding CountAttributeWrite}" FontSize="20" FontWeight="Bold" Foreground="{theme:Themed '#8764B8'}"/>
 				</StackPanel>
 				<StackPanel>
 					<TextBlock Text="{Binding Source={StaticResource Loc}, Path=DelegationCategoryFullControl}" Classes="label"/>
@@ -47,7 +49,7 @@
 				</StackPanel>
 				<StackPanel>
 					<TextBlock Text="{Binding Source={StaticResource Loc}, Path=DelegationCategoryOther}" Classes="label"/>
-					<TextBlock Text="{Binding CountOther}" FontSize="20" FontWeight="Bold" Foreground="#767676"/>
+					<TextBlock Text="{Binding CountOther}" FontSize="20" FontWeight="Bold" Foreground="{theme:Themed '#767676'}"/>
 				</StackPanel>
 			</StackPanel>
 		</Border>
@@ -78,7 +80,7 @@
 											Background="#22000000" CornerRadius="3" Padding="4,1"
 											VerticalAlignment="Center">
 										<TextBlock Text="{Binding Tier}"
-												   Foreground="{Binding TierColor}"
+												   Foreground="{Binding TierColor, Converter={x:Static conv:ThemedColorConverter.Instance}}"
 												   FontSize="10" FontWeight="SemiBold"/>
 									</Border>
 									<!-- Delegation count badge -->

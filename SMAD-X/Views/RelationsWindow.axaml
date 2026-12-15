@@ -1,4 +1,5 @@
 <Window xmlns="https://github.com/avaloniaui"
+        xmlns:theme="using:SMADX.Controls"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:SMADX.ViewModels"
         xmlns:conv="using:SMADX.Converters"
@@ -49,13 +50,13 @@
             <Setter Property="Margin" Value="0,0,6,0"/>
         </Style>
         <Style Selector="Border.BadgeComputer">
-            <Setter Property="Background" Value="#107C10"/>
+            <Setter Property="Background" Value="{theme:Themed '#107C10'}"/>
             <Setter Property="CornerRadius" Value="3"/>
             <Setter Property="Padding" Value="4,1"/>
             <Setter Property="Margin" Value="0,0,6,0"/>
         </Style>
         <Style Selector="Border.BadgeGroup">
-            <Setter Property="Background" Value="#8764B8"/>
+            <Setter Property="Background" Value="{theme:Themed '#8764B8'}"/>
             <Setter Property="CornerRadius" Value="3"/>
             <Setter Property="Padding" Value="4,1"/>
             <Setter Property="Margin" Value="0,0,6,0"/>
@@ -149,7 +150,7 @@
                                                        FontSize="14" VerticalAlignment="Center"/>
                                             <TextBlock Text="{Binding SourceType, Converter={StaticResource LocValue}, ConverterParameter=ObjectType}"
                                                        FontSize="11" FontWeight="SemiBold"
-                                                       Foreground="#4FC3F7" VerticalAlignment="Center"/>
+                                                       Foreground="{theme:Themed '#4FC3F7'}" VerticalAlignment="Center"/>
                                         </StackPanel>
                                     </Border>
                                     <Border Grid.Column="1" Classes="RelRow"><TextBlock Text="{Binding Source}" TextTrimming="CharacterEllipsis"/></Border>
@@ -209,7 +210,7 @@
 
                             <!-- Flèche centrale -->
                             <TextBlock Grid.Column="1" Text="⊂" FontSize="24" FontWeight="Bold"
-                                       Foreground="#8764B8"
+                                       Foreground="{theme:Themed '#8764B8'}"
                                        HorizontalAlignment="Center" VerticalAlignment="Center"/>
 
                             <!-- Cibles -->

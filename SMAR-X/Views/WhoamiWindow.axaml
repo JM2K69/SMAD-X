@@ -1,4 +1,5 @@
 <Window xmlns="https://github.com/avaloniaui"
+        xmlns:conv="using:SMADX.Converters"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:SMARX.ViewModels"
         x:Class="SMARX.Views.WhoamiWindow"
@@ -47,9 +48,9 @@
                         <ItemsControl ItemsSource="{Binding Rows}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="vm:WhoamiRow">
-                                    <Border Background="{Binding Background}" CornerRadius="4" Padding="0,3">
+                                    <Border Background="{Binding Background, Converter={x:Static conv:ThemedColorConverter.Instance}}" CornerRadius="4" Padding="0,3">
                                         <Grid ColumnDefinitions="22,2.3*,1.1*,2.6*,2.6*,2.2*" ColumnSpacing="10">
-                                            <TextBlock Text="{Binding Change}" Foreground="{Binding Color}" FontWeight="Bold" HorizontalAlignment="Center"/>
+                                            <TextBlock Text="{Binding Change}" Foreground="{Binding Color, Converter={x:Static conv:ThemedColorConverter.Instance}}" FontWeight="Bold" HorizontalAlignment="Center"/>
                                             <TextBlock Grid.Column="1" Classes="mono" Text="{Binding Name}" FontSize="12" TextWrapping="Wrap"/>
                                             <TextBlock Grid.Column="2" Text="{Binding Type}" FontSize="12"/>
                                             <TextBlock Grid.Column="3" Classes="mono" Text="{Binding Sid}" FontSize="11" TextWrapping="Wrap"/>

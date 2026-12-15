@@ -1,4 +1,5 @@
 <Window xmlns="https://github.com/avaloniaui"
+        xmlns:conv="using:SMADX.Converters"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="SMADX.Studio.Views.RecipeWindow"
         Title="{Binding [Recipe.Title], Source={StaticResource S}}"
@@ -53,7 +54,7 @@
                 <DataTemplate>
                     <Grid ColumnDefinitions="32,80,*,190,40">
                         <CheckBox Grid.Column="0" IsChecked="{Binding IsChecked}" VerticalAlignment="Center" MinWidth="0"/>
-                        <Border Grid.Column="1" Background="{Binding SeverityColor}" CornerRadius="6" Padding="6,2"
+                        <Border Grid.Column="1" Background="{Binding SeverityColor, Converter={x:Static conv:ThemedColorConverter.Fill}}" CornerRadius="6" Padding="6,2"
                                 HorizontalAlignment="Left" VerticalAlignment="Center">
                             <TextBlock Text="{Binding RuleId}" Foreground="Black" FontWeight="SemiBold" FontSize="12"/>
                         </Border>

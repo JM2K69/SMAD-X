@@ -1,4 +1,5 @@
 ﻿<Window xmlns="https://github.com/avaloniaui"
+        xmlns:conv="using:SMADX.Converters"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:ui="using:SMADX.Controls"
         xmlns:vm="using:SMADX.ViewModels"
@@ -425,7 +426,7 @@
                                             Background="#22000000" CornerRadius="3" Padding="4,1"
                                             VerticalAlignment="Center">
                                         <TextBlock Text="{Binding Data.Tier}"
-                                                   Foreground="{Binding TierColor}"
+                                                   Foreground="{Binding TierColor, Converter={x:Static conv:ThemedColorConverter.Instance}}"
                                                    FontSize="10" FontWeight="SemiBold"/>
                                     </Border>
                                     <!-- Badge GPO lié -->
@@ -448,7 +449,7 @@
                                     </Border>
                                     <!-- Badge Audit (après lancement de l'audit) -->
                                     <Border IsVisible="{Binding HasAuditFindings}"
-                                            Background="{Binding AuditBadgeColor}" CornerRadius="3" Padding="4,1"
+                                            Background="{Binding AuditBadgeColor, Converter={x:Static conv:ThemedColorConverter.Fill}}" CornerRadius="3" Padding="4,1"
                                             VerticalAlignment="Center"
                                             ToolTip.Tip="{Binding AuditTooltip}">
                                         <TextBlock Text="{Binding Source={StaticResource Loc}, Path=BadgeAudit}"

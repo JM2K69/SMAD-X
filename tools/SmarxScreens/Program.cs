@@ -97,6 +97,7 @@ void LabWindow(string culture, string name)
     window.Show();
     shell.Lab!.CheckCommand.Execute(null);
     Pump(700);
+    ThemeCheck.Apply(window, () => Pump(700), name);
     var frame = window.CaptureRenderedFrame() ?? throw new Exception("Aucune image rendue pour " + name);
     var file = Path.Combine(outDir, name + ".png");
     frame.Save(file);
@@ -114,6 +115,7 @@ void Whoami(string culture, string account, string group, string name)
     var window = new WhoamiWindow { DataContext = whoami, Width = 1240, Height = 900 };
     window.Show();
     Pump(700);
+    ThemeCheck.Apply(window, () => Pump(700), name);
     var frame = window.CaptureRenderedFrame() ?? throw new Exception("Aucune image rendue pour " + name);
     var file = Path.Combine(outDir, name + ".png");
     frame.Save(file);
@@ -130,6 +132,7 @@ void DirectoryWindowCapture(string culture, string select, int tab, string name)
     Pump(300);
     window.GetVisualDescendants().OfType<TabControl>().First().SelectedIndex = tab;
     Pump(700);
+    ThemeCheck.Apply(window, () => Pump(700), name);
     var frame = window.CaptureRenderedFrame() ?? throw new Exception("Aucune image rendue pour " + name);
     var file = Path.Combine(outDir, name + ".png");
     frame.Save(file);
@@ -145,6 +148,7 @@ void PickerCapture(string culture, string group, string name)
     var window = new DirectoryPickerWindow { DataContext = directory.MembersPicker(), Width = 680, Height = 620 };
     window.Show();
     Pump(700);
+    ThemeCheck.Apply(window, () => Pump(700), name);
     var frame = window.CaptureRenderedFrame() ?? throw new Exception("Aucune image rendue pour " + name);
     var file = Path.Combine(outDir, name + ".png");
     frame.Save(file);
@@ -204,6 +208,7 @@ void SambaWindow(string culture, string folder, string name)
     var window = new SambaShareWindow { DataContext = new SambaShareSettingsViewModel(vm.Host, Find(vm.Tree[0], folder, n => n.Path, n => n.Children)) };
     window.Show();
     Pump(700);
+    ThemeCheck.Apply(window, () => Pump(700), name);
     var frame = window.CaptureRenderedFrame() ?? throw new Exception("Aucune image rendue pour " + name);
     var file = Path.Combine(outDir, name + ".png");
     frame.Save(file);
@@ -233,6 +238,7 @@ void Sharing(string culture, string folder, string name)
     var window = new ShareWindow { DataContext = new ShareSettingsViewModel(vm.Host, Find(vm.Tree[0], folder, n => n.Path, n => n.Children)) };
     window.Show();
     Pump(700);
+    ThemeCheck.Apply(window, () => Pump(700), name);
     var frame = window.CaptureRenderedFrame() ?? throw new Exception("Aucune image rendue pour " + name);
     var file = Path.Combine(outDir, name + ".png");
     frame.Save(file);
@@ -284,6 +290,7 @@ void Dialog(string culture, string path, string? principal, bool advanced, strin
     }
     window.Show();
     Pump(700);
+    ThemeCheck.Apply(window, () => Pump(700), name);
     var frame = window.CaptureRenderedFrame() ?? throw new Exception("Aucune image rendue pour " + name);
     var file = Path.Combine(outDir, name + ".png");
     frame.Save(file);
@@ -298,6 +305,7 @@ void Glossary(string culture, int tab, string name)
     var window = new GlossaryWindow { DataContext = new GlossaryViewModel(tab), Width = 1100, Height = 1500 };
     window.Show();
     Pump(700);
+    ThemeCheck.Apply(window, () => Pump(700), name);
     var frame = window.CaptureRenderedFrame() ?? throw new Exception("Aucune image rendue pour " + name);
     var file = Path.Combine(outDir, name + ".png");
     frame.Save(file);
@@ -319,6 +327,7 @@ void GlossaryAt(string culture, string section, string name)
     var top = card.TranslatePoint(new Point(0, 0), (Visual)scroller.Content!) ?? new Point();
     scroller.Offset = new Vector(0, top.Y);
     Pump(500);
+    ThemeCheck.Apply(window, () => Pump(700), name);
     var frame = window.CaptureRenderedFrame() ?? throw new Exception("Aucune image rendue pour " + name);
     var file = Path.Combine(outDir, name + ".png");
     frame.Save(file);
@@ -362,6 +371,7 @@ void Capture(MainWindowViewModel shell, string name, int height)
     var window = new MainWindow { DataContext = shell, Width = 1600, Height = height };
     window.Show();
     Pump(700);
+    ThemeCheck.Apply(window, () => Pump(700), name);
     var frame = window.CaptureRenderedFrame() ?? throw new Exception("Aucune image rendue pour " + name);
     var file = Path.Combine(outDir, name + ".png");
     frame.Save(file);

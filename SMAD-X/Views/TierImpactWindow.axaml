@@ -1,4 +1,6 @@
 <Window xmlns="https://github.com/avaloniaui"
+        xmlns:conv="using:SMADX.Converters"
+        xmlns:theme="using:SMADX.Controls"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:SMADX.ViewModels"
         x:Class="SMADX.Views.TierImpactWindow"
@@ -117,8 +119,8 @@
                     <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="vm:ComparedFinding">
                             <StackPanel Orientation="Horizontal" Spacing="10">
-                                <TextBlock Text="✔" Foreground="#27AE60" FontWeight="Bold" VerticalAlignment="Center"/>
-                                <Border Background="{Binding SeverityColor}" CornerRadius="6" Padding="6,1" VerticalAlignment="Center">
+                                <TextBlock Text="✔" Foreground="{theme:Themed '#27AE60'}" FontWeight="Bold" VerticalAlignment="Center"/>
+                                <Border Background="{Binding SeverityColor, Converter={x:Static conv:ThemedColorConverter.Fill}}" CornerRadius="6" Padding="6,1" VerticalAlignment="Center">
                                     <TextBlock Text="{Binding SeverityLabel}" Foreground="White" FontSize="11"/>
                                 </Border>
                                 <TextBlock VerticalAlignment="Center">
@@ -137,7 +139,7 @@
                         <DataTemplate x:DataType="vm:ComparedFinding">
                             <StackPanel Orientation="Horizontal" Spacing="10">
                                 <TextBlock Text="⚠" Foreground="#C0392B" FontWeight="Bold" VerticalAlignment="Center"/>
-                                <Border Background="{Binding SeverityColor}" CornerRadius="6" Padding="6,1" VerticalAlignment="Center">
+                                <Border Background="{Binding SeverityColor, Converter={x:Static conv:ThemedColorConverter.Fill}}" CornerRadius="6" Padding="6,1" VerticalAlignment="Center">
                                     <TextBlock Text="{Binding SeverityLabel}" Foreground="White" FontSize="11"/>
                                 </Border>
                                 <TextBlock VerticalAlignment="Center" TextWrapping="Wrap">

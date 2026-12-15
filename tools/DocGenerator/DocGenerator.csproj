@@ -13,4 +13,8 @@
   <ItemGroup>
     <ProjectReference Include="..\..\SMAD-X\SMAD-X.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- Le contraste des textes dans chaque thème : SMAX_THEME=light ou dark -->
+    <Compile Include="..\Shared\ThemeCheck.cs" />
+  </ItemGroup>
 </Project>

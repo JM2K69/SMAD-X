@@ -1,4 +1,5 @@
 <Window xmlns="https://github.com/avaloniaui"
+        xmlns:conv="using:SMADX.Converters"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="SMADX.Studio.Views.SourcesWindow"
         Title="{Binding [Sources.Title], Source={StaticResource S}}"
@@ -37,7 +38,7 @@
                             <DataTemplate>
                                 <Grid ColumnDefinitions="32,80,*,Auto,36">
                                     <CheckBox Grid.Column="0" IsChecked="{Binding IsChecked}" VerticalAlignment="Center" MinWidth="0"/>
-                                    <Border Grid.Column="1" Background="{Binding SeverityColor}" CornerRadius="6" Padding="6,2"
+                                    <Border Grid.Column="1" Background="{Binding SeverityColor, Converter={x:Static conv:ThemedColorConverter.Fill}}" CornerRadius="6" Padding="6,2"
                                             HorizontalAlignment="Left" VerticalAlignment="Center">
                                         <TextBlock Text="{Binding RuleId}" Foreground="Black" FontWeight="SemiBold" FontSize="12"/>
                                     </Border>
@@ -59,7 +60,7 @@
                     <StackPanel DockPanel.Dock="Top" Spacing="10">
                         <!-- Un DockPanel et non un StackPanel horizontal : le titre reçoit la largeur restante et passe à la ligne -->
                         <DockPanel>
-                            <Border DockPanel.Dock="Left" Background="{Binding Selected.SeverityColor}" CornerRadius="6" Padding="6,2" Margin="0,0,10,0" VerticalAlignment="Top">
+                            <Border DockPanel.Dock="Left" Background="{Binding Selected.SeverityColor, Converter={x:Static conv:ThemedColorConverter.Fill}}" CornerRadius="6" Padding="6,2" Margin="0,0,10,0" VerticalAlignment="Top">
                                 <TextBlock Text="{Binding Selected.RuleId}" Foreground="Black" FontWeight="SemiBold" FontSize="12"/>
                             </Border>
                             <TextBlock Text="{Binding Selected.Title}" FontWeight="SemiBold" FontSize="15" TextWrapping="Wrap" VerticalAlignment="Center"/>

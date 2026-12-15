@@ -409,6 +409,7 @@ static void Capture(Window window, string path)
 {
     if (!window.IsVisible) window.Show();
     Pump();
+    ThemeCheck.Apply(window, () => Pump(), Path.GetFileName(path));
     var frame = window.CaptureRenderedFrame() ?? throw new Exception("Aucune image rendue pour " + path);
     frame.Save(path);
     Console.WriteLine("  " + Path.GetFileName(path));

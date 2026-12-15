@@ -16,8 +16,11 @@ namespace SMADX.Converters
     /// </summary>
     public class MarkdownConverter : IValueConverter
     {
+        /// <summary>Le thème du rendu en cours : celui de la vue qui se dessine, sinon celui de l'application.</summary>
+        [ThreadStatic] private static bool? _renderDark;
+
         private static bool IsDark =>
-            ThemeService.Instance.CurrentTheme == Services.AppTheme.Dark;
+            _renderDark ?? ThemeService.Instance.CurrentTheme == Services.AppTheme.Dark;
 
         /// <summary>
         /// Niveaux de citations imbriquées rendus comme du Markdown ; au-delà, la citation est rendue en texte brut.
@@ -54,8 +57,24 @@ namespace SMADX.Converters
             public bool Exhausted => Spent > InlineBudget;
         }
 
+        /// <summary>Le Markdown dans une <see cref="MarkdownView"/>, qui reprend ses couleurs quand le thème change.</summary>
         public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
-            value is string markdown ? Render(markdown, 0, new Budget()) : new StackPanel();
+            value is string markdown ? new MarkdownView(this, markdown) : new StackPanel();
+
+        /// <summary>Le Markdown rendu dans les couleurs du thème sombre ou clair.</summary>
+        internal StackPanel Render(string markdown, bool dark)
+        {
+            var previous = _renderDark;
+            _renderDark = dark;
+            try
+            {
+                return Render(markdown, 0, new Budget());
+            }
+            finally
+            {
+                _renderDark = previous;
+            }
+        }
 
         /// <summary>Le Markdown rendu en contrôles ; <paramref name="depth"/> compte les citations qui l'entourent.</summary>
         private StackPanel Render(string markdown, int depth, Budget budget)
@@ -92,7 +111,7 @@ namespace SMADX.Converters
                         FontWeight = FontWeight.SemiBold,
                         TextWrapping = TextWrapping.Wrap,
                         Margin = new Avalonia.Thickness(0, 10, 0, 2),
-                        Foreground = new SolidColorBrush(Color.Parse(IsDark ? "#7DD3FC" : "#4A9EFF"))
+                        Foreground = new SolidColorBrush(Color.Parse(IsDark ? "#7DD3FC" : "#0969DA"))
                     });
                 }
                 else if (line.StartsWith("### "))
@@ -104,7 +123,7 @@ namespace SMADX.Converters
                         FontSize = 16,
                         FontWeight = FontWeight.SemiBold,
                         Margin = new Avalonia.Thickness(0, 12, 0, 4),
-                        Foreground = new SolidColorBrush(Color.Parse(IsDark ? "#7DD3FC" : "#4A9EFF"))
+                        Foreground = new SolidColorBrush(Color.Parse(IsDark ? "#7DD3FC" : "#0969DA"))
                     });
                 }
                 else if (line.StartsWith("## "))
@@ -116,7 +135,7 @@ namespace SMADX.Converters
                         FontSize = 18,
                         FontWeight = FontWeight.SemiBold,
                         Margin = new Avalonia.Thickness(0, 14, 0, 4),
-                        Foreground = new SolidColorBrush(Color.Parse(IsDark ? "#93C5FD" : "#3A8EEF"))
+                        Foreground = new SolidColorBrush(Color.Parse(IsDark ? "#93C5FD" : "#0969DA"))
                     });
                 }
                 else if (line.StartsWith("# "))
@@ -128,7 +147,7 @@ namespace SMADX.Converters
                         FontSize = 22,
                         FontWeight = FontWeight.Bold,
                         Margin = new Avalonia.Thickness(0, 16, 0, 6),
-                        Foreground = new SolidColorBrush(Color.Parse(IsDark ? "#BAE6FD" : "#2A7EDF"))
+                        Foreground = new SolidColorBrush(Color.Parse(IsDark ? "#BAE6FD" : "#0550AE"))
                     });
                 }
                 // Citation (>)
@@ -147,7 +166,7 @@ namespace SMADX.Converters
                     var single = quoted.Count == 1;
                     stackPanel.Children.Add(new Border
                     {
-                        BorderBrush = new SolidColorBrush(Color.Parse(IsDark ? "#4A9EFF" : "#4A9EFF")),
+                        BorderBrush = new SolidColorBrush(Color.Parse(IsDark ? "#4A9EFF" : "#0969DA")),
                         BorderThickness = new Avalonia.Thickness(4, 0, 0, 0),
                         Background = new SolidColorBrush(Color.Parse(IsDark ? "#1A2D3F" : "#F0F8FF")),
                         Padding = new Avalonia.Thickness(12, 8, 12, 8),
@@ -173,7 +192,7 @@ namespace SMADX.Converters
                     panel.Children.Add(new TextBlock
                     {
                         Text = "• ",
-                        Foreground = new SolidColorBrush(Color.Parse(IsDark ? "#7DD3FC" : "#4A9EFF")),
+                        Foreground = new SolidColorBrush(Color.Parse(IsDark ? "#7DD3FC" : "#0969DA")),
                         FontWeight = FontWeight.Bold,
                         VerticalAlignment = VerticalAlignment.Top,
                         [DockPanel.DockProperty] = Dock.Left
@@ -198,7 +217,7 @@ namespace SMADX.Converters
                         panel.Children.Add(new TextBlock
                         {
                             Text = match.Groups[1].Value + ". ",
-                            Foreground = new SolidColorBrush(Color.Parse(IsDark ? "#7DD3FC" : "#4A9EFF")),
+                            Foreground = new SolidColorBrush(Color.Parse(IsDark ? "#7DD3FC" : "#0969DA")),
                             FontWeight = FontWeight.SemiBold,
                             VerticalAlignment = VerticalAlignment.Top,
                             [DockPanel.DockProperty] = Dock.Left
@@ -231,7 +250,7 @@ namespace SMADX.Converters
                             Text = language.ToUpper(),
                             FontSize = 10,
                             FontWeight = FontWeight.SemiBold,
-                            Foreground = new SolidColorBrush(Color.Parse(IsDark ? "#A0A0A0" : "#888888")),
+                            Foreground = new SolidColorBrush(Color.Parse(IsDark ? "#A0A0A0" : "#57606A")),
                             Margin = new Avalonia.Thickness(0, 0, 0, 4)
                         });
                     }
@@ -382,13 +401,13 @@ namespace SMADX.Converters
             };
         }
 
+        /// <summary>Le code à l'intérieur d'un gras ou d'un italique (sans retour en arrière : linéaire).</summary>
+        private static readonly Regex InlineCode = new("`([^`]+)`", RegexOptions.None, RegexTimeout);
+
         /// <summary>
         /// Gras, italique, code inline et liens. Comme en CommonMark, les tirets bas ne marquent l'emphase
         /// qu'en début et fin de mot : DONT_REQ_PREAUTH ou svc_sql restent du texte.
         /// </summary>
-        /// <summary>Le code à l'intérieur d'un gras ou d'un italique (sans retour en arrière : linéaire).</summary>
-        private static readonly Regex InlineCode = new("`([^`]+)`", RegexOptions.None, RegexTimeout);
-
         internal static readonly Regex InlinePattern = new(
             @"(\*\*\*(.+?)\*\*\*)|(\*\*(.+?)\*\*)|(\*(.+?)\*)" +
             @"|((?<![\p{L}\p{N}_])__(?=\S)(.+?)(?<=\S)__(?![\p{L}\p{N}_]))" +
@@ -551,7 +570,7 @@ namespace SMADX.Converters
             FontSize = 13,
             FontWeight = weight,
             Background = new SolidColorBrush(Color.Parse(IsDark ? "#2D2D30" : "#F5F5F5")),
-            Foreground = new SolidColorBrush(Color.Parse(IsDark ? "#FF7EB3" : "#E01E5A"))
+            Foreground = new SolidColorBrush(Color.Parse(IsDark ? "#FF7EB3" : "#B3124A"))
         };
 
         /// <summary>
@@ -602,6 +621,43 @@ namespace SMADX.Converters
         public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
         {
             throw new NotImplementedException();
+        }
+    }
+
+    /// <summary>
+    /// Du Markdown rendu, qui se redessine quand le thème change. Ses couleurs sont fixées au rendu : sans cela, un énoncé
+    /// ouvert en thème sombre garderait son texte gris clair, et son code sur fond noir, après le passage au thème clair.
+    /// </summary>
+    public sealed class MarkdownView : Decorator
+    {
+        private readonly MarkdownConverter _converter;
+        private bool _dark;
+
+        /// <summary>Le texte Markdown affiché.</summary>
+        public string Markdown { get; }
+
+        internal MarkdownView(MarkdownConverter converter, string markdown)
+        {
+            _converter = converter;
+            Markdown = markdown;
+            _dark = ThemeService.Instance.CurrentTheme == AppTheme.Dark;
+            Child = converter.Render(markdown, _dark);
+            ActualThemeVariantChanged += (_, _) => Refresh();
+        }
+
+        protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+        {
+            base.OnAttachedToVisualTree(e);
+            Refresh();
+        }
+
+        /// <summary>Le rendu refait si le thème de la fenêtre n'est plus celui des couleurs affichées.</summary>
+        private void Refresh()
+        {
+            var dark = ActualThemeVariant == Avalonia.Styling.ThemeVariant.Dark;
+            if (dark == _dark) return;
+            _dark = dark;
+            Child = _converter.Render(Markdown, dark);
         }
     }
 }

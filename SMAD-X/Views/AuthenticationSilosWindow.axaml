@@ -1,4 +1,5 @@
 <Window xmlns="https://github.com/avaloniaui"
+        xmlns:theme="using:SMADX.Controls"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:SMADX.ViewModels"
         x:Class="SMADX.Views.AuthenticationSilosWindow"
@@ -75,7 +76,7 @@
                 </Grid>
 
                 <TextBlock Grid.Row="5" Text="{Binding ProtectedUsersWarning}" IsVisible="{Binding HasProtectedUsersWarning}"
-                           Foreground="#D35400" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                           Foreground="{theme:Themed '#D35400'}" TextWrapping="Wrap" Margin="0,8,0,0"/>
             </Grid>
             </Border>
         </Grid>

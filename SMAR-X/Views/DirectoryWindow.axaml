@@ -1,4 +1,5 @@
 <Window xmlns="https://github.com/avaloniaui"
+        xmlns:theme="using:SMADX.Controls"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:ui="using:SMADX.Controls"
         xmlns:vm="using:SMARX.ViewModels"
@@ -30,7 +31,7 @@
                         <ComboBox ItemsSource="{Binding Kinds}" SelectedItem="{Binding NewKind}" HorizontalAlignment="Stretch"/>
                         <Button Grid.Column="1" Classes="accent" Content="{DynamicResource Directory.Create}" Command="{Binding CreateCommand}"/>
                     </Grid>
-                    <TextBlock Text="{Binding Message}" IsVisible="{Binding HasMessage}" TextWrapping="Wrap" FontSize="12" Foreground="#E5534B"/>
+                    <TextBlock Text="{Binding Message}" IsVisible="{Binding HasMessage}" TextWrapping="Wrap" FontSize="12" Foreground="{theme:Themed '#E5534B'}"/>
                 </StackPanel>
 
                 <TreeView ItemsSource="{Binding Tree}" SelectedItem="{Binding SelectedNode}">

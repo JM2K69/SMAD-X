@@ -37,6 +37,9 @@ public sealed class CommitGraphView : Control
     private static readonly Typeface SansBold = new(FontFamily.Default, FontStyle.Normal, FontWeight.Bold);
     private static readonly Typeface Mono = new("Cascadia Mono, Consolas, Menlo, DejaVu Sans Mono, monospace");
 
+    // Les couleurs des voies et des pastilles suivent le thème : vives en sombre, plus foncées en clair
+    public CommitGraphView() => ActualThemeVariantChanged += (_, _) => InvalidateVisual();
+
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
@@ -52,7 +55,12 @@ public sealed class CommitGraphView : Control
     private static double X(int lane) => Left + lane * LaneWidth;
     private static double Y(int row) => Top + row * RowHeight;
     private static double TextStart(CommitGraph graph) => Left + graph.LaneCount * LaneWidth + 6;
-    private static Color LaneColor(int lane) => LaneColors[lane % LaneColors.Length];
+    private Color LaneColor(int lane) => Themed(LaneColors[lane % LaneColors.Length]);
+
+    private bool Dark => ActualThemeVariant != Avalonia.Styling.ThemeVariant.Light;
+
+    /// <summary>La couleur lisible sur le fond du thème : la vive en sombre, sa teinte foncée en clair.</summary>
+    private Color Themed(Color color) => SMADX.Services.ThemeColors.For(color, Dark);
 
     public override void Render(DrawingContext context)
     {
@@ -71,7 +79,7 @@ public sealed class CommitGraphView : Control
             var center = new Point(X(row.Lane), Y(row.Row));
             var color = LaneColor(row.Lane);
             if (row.IsHead)
-                context.DrawEllipse(null, new Pen(new SolidColorBrush(Color.Parse("#F2CC60")), 2.5), center, Radius + 3.5, Radius + 3.5);
+                context.DrawEllipse(null, new Pen(new SolidColorBrush(Themed(Color.Parse("#F2CC60"))), 2.5), center, Radius + 3.5, Radius + 3.5);
             context.DrawEllipse(new SolidColorBrush(color), new Pen(new SolidColorBrush(foreground.Color, 0.9), 1.2), center, Radius, Radius);
 
             var x = textStart;
@@ -113,15 +121,15 @@ public sealed class CommitGraphView : Control
     }
 
     /// <summary>Une pastille : HEAD en ambre, branche locale en vert (la courante cerclée), distante en rouge, tag en jaune.</summary>
-    private static double DrawLabel(DrawingContext context, GraphLabel label, double x, double centerY)
+    private double DrawLabel(DrawingContext context, GraphLabel label, double x, double centerY)
     {
-        var color = label.Kind switch
+        var color = Themed(label.Kind switch
         {
             LabelKind.Head => Color.Parse("#F2CC60"),
             LabelKind.LocalBranch => Color.Parse("#3FB950"),
             LabelKind.RemoteBranch => Color.Parse("#FF7B72"),
             _ => Color.Parse("#D29922")
-        };
+        });
         var text = Text(label.Kind == LabelKind.Tag ? "tag: " + label.Text : label.Text, SansBold, 11.5, new SolidColorBrush(color));
         var rect = new Rect(x, centerY - 10, text.Width + 14, 20);
         context.DrawRectangle(new SolidColorBrush(color, 0.16), new Pen(new SolidColorBrush(color), label.IsCurrent ? 2 : 1), rect, 6, 6);

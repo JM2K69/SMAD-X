@@ -18,4 +18,8 @@
     <!-- Le scénario SMAG-X de démonstration, commun avec tools/SmagxScreens : jamais un scénario fourni -->
     <Compile Include="..\SmagxScreens\SmagxDocDemo.cs" Link="SmagxDocDemo.cs" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- Le contraste des textes dans chaque thème : SMAX_THEME=light ou dark -->
+    <Compile Include="..\Shared\ThemeCheck.cs" />
+  </ItemGroup>
 </Project>

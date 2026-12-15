@@ -1,4 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+        xmlns:conv="using:SMADX.Converters"
+        xmlns:theme="using:SMADX.Controls"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="SMADX.Studio.Views.SmagxLabView"
              x:Name="SmagxRoot">
@@ -204,7 +206,7 @@
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
                                         <Grid ColumnDefinitions="24,*" Margin="0,2">
-                                            <TextBlock Grid.Column="0" Text="{Binding Icon}" Foreground="{Binding Color}" FontWeight="Bold"/>
+                                            <TextBlock Grid.Column="0" Text="{Binding Icon}" Foreground="{Binding Color, Converter={x:Static conv:ThemedColorConverter.Instance}}" FontWeight="Bold"/>
                                             <TextBlock Grid.Column="1" Text="{Binding Text}" TextWrapping="Wrap"/>
                                         </Grid>
                                     </DataTemplate>
@@ -263,13 +265,13 @@
                                                     </ItemsControl.ItemsPanel>
                                                     <ItemsControl.ItemTemplate>
                                                         <DataTemplate>
-                                                            <Border Width="11" Height="11" Margin="0,1,3,1" CornerRadius="2" Background="{Binding Color}" ToolTip.Tip="{Binding Tip}"/>
+                                                            <Border Width="11" Height="11" Margin="0,1,3,1" CornerRadius="2" Background="{Binding Color, Converter={x:Static conv:ThemedColorConverter.Instance}}" ToolTip.Tip="{Binding Tip}"/>
                                                         </DataTemplate>
                                                     </ItemsControl.ItemTemplate>
                                                 </ItemsControl>
                                                 <TextBlock Grid.Column="5" Text="{Binding SavedAt}" Foreground="{DynamicResource TextMuted}"/>
                                                 <TextBlock Grid.Column="6" Width="105" Text="{Binding HandInCode}" FontFamily="Consolas,Menlo,monospace" IsVisible="{Binding IsExam}"/>
-                                                <TextBlock Grid.Column="7" Text="{Binding Remarks}" Foreground="{Binding RemarksColor}" TextWrapping="Wrap"/>
+                                                <TextBlock Grid.Column="7" Text="{Binding Remarks}" Foreground="{Binding RemarksColor, Converter={x:Static conv:ThemedColorConverter.Instance}}" TextWrapping="Wrap"/>
                                             </Grid>
                                         </DataTemplate>
                                     </ListBox.ItemTemplate>
@@ -285,7 +287,7 @@
                                             <StackPanel Spacing="6" IsVisible="{Binding HasSelectedSubmission}">
                                                 <TextBlock FontWeight="SemiBold" Text="{Binding SelectedSubmission.Student}"/>
                                                 <TextBlock Text="{Binding SelectedSubmission.Grade}"/>
-                                                <TextBlock Classes="hint" TextWrapping="Wrap" Foreground="#E67E22" IsVisible="{Binding SelectedHasUnsignedMarks}" Text="{Binding [Submissions.UnsignedSelected], Source={StaticResource S}}"/>
+                                                <TextBlock Classes="hint" TextWrapping="Wrap" Foreground="{theme:Themed '#E67E22'}" IsVisible="{Binding SelectedHasUnsignedMarks}" Text="{Binding [Submissions.UnsignedSelected], Source={StaticResource S}}"/>
                                                 <ItemsControl ItemsSource="{Binding SelectedAnswers}">
                                                     <ItemsControl.ItemTemplate>
                                                         <DataTemplate>

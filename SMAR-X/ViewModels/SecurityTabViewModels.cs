@@ -163,7 +163,7 @@ namespace SMARX.ViewModels
         public bool HasMessage => Message.Length > 0;
         /// <summary>Rouge pour un refus de Windows, ambre pour son avertissement sur les refus.</summary>
         public Avalonia.Media.IBrush MessageBrush => _warning ? Warning : Palette.Denied;
-        private static readonly Avalonia.Media.IBrush Warning = new Avalonia.Media.SolidColorBrush(Avalonia.Media.Color.Parse("#D29922"));
+        private static readonly Avalonia.Media.IBrush Warning = SMADX.Services.ThemeColors.Text("#D29922");
         private bool _warning;
 
         private void Reload(string? select)

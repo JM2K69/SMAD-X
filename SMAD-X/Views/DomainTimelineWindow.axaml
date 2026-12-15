@@ -1,4 +1,5 @@
 <Window xmlns="https://github.com/avaloniaui"
+        xmlns:theme="using:SMADX.Controls"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:SMADX.ViewModels"
         xmlns:models="using:SMADX.Models"
@@ -26,7 +27,7 @@
                 <Grid ColumnDefinitions="Auto,*,Auto">
                     <StackPanel Grid.Column="0" Margin="0,0,10,0" VerticalAlignment="Center">
                         <TextBlock Text="{Binding Source={StaticResource Loc}, Path=TimelineFileA}" FontWeight="Bold"
-                                   Foreground="#4FC3F7" FontSize="13"/>
+                                   Foreground="{theme:Themed '#4FC3F7'}" FontSize="13"/>
                         <TextBlock Text="{Binding FileA.DomainName, FallbackValue='—'}"
                                    Classes="muted" FontSize="11"/>
                         <TextBlock Text="{Binding FileA.SnapshotDate, StringFormat='{}{0:yyyy-MM-dd  HH:mm}', FallbackValue=''}"
@@ -46,7 +47,7 @@
                 <Grid ColumnDefinitions="Auto,*,Auto">
                     <StackPanel Grid.Column="0" Margin="0,0,10,0" VerticalAlignment="Center">
                         <TextBlock Text="{Binding Source={StaticResource Loc}, Path=TimelineFileB}" FontWeight="Bold"
-                                   Foreground="#81C784" FontSize="13"/>
+                                   Foreground="{theme:Themed '#81C784'}" FontSize="13"/>
                         <TextBlock Text="{Binding FileB.DomainName, FallbackValue='—'}"
                                    Classes="muted" FontSize="11"/>
                         <TextBlock Text="{Binding FileB.SnapshotDate, StringFormat='{}{0:yyyy-MM-dd  HH:mm}', FallbackValue=''}"

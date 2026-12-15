@@ -1,4 +1,5 @@
 <Window xmlns="https://github.com/avaloniaui"
+        xmlns:theme="using:SMADX.Controls"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:ui="using:SMADX.Controls"
         xmlns:vm="using:SMARX.ViewModels"
@@ -104,7 +105,7 @@
                 </StackPanel>
 
                 <Border Classes="chip" CornerRadius="8" Padding="12,8" IsVisible="{Binding HasMessage}">
-                    <TextBlock Text="{Binding Message}" TextWrapping="Wrap" FontSize="12" Foreground="#E5534B"/>
+                    <TextBlock Text="{Binding Message}" TextWrapping="Wrap" FontSize="12" Foreground="{theme:Themed '#E5534B'}"/>
                 </Border>
             </StackPanel>
         </ScrollViewer>

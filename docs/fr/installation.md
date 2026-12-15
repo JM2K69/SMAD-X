@@ -93,6 +93,10 @@ La commande échoue si l'archive n'a pas été construite par un workflow GitHub
 
 Au premier lancement, SMAD-X ouvre le domaine d'exemple `contoso.com`, avec trois sites AD ; SMAR-X ouvre ses serveurs d'exemple, Linux (`srv-fic`) et Windows (`SRV-FIC`) ; SMAG-X demande votre identité, puis ouvre un terminal dans un dossier vide.
 
+### Thème sombre et thème clair
+
+SMAD-X, SMAR-X et SMAG-X s'ouvrent en thème sombre, SMAD-X Studio dans le dernier thème choisi ; le bouton **Thème** (**Clair / sombre** dans SMAR-X, menu **Affichage > Thème** dans SMAD-X) passe au thème clair, et inversement. Tout suit le changement, y compris les énoncés et les fiches déjà affichés. Les couleurs d'état (vert pour un objectif atteint ou un accès autorisé, rouge pour un échec ou un refus, orange, jaune, bleu) sont vives sur fond sombre et plus foncées sur fond clair, pour rester lisibles sur le blanc. Le terminal de SMAG-X et le graphe des relations de SMAD-X restent sombres dans les deux thèmes.
+
 ### Les emoji
 
 Les emoji des fenêtres sont en couleur, quel que soit l'ordre dans lequel on les ouvre. Quand la police du texte n'a pas un caractère, la suite le cherche d'abord dans la police emoji du système :
