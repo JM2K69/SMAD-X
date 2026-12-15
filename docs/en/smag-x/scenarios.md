@@ -36,7 +36,7 @@ During a scenario, the left panel recalls the mission, the role played on the wo
 
 *Screenshot: a demonstration scenario, made for the documentation; "Check" has just been asked.*
 
-- **Check** compares the real state of the repositories, the workstations and the forge with each objective. SMAG-X only checks on request, like SMAD-X: nothing changes until you ask.
+- **Check** compares the real state of the repositories, the workstations and the forge with each objective. SMAG-X only checks on request, like SMAD-X: nothing changes until you ask. When an objective expects a text in a file (a title, a line), the finding quotes it if it is missing: it must be written exactly, punctuation and capitals included. A mistake already committed is fixed by a new commit: the check reads the current state.
 - A missed objective gets a sober **finding** ("notes.txt is not ignored by Git"): what is missing, never the command to type.
 - **Hint** gives a lead, separately. Hints viewed are counted, and appear on the copy.
 - A **guard** (marked *guard*) is true at the start and earns nothing: breaking it cancels the objectives of the same role. It prevents succeeding by destroying the work already done.

@@ -309,6 +309,38 @@ public class LabsTests
         Assert.Contains(feedback, result.Feedback);
     }
 
+    /// <summary>
+    /// Le conflit réglé en gardant un côté (la ligne de titre) : la fusion passe, le titre manque et le constat cite la
+    /// ligne attendue ; un nouveau commit qui corrige la ligne atteint tous les objectifs, sans recommencer.
+    /// </summary>
+    [Fact]
+    public void ConflictLab_OneSideKept_QuotesTheChosenTitle_AndANewCommitFixesIt()
+    {
+        var lab = Lab("conflit");
+        var forges = Forges();
+        var stations = lab.Roles.ToDictionary(r => r.Id, r => Station(r, forges));
+        SmagxLabSetup.Apply(lab, stations, forges, Start);
+        SmagxObjectiveResult Objective(string id) => SmagxLabGrader.Grade(lab, stations, forges, null, "fr-FR").Objectives.Single(o => o.Objective.Id == id);
+
+        Play(lab, """
+            $ git merge titre
+            write index.html <h1>Agence Méridien, voyages</h1>\n<p>Bienvenue</p>\n
+            $ git add index.html
+            $ git commit
+            """, stations);
+        Assert.True(Objective("fusion").Passed);
+        Assert.False(Objective("titre").Passed);
+        Assert.Equal("Le fichier index.html validé dans main ne contient pas « <h1>Agence Méridien Voyages</h1> ».", Objective("titre").Feedback);
+        Assert.Contains("ni celui de `titre`, ni celui de `main`", lab.Statement.Resolve("fr-FR"));
+        Assert.Contains("Aucune des deux lignes", lab.Objectives.Single(o => o.Id == "titre").Hint.Resolve("fr-FR"));
+
+        Play(lab, """
+            write index.html <h1>Agence Méridien Voyages</h1>\n<p>Bienvenue</p>\n
+            $ git commit -am "Titre retenu"
+            """, stations);
+        Assert.All(SmagxLabGrader.Grade(lab, stations, forges, null, "fr-FR").Objectives, o => Assert.True(o.Passed));
+    }
+
     /// <summary>Le stash, le revert et les étiquettes vus par le correcteur, pendant le travail.</summary>
     [Fact]
     public void HistoryChecks_FollowTheWork()

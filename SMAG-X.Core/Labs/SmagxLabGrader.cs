@@ -304,8 +304,8 @@ public static class SmagxLabGrader
             return (true, c.T($"{file} est dans le dernier commit de {where}.", $"{file} is in the last commit of {where}."));
         var text = repo.Objects.Get<Blob>(entry.Id).Text;
         return text.Contains(check.Text)
-            ? (true, c.T($"Le {file} validé dans {where} contient « {check.Text} ».", $"The {file} committed in {where} contains \"{check.Text}\"."))
-            : (false, c.T($"Le {file} validé dans {where} n'a pas le contenu attendu.", $"The {file} committed in {where} does not have the expected content."));
+            ? (true, c.T($"Le fichier {file} validé dans {where} contient « {check.Text} ».", $"The {file} file committed in {where} contains \"{check.Text}\"."))
+            : (false, c.T($"Le fichier {file} validé dans {where} ne contient pas « {check.Text} ».", $"The {file} file committed in {where} does not contain \"{check.Text}\"."));
     }
 
     private static bool HasMerge(Repository repo, ObjectId tip) => repo.Ancestors([tip]).Any(id => repo.GetCommit(id).Parents.Count > 1);

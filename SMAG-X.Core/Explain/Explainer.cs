@@ -141,8 +141,8 @@ public static partial class Explainer
                 return null;
             case "merge":
                 if (output.Contains("CONFLICT"))
-                    return T("Conflit : les deux branches ont modifié les mêmes lignes. Ouvrez le fichier, gardez la bonne version entre <<<<<<< et >>>>>>>, retirez les marqueurs, puis « git add » et « git commit ». « git merge --abort » annule tout.",
-                        "Conflict: both branches changed the same lines. Open the file, keep the right version between <<<<<<< and >>>>>>>, remove the markers, then \"git add\" and \"git commit\". \"git merge --abort\" cancels everything.");
+                    return T("Conflit : les deux branches ont modifié les mêmes lignes. Ouvrez le fichier et remplacez le bloc, de <<<<<<< à >>>>>>>, par le contenu voulu : l'une des deux versions, ou une nouvelle qui les réunit. Retirez les marqueurs, puis « git add » et « git commit ». « git merge --abort » annule tout.",
+                        "Conflict: both branches changed the same lines. Open the file and replace the block, from <<<<<<< to >>>>>>>, with the wanted content: one of the two versions, or a new one joining them. Remove the markers, then \"git add\" and \"git commit\". \"git merge --abort\" cancels everything.");
                 if (output.Contains("Fast-forward"))
                     return T("Avance rapide : votre branche n'avait pas bougé, Git déplace simplement son étiquette jusqu'au dernier commit de l'autre. Pas de commit de fusion.",
                         "Fast-forward: your branch had not moved, Git simply moves its label up to the other one's last commit. No merge commit.");

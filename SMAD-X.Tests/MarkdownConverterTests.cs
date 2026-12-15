@@ -95,6 +95,30 @@ public class MarkdownConverterTests
         Assert.Equal(FontWeight.Bold, Assert.IsType<Run>(block.Inlines[1]).FontWeight);
     }
 
+    [Theory]
+    [InlineData("le titre est **`<h1>Titre</h1>`**.", FontWeight.Bold)]
+    [InlineData("le titre est *`<h1>Titre</h1>`*.", FontWeight.Normal)]
+    public void CodeInsideEmphasis_IsCodeWithoutBackticks(string line, FontWeight weight)
+    {
+        var block = Assert.IsType<TextBlock>(Assert.Single(Render(line).Children));
+        var runs = block.Inlines!.OfType<Run>().ToList();
+
+        Assert.Equal("le titre est <h1>Titre</h1>.", string.Concat(runs.Select(r => r.Text)));
+        var code = Assert.Single(runs, r => r.Text == "<h1>Titre</h1>");
+        Assert.Contains("monospace", code.FontFamily.ToString());
+        Assert.Equal(weight, code.FontWeight);
+    }
+
+    [Fact]
+    public void EmphasisAroundCode_KeepsItsWords()
+    {
+        var block = Assert.IsType<TextBlock>(Assert.Single(Render("**lancez `git add` puis validez**").Children));
+        var runs = block.Inlines!.OfType<Run>().ToList();
+
+        Assert.Equal(["lancez ", "git add", " puis validez"], runs.Select(r => r.Text));
+        Assert.All(runs, r => Assert.Equal(FontWeight.Bold, r.FontWeight));
+    }
+
     [Fact]
     public void VeryLongLine_IsPlainText()
     {

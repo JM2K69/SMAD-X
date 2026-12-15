@@ -36,7 +36,7 @@ Pendant un scénario, le panneau de gauche rappelle la mission, le rôle joué s
 
 *Capture : un scénario de démonstration, propre à la documentation ; « Vérifier » vient d'être demandé.*
 
-- **Vérifier** compare l'état réel des dépôts, des postes et de la forge à chaque objectif. SMAG-X ne vérifie que sur demande, comme SMAD-X : rien ne change tant qu'on ne demande pas.
+- **Vérifier** compare l'état réel des dépôts, des postes et de la forge à chaque objectif. SMAG-X ne vérifie que sur demande, comme SMAD-X : rien ne change tant qu'on ne demande pas. Quand un objectif attend un texte dans un fichier (un titre, une ligne), le constat le cite s'il manque : il s'écrit à l'identique, ponctuation et majuscules comprises. Une erreur déjà validée se corrige par un nouveau commit : la vérification lit l'état du moment.
 - Un objectif manqué reçoit un **constat** sobre (« notes.txt n'est pas ignoré par Git ») : ce qui manque, jamais la commande à taper.
 - **Indice** donne une piste, à part. Les indices consultés sont comptés, et figurent sur la copie.
 - Une **garde** (marquée *garde*) est vraie au départ et ne rapporte rien : la casser annule les objectifs du même rôle. Elle empêche de réussir en détruisant le travail déjà fait.

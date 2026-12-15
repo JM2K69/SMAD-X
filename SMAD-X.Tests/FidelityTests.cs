@@ -160,10 +160,12 @@ public class FidelityTests
     public async Task FreshDomain_GetsTheSameAuditAsARealOne(WindowsServerVersion version)
     {
         var (real, simulated) = await Load(version);
-        var now = DateTime.Now;
-        IEnumerable<string> Failed(ADObject domain) => new ADSecurityAuditService().Run(domain, now).FailedRules.Select(f => f.Id).Order();
+        // Chaque domaine est audité au moment où il existe : le réel à la date de son export (sa dernière connexion), le
+        // simulé maintenant. Audité aujourd'hui, l'export vieillit : 45 jours après, ses comptes deviennent dormants (ACC-02).
+        var exported = Flatten(real).Max(o => o.LastLogonTimestamp) ?? throw new InvalidOperationException("Aucune connexion dans l'export.");
+        IEnumerable<string> Failed(ADObject domain, DateTime at) => new ADSecurityAuditService().Run(domain, at).FailedRules.Select(f => f.Id).Order();
 
-        Assert.Equal(Failed(real), Failed(simulated));
-        Assert.Equal(["ACC-03", "DLG-04", "PRIV-03", "PWD-01", "PWD-08", "PWD-09"], Failed(simulated));
+        Assert.Equal(Failed(real, exported), Failed(simulated, DateTime.Now));
+        Assert.Equal(["ACC-03", "DLG-04", "PRIV-03", "PWD-01", "PWD-08", "PWD-09"], Failed(simulated, DateTime.Now));
     }
 }

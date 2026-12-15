@@ -258,7 +258,7 @@ public static partial class SmagxBuiltInLabs
             ## Votre mission
 
             1. Réunissez `titre` dans `main`.
-            2. Git ne peut pas choisir seul : le titre retenu est **`<h1>Agence Méridien Voyages</h1>`**.
+            2. Git ne peut pas choisir seul. Le titre retenu n'est ni celui de `titre`, ni celui de `main` : c'est **`<h1>Agence Méridien Voyages</h1>`**.
             3. Terminez la fusion, sans laisser de marqueur de conflit dans le fichier.
             """,
             """
@@ -269,7 +269,7 @@ public static partial class SmagxBuiltInLabs
             ## Your mission
 
             1. Join `titre` into `main`.
-            2. Git cannot choose alone: the chosen title is **`<h1>Agence Méridien Voyages</h1>`**.
+            2. Git cannot choose alone. The chosen title is neither the one of `titre` nor the one of `main`: it is **`<h1>Agence Méridien Voyages</h1>`**.
             3. Finish the merge, without leaving any conflict marker in the file.
             """),
         Roles = [Me],
@@ -292,7 +292,8 @@ public static partial class SmagxBuiltInLabs
                 L("Après le conflit, le commit qui termine la fusion se fait comme les autres : git add, puis git commit.", "After the conflict, the commit that ends the merge is made as usual: git add, then git commit."),
                 new SmagxCheck { Type = SmagxCheckType.MergeCommit, Role = "moi", Branch = "main" }),
             O("titre", 2, L("Le titre retenu est validé", "The chosen title is committed"),
-                L("Ouvrez index.html : gardez la bonne ligne entre <<<<<<< et >>>>>>>, et retirez les marqueurs.", "Open index.html: keep the right line between <<<<<<< and >>>>>>>, and remove the markers."),
+                L("Aucune des deux lignes en conflit n'est le titre retenu : dans index.html, remplacez tout le bloc, de <<<<<<< à >>>>>>>, par la ligne de la mission, écrite à l'identique. Fusion déjà validée ? Corrigez la ligne, puis git add et un nouveau commit.",
+                  "Neither conflicting line is the chosen title: in index.html, replace the whole block, from <<<<<<< to >>>>>>>, with the line of the mission, written exactly. Merge already committed? Fix the line, then git add and a new commit."),
                 new SmagxCheck { Type = SmagxCheckType.FileInCommit, Role = "moi", Branch = "main", File = "index.html", Text = "<h1>Agence Méridien Voyages</h1>" }),
             O("marqueurs", 0, L("Aucun marqueur de conflit n'est validé", "No conflict marker is committed"),
                 L("Les lignes <<<<<<<, ======= et >>>>>>> doivent disparaître avant git add.", "The <<<<<<<, ======= and >>>>>>> lines must go before git add."),
@@ -716,7 +717,8 @@ public static partial class SmagxBuiltInLabs
                 L("git pull réunit les deux historiques ; en cas de conflit, il s'arrête et attend votre commit.", "git pull joins both histories; on a conflict, it stops and waits for your commit."),
                 new SmagxCheck { Type = SmagxCheckType.ForgeMergeCommit, Project = "classe/agence", Branch = "main" }),
             O("titre", 2, L("Le titre retenu est sur la forge", "The chosen title is on the forge"),
-                L("Dans index.html, gardez une seule ligne de titre, celle retenue, sans marqueurs.", "In index.html, keep a single title line, the chosen one, without markers."),
+                L("Le titre retenu n'est ni celui d'Alice, ni celui de Bob : dans index.html, remplacez tout le bloc, de <<<<<<< à >>>>>>>, par la ligne de l'énoncé, écrite à l'identique.",
+                  "The chosen title is neither Alice's nor Bob's: in index.html, replace the whole block, from <<<<<<< to >>>>>>>, with the line of the statement, written exactly."),
                 new SmagxCheck { Type = SmagxCheckType.ForgeFile, Project = "classe/agence", Branch = "main", File = "index.html", Text = "<h1>Agence Méridien : voyages et séjours</h1>" }),
             O("marqueurs", 0, L("Aucun marqueur de conflit sur la forge", "No conflict marker on the forge"),
                 L("Les lignes <<<<<<<, ======= et >>>>>>> doivent disparaître avant le commit.", "The <<<<<<<, ======= and >>>>>>> lines must go before the commit."),

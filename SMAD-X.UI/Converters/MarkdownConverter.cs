@@ -386,6 +386,9 @@ namespace SMADX.Converters
         /// Gras, italique, code inline et liens. Comme en CommonMark, les tirets bas ne marquent l'emphase
         /// qu'en début et fin de mot : DONT_REQ_PREAUTH ou svc_sql restent du texte.
         /// </summary>
+        /// <summary>Le code à l'intérieur d'un gras ou d'un italique (sans retour en arrière : linéaire).</summary>
+        private static readonly Regex InlineCode = new("`([^`]+)`", RegexOptions.None, RegexTimeout);
+
         internal static readonly Regex InlinePattern = new(
             @"(\*\*\*(.+?)\*\*\*)|(\*\*(.+?)\*\*)|(\*(.+?)\*)" +
             @"|((?<![\p{L}\p{N}_])__(?=\S)(.+?)(?<=\S)__(?![\p{L}\p{N}_]))" +
@@ -493,62 +496,22 @@ namespace SMADX.Converters
 
                 // ***gras et italique***
                 if (match.Groups[1].Success)
-                {
-                    inlines.Add(new Avalonia.Controls.Documents.Run(match.Groups[2].Value)
-                    {
-                        FontWeight = FontWeight.Bold,
-                        FontStyle = FontStyle.Italic,
-                        Foreground = new SolidColorBrush(Color.Parse(IsDark ? "#F0F0F0" : "#1A1A1A"))
-                    });
-                }
+                    AddEmphasis(inlines, match.Groups[2].Value, FontWeight.Bold, FontStyle.Italic, IsDark ? "#F0F0F0" : "#1A1A1A");
                 // **gras**
                 else if (match.Groups[3].Success)
-                {
-                    inlines.Add(new Avalonia.Controls.Documents.Run(match.Groups[4].Value)
-                    {
-                        FontWeight = FontWeight.Bold,
-                        Foreground = new SolidColorBrush(Color.Parse(IsDark ? "#F0F0F0" : "#1A1A1A"))
-                    });
-                }
+                    AddEmphasis(inlines, match.Groups[4].Value, FontWeight.Bold, FontStyle.Normal, IsDark ? "#F0F0F0" : "#1A1A1A");
                 // *italique*
                 else if (match.Groups[5].Success)
-                {
-                    inlines.Add(new Avalonia.Controls.Documents.Run(match.Groups[6].Value)
-                    {
-                        FontStyle = FontStyle.Italic,
-                        Foreground = new SolidColorBrush(Color.Parse(IsDark ? "#E0E0E0" : "#1A1A1A"))
-                    });
-                }
+                    AddEmphasis(inlines, match.Groups[6].Value, FontWeight.Normal, FontStyle.Italic, IsDark ? "#E0E0E0" : "#1A1A1A");
                 // __gras__
                 else if (match.Groups[7].Success)
-                {
-                    inlines.Add(new Avalonia.Controls.Documents.Run(match.Groups[8].Value)
-                    {
-                        FontWeight = FontWeight.Bold,
-                        Foreground = new SolidColorBrush(Color.Parse(IsDark ? "#F0F0F0" : "#1A1A1A"))
-                    });
-                }
+                    AddEmphasis(inlines, match.Groups[8].Value, FontWeight.Bold, FontStyle.Normal, IsDark ? "#F0F0F0" : "#1A1A1A");
                 // _italique_
                 else if (match.Groups[9].Success)
-                {
-                    inlines.Add(new Avalonia.Controls.Documents.Run(match.Groups[10].Value)
-                    {
-                        FontStyle = FontStyle.Italic,
-                        Foreground = new SolidColorBrush(Color.Parse(IsDark ? "#E0E0E0" : "#1A1A1A"))
-                    });
-                }
+                    AddEmphasis(inlines, match.Groups[10].Value, FontWeight.Normal, FontStyle.Italic, IsDark ? "#E0E0E0" : "#1A1A1A");
                 // `code inline`
                 else if (match.Groups[11].Success)
-                {
-                    var codeRun = new Avalonia.Controls.Documents.Run(match.Groups[12].Value)
-                    {
-                        FontFamily = new FontFamily("Consolas, Courier New, monospace"),
-                        FontSize = 13,
-                        Background = new SolidColorBrush(Color.Parse(IsDark ? "#2D2D30" : "#F5F5F5")),
-                        Foreground = new SolidColorBrush(Color.Parse(IsDark ? "#FF7EB3" : "#E01E5A"))
-                    };
-                    inlines.Add(codeRun);
-                }
+                    inlines.Add(CodeRun(match.Groups[12].Value, FontWeight.Normal));
                 // [lien](url)
                 else if (match.Groups[13].Success)
                 {
@@ -579,6 +542,39 @@ namespace SMADX.Converters
             }
 
             return textBlock;
+        }
+
+        /// <summary>Du code dans une phrase : police à chasse fixe, sur fond, dans la couleur du code.</summary>
+        private static Avalonia.Controls.Documents.Run CodeRun(string code, FontWeight weight) => new(code)
+        {
+            FontFamily = new FontFamily("Consolas, Courier New, monospace"),
+            FontSize = 13,
+            FontWeight = weight,
+            Background = new SolidColorBrush(Color.Parse(IsDark ? "#2D2D30" : "#F5F5F5")),
+            Foreground = new SolidColorBrush(Color.Parse(IsDark ? "#FF7EB3" : "#E01E5A"))
+        };
+
+        /// <summary>
+        /// Un gras ou un italique, et le code qu'il contient : **`&lt;h1&gt;Titre&lt;/h1&gt;`** s'affiche comme du code en
+        /// gras, et non avec ses accents graves.
+        /// </summary>
+        private static void AddEmphasis(Avalonia.Controls.Documents.InlineCollection inlines, string text, FontWeight weight, FontStyle style, string color)
+        {
+            var last = 0;
+            foreach (Match code in InlineCode.Matches(text))
+            {
+                if (code.Index > last) inlines.Add(EmphasisRun(text[last..code.Index]));
+                inlines.Add(CodeRun(code.Groups[1].Value, weight));
+                last = code.Index + code.Length;
+            }
+            if (last < text.Length) inlines.Add(EmphasisRun(text[last..]));
+
+            Avalonia.Controls.Documents.Run EmphasisRun(string part) => new(part)
+            {
+                FontWeight = weight,
+                FontStyle = style,
+                Foreground = new SolidColorBrush(Color.Parse(color))
+            };
         }
 
         /// <summary>Un bloc de code, et à sa droite le bouton qui le copie dans le presse-papiers.</summary>
