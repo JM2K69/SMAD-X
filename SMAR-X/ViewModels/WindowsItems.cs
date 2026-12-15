@@ -67,7 +67,7 @@ namespace SMARX.ViewModels
         {
             User = user;
             IsAdministrator = WindowsGroups.IsAdministrator(host, user);
-            Brush = IsAdministrator ? Palette.Denied : Palette.Account(index);
+            Brush = IsAdministrator ? Palette.Root : Palette.Account(index);
             var french = SmarxText.Instance.Culture == "fr-FR";
             Groups = string.Join(", ", user.Groups.Select(g => WellKnown.Display(g, french)));
             IdLine = $"{host.Qualified(user.Name)} : " + string.Join(", ", user.Groups.Append(WellKnown.Users).Distinct(StringComparer.OrdinalIgnoreCase)

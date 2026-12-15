@@ -60,6 +60,8 @@ namespace SMARX.ViewModels
         public string VerdictTitle => Allowed ? Text["Tester.Allowed"] : Text["Tester.Denied"];
         public string VerdictSymbol => Allowed ? "✓" : "✕";
         public Avalonia.Media.IBrush VerdictBrush => Allowed ? Palette.Allowed : Palette.Denied;
+        /// <summary>Le fond de la pastille du verdict, au symbole blanc : une teinte foncée dans les deux thèmes.</summary>
+        public Avalonia.Media.IBrush VerdictFill => Allowed ? Palette.AllowedFill : Palette.DeniedFill;
         public Avalonia.Media.IBrush VerdictBackground => Allowed ? Palette.AllowedBack : Palette.DeniedBack;
         public bool CanElevate => SelectedUser is { IsAdministrator: true } u && !u.User.IsBuiltInAdministrator && !IsNetwork;
         public bool ShowCreation => SelectedNode?.IsDirectory == true && SelectedUser != null;
@@ -281,6 +283,7 @@ namespace SMARX.ViewModels
             OnPropertyChanged(nameof(VerdictTitle));
             OnPropertyChanged(nameof(VerdictSymbol));
             OnPropertyChanged(nameof(VerdictBrush));
+            OnPropertyChanged(nameof(VerdictFill));
             OnPropertyChanged(nameof(VerdictBackground));
 
             BuildMatrix(node);

@@ -1,30 +1,33 @@
 using System;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Media;
 using Avalonia.Threading;
 using SMADX.Services;
+using SMADX.Services.Updates;
 
 namespace SMADX.Controls
 {
     /// <summary>
-    /// Le bouton d'en-tête « ↑ 0.23.0 » : visible quand une version plus récente de la suite est publiée, il rouvre la
-    /// fenêtre de mise à jour (après « Plus tard », ou quand elle n'a pas été montrée pendant un examen). Commun à SMAD-X,
-    /// SMAR-X et SMAG-X ; il prend le style Button.header de Suite.axaml.
+    /// Le bouton d'en-tête de la version, commun à SMAD-X, SMAR-X et SMAG-X (style Button.header de Suite.axaml). Il montre
+    /// la version de ce poste (« v0.23.1 ») et, cliqué, demande tout de suite à GitHub s'il y a plus récent. Quand une
+    /// version plus récente est publiée, il devient « ↑ 0.24.0 », en couleur, et rouvre la fenêtre de mise à jour (après
+    /// « Plus tard », ou quand elle n'a pas été montrée pendant un examen).
     /// </summary>
     public class UpdateBadge : Button
     {
         protected override Type StyleKeyOverride => typeof(Button);
 
+        private IDisposable? _foreground;
+
         public UpdateBadge()
         {
             Classes.Add("header");
-            IsVisible = false;
-            FontWeight = Avalonia.Media.FontWeight.SemiBold;
-            Bind(ForegroundProperty, this.GetResourceObservable("Accent"));
             Click += async (_, _) =>
             {
-                if (SuiteUpdates.Available is { } release && TopLevel.GetTopLevel(this) is Window owner)
-                    await SuiteUpdates.ShowAsync(owner, release);
+                if (TopLevel.GetTopLevel(this) is not Window owner) return;
+                if (SuiteUpdates.Available is { } release) await SuiteUpdates.ShowAsync(owner, release);
+                else await SuiteUpdates.CheckNowAsync(owner);
             };
         }
 
@@ -49,12 +52,15 @@ namespace SMADX.Controls
                 return;
             }
             var release = SuiteUpdates.Available;
-            IsVisible = release != null;
-            if (release == null) return;
-            Content = $"↑ {release.Version}";
-            ToolTip.SetTip(this, CopyButton.French()
-                ? $"SMA-X {release.Version} est disponible : cliquez pour mettre à jour"
-                : $"SMA-X {release.Version} is available: click to update");
+            var french = CopyButton.French();
+            var current = SuitePlatform.CurrentVersion.ToString(3);
+            _foreground?.Dispose();
+            _foreground = Bind(ForegroundProperty, this.GetResourceObservable(release != null ? "Accent" : "TextMuted"));
+            FontWeight = release != null ? FontWeight.SemiBold : FontWeight.Normal;
+            Content = release != null ? $"↑ {release.Version}" : $"v{current}";
+            ToolTip.SetTip(this, release != null
+                ? french ? $"SMA-X {release.Version} est disponible : cliquez pour mettre à jour" : $"SMA-X {release.Version} is available: click to update"
+                : french ? $"SMA-X {current} : cliquez pour rechercher une mise à jour" : $"SMA-X {current}: click to check for an update");
         }
     }
 }

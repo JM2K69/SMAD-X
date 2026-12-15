@@ -40,7 +40,7 @@
                                     <CheckBox Grid.Column="0" IsChecked="{Binding IsChecked}" VerticalAlignment="Center" MinWidth="0"/>
                                     <Border Grid.Column="1" Background="{Binding SeverityColor, Converter={x:Static conv:ThemedColorConverter.Fill}}" CornerRadius="6" Padding="6,2"
                                             HorizontalAlignment="Left" VerticalAlignment="Center">
-                                        <TextBlock Text="{Binding RuleId}" Foreground="Black" FontWeight="SemiBold" FontSize="12"/>
+                                        <TextBlock Text="{Binding RuleId}" Foreground="White" FontWeight="SemiBold" FontSize="12"/>
                                     </Border>
                                     <TextBlock Grid.Column="2" Text="{Binding Title}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
                                                ToolTip.Tip="{Binding Title}"/>
@@ -61,7 +61,7 @@
                         <!-- Un DockPanel et non un StackPanel horizontal : le titre reçoit la largeur restante et passe à la ligne -->
                         <DockPanel>
                             <Border DockPanel.Dock="Left" Background="{Binding Selected.SeverityColor, Converter={x:Static conv:ThemedColorConverter.Fill}}" CornerRadius="6" Padding="6,2" Margin="0,0,10,0" VerticalAlignment="Top">
-                                <TextBlock Text="{Binding Selected.RuleId}" Foreground="Black" FontWeight="SemiBold" FontSize="12"/>
+                                <TextBlock Text="{Binding Selected.RuleId}" Foreground="White" FontWeight="SemiBold" FontSize="12"/>
                             </Border>
                             <TextBlock Text="{Binding Selected.Title}" FontWeight="SemiBold" FontSize="15" TextWrapping="Wrap" VerticalAlignment="Center"/>
                         </DockPanel>

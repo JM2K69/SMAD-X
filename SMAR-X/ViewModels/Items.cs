@@ -21,9 +21,17 @@ namespace SMARX.ViewModels
         public static readonly IBrush AllowedBack = SMADX.Services.ThemeColors.Tint("#2EA043", 0.16);
         public static readonly IBrush DeniedBack = SMADX.Services.ThemeColors.Tint("#E5534B", 0.16);
         public static readonly IBrush NotReachedBack = SMADX.Services.ThemeColors.Tint("#768390", 0.14);
+        // Le fond des pastilles numérotées, au chiffre blanc : une teinte foncée dans les deux thèmes
+        public static readonly IBrush AllowedFill = SMADX.Services.ThemeColors.Fill("#2EA043");
+        public static readonly IBrush DeniedFill = SMADX.Services.ThemeColors.Fill("#E5534B");
+        public static readonly IBrush NotReachedFill = SMADX.Services.ThemeColors.Fill("#768390");
 
+        // Le fond des pastilles des comptes, à l'initiale blanche : une teinte foncée dans les deux thèmes
         private static readonly IBrush[] Accounts =
-            new[] { "#D29922", "#539BF5", "#B083F0", "#57AB5A", "#E0823D", "#DB61A2", "#39C5CF" }.Select(SMADX.Services.ThemeColors.Text).ToArray();
+            new[] { "#D29922", "#539BF5", "#B083F0", "#57AB5A", "#E0823D", "#DB61A2", "#39C5CF" }.Select(SMADX.Services.ThemeColors.Fill).ToArray();
+
+        /// <summary>La pastille de root : rouge, comme le refus, mais assez foncée pour son initiale blanche.</summary>
+        public static readonly IBrush Root = SMADX.Services.ThemeColors.Fill("#E5534B");
 
         public static IBrush Account(int index) => Accounts[index % Accounts.Length];
     }
@@ -108,7 +116,7 @@ namespace SMARX.ViewModels
         public UserItem(LinuxHost host, LinuxUser user, int index)
         {
             User = user;
-            Brush = user.IsRoot ? Palette.Denied : Palette.Account(index);
+            Brush = user.IsRoot ? Palette.Root : Palette.Account(index);
             string Group(string name) => $"{host.Group(name)?.Gid}({name})";
             IdLine = $"uid={user.Uid}({user.Name}) gid={Group(user.PrimaryGroup)} groups={string.Join(',', new[] { user.PrimaryGroup }.Concat(user.Groups).Distinct().Select(Group))}";
             Groups = string.Join(", ", user.Groups);
@@ -153,6 +161,8 @@ namespace SMARX.ViewModels
         public string Title { get; } = title;
         public string Detail { get; } = detail;
         public IBrush Brush => Passed switch { true => Palette.Allowed, false => Palette.Denied, null => Palette.NotReached };
+        /// <summary>Le fond de la pastille du numéro, au chiffre blanc.</summary>
+        public IBrush Fill => Passed switch { true => Palette.AllowedFill, false => Palette.DeniedFill, null => Palette.NotReachedFill };
         public string Symbol => Passed switch { true => "✓", false => "✕", null => "" };
     }
 

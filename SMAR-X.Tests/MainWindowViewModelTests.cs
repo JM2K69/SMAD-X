@@ -136,6 +136,18 @@ public class MainWindowViewModelTests
         Assert.Throws<InvalidDataException>(() => SmarxDocument.Parse("{\"Format\":\"autre\"}"));
     }
 
+    [Fact]
+    public void ADocumentWithoutLinuxServer_IsGraded()
+    {
+        // Une copie sans serveur Linux (« "Linux": null ») : des listes vides, et la correction ne plante plus
+        var windowsOnly = SmarxDocument.Parse("{\"Format\":\"smar-x\",\"Linux\":null,\"Windows\":[null]}");
+        Assert.Empty(windowsOnly.Linux);
+        Assert.Empty(windowsOnly.Windows);
+        var start = new MainWindowViewModel().ToDocument();
+        var check = new SMARX.Models.SmarxCheck { System = SMARX.Models.SmarxSystem.Linux };
+        Assert.NotEmpty(SMARX.Services.Labs.SmarxLabGrader.ChangedAccounts(start, windowsOnly, check));
+    }
+
     /// <summary>
     /// Un examen ne se quitte pas et aucun autre exercice ne le remplace : rouvrir le sujet tirerait une nouvelle session
     /// et le temps repartirait de zéro. Un exercice d'entraînement se quitte.

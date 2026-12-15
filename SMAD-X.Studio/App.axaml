@@ -32,6 +32,11 @@
             <GradientStop Color="#F05033" Offset="0"/>
             <GradientStop Color="#F2994A" Offset="1"/>
         </LinearGradientBrush>
+        <!-- Les numéros des scénarios SMAG-X, en blanc : le même orange, plus foncé, pour qu'ils se lisent (4,8:1) -->
+        <LinearGradientBrush x:Key="SmagxBadgeBrush" StartPoint="0%,0%" EndPoint="100%,100%">
+            <GradientStop Color="#D2431F" Offset="0"/>
+            <GradientStop Color="#B8540A" Offset="1"/>
+        </LinearGradientBrush>
     </Application.Resources>
 
     <Application.Styles>

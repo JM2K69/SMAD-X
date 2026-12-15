@@ -29,10 +29,11 @@ namespace SMADX.Services.Updates
     }
 
     /// <summary>
-    /// Lit la dernière release de la suite sur GitHub. L'API (api.github.com) donne la version, les notes et la taille de
-    /// l'archive ; sans compte, elle limite chaque adresse IP à 60 demandes par heure, ce qu'une salle de classe derrière
-    /// une seule adresse peut atteindre. Refusée (403, 429), la vérification lit alors la page « latest » de la release,
-    /// qui redirige vers celle du dernier tag.
+    /// Lit la dernière release de la suite sur GitHub, à chaque lancement. La page « latest » (github.com) redirige vers
+    /// celle du dernier tag : une demande légère, hors de la limite de l'API, qui suffit quand la version est déjà la
+    /// dernière. L'API (api.github.com) n'est demandée qu'ensuite, quand une version plus récente existe, pour ses notes
+    /// et la taille de l'archive ; sans compte, elle limite chaque adresse IP à 60 demandes par heure, ce qu'une salle
+    /// derrière une seule adresse peut atteindre. Refusée (403, 429), la release est reconstruite à partir du tag.
     /// </summary>
     public sealed class UpdateChecker
     {
@@ -56,8 +57,23 @@ namespace SMADX.Services.Updates
             return http;
         }
 
+        /// <param name="current">
+        /// La version de ce poste : si la page « latest » montre une version qui ne la dépasse pas, l'API n'est pas demandée
+        /// (la release rendue n'a alors ni notes ni taille). Null : l'API est toujours demandée.
+        /// </param>
         /// <returns>La dernière release, ou null si elle n'a pas pu être lue (pas de réseau, réponse inattendue).</returns>
-        public async Task<ReleaseInfo?> LatestAsync(CancellationToken cancellation = default)
+        public async Task<ReleaseInfo?> LatestAsync(Version? current = null, CancellationToken cancellation = default)
+        {
+            var tag = await LatestTagAsync(cancellation).ConfigureAwait(false);
+            var fromTag = tag is null ? null : ReleaseInfo.FromTag(tag, _platform);
+            if (fromTag is not null && current is not null && fromTag.Version <= current) return fromTag;
+            var (answered, release) = await FromApiAsync(cancellation).ConfigureAwait(false);
+            // L'API a répondu : elle fait foi (une release sans l'archive de ce poste n'est pas proposée) ; sinon, le tag
+            return answered ? release : fromTag;
+        }
+
+        /// <summary>L'API « releases/latest » : <c>Answered</c> est faux si elle a refusé (limite atteinte) ou n'a pas répondu.</summary>
+        private async Task<(bool Answered, ReleaseInfo? Release)> FromApiAsync(CancellationToken cancellation)
         {
             try
             {
@@ -65,16 +81,14 @@ namespace SMADX.Services.Updates
                 request.Headers.Accept.ParseAdd("application/vnd.github+json");
                 request.Headers.Add("X-GitHub-Api-Version", "2022-11-28");
                 using var response = await _http.SendAsync(request, cancellation).ConfigureAwait(false);
-                if (response.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.TooManyRequests)
-                    return await FromLatestPageAsync(cancellation).ConfigureAwait(false);
-                if (!response.IsSuccessStatusCode) return null;
+                if (!response.IsSuccessStatusCode) return (false, null);
                 var json = await response.Content.ReadAsStringAsync(cancellation).ConfigureAwait(false);
-                return Parse(json, _platform);
+                return (true, Parse(json, _platform));
             }
             catch (Exception e) when (e is HttpRequestException or TaskCanceledException or JsonException or InvalidOperationException
                                           && !cancellation.IsCancellationRequested)
             {
-                return null;
+                return (false, null);
             }
         }
 
@@ -117,15 +131,26 @@ namespace SMADX.Services.Updates
         public static bool IsGitHub(Uri uri) =>
             uri.Scheme == Uri.UriSchemeHttps && uri.Host.Equals("github.com", StringComparison.OrdinalIgnoreCase);
 
-        /// <summary>La page « releases/latest » redirige vers « releases/tag/vX.Y.Z » : le tag se lit dans l'adresse finale.</summary>
-        private async Task<ReleaseInfo?> FromLatestPageAsync(CancellationToken cancellation)
+        /// <summary>
+        /// La page « releases/latest » redirige vers « releases/tag/vX.Y.Z » : le tag se lit dans l'adresse finale.
+        /// Null si la page n'a pas répondu, ou a mené ailleurs que sur github.com.
+        /// </summary>
+        private async Task<string?> LatestTagAsync(CancellationToken cancellation)
         {
-            using var request = new HttpRequestMessage(HttpMethod.Head, PageLatest);
-            using var response = await _http.SendAsync(request, cancellation).ConfigureAwait(false);
-            if (!response.IsSuccessStatusCode || response.RequestMessage?.RequestUri is not { } final || !IsGitHub(final)) return null;
-            var segments = final.AbsolutePath.Split('/', StringSplitOptions.RemoveEmptyEntries);
-            var at = Array.IndexOf(segments, "tag");
-            return at >= 0 && at + 1 < segments.Length ? ReleaseInfo.FromTag(Uri.UnescapeDataString(segments[at + 1]), _platform) : null;
+            try
+            {
+                using var request = new HttpRequestMessage(HttpMethod.Head, PageLatest);
+                using var response = await _http.SendAsync(request, cancellation).ConfigureAwait(false);
+                if (!response.IsSuccessStatusCode || response.RequestMessage?.RequestUri is not { } final || !IsGitHub(final)) return null;
+                var segments = final.AbsolutePath.Split('/', StringSplitOptions.RemoveEmptyEntries);
+                var at = Array.IndexOf(segments, "tag");
+                return at >= 0 && at + 1 < segments.Length ? Uri.UnescapeDataString(segments[at + 1]) : null;
+            }
+            catch (Exception e) when (e is HttpRequestException or TaskCanceledException or InvalidOperationException
+                                          && !cancellation.IsCancellationRequested)
+            {
+                return null;
+            }
         }
     }
 }

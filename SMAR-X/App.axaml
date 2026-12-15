@@ -42,7 +42,7 @@
             <Setter Property="MinWidth" Value="110"/>
         </Style>
         <Style Selector="ToggleButton.os:checked /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource Accent}"/>
+            <Setter Property="Background" Value="{DynamicResource AccentFill}"/>
             <Setter Property="Foreground" Value="White"/>
         </Style>
         <!-- Coches de l'onglet Sécurité : noire (explicite), grise (héritée), lisibles toutes les deux -->

@@ -95,7 +95,7 @@ Au premier lancement, SMAD-X ouvre le domaine d'exemple `contoso.com`, avec troi
 
 ### Thème sombre et thème clair
 
-SMAD-X, SMAR-X et SMAG-X s'ouvrent en thème sombre, SMAD-X Studio dans le dernier thème choisi ; le bouton **Thème** (**Clair / sombre** dans SMAR-X, menu **Affichage > Thème** dans SMAD-X) passe au thème clair, et inversement. Tout suit le changement, y compris les énoncés et les fiches déjà affichés. Les couleurs d'état (vert pour un objectif atteint ou un accès autorisé, rouge pour un échec ou un refus, orange, jaune, bleu) sont vives sur fond sombre et plus foncées sur fond clair, pour rester lisibles sur le blanc. Le terminal de SMAG-X et le graphe des relations de SMAD-X restent sombres dans les deux thèmes.
+SMAD-X, SMAR-X et SMAG-X s'ouvrent en thème sombre, SMAD-X Studio dans le dernier thème choisi ; le bouton **Thème** (**Clair / sombre** dans SMAR-X, menu **Affichage > Thème** dans SMAD-X) passe au thème clair, et inversement. Tout suit le changement, y compris les énoncés et les fiches déjà affichés. Les couleurs d'état (vert pour un objectif atteint ou un accès autorisé, rouge pour un échec ou un refus, orange, jaune, bleu) sont claires sur fond sombre et plus foncées sur fond clair, pour rester lisibles dans les deux thèmes ; les pastilles à texte blanc (initiales des comptes, numéros des étapes) gardent une teinte foncée dans les deux. Le terminal de SMAG-X et le graphe des relations de SMAD-X restent sombres dans les deux thèmes.
 
 ### Les emoji
 
@@ -120,21 +120,21 @@ La version figure dans **Aide > À propos**. Elle est définie à un seul endroi
 
 ### La mise à jour automatique
 
-SMAD-X, SMAR-X et SMAG-X se mettent à jour eux-mêmes, sans installation : quelques secondes après le lancement, ils demandent à GitHub la dernière version publiée. Si elle est plus récente, une fenêtre la propose.
+SMAD-X, SMAR-X et SMAG-X se mettent à jour eux-mêmes, sans installation : quelques secondes après chaque lancement, ils demandent à GitHub la dernière version publiée. Si elle est plus récente, une fenêtre la propose.
 
 ![La fenêtre de mise à jour](assets/screens/smagx-mise-a-jour.png)
 
 - **Mettre à jour** télécharge l'archive de votre système (`SMA-X-Windows.zip`, `SMA-X-Linux.zip` ou `SMA-X-macOS.zip`), puis remplace les logiciels de la suite **qui sont dans le dossier** : un dossier qui n'a que SMAG-X ne reçoit pas SMAD-X. Un clic sur **Redémarrer maintenant** relance le logiciel dans sa nouvelle version ; s'il a un travail non enregistré, il demande d'abord de l'enregistrer.
 - **Ignorer cette version** ne la propose plus au lancement ; une version suivante le sera.
-- **Plus tard** ferme la fenêtre. Un bouton **↑ 0.23.0** reste dans l'en-tête de la fenêtre principale pour y revenir.
+- **Plus tard** ferme la fenêtre. Le bouton de la version, dans l'en-tête de la fenêtre principale, devient **↑ 0.23.0** pour y revenir.
 
-Dans SMAD-X, **Aide > Rechercher une mise à jour…** demande à GitHub tout de suite, et dit aussi quand la version est la dernière.
+Ce bouton montre la version du poste (**v0.23.1**) : un clic demande à GitHub tout de suite s'il y a plus récent, et dit aussi quand la version est la dernière. Dans SMAD-X, **Aide > Rechercher une mise à jour…** fait de même.
 
 Avant de remplacer quoi que ce soit, la mise à jour vérifie l'archive : son empreinte SHA-256 doit être celle de `SHA256SUMS.txt`, et chaque nouvel exécutable doit passer son `--self-test`. Seuls les exécutables de la suite et les licences sont pris dans l'archive. Si un fichier ne peut pas être remplacé (antivirus, fichier verrouillé), les anciens reprennent leur place : rien ne change. Un logiciel ouvert pendant la mise à jour garde sa version jusqu'à sa fermeture ; l'ancien exécutable, renommé `SMAG-X.exe.old`, est effacé au lancement suivant.
 
 La mise à jour ne se propose pas pendant un examen : elle redémarre le logiciel. Le bouton de l'en-tête apparaît, mais **Mettre à jour** reste inactif jusqu'à la fin de l'examen.
 
-Pour ménager la limite de GitHub (60 demandes par heure et par adresse IP sans compte, qu'une salle derrière une seule adresse peut atteindre), la suite ne demande qu'une fois toutes les 20 heures, pour les trois logiciels ensemble ; si GitHub refuse, elle lit la page de la dernière version. La demande ne contient rien qui désigne le poste ou l'élève : elle se présente seulement comme `SMA-X-updater`, avec la version.
+Pour ménager la limite de GitHub (60 demandes par heure et par adresse IP sans compte, qu'une salle derrière une seule adresse peut atteindre), la suite lit d'abord la page de la dernière version sur github.com, une demande légère qui ne compte pas dans cette limite et suffit quand rien n'est plus récent ; elle ne demande les notes et la taille de l'archive à l'API de GitHub que si une version plus récente existe, et s'en passe si GitHub refuse. La demande ne contient rien qui désigne le poste ou l'élève : elle se présente seulement comme `SMA-X-updater`, avec la version.
 
 !!! note "Un dossier en lecture seule"
     Un dossier où l'on ne peut pas écrire (`C:\Program Files`, partage en lecture seule) ne peut pas recevoir la nouvelle version : la fenêtre le dit, et renvoie vers la page des versions pour la télécharger à la main.

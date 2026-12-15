@@ -95,7 +95,7 @@ On first launch, SMAD-X opens the `contoso.com` sample domain, with three AD sit
 
 ### Dark and light themes
 
-SMAD-X, SMAR-X and SMAG-X open in the dark theme, SMAD-X Studio in the last theme chosen; the **Theme** button (**Light / dark** in SMAR-X, **View > Theme** menu in SMAD-X) switches to the light theme, and back. Everything follows the change, including the statements and sheets already shown. Status colors (green for a met objective or an allowed access, red for a failure or a denial, orange, yellow, blue) are bright on the dark background and darker on the light one, to stay readable on white. The SMAG-X terminal and the SMAD-X relations graph stay dark in both themes.
+SMAD-X, SMAR-X and SMAG-X open in the dark theme, SMAD-X Studio in the last theme chosen; the **Theme** button (**Light / dark** in SMAR-X, **View > Theme** menu in SMAD-X) switches to the light theme, and back. Everything follows the change, including the statements and sheets already shown. Status colors (green for a met objective or an allowed access, red for a failure or a denial, orange, yellow, blue) are light on the dark background and darker on the light one, to stay readable in both themes; badges with white text (account initials, step numbers) keep a dark shade in both. The SMAG-X terminal and the SMAD-X relations graph stay dark in both themes.
 
 ### Emoji
 
@@ -120,21 +120,21 @@ The version is shown in **Help > About**. It is defined in a single place in the
 
 ### Automatic update
 
-SMAD-X, SMAR-X and SMAG-X update themselves, without installation: a few seconds after start, they ask GitHub for the latest published version. If it is newer, a window offers it.
+SMAD-X, SMAR-X and SMAG-X update themselves, without installation: a few seconds after each start, they ask GitHub for the latest published version. If it is newer, a window offers it.
 
 ![The update window](assets/screens/smagx-mise-a-jour.png)
 
 - **Update** downloads your system's archive (`SMA-X-Windows.zip`, `SMA-X-Linux.zip` or `SMA-X-macOS.zip`), then replaces the programs of the suite **that are in the folder**: a folder holding only SMAG-X does not get SMAD-X. A click on **Restart now** starts the program again in its new version; if it has unsaved work, it first asks to save it.
 - **Skip this version** no longer offers it at start; a later version will be offered.
-- **Later** closes the window. A **↑ 0.23.0** button stays in the main window's header to come back to it.
+- **Later** closes the window. The version button, in the main window's header, becomes **↑ 0.23.0** to come back to it.
 
-In SMAD-X, **Help > Check for updates…** asks GitHub right away, and also says when the version is the latest.
+That button shows the computer's version (**v0.23.1**): a click asks GitHub right away whether there is a newer one, and also says when the version is the latest. In SMAD-X, **Help > Check for updates…** does the same.
 
 Before replacing anything, the update checks the archive: its SHA-256 checksum must be the one in `SHA256SUMS.txt`, and each new executable must pass its `--self-test`. Only the suite's executables and the licenses are taken from the archive. If a file cannot be replaced (antivirus, locked file), the old ones are put back: nothing changes. A program open during the update keeps its version until it is closed; the old executable, renamed `SMAG-X.exe.old`, is deleted at the next start.
 
 The update is not offered during an exam: it restarts the program. The header button appears, but **Update** stays disabled until the exam is over.
 
-To spare GitHub's limit (60 requests per hour and per IP address without an account, which a classroom behind a single address can reach), the suite only asks once every 20 hours, for the three programs together; if GitHub refuses, it reads the latest version's page. The request holds nothing that identifies the computer or the student: it only presents itself as `SMA-X-updater`, with the version.
+To spare GitHub's limit (60 requests per hour and per IP address without an account, which a classroom behind a single address can reach), the suite first reads the latest version's page on github.com, a light request that does not count against that limit and is enough when nothing is newer; it asks GitHub's API for the notes and the archive size only when a newer version exists, and does without them if GitHub refuses. The request holds nothing that identifies the computer or the student: it only presents itself as `SMA-X-updater`, with the version.
 
 !!! note "A read-only folder"
     A folder you cannot write to (`C:\Program Files`, a read-only share) cannot receive the new version: the window says so, and points to the releases page to download it by hand.

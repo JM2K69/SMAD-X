@@ -34,6 +34,11 @@ namespace SMARX.Models
                 throw new InvalidDataException("Ce fichier n'est pas un fichier SMAR-X (clé \"Format\": \"smar-x\" absente).");
             if (document.FormatVersion > CurrentFormatVersion)
                 throw new InvalidDataException($"Fichier au format v{document.FormatVersion}, plus récent que le format v{CurrentFormatVersion} pris en charge.");
+            // « "Linux": null » (une copie sans serveur Linux, un fichier écrit à la main) : une liste vide, pas null
+            document.Linux ??= new();
+            document.Windows ??= new();
+            document.Linux.RemoveAll(host => host is null);
+            document.Windows.RemoveAll(host => host is null);
             return document;
         }
     }

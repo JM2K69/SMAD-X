@@ -45,7 +45,7 @@
 				</StackPanel>
 				<StackPanel>
 					<TextBlock Text="{Binding Source={StaticResource Loc}, Path=DelegationCardSensitive}" Classes="label"/>
-					<TextBlock Text="{Binding CountSensitive}" FontSize="20" FontWeight="Bold" Foreground="#A4262C"/>
+					<TextBlock Text="{Binding CountSensitive}" FontSize="20" FontWeight="Bold" Foreground="{theme:Themed '#A4262C'}"/>
 				</StackPanel>
 				<StackPanel>
 					<TextBlock Text="{Binding Source={StaticResource Loc}, Path=DelegationCategoryOther}" Classes="label"/>
@@ -84,7 +84,7 @@
 												   FontSize="10" FontWeight="SemiBold"/>
 									</Border>
 									<!-- Delegation count badge -->
-									<Border Background="{DynamicResource Accent}" CornerRadius="999" Padding="6,1"
+									<Border Background="{DynamicResource AccentFill}" CornerRadius="999" Padding="6,1"
 											IsVisible="{Binding HasDelegations}"
 											VerticalAlignment="Center">
 										<TextBlock Text="{Binding DirectDelegationCount}"

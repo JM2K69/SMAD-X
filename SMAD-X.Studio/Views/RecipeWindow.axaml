@@ -56,7 +56,7 @@
                         <CheckBox Grid.Column="0" IsChecked="{Binding IsChecked}" VerticalAlignment="Center" MinWidth="0"/>
                         <Border Grid.Column="1" Background="{Binding SeverityColor, Converter={x:Static conv:ThemedColorConverter.Fill}}" CornerRadius="6" Padding="6,2"
                                 HorizontalAlignment="Left" VerticalAlignment="Center">
-                            <TextBlock Text="{Binding RuleId}" Foreground="Black" FontWeight="SemiBold" FontSize="12"/>
+                            <TextBlock Text="{Binding RuleId}" Foreground="White" FontWeight="SemiBold" FontSize="12"/>
                         </Border>
                         <TextBlock Grid.Column="2" Text="{Binding Title}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
                         <!-- Le point ANSSI ouvre les fiches des sources de la règle -->

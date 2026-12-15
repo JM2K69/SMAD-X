@@ -38,7 +38,7 @@
                 <ListBox.ItemTemplate>
                     <DataTemplate x:DataType="vm:SmagxScenarioItem">
                         <Grid ColumnDefinitions="44,*,80,110,70">
-                            <Border Background="{StaticResource SmagxBrush}" CornerRadius="6" Width="28" Padding="0,2" HorizontalAlignment="Left" VerticalAlignment="Center">
+                            <Border Background="{StaticResource SmagxBadgeBrush}" CornerRadius="6" Width="28" Padding="0,2" HorizontalAlignment="Left" VerticalAlignment="Center">
                                 <TextBlock Text="{Binding Step}" FontWeight="SemiBold" FontSize="12" Foreground="White" HorizontalAlignment="Center"/>
                             </Border>
                             <TextBlock Grid.Column="1" Text="{Binding Title}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>

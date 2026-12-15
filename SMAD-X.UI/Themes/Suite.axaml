@@ -19,11 +19,15 @@
                     <SolidColorBrush x:Key="ChipHoverBg" Color="#303846"/>
                     <SolidColorBrush x:Key="TextMuted" Color="#9AA5B4"/>
                     <SolidColorBrush x:Key="Accent" Color="#4C9AFF"/>
+                    <!-- Le fond d'un bouton ou d'une pastille au texte blanc : un bleu plus profond que l'accent (4,6:1) -->
+                    <SolidColorBrush x:Key="AccentFill" Color="#1F6FEB"/>
                     <SolidColorBrush x:Key="AccentSoft" Color="#1F3A5F"/>
-                    <SolidColorBrush x:Key="Danger" Color="#E5534B"/>
+                    <SolidColorBrush x:Key="Danger" Color="#FF7B72"/>
+                    <SolidColorBrush x:Key="DangerFill" Color="#CF222E"/>
                     <SolidColorBrush x:Key="DangerSoft" Color="#4A2023"/>
-                    <!-- La sélection des listes et des arbres : celle de Fluent, l'accent à 60 % -->
-                    <SolidColorBrush x:Key="SelectionBg" Color="#0078D7" Opacity="0.6"/>
+                    <!-- La sélection des listes et des arbres : un bleu nuit, sur lequel le gris, l'accent et les couleurs
+                         d'état se lisent (le bleu vif de Fluent les rendait illisibles) -->
+                    <SolidColorBrush x:Key="SelectionBg" Color="#1A2F4D"/>
                     <!-- Le texte d'exemple des champs de saisie : Fluent l'affiche à moitié transparent, du blanc donne un gris lisible -->
                     <SolidColorBrush x:Key="TextControlPlaceholderForeground" Color="#FFFFFF"/>
                     <SolidColorBrush x:Key="TextControlPlaceholderForegroundPointerOver" Color="#FFFFFF"/>
@@ -39,8 +43,10 @@
                     <SolidColorBrush x:Key="ChipHoverBg" Color="#DDE3EA"/>
                     <SolidColorBrush x:Key="TextMuted" Color="#5B6573"/>
                     <SolidColorBrush x:Key="Accent" Color="#0969DA"/>
+                    <SolidColorBrush x:Key="AccentFill" Color="#0969DA"/>
                     <SolidColorBrush x:Key="AccentSoft" Color="#DCEBFF"/>
                     <SolidColorBrush x:Key="Danger" Color="#CF222E"/>
+                    <SolidColorBrush x:Key="DangerFill" Color="#CF222E"/>
                     <SolidColorBrush x:Key="DangerSoft" Color="#FFE3E3"/>
                     <!-- Un bleu pâle : sur le bleu vif de Fluent, un texte gris ou coloré ne se lit plus -->
                     <SolidColorBrush x:Key="SelectionBg" Color="#CFE3FF"/>
@@ -165,19 +171,19 @@
         <Setter Property="CornerRadius" Value="8"/>
     </Style>
     <Style Selector="Button.danger:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource Danger}"/>
+        <Setter Property="Background" Value="{DynamicResource DangerFill}"/>
         <Setter Property="Foreground" Value="White"/>
     </Style>
     <!-- L'action principale d'un écran -->
     <Style Selector="Button.accent">
-        <Setter Property="Background" Value="{DynamicResource Accent}"/>
+        <Setter Property="Background" Value="{DynamicResource AccentFill}"/>
         <Setter Property="Foreground" Value="White"/>
         <Setter Property="BorderThickness" Value="0"/>
         <Setter Property="CornerRadius" Value="8"/>
         <Setter Property="Padding" Value="12,6"/>
     </Style>
     <Style Selector="Button.accent:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource Accent}"/>
+        <Setter Property="Background" Value="{DynamicResource AccentFill}"/>
         <Setter Property="Foreground" Value="White"/>
         <Setter Property="Opacity" Value="0.88"/>
     </Style>

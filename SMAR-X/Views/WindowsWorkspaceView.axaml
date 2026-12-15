@@ -117,7 +117,7 @@
                         <Border CornerRadius="12" Padding="16,14" BorderThickness="1" IsVisible="{Binding HasResult}"
                                 Background="{Binding VerdictBackground}" BorderBrush="{Binding VerdictBrush}">
                             <Grid ColumnDefinitions="Auto,*">
-                                <Border Width="48" Height="48" CornerRadius="24" Background="{Binding VerdictBrush}" VerticalAlignment="Center">
+                                <Border Width="48" Height="48" CornerRadius="24" Background="{Binding VerdictFill}" VerticalAlignment="Center">
                                     <TextBlock Text="{Binding VerdictSymbol}" FontSize="24" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                 </Border>
                                 <StackPanel Grid.Column="1" Margin="16,0,0,0" VerticalAlignment="Center" Spacing="2">
@@ -134,7 +134,7 @@
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="vm:StepItem">
                                         <Grid ColumnDefinitions="Auto,*" Margin="0,0,0,10">
-                                            <Border Width="28" Height="28" CornerRadius="14" Background="{Binding Brush}" VerticalAlignment="Top">
+                                            <Border Width="28" Height="28" CornerRadius="14" Background="{Binding Fill}" VerticalAlignment="Top">
                                                 <TextBlock Text="{Binding Number}" Foreground="White" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                             </Border>
                                             <StackPanel Grid.Column="1" Margin="12,2,0,0" Spacing="2">

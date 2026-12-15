@@ -126,7 +126,60 @@ public sealed class SuiteUpdateTests : IDisposable
         using var http = new HttpClient(github);
         var release = await new UpdateChecker(http, SuitePlatform.LinuxX64).LatestAsync();
         Assert.Equal("v0.23.0", release!.Tag);
-        Assert.Single(github.Requests);
+        Assert.Contains("une nouveauté", release.Notes);
+        // La page « latest » n'a pas répondu (404) : l'API seule
+        Assert.Equal(["HEAD " + UpdateChecker.PageLatest, "GET " + UpdateChecker.ApiLatest], github.Requests);
+    }
+
+    /// <summary>La page « latest » redirige vers celle du tag : l'adresse finale est celle de la réponse.</summary>
+    private static void LatestPage(FakeGitHub github, string tag) =>
+        github.Routes[UpdateChecker.PageLatest.ToString()] = _ => new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            RequestMessage = new HttpRequestMessage(HttpMethod.Head, $"https://github.com/JM2K69/SMAD-X/releases/tag/{tag}")
+        };
+
+    [Fact]
+    public async Task Latest_StopsAtTheLatestPage_WhenThisVersionIsTheLatest()
+    {
+        var github = new FakeGitHub();
+        LatestPage(github, "v0.23.1");
+        using var http = new HttpClient(github);
+        var release = await new UpdateChecker(http, SuitePlatform.WindowsX64).LatestAsync(new Version(0, 23, 1));
+        Assert.Equal(new Version(0, 23, 1), release!.Version);
+        // Une seule demande, hors de la limite de l'API : un lancement ne coûte rien à la salle
+        Assert.Equal(["HEAD " + UpdateChecker.PageLatest], github.Requests);
+    }
+
+    [Fact]
+    public async Task Latest_AsksTheApi_WhenThePageShowsANewerVersion()
+    {
+        var github = new FakeGitHub();
+        LatestPage(github, "v0.24.0");
+        github.Routes[UpdateChecker.ApiLatest.ToString()] = _ => new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent(ApiJson("v0.24.0", ("SMA-X-Windows.zip", Download("v0.24.0", "SMA-X-Windows.zip"), 170_000_000),
+                ("SHA256SUMS.txt", Download("v0.24.0", "SHA256SUMS.txt"), 1)))
+        };
+        using var http = new HttpClient(github);
+        var release = await new UpdateChecker(http, SuitePlatform.WindowsX64).LatestAsync(new Version(0, 23, 1));
+        Assert.Equal(new Version(0, 24, 0), release!.Version);
+        Assert.Equal(170_000_000, release.ArchiveSize);
+        Assert.Contains("une nouveauté", release.Notes);
+        Assert.Equal(["HEAD " + UpdateChecker.PageLatest, "GET " + UpdateChecker.ApiLatest], github.Requests);
+    }
+
+    [Fact]
+    public async Task Latest_ProposesNothing_WhenTheApiShowsNoArchiveForThisSystem()
+    {
+        var github = new FakeGitHub();
+        LatestPage(github, "v0.24.0");
+        github.Routes[UpdateChecker.ApiLatest.ToString()] = _ => new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent(ApiJson("v0.24.0", ("SMA-X-Windows.zip", Download("v0.24.0", "SMA-X-Windows.zip"), 1),
+                ("SHA256SUMS.txt", Download("v0.24.0", "SHA256SUMS.txt"), 1)))
+        };
+        using var http = new HttpClient(github);
+        Assert.Null(await new UpdateChecker(http, SuitePlatform.LinuxX64).LatestAsync(new Version(0, 23, 1)));
     }
 
     [Theory]
@@ -136,17 +189,13 @@ public sealed class SuiteUpdateTests : IDisposable
     {
         var github = new FakeGitHub();
         github.Routes[UpdateChecker.ApiLatest.ToString()] = _ => new HttpResponseMessage(limited);
-        // La page « latest » redirige vers celle du tag : l'adresse finale est celle de la réponse
-        github.Routes[UpdateChecker.PageLatest.ToString()] = _ => new HttpResponseMessage(HttpStatusCode.OK)
-        {
-            RequestMessage = new HttpRequestMessage(HttpMethod.Head, "https://github.com/JM2K69/SMAD-X/releases/tag/v0.24.1")
-        };
+        LatestPage(github, "v0.24.1");
         using var http = new HttpClient(github);
-        var release = await new UpdateChecker(http, SuitePlatform.MacIntel).LatestAsync();
+        var release = await new UpdateChecker(http, SuitePlatform.MacIntel).LatestAsync(new Version(0, 23, 1));
         Assert.Equal(new Version(0, 24, 1), release!.Version);
         Assert.Equal(Download("v0.24.1", "SMA-X-macOS.zip"), release.Archive.ToString());
         Assert.Equal(Download("v0.24.1", "SHA256SUMS.txt"), release.Checksums.ToString());
-        Assert.Equal(["GET " + UpdateChecker.ApiLatest, "HEAD " + UpdateChecker.PageLatest], github.Requests);
+        Assert.Equal(["HEAD " + UpdateChecker.PageLatest, "GET " + UpdateChecker.ApiLatest], github.Requests);
     }
 
     [Fact]
@@ -154,6 +203,7 @@ public sealed class SuiteUpdateTests : IDisposable
     {
         var github = new FakeGitHub();
         github.Routes[UpdateChecker.ApiLatest.ToString()] = _ => throw new HttpRequestException("pas de réseau");
+        github.Routes[UpdateChecker.PageLatest.ToString()] = _ => throw new HttpRequestException("pas de réseau");
         using var http = new HttpClient(github);
         Assert.Null(await new UpdateChecker(http, SuitePlatform.WindowsX64).LatestAsync());
     }
@@ -307,17 +357,6 @@ public sealed class SuiteUpdateTests : IDisposable
 
         Assert.Equal(UpdateFailure.Archive, failure.Failure);
         Assert.Equal("SMAG-X.exe 0.22", Read("SMAG-X.exe"));
-    }
-
-    [Fact]
-    public void Preferences_AskGitHubAtMostOnceEvery20Hours()
-    {
-        var now = new DateTime(2026, 12, 14, 10, 0, 0, DateTimeKind.Utc);
-        Assert.True(new UpdatePreferences().CheckDue(now));
-        Assert.False(new UpdatePreferences { LastCheckUtc = now.AddHours(-3) }.CheckDue(now));
-        Assert.True(new UpdatePreferences { LastCheckUtc = now.AddHours(-21) }.CheckDue(now));
-        // Une horloge remise en arrière ne bloque pas la vérification
-        Assert.True(new UpdatePreferences { LastCheckUtc = now.AddDays(2) }.CheckDue(now));
     }
 
     [Fact]

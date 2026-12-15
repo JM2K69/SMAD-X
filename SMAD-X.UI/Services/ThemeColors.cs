@@ -10,8 +10,9 @@ namespace SMADX.Services
     /// <summary>
     /// Les couleurs d'état de la suite (vert, orange, jaune, bleu, rouge, violet, gris) dans chaque thème. Les teintes
     /// vives d'origine sont faites pour le fond sombre : sur fond blanc, elles tombent sous 3:1 de contraste et se lisent
-    /// mal. En thème clair, chacune prend une teinte plus foncée de la même famille (4,5:1 au moins sur blanc). Les
-    /// pinceaux de <see cref="Text"/> changent de couleur quand le thème change, sans rien recréer.
+    /// mal. En thème clair, chacune prend une teinte plus foncée de la même famille (4,5:1 au moins sur blanc) ; en thème
+    /// sombre, une couleur trop foncée pour le fond sombre (un rouge brique, un vert ou un bleu profonds) prend une teinte
+    /// plus claire. Les pinceaux de <see cref="Text"/> changent de couleur quand le thème change, sans rien recréer.
     /// </summary>
     public static class ThemeColors
     {
@@ -43,6 +44,20 @@ namespace SMADX.Services
             ["#888888"] = "#57606A", ["#AAAAAA"] = "#57606A", ["#9AA5B4"] = "#57606A", ["#767676"] = "#57606A"
         };
 
+        // La teinte sombre des couleurs trop foncées pour le fond sombre (moins de 4,5:1 sur une carte) ; une couleur
+        // absente s'y lit déjà
+        private static readonly Dictionary<string, string> DarkOf = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["#2EA043"] = "#3FB950", ["#107C10"] = "#3FB950", ["#1A7F37"] = "#3FB950",
+            ["#D35400"] = "#F0883E", ["#BC4C00"] = "#F0883E", ["#E65100"] = "#F0883E",
+            ["#9A6700"] = "#D29922",
+            ["#0969DA"] = "#58A6FF", ["#0078D7"] = "#58A6FF", ["#2E86C1"] = "#58A6FF",
+            ["#E5534B"] = "#FF7B72", ["#E74C3C"] = "#FF7B72", ["#C0392B"] = "#FF7B72", ["#A4262C"] = "#FF7B72",
+            ["#CF222E"] = "#FF7B72",
+            ["#8764B8"] = "#BC8CFF", ["#8250DF"] = "#BC8CFF",
+            ["#768390"] = "#8B949E", ["#57606A"] = "#8B949E", ["#7F8C8D"] = "#8B949E"
+        };
+
         // Un pinceau par couleur et opacité, partagé : une propriété calculée à chaque lecture n'en crée pas de nouveau
         private static readonly Dictionary<(Color Dark, double Opacity), SolidColorBrush> Live = new();
         private static bool _hooked;
@@ -51,20 +66,25 @@ namespace SMADX.Services
         public static bool IsDark => Application.Current is not { } app || app.ActualThemeVariant != ThemeVariant.Light;
 
         /// <summary>La teinte lisible sur fond blanc de cette couleur : la même si elle l'est déjà. L'opacité est gardée.</summary>
-        public static Color Light(Color color)
+        public static Color Light(Color color) => Swap(LightOf, color);
+
+        /// <summary>La teinte lisible sur fond sombre de cette couleur : la même si elle l'est déjà. L'opacité est gardée.</summary>
+        public static Color Dark(Color color) => Swap(DarkOf, color);
+
+        private static Color Swap(Dictionary<string, string> shades, Color color)
         {
             var rgb = $"#{color.R:X2}{color.G:X2}{color.B:X2}";
-            if (!LightOf.TryGetValue(rgb, out var light)) return color;
-            var c = Color.Parse(light);
+            if (!shades.TryGetValue(rgb, out var shade)) return color;
+            var c = Color.Parse(shade);
             return Color.FromArgb(color.A, c.R, c.G, c.B);
         }
 
-        /// <summary>La couleur dans le thème donné : celle d'origine en sombre, sa teinte foncée en clair.</summary>
-        public static Color For(Color dark, bool isDark) => isDark ? dark : Light(dark);
+        /// <summary>La couleur dans le thème donné : sa teinte claire en sombre, sa teinte foncée en clair.</summary>
+        public static Color For(Color color, bool isDark) => isDark ? Dark(color) : Light(color);
 
         /// <summary>
-        /// Un texte ou un trait de cette couleur (« #27AE60 », ou « #263FB950 » avec opacité) : la teinte d'origine en
-        /// thème sombre, la teinte foncée en clair. Le pinceau suit les changements de thème.
+        /// Un texte ou un trait de cette couleur (« #27AE60 », ou « #263FB950 » avec opacité) : lisible en thème sombre
+        /// comme en clair. Le pinceau suit les changements de thème.
         /// </summary>
         public static IBrush Text(string color) => Track(Color.Parse(color), 1);
 

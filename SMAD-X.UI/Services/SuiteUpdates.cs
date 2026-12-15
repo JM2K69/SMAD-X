@@ -54,7 +54,7 @@ namespace SMADX.Services
                 try
                 {
                     await Task.Delay(TimeSpan.FromSeconds(4)).ConfigureAwait(false);
-                    var release = await LatestAsync(platform, force: false).ConfigureAwait(false);
+                    var release = await LatestAsync(platform).ConfigureAwait(false);
                     if (release is null || release.Version <= SuitePlatform.CurrentVersion) return;
                     var skipped = UpdatePreferences.Load().SkippedTag == release.Tag;
                     await Dispatcher.UIThread.InvokeAsync(async () =>
@@ -72,18 +72,15 @@ namespace SMADX.Services
         }
 
         /// <summary>
-        /// La dernière release : demandée à GitHub si la dernière demande date de plus de 20 heures (ou si <paramref name="force"/>),
-        /// sinon reconstruite à partir du tag gardé dans les réglages.
+        /// La dernière release, demandée à GitHub à chaque fois : la page « latest » d'abord, l'API seulement si une version
+        /// plus récente que celle-ci existe (voir <see cref="UpdateChecker"/>).
         /// </summary>
-        private static async Task<ReleaseInfo?> LatestAsync(SuitePlatform platform, bool force)
+        private static async Task<ReleaseInfo?> LatestAsync(SuitePlatform platform)
         {
-            var preferences = UpdatePreferences.Load();
-            if (!force && !preferences.CheckDue(DateTime.UtcNow))
-                return preferences.LatestTag is { } tag ? ReleaseInfo.FromTag(tag, platform) : null;
             using var http = UpdateChecker.CreateClient();
-            var release = await new UpdateChecker(http, platform).LatestAsync().ConfigureAwait(false);
+            var release = await new UpdateChecker(http, platform).LatestAsync(SuitePlatform.CurrentVersion).ConfigureAwait(false);
             if (release is null) return null;
-            preferences = UpdatePreferences.Load();
+            var preferences = UpdatePreferences.Load();
             preferences.LastCheckUtc = DateTime.UtcNow;
             preferences.LatestTag = release.Tag;
             preferences.Save();
@@ -109,7 +106,7 @@ namespace SMADX.Services
                       "This copy was started another way (development): get the new version yourself."), "OK");
                 return;
             }
-            var release = await LatestAsync(platform, force: true);
+            var release = await LatestAsync(platform);
             if (release is null)
             {
                 await ChoiceDialog.ShowAsync(owner, T("Mise à jour", "Update"),
