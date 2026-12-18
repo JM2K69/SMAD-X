@@ -595,6 +595,10 @@ A lab saved on its own by an earlier version still opens, with its notes beside 
 
 ---
 
+## A real AD domain
+
+**File > Prepare a real AD domain...** merges the open lab and built-in labs into a real Active Directory domain, for a practical or an exam on one virtual machine: setup script, Pester grading and HV-LAB blueprint. See [Labs on a real AD domain](real-ad.md).
+
 ## Command line
 
 Studio also produces labs in batches and grades a class, without a window:
@@ -650,6 +654,7 @@ SMAD-X.Studio recipe SMX-ARBO SMX-GROUPE --company "Martin Works" --services "Ac
 | `grade <lab> <submission or folder>...` | grades the given submissions, wherever they are; `--csv`, `--moodle`, `--reports` and `--report` choose the files. `+` met, `~` in part, `-` not met, `?` to grade by hand in Studio. Grades by hand count when they are signed with the lab's key (in its `1-trainer` folder) or, for a lab saved on its own, with the key of your Windows session |
 | `recipe <SMX-ID>...` or `recipe smx-all` | SMAR-X recipes (see [From a recipe](#from-a-recipe)): one lab per recipe, for the company of `--company`, `--services` and `--platform`, each in its folder laid out by role (your copy, notes, fixed servers, subject) |
 | `grade <SMAR-X lab folder>` | grades the copies of `3-submissions` and writes every result to `4-results` |
+| `real-ad <lab, folder or id>...` | merges the labs into a real AD domain: setup script, Pester grading, HV-LAB blueprint and notice, in `--out` (see [Labs on a real AD domain](real-ad.md)) |
 | `grade <SMAR-X lab> [<copy or folder>...]` | grades the copies of a SMAR-X lab: the `.smarx-lab.json` file, or a folder holding just one. Without copies given, it takes every `.smarx-submission.json` of its folder, subfolders included. Same lines, same signs and same options |
 
 | Option | Effect |

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using SMADX.Models;
 using SMADX.Services;
 using SMADX.Services.Labs;
@@ -21,7 +22,7 @@ namespace SMADX.Studio
     /// </summary>
     public static class Cli
     {
-        public static readonly string[] Commands = ["list-recipes", "recipe", "convert", "validate", "export-subject", "grade", "help", "--help", "-h", "/?"];
+        public static readonly string[] Commands = ["list-recipes", "recipe", "convert", "validate", "export-subject", "grade", "real-ad", "help", "--help", "-h", "/?"];
 
         public static bool IsCommand(string[] args) => args.Length > 0 && Commands.Contains(args[0], StringComparer.OrdinalIgnoreCase);
 
@@ -42,6 +43,7 @@ namespace SMADX.Studio
                     "validate" => Validate(options, output, error),
                     "export-subject" => ExportSubject(options, output, error),
                     "grade" => Grade(options, output, error),
+                    "real-ad" => RealAd(options, output, error),
                     _ => Help(output)
                 };
             }
@@ -73,6 +75,7 @@ namespace SMADX.Studio
                   SMAD-X.Studio grade <lab folder> [--scale 20] [--lang fr|en]
                   SMAD-X.Studio grade <lab.smadx-lab.json> <submission.smadx-submission.json|folder>... [--csv <grades.csv>] [--moodle <moodle.csv>] [--reports <folder>] [--scale 20] [--report <results.md>] [--lang fr|en]
                   SMAD-X.Studio grade <lab.smarx-lab.json|folder> [<copy.smarx-submission.json|folder>...] [--csv <grades.csv>] [--moodle <moodle.csv>] [--reports <folder>] [--scale 20] [--report <results.md>] [--lang fr|en]
+                  SMAD-X.Studio real-ad <lab.smadx-lab.json|folder|built-in lab id>... [--out <folder>] [--lang fr|en] [--date yyyy-MM-dd]
 
                 --exam: exam mode in SMAD-X (no hints, no score, no start over; time measured).
                 --exam : mode examen dans SMAD-X (ni indice, ni score, ni « Recommencer » ; temps mesuré).
@@ -96,6 +99,14 @@ namespace SMADX.Studio
                 Un exercice SMAR-X (.smarx-lab.json, un dossier qui en contient un, ou son dossier rangé par rôle) se corrige
                 de la même façon, avec les copies données après lui ou, sinon, celles de son dossier (3-copies-rendues
                 pour un dossier d'exercice).
+
+                real-ad: one real Active Directory domain with every lab given (an exam on one virtual machine): the setup
+                script (PowerShell), the Pester grading and its grading script, an HV-LAB blueprint and a notice that says
+                what a real domain cannot reproduce. For the teacher only: learners get the damaged domain, never the files.
+                real-ad : un vrai domaine Active Directory avec tous les exercices donnés (un examen sur une seule machine
+                virtuelle) : le script de mise en place (PowerShell), la correction Pester et son script de note, un blueprint
+                HV-LAB et une notice qui dit ce qu'un vrai domaine ne reproduit pas. Pour l'enseignant seul : les apprenants
+                reçoivent le domaine abîmé, jamais les fichiers.
 
                 recipe writes one lab per rule; with --combine, one lab with every misconfiguration in the same domain.
                 recipe écrit un exercice par règle ; avec --combine, un seul exercice avec tous les manques dans le même domaine.
@@ -492,6 +503,43 @@ namespace SMADX.Studio
         }
 
         /// <summary>Un dossier donne ses exemplaires d'exercices, sous-dossiers compris, mais pas les sujets à distribuer.</summary>
+        /// <summary>
+        /// Les exercices donnés (fichiers, dossiers ou identifiants d'exercices fournis, « chemin-13-dcsync ») réunis dans un
+        /// vrai domaine : leur dossier est écrit dans --out (le dossier courant sinon).
+        /// </summary>
+        private static int RealAd(Options options, TextWriter output, TextWriter error)
+        {
+            if (options.Inputs.Count == 0) throw new CliException("real-ad: give one or more labs (.smadx-lab.json, folder or built-in lab id).");
+            var service = new LabService();
+            var builtIn = service.BuiltInLabs();
+            var labs = new List<LabDefinition>();
+            foreach (var input in options.Inputs)
+            {
+                if (builtIn.FirstOrDefault(l => string.Equals(l.Id, input, StringComparison.OrdinalIgnoreCase)) is { } known)
+                {
+                    labs.Add(known);
+                    continue;
+                }
+                var paths = ExpandLabs([input]).ToList();
+                if (paths.Count == 0 || paths.Any(p => !File.Exists(p))) throw new CliException($"real-ad: « {input} » is neither a lab file, a folder of labs nor a built-in lab.");
+                labs.AddRange(paths.Select(service.LoadFile));
+            }
+            var french = options.Culture.StartsWith("fr", StringComparison.OrdinalIgnoreCase);
+            var scenario = SMADX.Services.RealAd.RealAdScenario.Build(labs, options.Date, french);
+            var folder = SMADX.Services.RealAd.RealAdPackage.FreeFolder(Path.Combine(options.Out, ViewModels.StudioViewModel.RealAdFolderName(labs, french, DateTime.Now)));
+            foreach (var file in SMADX.Services.RealAd.RealAdPackage.Write(scenario, folder, Version()))
+                output.WriteLine(file);
+            foreach (var lab in scenario.Labs)
+                foreach (var gap in lab.Gaps)
+                    output.WriteLine($"{lab.Lab.Id}: {gap}");
+            foreach (var warning in scenario.Warnings)
+                error.WriteLine(warning);
+            return 0;
+        }
+
+        private static string Version() =>
+            (typeof(Cli).Assembly.GetCustomAttribute<System.Reflection.AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "?").Split('+')[0];
+
         private static IEnumerable<string> ExpandLabs(IEnumerable<string> inputs) =>
             inputs.SelectMany<string, string>(i => Directory.Exists(i)
                 ? Directory.GetFiles(i, "*" + LabService.FileExtension, SearchOption.AllDirectories)

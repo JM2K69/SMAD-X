@@ -3,6 +3,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Platform.Storage;
+using SMADX.Models;
 using SMADX.Services;
 using SMADX.Studio.ViewModels;
 
@@ -78,6 +79,9 @@ namespace SMADX.Studio.Views
 
         public Task<SmarxRecipeRequest?> ChooseSmarxRecipeAsync() =>
             new SmarxRecipeWindow { DataContext = new SmarxRecipePickerViewModel() }.ShowDialog<SmarxRecipeRequest?>(owner);
+
+        public Task<IReadOnlyList<LabDefinition>?> ChooseRealAdLabsAsync(LabDefinition? current, IReadOnlyList<LabDefinition> builtIn) =>
+            new RealAdWindow { DataContext = new RealAdPickerViewModel(current, builtIn) }.ShowDialog<IReadOnlyList<LabDefinition>?>(owner);
 
         public Task<SMAGX.Labs.SmagxLab?> ChooseSmagxScenarioAsync() =>
             new SmagxScenarioWindow { DataContext = new SmagxScenarioPickerViewModel() }.ShowDialog<SMAGX.Labs.SmagxLab?>(owner);

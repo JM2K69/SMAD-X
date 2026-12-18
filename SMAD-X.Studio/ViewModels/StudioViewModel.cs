@@ -57,6 +57,12 @@ namespace SMADX.Studio.ViewModels
         Task ShowFolderAsync(string folder);
         /// <summary>Une question à confirmer ; faux si le formateur annule ou ferme la fenêtre.</summary>
         Task<bool> ConfirmAsync(string title, string message, string accept, string cancel);
+        /// <summary>
+        /// Les exercices à réunir dans un vrai domaine AD (l'exercice ouvert coché d'office) ; null si le formateur annule.
+        /// Sans fenêtre (tests, outils), aucun.
+        /// </summary>
+        Task<IReadOnlyList<LabDefinition>?> ChooseRealAdLabsAsync(LabDefinition? current, IReadOnlyList<LabDefinition> builtIn) =>
+            Task.FromResult<IReadOnlyList<LabDefinition>?>(null);
     }
 
     /// <summary>

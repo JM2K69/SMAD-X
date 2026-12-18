@@ -181,6 +181,12 @@ foreach (var (culture, lang) in new[] { ("fr-FR", "fr"), ("en-US", "en") })
     smarxPicker.Platform = smarxPicker.Platforms.Last();
     Capture(new SmarxRecipeWindow { DataContext = smarxPicker, Width = 1000, Height = 640 }, Out("studio-smarx-recipe"));
 
+    // La fenêtre « Préparer un vrai domaine AD » : trois chemins d'attaque, en tête de liste, réunis dans un examen
+    // (titres seulement, comme le catalogue ; aucun fichier n'est écrit)
+    var realAd = new RealAdPickerViewModel(null, new LabService().BuiltInLabs());
+    foreach (var item in realAd.Labs.Where(l => l.Lab.Category == "attack-paths").Take(3)) item.IsSelected = true;
+    Capture(new RealAdWindow { DataContext = realAd, Width = 900, Height = 660 }, Out("studio-real-ad"));
+
     Console.WriteLine($"{lang} : captures de Studio dans {outDir}");
 }
 

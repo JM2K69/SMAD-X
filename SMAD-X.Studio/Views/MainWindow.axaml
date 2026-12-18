@@ -65,6 +65,7 @@
                 <MenuItem Header="{Binding [Menu.SaveAs], Source={StaticResource S}}" Command="{Binding SaveAsCommand}"/>
                 <MenuItem Header="{Binding [Menu.ExportSheet], Source={StaticResource S}}" Command="{Binding ExportSheetCommand}"/>
                 <MenuItem Header="{Binding [Menu.ExportSubject], Source={StaticResource S}}" Command="{Binding ExportSubjectCommand}"/>
+                <MenuItem Header="{Binding [Menu.RealAd], Source={StaticResource S}}" Command="{Binding PrepareRealAdCommand}"/>
                 <MenuItem Header="{Binding [Menu.ShowFolder], Source={StaticResource S}}" Command="{Binding ShowProjectFolderCommand}"/>
                 <Separator/>
                 <MenuItem Header="{Binding [Menu.Quit], Source={StaticResource S}}" Click="Quit"/>

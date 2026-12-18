@@ -595,6 +595,10 @@ Un exercice enregistré par une version précédente, seul dans son dossier, s'o
 
 ---
 
+## Un vrai domaine AD
+
+**Fichier > Préparer un vrai domaine AD...** réunit l'exercice ouvert et des exercices fournis dans un vrai domaine Active Directory, pour un TP ou un examen sur une machine virtuelle : script de mise en place, correction Pester et blueprint HV-LAB. Voir [Exercices sur un vrai domaine AD](vrai-ad.md).
+
 ## En ligne de commande
 
 Studio produit aussi des exercices en série et corrige une classe, sans fenêtre :
@@ -650,6 +654,7 @@ SMAD-X.Studio recipe SMX-ARBO SMX-GROUPE --company "Atelier Martin" --services "
 | `grade <exercice> <copie ou dossier>...` | corrige les copies données, où qu'elles soient ; les options `--csv`, `--moodle`, `--reports` et `--report` choisissent les fichiers. `+` atteint, `~` en partie, `-` non atteint, `?` à noter à la main dans Studio. Les notes à la main comptent si elles sont signées par la clé de l'exercice (dans son dossier `1-formateur`) ou, pour un exercice enregistré seul, par celle de votre session Windows |
 | `recipe <SMX-ID>...` ou `recipe smx-all` | les recettes SMAR-X (voir [À partir d'une recette](#a-partir-dune-recette)) : un exercice par recette, pour l'entreprise de `--company`, `--services` et `--platform`, chacun dans son dossier rangé par rôle (exemplaire, notes, serveurs corrigés, sujet) |
 | `grade <dossier d'un exercice SMAR-X>` | corrige les copies de `3-copies-rendues` et écrit tous les résultats dans `4-resultats` |
+| `real-ad <exercice, dossier ou identifiant>...` | réunit les exercices dans un vrai domaine AD : script de mise en place, correction Pester, blueprint HV-LAB et notice, dans `--out` (voir [Exercices sur un vrai domaine AD](vrai-ad.md)) |
 | `grade <exercice SMAR-X> [<copie ou dossier>...]` | corrige les copies d'un exercice SMAR-X : le fichier `.smarx-lab.json`, ou un dossier qui en contient un seul. Sans copie donnée, ce sont toutes les `.smarx-submission.json` de son dossier, sous-dossiers compris. Mêmes lignes, mêmes signes et mêmes options |
 
 | Option | Effet |
