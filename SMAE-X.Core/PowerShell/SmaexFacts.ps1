@@ -439,14 +439,27 @@ function Get-SmaexFileScript {
                 & $add 'file' $path 'type' $(if ($isDirectory) { 'directory' } else { 'file' })
                 if (-not $isDirectory) {
                     & $add 'file' $path 'size' ([string]$i.Length)
+                    # L'empreinte et l'ACL par .NET, sans Get-FileHash ni Get-Acl : un Windows PowerShell lancé par un
+                    # programme de PowerShell 7 hérite de ses dossiers de modules et ne trouve plus ces deux commandes
                     if ($i.Length -le $MaxHashBytes) {
-                        try { & $add 'file' $path 'sha256' (Get-FileHash -LiteralPath $i.FullName -Algorithm SHA256 -ErrorAction Stop).Hash }
+                        $stream = $null; $sha = $null
+                        try {
+                            $stream = [System.IO.File]::Open($i.FullName, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]::ReadWrite)
+                            $sha = [System.Security.Cryptography.SHA256]::Create()
+                            & $add 'file' $path 'sha256' ([System.BitConverter]::ToString($sha.ComputeHash($stream)).Replace('-', ''))
+                        }
                         catch { $warnings.Add(('hash|{0}|{1}' -f $machine, $path)) }
+                        finally { if ($sha) { $sha.Dispose() }; if ($stream) { $stream.Dispose() } }
                     }
                 }
-                try { $acl = Get-Acl -LiteralPath $i.FullName -ErrorAction Stop }
+                $sections = [System.Security.AccessControl.AccessControlSections]::Access -bor [System.Security.AccessControl.AccessControlSections]::Owner
+                try {
+                    $acl = if ($isDirectory) { New-Object System.Security.AccessControl.DirectorySecurity -ArgumentList $i.FullName, $sections }
+                           else { New-Object System.Security.AccessControl.FileSecurity -ArgumentList $i.FullName, $sections }
+                }
                 catch { $warnings.Add(('acl|{0}|{1}' -f $machine, $path)); continue }
-                & $add 'ntfs' $path 'owner' $acl.Owner
+                $owner = $acl.GetOwner([System.Security.Principal.SecurityIdentifier])
+                if ($owner) { & $add 'ntfs' $path 'owner' (& $resolve $owner.Value) }
                 if ($acl.AreAccessRulesProtected) { & $add 'ntfs' $path 'protected' 'true' }
                 $aces = @{}
                 foreach ($r in $acl.GetAccessRules($true, $false, [System.Security.Principal.SecurityIdentifier])) {

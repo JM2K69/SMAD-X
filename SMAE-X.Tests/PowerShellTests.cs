@@ -26,6 +26,11 @@ internal static class Shell
             StandardOutputEncoding = Encoding.UTF8,
             StandardErrorEncoding = Encoding.UTF8,
         };
+        // Windows PowerShell lancé par un programme de PowerShell 7 (dotnet test en CI, un outil de l'enseignant) hérite
+        // de ses dossiers de modules et n'y trouve plus Get-FileHash ni Get-Acl : les scripts doivent s'en passer
+        var pwsh7Modules = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "PowerShell", "7", "Modules");
+        if (shell == "powershell" && Directory.Exists(pwsh7Modules))
+            psi.Environment["PSModulePath"] = pwsh7Modules + Path.PathSeparator + Environment.GetEnvironmentVariable("PSModulePath");
         Process process;
         try
         {
