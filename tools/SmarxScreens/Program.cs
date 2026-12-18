@@ -69,8 +69,8 @@ if (docs)
         LinuxCard(culture, "/srv/projets", "Default.Title", "smarx-default-acl");
         // Un exercice fourni, vérifié au départ : rien n'est encore fait, les gardes tiennent ; aucun indice ouvert
         LabWindow(culture, "smarx-lab");
-        // L'aide-mémoire, défilé jusqu'aux équivalents icacls du module NTFSSecurity
-        GlossaryAt(culture, "NTFSSecurity", "smarx-glossary");
+        // L'aide-mémoire, défilé jusqu'aux équivalents icacls du module WindowsAccessControl
+        GlossaryAt(culture, "WindowsAccessControl", "smarx-glossary");
     }
     return;
 }

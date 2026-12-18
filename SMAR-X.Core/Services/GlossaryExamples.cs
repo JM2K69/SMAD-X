@@ -7,7 +7,7 @@ namespace SMARX.Services
 {
     /// <summary>
     /// Les exemples de l'aide-mémoire, sur les serveurs d'exemple de SMAR-X (SRV-FIC, domaine CORP ; srv-fic) : icacls,
-    /// PowerShell sans module, le module NTFSSecurity avec l'équivalent icacls de chaque commande, puis les commandes
+    /// PowerShell sans module, le module WindowsAccessControl avec l'équivalent icacls de chaque commande, puis les commandes
     /// Linux. Chaque commande se copie d'un clic dans la fenêtre, et part dans le PDF.
     /// </summary>
     public static partial class Glossary
@@ -90,61 +90,63 @@ namespace SMARX.Services
                           "The groups of the open session's token. A group change only counts from the next session."))
                 ]);
 
-            yield return new(T("Module NTFSSecurity : les équivalents d'icacls", "NTFSSecurity module: the icacls equivalents"),
-                T("Un module de la PowerShell Gallery (Raimund Andree, version 4.2.6), pour Windows PowerShell 5.1 et PowerShell 7 sous Windows. Ses commandes prennent des noms de droits plutôt que des abréviations, et se scriptent mieux qu'icacls : elles renvoient des objets. Son auteur annonce son archivage, au profit du module WindowsAccessControl.",
-                  "A PowerShell Gallery module (Raimund Andree, version 4.2.6), for Windows PowerShell 5.1 and PowerShell 7 on Windows. Its commands take right names rather than abbreviations, and script better than icacls: they return objects. Its author announces it will be archived, in favour of the WindowsAccessControl module."),
+            yield return new(T("Module WindowsAccessControl : les équivalents d'icacls", "WindowsAccessControl module: the icacls equivalents"),
+                T("Un module de la PowerShell Gallery (Raimund Andree, version 0.3.0), pour Windows PowerShell 5.1 et PowerShell 7 sous Windows : le successeur de NTFSSecurity, que son auteur archive. Ses commandes prennent des noms de droits plutôt que des abréviations, et se scriptent mieux qu'icacls : elles renvoient des objets. Celles qui modifient acceptent -WhatIf, qui montre ce qu'elles feraient sans rien changer. Chaque exemple rappelle la commande de NTFSSecurity qu'il remplace.",
+                  "A PowerShell Gallery module (Raimund Andree, version 0.3.0), for Windows PowerShell 5.1 and PowerShell 7 on Windows: the successor of NTFSSecurity, which its author archives. Its commands take right names rather than abbreviations, and script better than icacls: they return objects. Those that change something accept -WhatIf, which shows what they would do without changing anything. Each example recalls the NTFSSecurity command it replaces."),
                 [],
                 [
-                    new(@"Install-Module -Name NTFSSecurity",
+                    new(@"Install-Module -Name WindowsAccessControl",
                         T("Installer le module, une fois (en administrateur, ou avec -Scope CurrentUser).", "Install the module, once (as an administrator, or with -Scope CurrentUser).")),
-                    new(@"Get-NTFSAccess -Path D:\Partages\RH",
-                        T("Lire les ACE ; -ExcludeInherited ne garde que les explicites, -Account celles d'un compte.",
-                          "Read the ACEs; -ExcludeInherited keeps the explicit ones only, -Account those of one account."),
+                    new(@"Get-NTFSAccessRule -Path D:\Partages\RH",
+                        T("Lire les ACE ; -ExcludeInherited ne garde que les explicites, -Account celles d'un compte. NTFSSecurity : Get-NTFSAccess.",
+                          "Read the ACEs; -ExcludeInherited keeps the explicit ones only, -Account those of one account. NTFSSecurity: Get-NTFSAccess."),
                         @"icacls D:\Partages\RH"),
-                    new(@"Add-NTFSAccess -Path D:\Partages\RH -Account 'CORP\DL_RH_LM' -AccessRights Modify",
-                        T("Sans -AppliesTo, l'ACE vaut pour ThisFolderSubfoldersAndFiles : (OI)(CI).",
-                          "Without -AppliesTo, the ACE applies to ThisFolderSubfoldersAndFiles: (OI)(CI)."),
+                    new(@"Add-NTFSAccessRule -Path D:\Partages\RH -Account 'CORP\DL_RH_LM' -AccessRights Modify",
+                        T("Sans -AppliesTo, l'ACE posée sur un dossier vaut pour ThisFolderSubfoldersAndFiles : (OI)(CI). NTFSSecurity : Add-NTFSAccess.",
+                          "Without -AppliesTo, the ACE set on a folder applies to ThisFolderSubfoldersAndFiles: (OI)(CI). NTFSSecurity: Add-NTFSAccess."),
                         @"icacls D:\Partages\RH /grant ""CORP\DL_RH_LM:(OI)(CI)M"""),
-                    new(@"Add-NTFSAccess -Path D:\Partages -Account 'NT AUTHORITY\Authenticated Users' -AccessRights ReadAndExecute -AppliesTo ThisFolderOnly",
+                    new(@"Add-NTFSAccessRule -Path D:\Partages -Account 'NT AUTHORITY\Authenticated Users' -AccessRights ReadAndExecute -AppliesTo ThisFolderOnly",
                         T("Une ACE sur le dossier seul, sans héritage.", "An ACE on the folder only, without inheritance."),
                         @"icacls D:\Partages /grant ""NT AUTHORITY\Authenticated Users:RX"""),
-                    new(@"Add-NTFSAccess -Path D:\Partages\Projets -Account 'CORP\DL_Projets_Refuser' -AccessRights Write -AccessType Deny",
-                        T("Refuser l'écriture sur le dossier et son contenu. Comme l'onglet Sécurité, le module ne refuse pas S (Synchroniser) : la même ACE que (WD,AD,WA,WEA) avec icacls.",
-                          "Deny writing on the folder and its content. Like the Security tab, the module does not deny S (Synchronize): the same ACE as (WD,AD,WA,WEA) with icacls."),
+                    new(@"Add-NTFSAccessRule -Path D:\Partages\Projets -Account 'CORP\DL_Projets_Refuser' -AccessRights Write -AccessControlType Deny",
+                        T("Refuser l'écriture sur le dossier et son contenu. Comme l'onglet Sécurité, le module ne refuse pas S (Synchroniser) : la même ACE que (WD,AD,WA,WEA) avec icacls. NTFSSecurity : Add-NTFSAccess -AccessType Deny.",
+                          "Deny writing on the folder and its content. Like the Security tab, the module does not deny S (Synchronize): the same ACE as (WD,AD,WA,WEA) with icacls. NTFSSecurity: Add-NTFSAccess -AccessType Deny."),
                         @"icacls D:\Partages\Projets /deny ""CORP\DL_Projets_Refuser:(OI)(CI)(WD,AD,WA,WEA)"""),
-                    new(@"Get-NTFSAccess -Path D:\Partages\RH -Account 'CORP\G_RH' -ExcludeInherited | Remove-NTFSAccess",
-                        T("Retirer les ACE explicites d'un compte, autorisations et refus.", "Remove an account's explicit ACEs, permissions and denies."),
+                    new(@"Remove-NTFSAccessRule -Path D:\Partages\RH -Account 'CORP\G_RH' -RemovalMode All",
+                        T("Retirer les ACE explicites d'un compte, autorisations et refus. Sans -RemovalMode All, seule l'ACE identique à celle décrite (-AccessRights, -AppliesTo) est retirée. La commande demande confirmation ; -Confirm:$false ne demande pas. NTFSSecurity : Get-NTFSAccess … | Remove-NTFSAccess.",
+                          "Remove an account's explicit ACEs, permissions and denies. Without -RemovalMode All, only the ACE identical to the one described (-AccessRights, -AppliesTo) is removed. The command asks for confirmation; -Confirm:$false does not ask. NTFSSecurity: Get-NTFSAccess … | Remove-NTFSAccess."),
                         @"icacls D:\Partages\RH /remove ""CORP\G_RH"""),
-                    new(@"Disable-NTFSAccessInheritance -Path D:\Partages\RH",
-                        T("Désactiver l'héritage en copiant les ACE héritées ; -RemoveInheritedAccessRules les retire (/inheritance:r).",
-                          "Disable inheritance, copying the inherited ACEs; -RemoveInheritedAccessRules removes them (/inheritance:r)."),
+                    new(@"Disable-NTFSItemInheritance -Path D:\Partages\RH",
+                        T("Désactiver l'héritage en copiant les ACE héritées ; -PreserveInherited:$false les retire (/inheritance:r). NTFSSecurity : Disable-NTFSAccessInheritance.",
+                          "Disable inheritance, copying the inherited ACEs; -PreserveInherited:$false removes them (/inheritance:r). NTFSSecurity: Disable-NTFSAccessInheritance."),
                         @"icacls D:\Partages\RH /inheritance:d"),
-                    new(@"Enable-NTFSAccessInheritance -Path D:\Partages\RH",
-                        T("Réactiver l'héritage en gardant les ACE explicites ; -RemoveExplicitAccessRules les retire. Le module réécrit les ACE explicites dans un autre ordre qu'icacls : les mêmes ACE, rangées autrement.",
-                          "Enable inheritance again, keeping the explicit ACEs; -RemoveExplicitAccessRules removes them. The module rewrites the explicit ACEs in another order than icacls: the same ACEs, ordered differently."),
+                    new(@"Enable-NTFSItemInheritance -Path D:\Partages\RH",
+                        T("Réactiver l'héritage en gardant les ACE explicites ; -RemoveExplicitRules les retire. Le module réécrit les ACE explicites dans un autre ordre qu'icacls : les mêmes ACE, rangées autrement. NTFSSecurity : Enable-NTFSAccessInheritance.",
+                          "Enable inheritance again, keeping the explicit ACEs; -RemoveExplicitRules removes them. The module rewrites the explicit ACEs in another order than icacls: the same ACEs, ordered differently. NTFSSecurity: Enable-NTFSAccessInheritance."),
                         @"icacls D:\Partages\RH /inheritance:e"),
-                    new(@"Set-NTFSOwner -Path D:\Partages\RH -Account 'BUILTIN\Administrators'",
-                        T("Changer le propriétaire.", "Change the owner."),
+                    new(@"Set-NTFSItemOwner -Path D:\Partages\RH -Account 'BUILTIN\Administrators'",
+                        T("Changer le propriétaire ; la commande demande confirmation. NTFSSecurity : Set-NTFSOwner.", "Change the owner; the command asks for confirmation. NTFSSecurity: Set-NTFSOwner."),
                         @"icacls D:\Partages\RH /setowner ""BUILTIN\Administrators"""),
-                    new(@"Get-ChildItem2 -Path D:\Partages -Recurse | Get-NTFSAccess -Account 'CORP\G_Stagiaires'",
-                        T("Trouver où un compte a des ACE ; Get-ChildItem2 lit aussi les chemins de plus de 260 caractères.",
-                          "Find where an account has ACEs; Get-ChildItem2 also reads paths longer than 260 characters."),
+                    new(@"Get-ChildItem -Path D:\Partages -Recurse | Get-NTFSAccessRule -Account 'CORP\G_Stagiaires'",
+                        T("Trouver où un compte a des ACE. Un chemin de plus de 260 caractères demande PowerShell 7. NTFSSecurity : Get-ChildItem2 … | Get-NTFSAccess.",
+                          "Find where an account has ACEs. A path longer than 260 characters needs PowerShell 7. NTFSSecurity: Get-ChildItem2 … | Get-NTFSAccess."),
                         @"icacls D:\Partages /findsid ""CORP\G_Stagiaires"" /T"),
-                    new(Lines(@"Get-ChildItem2 -Path D:\Partages\RH -Recurse | Get-NTFSAccess -ExcludeInherited | Export-Csv rh-acl.csv -NoTypeInformation",
-                              @"Import-Csv rh-acl.csv | Add-NTFSAccess"),
-                        T("Sauvegarder les ACE explicites dans un fichier CSV, puis les remettre.", "Save the explicit ACEs to a CSV file, then put them back."),
+                    new(Lines(@"Get-ChildItem -Path D:\Partages\RH -Recurse | Backup-NTFSItemSecurityDescriptor -DestinationPath $HOME\rh-acl.json -Sections Access",
+                              @"Restore-NTFSItemSecurityDescriptor -BackupPath $HOME\rh-acl.json"),
+                        T("Sauvegarder les ACL dans un fichier JSON, puis les remettre ; la restauration demande confirmation. Le chemin du fichier doit être complet : un nom seul part dans le dossier du processus PowerShell, pas dans le dossier courant. NTFSSecurity n'avait pas de sauvegarde : Export-Csv, puis Import-Csv … | Add-NTFSAccess.",
+                          "Save the ACLs to a JSON file, then put them back; the restore asks for confirmation. The file's path must be complete: a bare name goes to the PowerShell process's folder, not to the current folder. NTFSSecurity had no backup: Export-Csv, then Import-Csv … | Add-NTFSAccess."),
                         Lines(@"icacls D:\Partages\RH\* /save rh.acl /T", @"icacls D:\Partages\RH\ /restore rh.acl")),
-                    new(@"Get-NTFSEffectiveAccess -Path D:\Partages\RH -Account 'CORP\bob'",
-                        T("L'accès effectif d'un compte, comme l'onglet Accès effectif de la fenêtre Avancé ; icacls n'a pas d'équivalent.",
-                          "An account's effective access, like the Effective Access tab of the Advanced window; icacls has no equivalent."))
+                    new(@"Get-NTFSItemEffectiveAccess -Path D:\Partages\RH -Account 'CORP\bob'",
+                        T("L'accès effectif d'un compte, comme l'onglet Accès effectif de la fenêtre Avancé, sur le poste qui porte les fichiers et sans les droits du partage ; icacls n'a pas d'équivalent. NTFSSecurity : Get-NTFSEffectiveAccess.",
+                          "An account's effective access, like the Effective Access tab of the Advanced window, on the computer that holds the files and without the share's permissions; icacls has no equivalent. NTFSSecurity: Get-NTFSEffectiveAccess."))
                 ]);
 
-            yield return new(T("NTFSSecurity : -AppliesTo et les drapeaux d'icacls", "NTFSSecurity: -AppliesTo and the icacls flags"),
-                T("Où vaut l'ACE posée sur un dossier. Sans -AppliesTo, Add-NTFSAccess prend ThisFolderSubfoldersAndFiles.",
-                  "Where the ACE set on a folder applies. Without -AppliesTo, Add-NTFSAccess takes ThisFolderSubfoldersAndFiles."),
+            yield return new(T("WindowsAccessControl : -AppliesTo et les drapeaux d'icacls", "WindowsAccessControl: -AppliesTo and the icacls flags"),
+                T("Où vaut l'ACE posée sur un dossier. Sans -AppliesTo, Add-NTFSAccessRule prend ThisFolderSubfoldersAndFiles (ThisFolderOnly sur un fichier).",
+                  "Where the ACE set on a folder applies. Without -AppliesTo, Add-NTFSAccessRule takes ThisFolderSubfoldersAndFiles (ThisFolderOnly on a file)."),
                 AppliesToRows(culture));
 
-            yield return new(T("NTFSSecurity : -AccessRights et les abréviations d'icacls", "NTFSSecurity: -AccessRights and the icacls abbreviations"),
+            yield return new(T("WindowsAccessControl : -AccessRights et les abréviations d'icacls", "WindowsAccessControl: -AccessRights and the icacls abbreviations"),
                 T("Le nom à donner à -AccessRights pour chaque abréviation ; plusieurs droits se séparent par des virgules (-AccessRights Delete, DeleteSubdirectoriesAndFiles).",
                   "The name to give -AccessRights for each abbreviation; several rights are separated by commas (-AccessRights Delete, DeleteSubdirectoriesAndFiles)."),
                 AccessRightsRows(culture));
@@ -174,7 +176,7 @@ namespace SMARX.Services
                 .Concat(Ntfs.Special.Select(s => new GlossaryRow(s.Code, AccessRightName(s.Right), WindowsExplainer.Rights(s.Right, culture))))
                 .ToList();
 
-        /// <summary>Le nom que NTFSSecurity (et .NET) donne à un droit ; les deux noms quand il en a deux.</summary>
+        /// <summary>Le nom que WindowsAccessControl (et .NET) donne à un droit ; les deux noms quand il en a deux.</summary>
         public static string AccessRightName(NtfsRights rights) => rights switch
         {
             NtfsRights.FullControl => "FullControl",

@@ -3,17 +3,17 @@ using SMARX.Services;
 namespace SMARX.Tests;
 
 /// <summary>
-/// Les commandes de l'aide-mémoire, rejouées sur de vrais systèmes par tools/SmarxGlossaryCheck : un Windows 11 du labo
-/// (Windows PowerShell 5.1, module NTFSSecurity 4.2.6) et un Debian 13 (setfacl 2.3.2, Samba 4.22). Chaque commande a
-/// fait ce que l'aide-mémoire dit ; une commande du module NTFSSecurity a laissé les mêmes ACE que son équivalent
-/// icacls, appliqué à une copie identique. Une commande modifiée dans l'aide-mémoire n'a plus de relevé : ce test échoue
-/// tant qu'elle n'a pas été rejouée.
+/// Les commandes de l'aide-mémoire, rejouées sur de vrais systèmes par tools/SmarxGlossaryCheck : un Windows 11 du labo,
+/// sous Windows PowerShell 5.1 puis sous PowerShell 7 (module WindowsAccessControl 0.3.0), et un Debian 13 (setfacl
+/// 2.3.2, Samba 4.22). Chaque commande a fait ce que l'aide-mémoire dit ; une commande du module a laissé les mêmes ACE
+/// que son équivalent icacls, appliqué à une copie identique. Une commande modifiée dans l'aide-mémoire n'a plus de
+/// relevé : ce test échoue tant qu'elle n'a pas été rejouée.
 /// </summary>
 public class GlossaryFidelityTests
 {
     private static string[] Lines(string file) => File.ReadAllLines(Path.Combine(AppContext.BaseDirectory, "Fidelity", file));
 
-    public static TheoryData<string> Files => new() { "glossary-windows.txt", "glossary-linux.txt" };
+    public static TheoryData<string> Files => new() { "glossary-windows.txt", "glossary-windows-pwsh7.txt", "glossary-linux.txt" };
 
     [Theory]
     [MemberData(nameof(Files))]
@@ -43,13 +43,23 @@ public class GlossaryFidelityTests
     public void WhatTheMeasurementsTaught_IsInTheCheatSheet()
     {
         var windows = Lines("glossary-windows.txt");
-        // Enable-NTFSAccessInheritance : les mêmes ACE qu'icacls /inheritance:e, dans un autre ordre
+        var pwsh7 = Lines("glossary-windows-pwsh7.txt");
+        // Les deux PowerShell que le module prend en charge : Windows PowerShell 5.1, puis PowerShell 7
+        Assert.Contains("Windows PowerShell 5.1", windows[0]);
+        Assert.Contains(", PowerShell 7.", pwsh7[0]);
+        // Enable-NTFSItemInheritance : les mêmes ACE qu'icacls /inheritance:e, dans un autre ordre, sous l'un et l'autre
         Assert.Contains("# same ACEs, in another order", windows);
+        Assert.Contains("# same ACEs, in another order", pwsh7);
         var commands = Glossary.Windows("fr-FR").SelectMany(s => s.CommandList).ToList();
-        Assert.Contains("autre ordre", commands.Single(c => c.Command.StartsWith("Enable-NTFSAccessInheritance")).Meaning);
-        // Un refus d'écriture : icacls l'affiche (DENY)(WD,AD,WEA,WA), NTFSSecurity le pose sans S
+        Assert.Contains("autre ordre", commands.Single(c => c.Command.StartsWith("Enable-NTFSItemInheritance")).Meaning);
+        // Un refus d'écriture : icacls l'affiche (DENY)(WD,AD,WEA,WA), WindowsAccessControl le pose sans S
         Assert.Contains("(DENY)(WD,AD,WEA,WA)", commands.Single(c => c.Command.Contains("/deny") && c.Icacls == null).Meaning);
-        Assert.Contains("S", commands.Single(c => c.Command.Contains("-AccessType Deny")).Meaning);
+        Assert.Contains("S", commands.Single(c => c.Command.Contains("-AccessControlType Deny")).Meaning);
+        // Le module 0.3.0, celui de l'aide-mémoire, et ses pièges : le chemin complet de la sauvegarde, -RemovalMode All
+        Assert.Contains("# WindowsAccessControl 0.3.0", windows);
+        Assert.Contains("# WindowsAccessControl 0.3.0", pwsh7);
+        Assert.Contains("chemin du fichier doit être complet", commands.Single(c => c.Command.Contains("Backup-NTFSItemSecurityDescriptor")).Meaning);
+        Assert.Contains("-RemovalMode All", commands.Single(c => c.Command.StartsWith("Remove-NTFSAccessRule")).Meaning);
         // Add-ADGroupMember modifierait l'annuaire : seule sa syntaxe est vérifiée
         Assert.Contains(windows, l => l.StartsWith("SYNTAX Add-ADGroupMember"));
     }

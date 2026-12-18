@@ -30,16 +30,22 @@ Le bouton **Exercices** ouvre un exercice : un besoin à satisfaire avec seuleme
 
 **Aide-mémoire** ouvre une fenêtre à deux onglets, **Windows** et **Linux**. Chacun explique d'abord les abréviations que montre SMAR-X, puis donne des commandes d'exemple sur les serveurs d'exemple : pour chacune, ce qu'elle fait, puis la commande, avec un bouton qui la copie.
 
-- **Windows** : `icacls` (donner, remplacer, refuser, retirer, héritage, propriétaire, sauvegarde) ; PowerShell sans module (`Get-Acl`, `Set-Acl`, `New-SmbShare`, `Grant-SmbShareAccess`, `Add-ADGroupMember`, `whoami /groups`) ; le module **NTFSSecurity**, chaque commande en face de son équivalent `icacls`, puis les valeurs de `-AppliesTo` en face des drapeaux d'héritage, et celles de `-AccessRights` en face des abréviations.
+- **Windows** : `icacls` (donner, remplacer, refuser, retirer, héritage, propriétaire, sauvegarde) ; PowerShell sans module (`Get-Acl`, `Set-Acl`, `New-SmbShare`, `Grant-SmbShareAccess`, `Add-ADGroupMember`, `whoami /groups`) ; le module **WindowsAccessControl**, chaque commande en face de son équivalent `icacls`, puis les valeurs de `-AppliesTo` en face des drapeaux d'héritage, et celles de `-AccessRights` en face des abréviations.
 - **Linux** : `ls`, `stat`, `chown`, `chmod` (octal, lettres, `X`, setgid, sticky), `getfacl` et `setfacl` (ACL, ACL par défaut, récursif, sauvegarde et restauration), `umask`, les groupes d'un compte (`id`, `usermod -aG`), et `testparm`, `smbpasswd`, `smbcontrol` pour Samba.
 
-NTFSSecurity est un module de la PowerShell Gallery (`Install-Module -Name NTFSSecurity`), pour Windows PowerShell 5.1 et PowerShell 7 sous Windows. Ses commandes prennent des noms de droits (`Modify`, `ReadAndExecute`) et renvoient des objets : elles se scriptent mieux qu'`icacls`. Son auteur annonce son archivage, au profit du module WindowsAccessControl. SMAR-X montre ces commandes, il ne les exécute pas. Chacune a été rejouée sur un vrai système (voir [Fidèle aux vrais systèmes](#fidele-aux-vrais-systemes)). Le refus d'écriture du module laisse la même ACE qu'`icacls` (WD,AD,WA,WEA), sans S. `Enable-NTFSAccessInheritance` laisse les mêmes ACE qu'`/inheritance:e`, mais rangées dans un autre ordre.
+WindowsAccessControl est un module de la PowerShell Gallery (`Install-Module -Name WindowsAccessControl`), pour Windows PowerShell 5.1 et PowerShell 7 sous Windows. C'est le successeur de NTFSSecurity, que son auteur archive : ses commandes ont changé de nom (`Get-NTFSAccess` devient `Get-NTFSAccessRule`, `Add-NTFSAccess` devient `Add-NTFSAccessRule`…), et le [guide de migration](https://github.com/raandree/WindowsAccessControl/blob/main/docs/migration-from-ntfssecurity.md) donne la correspondance complète ; dans l'aide-mémoire, chaque exemple rappelle la commande de NTFSSecurity qu'il remplace. Ses commandes prennent des noms de droits (`Modify`, `ReadAndExecute`) et renvoient des objets : elles se scriptent mieux qu'`icacls`. SMAR-X montre ces commandes, il ne les exécute pas. Chacune a été rejouée sur un vrai système, sous Windows PowerShell 5.1 puis sous PowerShell 7 (voir [Fidèle aux vrais systèmes](#fidele-aux-vrais-systemes)), et les relevés ont appris ceci :
+
+- le refus d'écriture du module laisse la même ACE qu'`icacls` (WD,AD,WA,WEA), sans S ;
+- `Remove-NTFSAccessRule` ne retire, par défaut, que l'ACE identique à celle décrite ; `-RemovalMode All` retire toutes les ACE explicites du compte, autorisations et refus ;
+- les commandes qui retirent des ACE, changent le propriétaire ou restaurent demandent confirmation ; `-Confirm:$false` ne demande pas, `-WhatIf` montre ce qu'elles feraient ;
+- `Backup-NTFSItemSecurityDescriptor` et `Restore-NTFSItemSecurityDescriptor` veulent le chemin complet du fichier de sauvegarde : un nom seul désigne un fichier du dossier du processus PowerShell (souvent le profil de l'utilisateur), pas du dossier courant ;
+- `Enable-NTFSItemInheritance` laisse les mêmes ACE qu'`/inheritance:e`, mais rangées dans un autre ordre.
 
 **Exporter en PDF…** enregistre les deux onglets dans un PDF mis en page aux couleurs de SMAR-X, dans la langue de l'interface. Chaque page porte en haut un bandeau (le bouclier, la version et la date) et en bas la provenance et son numéro (« Page 3 / 14 »). La première page présente le document : d'où il vient (SMAR-X et sa version, la suite SMA-X, son [dépôt GitHub](https://github.com/JM2K69/SMAD-X) et sa documentation), un sommaire dont chaque ligne mène à sa section, et la façon de lire les tableaux. Les parties Windows et Linux commencent chacune sur une nouvelle page ; un tableau qui continue sur la page suivante y répète son en-tête, et chaque commande d'exemple reste avec la phrase qui l'explique.
 
 ![L'aide-mémoire de SMAR-X](../assets/screens/smarx-glossary.png)
 
-*Capture : l'onglet Windows, aux équivalents `icacls` du module NTFSSecurity.*
+*Capture : l'onglet Windows, aux équivalents `icacls` du module WindowsAccessControl.*
 
 ## Fidèle aux vrais systèmes
 
@@ -53,6 +59,6 @@ Les moteurs de SMAR-X ne sont pas écrits « de mémoire » : leurs résultats s
 | Windows Server 2025, depuis un Windows 11 du domaine | 1 540 ouvertures par les partages et 50 dossiers listés, sous l'identité réseau de chaque compte | `tools/SmarxWindowsCheck --network` |
 | Windows 11 (Explorateur) | l'onglet Sécurité : 96 vues de comptes, 103 entrées de la fenêtre Avancé, 8 séquences de cases cochées | `tools/SmarxSecurityTabCheck` |
 | Windows 11 (`icacls`) | l'affichage des droits : les 16 383 combinaisons des droits spéciaux, autorisées et refusées, et les drapeaux d'héritage | `tools/SmarxWindowsCheck/icacls-display.ps1` |
-| Windows 11 (PowerShell 5.1, NTFSSecurity 4.2.6) et Debian 13 | les 50 commandes de l'aide-mémoire, chacune telle qu'elle est écrite : elle fait ce qui est dit, et chaque commande NTFSSecurity laisse les mêmes ACE que son équivalent `icacls` | `tools/SmarxGlossaryCheck` |
+| Windows 11 (Windows PowerShell 5.1 et PowerShell 7.6, WindowsAccessControl 0.3.0) et Debian 13 | les 50 commandes de l'aide-mémoire, chacune telle qu'elle est écrite : elle fait ce qui est dit, et chaque commande WindowsAccessControl laisse les mêmes ACE que son équivalent `icacls` | `tools/SmarxGlossaryCheck` |
 
 Ce que ces comparaisons ont appris sur Windows est décrit dans [Règles de Windows vérifiées](regles-windows.md). Ce que SMAR-X ne simule pas est rassemblé dans [Limites](limites.md).

@@ -60,7 +60,7 @@ Les simulateurs ne sont pas écrits « de mémoire ». Leurs résultats ont ét�
 | SMAR-X | **Windows Server 2025**, contrôleur de domaine | 1 512 ouvertures sous le jeton de chaque compte, les propriétaires, l'ordre réel des ACL |
 | SMAR-X | Windows Server 2025, depuis un **Windows 11** du domaine | 1 540 ouvertures par les partages et 50 dossiers listés |
 | SMAR-X | l'**Explorateur** et **icacls** de Windows 11 | l'onglet Sécurité (96 vues de comptes, 103 entrées de la fenêtre Avancé, 8 séquences de cases cochées) et l'affichage des droits par icacls (16 383 combinaisons) |
-| SMAR-X | Windows 11 (PowerShell 5.1, NTFSSecurity) et Debian 13 | les 50 commandes de l'aide-mémoire, rejouées telles qu'elles sont écrites |
+| SMAR-X | Windows 11 (Windows PowerShell 5.1 et PowerShell 7, WindowsAccessControl) et Debian 13 | les 50 commandes de l'aide-mémoire, rejouées telles qu'elles sont écrites |
 | SMAG-X | **Git** 2.56.1 | 729 commandes de 15 scénarios : même sortie, mêmes couleurs, mêmes codes de retour et mêmes identifiants de commit |
 | SMAG-X | **OpenSSH** 10.3 | les messages de `ssh` et `ssh-keygen`, l'empreinte et le dessin d'une clé |
 | SMAG-X | **GNU coreutils** 9.7 | 98 commandes du poste, dont 47 `cp` et `mv` |
@@ -154,7 +154,7 @@ Chaque logiciel est **un seul exécutable autonome**, avec les licences : rien �
 - **Depuis le réseau** : le même accès sur le serveur ou par un partage, côte à côte
 - **Création** : ce qu'obtiendra un nouveau fichier (umask, setgid, ACL par défaut ; héritage, CREATOR OWNER)
 - **Commandes** qui recréent ce qui est affiché, chacune copiée d'un clic
-- **Aide-mémoire** : chaque abréviation, puis des commandes d'exemple (`icacls`, PowerShell, le module **NTFSSecurity** en face de ses équivalents `icacls`, `chmod`, `setfacl`, Samba), et un **export PDF**
+- **Aide-mémoire** : chaque abréviation, puis des commandes d'exemple (`icacls`, PowerShell, le module **WindowsAccessControl** (successeur de NTFSSecurity) en face de ses équivalents `icacls`, `chmod`, `setfacl`, Samba), et un **export PDF**
 - **Exercices** (`.smarx-lab.json`) : un besoin à satisfaire avec seulement les droits nécessaires, corrigé par les moteurs ; 3 exercices fournis, d'autres créés à partir de **recettes** dans Studio (une entreprise, ses services, Windows ou Linux) ; questions de compréhension aux vérifications limitées, comme dans SMAD-X ; pendant un examen, le menu ne propose ni **Quitter l'exercice** ni un autre exercice, et un code de remise s'affiche après chaque enregistrement
 
 <p align="center">

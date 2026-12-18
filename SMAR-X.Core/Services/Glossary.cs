@@ -11,7 +11,7 @@ namespace SMARX.Services
 
     /// <summary>
     /// Une commande d'exemple, prête à copier, et ce qu'elle fait. <see cref="Icacls"/> : la commande icacls qui fait la
-    /// même chose, quand la commande est celle d'un module PowerShell (NTFSSecurity).
+    /// même chose, quand la commande est celle d'un module PowerShell (WindowsAccessControl).
     /// </summary>
     public sealed record GlossaryCommand(string Command, string Meaning, string? Icacls = null)
     {

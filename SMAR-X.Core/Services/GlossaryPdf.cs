@@ -86,7 +86,7 @@ namespace SMARX.Services
             foreach (var command in section.CommandList)
             {
                 s.Append(command.Meaning).Append(lf).Append(lf);
-                Code(s, command.Icacls is { } icacls ? Lines("# icacls", icacls, "# NTFSSecurity", command.Command) : command.Command);
+                Code(s, command.Icacls is { } icacls ? Lines("# icacls", icacls, "# WindowsAccessControl", command.Command) : command.Command);
             }
         }
 
@@ -143,8 +143,8 @@ namespace SMARX.Services
             var logo = Logo();
             Part[] parts =
             [
-                new(1, "Windows", T("NTFS et partages : droits, drapeaux, identités, icacls, PowerShell et le module NTFSSecurity",
-                                    "NTFS and shares: rights, flags, identities, icacls, PowerShell and the NTFSSecurity module"),
+                new(1, "Windows", T("NTFS et partages : droits, drapeaux, identités, icacls, PowerShell et le module WindowsAccessControl",
+                                    "NTFS and shares: rights, flags, identities, icacls, PowerShell and the WindowsAccessControl module"),
                     Blue, Hex("#0B3D91"), Hex("#EAF2FE"), Hex("#0B4FB3"), Windows(culture)),
                 new(2, "Linux", T("Mode et ACL POSIX : r w x, ls -l, chmod, getfacl et setfacl, umask, comptes et Samba",
                                   "Mode and POSIX ACLs: r w x, ls -l, chmod, getfacl and setfacl, umask, accounts and Samba"),
@@ -156,7 +156,7 @@ namespace SMARX.Services
                 title: T("Aide-mémoire de SMAR-X", "SMAR-X cheat sheet"),
                 author: $"SMAR-X {version}",
                 subject: T($"Extrait de la suite SMA-X : {RepositoryUrl}", $"Taken from the SMA-X suite: {RepositoryUrl}"),
-                keywords: "SMAR-X, SMA-X, icacls, NTFSSecurity, PowerShell, chmod, setfacl, getfacl, Samba");
+                keywords: "SMAR-X, SMA-X, icacls, WindowsAccessControl, PowerShell, chmod, setfacl, getfacl, Samba");
             document.Compose(d => d.Page(page =>
             {
                 page.Size(Pt(PageWidth), Pt(PageHeight));
@@ -403,7 +403,7 @@ namespace SMARX.Services
                         {
                             CodeLines(code, "# icacls", Muted);
                             CodeLines(code, icacls, Ink);
-                            CodeLines(code, "# NTFSSecurity", Muted);
+                            CodeLines(code, "# WindowsAccessControl", Muted);
                         }
                         CodeLines(code, command.Command, Ink);
                     }, new PdfPanelStyle

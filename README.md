@@ -60,7 +60,7 @@ The simulators are not written "from memory". Their results were compared, one b
 | SMAR-X | **Windows Server 2025**, domain controller | 1,512 opens under each account's token, the owners, the real order of the ACLs |
 | SMAR-X | Windows Server 2025, from a domain-joined **Windows 11** | 1,540 opens through the shares and 50 folders listed |
 | SMAR-X | Windows 11 **Explorer** and **icacls** | the Security tab (96 account views, 103 Advanced entries, 8 sequences of ticked boxes) and how icacls shows rights (16,383 combinations) |
-| SMAR-X | Windows 11 (PowerShell 5.1, NTFSSecurity) and Debian 13 | the 50 commands of the cheat sheet, replayed as they are written |
+| SMAR-X | Windows 11 (Windows PowerShell 5.1 and PowerShell 7, WindowsAccessControl) and Debian 13 | the 50 commands of the cheat sheet, replayed as they are written |
 | SMAG-X | **Git** 2.56.1 | 729 commands from 15 scenarios: the same output, colours, exit codes and commit identifiers |
 | SMAG-X | **OpenSSH** 10.3 | the messages of `ssh` and `ssh-keygen`, a key's fingerprint and drawing |
 | SMAG-X | **GNU coreutils** 9.7 | 98 workstation commands, 47 of them `cp` and `mv` |
@@ -154,7 +154,7 @@ Each program is **a single self-contained executable**, with the licenses: nothi
 - **From the network**: the same access on the server or through a share, side by side
 - **Creation**: what a new file will get (umask, setgid, default ACL; inheritance, CREATOR OWNER)
 - **Commands** that recreate what is shown, each copied in one click
-- **Cheat sheet**: every abbreviation, then example commands (`icacls`, PowerShell, the **NTFSSecurity** module next to its `icacls` equivalents, `chmod`, `setfacl`, Samba), and a **PDF export**
+- **Cheat sheet**: every abbreviation, then example commands (`icacls`, PowerShell, the **WindowsAccessControl** module (successor of NTFSSecurity) next to its `icacls` equivalents, `chmod`, `setfacl`, Samba), and a **PDF export**
 - **Labs** (`.smarx-lab.json`): a need to meet with only the necessary rights, graded by the engines; 3 provided labs, others created from **recipes** in Studio (a company, its departments, Windows or Linux); comprehension questions with limited checks, as in SMAD-X; during an exam, the menu offers neither **Leave the lab** nor another lab, and a hand-in code is shown after each save
 
 <p align="center">

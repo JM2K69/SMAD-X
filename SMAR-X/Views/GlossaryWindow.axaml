@@ -49,7 +49,7 @@
                                             </Border>
                                         </StackPanel>
                                         <StackPanel Grid.Column="1" Spacing="2">
-                                            <TextBlock Classes="label" Margin="0" Text="NTFSSecurity"/>
+                                            <TextBlock Classes="label" Margin="0" Text="WindowsAccessControl"/>
                                             <Border Classes="code">
                                                 <Grid ColumnDefinitions="*,Auto">
                                                     <SelectableTextBlock Classes="mono" Text="{Binding Command}" FontSize="12" TextWrapping="Wrap"/>

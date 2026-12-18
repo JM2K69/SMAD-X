@@ -7,7 +7,7 @@ using SMARX.Services;
 namespace SMARX.ViewModels
 {
     /// <summary>
-    /// Aide-mémoire : un onglet Windows (icacls, PowerShell, NTFSSecurity), un onglet Linux (ls -l, getfacl, umask,
+    /// Aide-mémoire : un onglet Windows (icacls, PowerShell, WindowsAccessControl), un onglet Linux (ls -l, getfacl, umask,
     /// commandes) ; les deux s'exportent dans un PDF.
     /// </summary>
     public sealed partial class GlossaryViewModel : ObservableObject

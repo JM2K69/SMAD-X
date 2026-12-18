@@ -5,10 +5,12 @@
 // Windows (le poste CLI du labo, en administrateur) : les chemins D:\Partages deviennent C:\SmxGlossary\A\Partages
 // (et \B\ pour la commande d'un module, comparée à son équivalent icacls sur une copie identique) ; CORP\ devient le
 // nom du poste, où des groupes locaux de même nom (DL_RH_LM, G_RH…) et un compte bob sont créés le temps du relevé ;
-// le partage RH devient SmxRH. Tout est retiré à la fin, sauf le module NTFSSecurity, installé.
+// le partage RH devient SmxRH. Les commandes du module qui demandent confirmation la passent ($ConfirmPreference =
+// 'None'). Tout est retiré à la fin, sauf le module WindowsAccessControl, installé.
 //
 //   dotnet run --project tools/SmarxGlossaryCheck -- windows > glossary-windows.ps1
 //   (sur CLI) powershell -NoProfile -ExecutionPolicy Bypass -File glossary-windows.ps1 > windows.out
+//   (sur CLI) pwsh -NoProfile -ExecutionPolicy Bypass -File glossary-windows.ps1 > windows-pwsh7.out   (PowerShell 7)
 //
 // Linux (un Debian 13 dans podman) : le serveur d'exemple est recréé sous /w (un tmpfs, qui porte les ACL) avant
 // chaque commande, et /srv/ devient /w/srv/.
@@ -19,6 +21,7 @@
 //
 // Puis les relevés se figent dans SMAR-X.Tests/Fidelity :
 //   dotnet run --project tools/SmarxGlossaryCheck -- freeze windows.out > SMAR-X.Tests/Fidelity/glossary-windows.txt
+//   dotnet run --project tools/SmarxGlossaryCheck -- freeze windows-pwsh7.out > SMAR-X.Tests/Fidelity/glossary-windows-pwsh7.txt
 using System.Text;
 using SMARX.Samples;
 using SMARX.Services;
@@ -100,18 +103,18 @@ static class Windows
         new(c => c.Command == "whoami /groups", "single",
             Assert: @"$out -match 'GROUP INFORMATION'"),
 
-        // ─── NTFSSecurity, chaque commande en face de son équivalent icacls ───
-        new(c => c.Command == "Install-Module -Name NTFSSecurity", "install"),
-        new(c => c.Command.StartsWith("Get-NTFSAccess -Path D:\\Partages\\RH") && c.Icacls == @"icacls D:\Partages\RH", "count"),
-        new(c => c.Command.StartsWith("Get-NTFSAccess ") && c.Command.Contains("Remove-NTFSAccess"), "pair",
+        // ─── WindowsAccessControl, chaque commande en face de son équivalent icacls ───
+        new(c => c.Command == "Install-Module -Name WindowsAccessControl", "install"),
+        new(c => c.Command.StartsWith("Get-NTFSAccessRule -Path D:\\Partages\\RH") && c.Icacls == @"icacls D:\Partages\RH", "count"),
+        new(c => c.Command.StartsWith("Remove-NTFSAccessRule "), "pair",
             Pre: @"icacls ""$base\Partages\RH"" /grant ""$pc\G_RH:(OI)(CI)M"" | Out-Null; icacls ""$base\Partages\RH"" /deny ""$pc\G_RH:(OI)(CI)(WD)"" | Out-Null"),
-        new(c => c.Command.StartsWith("Enable-NTFSAccessInheritance "), "pairset",
+        new(c => c.Command.StartsWith("Enable-NTFSItemInheritance "), "pairset",
             Pre: @"icacls ""$base\Partages\RH"" /inheritance:d | Out-Null; icacls ""$base\Partages\RH"" /grant ""$pc\G_RH:(OI)(CI)M"" | Out-Null"),
-        new(c => c.Command.StartsWith("Get-ChildItem2 ") && c.Icacls != null && c.Icacls.Contains("/findsid"), "findsid",
+        new(c => c.Command.StartsWith("Get-ChildItem ") && c.Icacls != null && c.Icacls.Contains("/findsid"), "findsid",
             Pre: @"icacls ""$base\Partages\Projets"" /grant ""$pc\G_Stagiaires:(OI)(CI)RX"" | Out-Null"),
-        new(c => c.Command.Contains("Export-Csv"), "roundtrip",
-            Pre: @"icacls ""$base\Partages\RH\salaires.xlsx"" /grant ""$pc\G_RH:M"" | Out-Null; icacls ""$base\Partages\RH\sub"" /grant ""$pc\G_RH:(OI)(CI)M"" | Out-Null"),
-        new(c => c.Command.StartsWith("Get-NTFSEffectiveAccess "), "effective",
+        new(c => c.Command.Contains("Backup-NTFSItemSecurityDescriptor"), "roundtrip",
+            Pre: @"Remove-Item ""$HOME\rh-acl.json"" -ErrorAction SilentlyContinue; icacls ""$base\Partages\RH\salaires.xlsx"" /grant ""$pc\G_RH:M"" | Out-Null; icacls ""$base\Partages\RH\sub"" /grant ""$pc\G_RH:(OI)(CI)M"" | Out-Null"),
+        new(c => c.Command.StartsWith("Get-NTFSItemEffectiveAccess "), "effective",
             Pre: @"icacls ""$base\Partages\RH"" /grant ""$pc\DL_RH_LM:(OI)(CI)M"" | Out-Null",
             Assert: @"($r | Out-String) -match 'Modify'"),
         // Les autres commandes du module : la même chose que leur équivalent icacls, sur deux copies identiques
@@ -188,7 +191,7 @@ static class Windows
                     $i = Exec (Sub ({{Here(c.Icacls!)}}) 'A')
                     $n = @(Invoke-Expression (Sub ({{cmd}}) 'A')).Count
                     $aces = @(($i -split "`r?`n") | Where-Object { $_ -match ':\(' }).Count
-                    if ($n -eq $aces) { $true } else { "icacls: $aces ACE, NTFSSecurity: $n"; $i }
+                    if ($n -eq $aces) { $true } else { "icacls: $aces ACE, module: $n"; $i }
                 """,
             "findsid" => $$"""
                     Fixture A; Fixture B
@@ -196,7 +199,7 @@ static class Windows
                     $base = "$root\B"; {{spec.Pre}}
                     $i = Exec (Sub ({{Here(c.Icacls!)}}) 'A')
                     $x = @(($i -split "`r?`n") | Where-Object { $_ -match '^SID Found: (.*)\.$' } | ForEach-Object { ($_ -replace '^SID Found: (.*)\.$', '$1').Replace("$root\A", '<root>') } | Sort-Object)
-                    $y = @(Invoke-Expression (Sub ({{cmd}}) 'B') | ForEach-Object { $_.FullName.Replace("$root\B", '<root>') } | Sort-Object -Unique)
+                    $y = @(Invoke-Expression (Sub ({{cmd}}) 'B') | ForEach-Object { $_.Path.Replace("$root\B", '<root>') } | Sort-Object -Unique)
                     Same $x $y
                 """,
             "roundtrip" => $$"""
@@ -225,9 +228,9 @@ static class Windows
                 """,
             "install" => $$"""
                     if (-not (Get-PackageProvider -ListAvailable | Where-Object Name -eq NuGet)) { Install-PackageProvider NuGet -MinimumVersion 2.8.5.201 -Force -Scope AllUsers | Out-Null }
-                    if (-not (Get-Module NTFSSecurity -ListAvailable)) { Invoke-Expression (({{cmd}}) + ' -Force -Scope AllUsers') }
-                    Import-Module NTFSSecurity
-                    [bool](Get-Command Add-NTFSAccess -ErrorAction SilentlyContinue)
+                    if (-not (Get-Module WindowsAccessControl -ListAvailable)) { Invoke-Expression (({{cmd}}) + ' -Force -Scope AllUsers') }
+                    Import-Module WindowsAccessControl
+                    [bool](Get-Command Add-NTFSAccessRule -ErrorAction SilentlyContinue)
                 """,
             _ => throw new InvalidOperationException(spec.Mode)
         };
@@ -239,6 +242,8 @@ static class Windows
         # Rejoue les commandes de l'aide-mémoire de SMAR-X (généré par tools/SmarxGlossaryCheck)
         $ErrorActionPreference = 'Stop'
         $ProgressPreference = 'SilentlyContinue'
+        # Les commandes du module qui retirent, changent le propriétaire ou restaurent demandent confirmation : pas ici
+        $ConfirmPreference = 'None'
         [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
         $root = 'C:\SmxGlossary'
         $pc = $env:COMPUTERNAME
@@ -294,7 +299,7 @@ static class Windows
         }
 
         $os = Get-CimInstance Win32_OperatingSystem
-        "# $($os.Caption) $($os.Version), Windows PowerShell $($PSVersionTable.PSVersion)"
+        "# $($os.Caption) $($os.Version), $(if ($PSVersionTable.PSEdition -eq 'Core') { 'PowerShell' } else { 'Windows PowerShell' }) $($PSVersionTable.PSVersion)"
         New-Item -ItemType Directory "$root\work" -Force | Out-Null
         foreach ($g in $groups) { if (-not (Get-LocalGroup $g -ErrorAction SilentlyContinue)) { New-LocalGroup $g | Out-Null } }
         # bob, pour l'accès effectif : un mot de passe aléatoire, jamais affiché
@@ -302,7 +307,7 @@ static class Windows
         $secret = ConvertTo-SecureString (-join (1..24 | ForEach-Object { $chars | Get-Random })) -AsPlainText -Force
         if (-not (Get-LocalUser bob -ErrorAction SilentlyContinue)) { New-LocalUser bob -Password $secret -AccountNeverExpires | Out-Null }
         if (-not (Get-LocalGroupMember DL_RH_LM | Where-Object Name -like '*\bob')) { Add-LocalGroupMember DL_RH_LM -Member bob }
-        "# Install-Module runs with -Force -Scope AllUsers, without prompts"
+        "# Install-Module runs with -Force -Scope AllUsers, without prompts; confirmations off (`$ConfirmPreference = 'None')"
         """;
 
     private const string Cleanup = """
@@ -310,9 +315,10 @@ static class Windows
         if (Get-SmbShare SmxRH -ErrorAction SilentlyContinue) { Remove-SmbShare SmxRH -Force }
         foreach ($side in 'A', 'B') { if (Test-Path "$root\$side") { icacls "$root\$side" /reset /T /C /Q | Out-Null } }
         Remove-Item $root -Recurse -Force
+        Remove-Item "$HOME\rh-acl.json" -ErrorAction SilentlyContinue
         Remove-LocalUser bob -ErrorAction SilentlyContinue
         foreach ($g in $groups) { Remove-LocalGroup $g -ErrorAction SilentlyContinue }
-        "# NTFSSecurity $((Get-Module NTFSSecurity -ListAvailable | Select-Object -First 1).Version)"
+        "# WindowsAccessControl $((Get-Module WindowsAccessControl -ListAvailable | Select-Object -First 1).Version)"
         """;
 }
 

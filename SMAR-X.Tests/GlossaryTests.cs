@@ -11,8 +11,8 @@ public class GlossaryTests
     [InlineData("en-US")]
     public void EveryIcaclsAbbreviation_IsExplained(string culture)
     {
-        // Les abréviations expliquées ; la section NTFSSecurity reprend les mêmes codes avec ses noms à elle
-        var rows = Glossary.Windows(culture).Where(s => !s.Title.Contains("NTFSSecurity")).SelectMany(s => s.Rows).ToList();
+        // Les abréviations expliquées ; la section WindowsAccessControl reprend les mêmes codes avec ses noms à elle
+        var rows = Glossary.Windows(culture).Where(s => !s.Title.Contains("WindowsAccessControl")).SelectMany(s => s.Rows).ToList();
 
         foreach (var code in Ntfs.Special.Select(s => s.Code).Concat(Ntfs.Simple.Select(s => s.Code)))
             Assert.Contains(rows, r => r.Code == code && r.Name.Length > 0 && r.Meaning.Length > 0);
@@ -34,13 +34,13 @@ public class GlossaryTests
     }
 
     /// <summary>
-    /// Des commandes d'exemple dans chaque onglet, chacune expliquée ; pour NTFSSecurity, l'équivalent icacls de chaque
+    /// Des commandes d'exemple dans chaque onglet, chacune expliquée ; pour WindowsAccessControl, l'équivalent icacls de chaque
     /// commande qui en a un, et le nom de chaque droit d'icacls dans -AccessRights.
     /// </summary>
     [Theory]
     [InlineData("fr-FR")]
     [InlineData("en-US")]
-    public void Examples_AreExplained_AndNtfsSecurityNamesEveryIcaclsRight(string culture)
+    public void Examples_AreExplained_AndTheModuleNamesEveryIcaclsRight(string culture)
     {
         var windows = Glossary.Windows(culture);
         var linux = Glossary.Linux(culture);
@@ -49,10 +49,10 @@ public class GlossaryTests
         Assert.Contains(windows.SelectMany(s => s.CommandList), c => c.Command.StartsWith("Get-Acl "));
         Assert.Contains(linux.SelectMany(s => s.CommandList), c => c.Command.StartsWith("setfacl -d -m "));
 
-        var module = windows.Where(s => s.Title.Contains("NTFSSecurity")).ToList();
+        var module = windows.Where(s => s.Title.Contains("WindowsAccessControl")).ToList();
         Assert.Equal(3, module.Count);
         var commands = module.SelectMany(s => s.CommandList).ToList();
-        Assert.Contains(commands, c => c.Command.StartsWith("Add-NTFSAccess ") && c.Icacls!.Contains("/grant"));
+        Assert.Contains(commands, c => c.Command.StartsWith("Add-NTFSAccessRule ") && c.Icacls!.Contains("/grant"));
         Assert.All(commands.Where(c => c.HasIcacls), c => Assert.StartsWith("icacls ", c.Icacls));
         var rows = module.SelectMany(s => s.Rows).ToList();
         foreach (var code in Ntfs.Special.Select(s => s.Code).Concat(Ntfs.Simple.Select(s => s.Code)))
@@ -76,7 +76,8 @@ public class GlossaryTests
         Assert.Contains("https://github.com/JM2K69/SMAD-X", markdown);
         Assert.Contains("## Windows", markdown);
         Assert.Contains("## Linux", markdown);
-        Assert.Contains("# NTFSSecurity\nAdd-NTFSAccess", markdown);
+        Assert.Contains("# WindowsAccessControl\nAdd-NTFSAccessRule", markdown);
+        Assert.DoesNotContain("NTFSSecurity\n", markdown);
         Assert.Contains("```\nsetfacl -m u:bob:rw", markdown);
 
         var file = Path.Combine(Path.GetTempPath(), "smarx-glossary-" + Guid.NewGuid().ToString("N") + ".pdf");
