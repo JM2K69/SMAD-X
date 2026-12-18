@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Moteur de SMAE-X (évaluation d'environnements réels), sans interface : les instantanés relevés sur une VM (Active
+       Directory, fichiers, partages, NTFS, GPO), leurs différences, les vérifications choisies par l'enseignant, et les
+       scripts PowerShell qui relèvent l'état d'une machine et la corrigent avec Pester. Réservé aux enseignants. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>SMAE-X.Core</AssemblyName>
+    <RootNamespace>SMAEX</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="SMAE-X.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- La bibliothèque de relevé, commune au script de collecte et aux tests Pester -->
+    <EmbeddedResource Include="PowerShell\SmaexFacts.ps1" LogicalName="SmaexFacts.ps1" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- L'affichage des droits NTFS à la manière d'icacls -->
+    <ProjectReference Include="..\SMAR-X.Core\SMAR-X.Core.csproj" />
+  </ItemGroup>
+</Project>

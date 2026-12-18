@@ -2,6 +2,8 @@
 *.ps1
 *.psm1
 *.psd1
+# Sauf la bibliothèque de relevé de SMAE-X, embarquée dans son noyau (script de collecte et tests Pester)
+!SMAE-X.Core/PowerShell/SmaexFacts.ps1
 
 # Répertoires de build
 bin/

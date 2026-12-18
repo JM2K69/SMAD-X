@@ -36,6 +36,7 @@ nav = [
     "exercices/creer.md",
     "exercices/studio.md",
     "exercices/vrai-ad.md",
+    "exercices/smae-x.md",
   ] },
   { "SMAR-X" = [
     "smar-x/index.md",

@@ -5,6 +5,9 @@ SMAD-X simule un domaine. Pour passer à un vrai Active Directory (la console, P
 !!! danger "Un domaine de TP isolé, jamais la production"
     Le script de mise en place affaiblit le domaine **exprès** : comptes sans préauthentification Kerberos, droits de réplication à un compte ordinaire, délégation non contrainte… Lancez-le seulement sur un domaine de TP isolé, sur une machine virtuelle avec un point de contrôle pris avant, et gardez les fichiers pour vous.
 
+!!! tip "Un TP fait à la main : SMAE-X"
+    Pour évaluer un environnement que vous avez préparé vous-même (comptes, partages, droits NTFS, GPO), sans exercice de SMAD-X, voyez [SMAE-X](smae-x.md) : il compare l'état de départ et l'état d'arrivée de la machine virtuelle et écrit la correction Pester.
+
 ## Plusieurs exercices dans un seul domaine
 
 Un exercice de chemin d'attaque se corrige parfois en trois commandes : une machine virtuelle par exercice serait disproportionnée. Studio **réunit donc les exercices cochés dans un seul domaine**, pour qu'un examen tienne sur une machine virtuelle : Kerberoasting, DCSync et RBCD par exemple, chacun avec ses objectifs et ses points. Un exercice seul reste possible.

@@ -96,6 +96,12 @@ jobs:
               -p:DebugType=none -p:DebugSymbols=false -o publish/${{ matrix.rid }}/$($app.Key)
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
+          # SMAE-X, l'évaluation des environnements réels, est aussi réservé aux enseignants : il part avec Studio, dans
+          # son dossier, donc dans son archive privée
+          dotnet publish SMAE-X/SMAE-X.csproj -c Release -r ${{ matrix.rid }} --self-contained true `
+            -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true `
+            -p:DebugType=none -p:DebugSymbols=false -o publish/${{ matrix.rid }}/SMAD-X-Studio
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Remove PDB files
         shell: pwsh
@@ -128,6 +134,7 @@ jobs:
           Invoke-Published 'SMAD-X' 'SMAD-X' @('--self-test')
           Invoke-Published 'SMAD-X-Studio' 'SMAD-X.Studio' @('list-recipes')
           Invoke-Published 'SMAD-X-Studio' 'SMAD-X.Studio' @('validate', 'SMAD-X.Core/Labs/01-premier-audit.smadx-lab.json')
+          Invoke-Published 'SMAD-X-Studio' 'SMAE-X' @('--self-test')
           Invoke-Published 'SMAR-X' 'SMAR-X' @('--self-test')
           Invoke-Published 'SMAG-X' 'SMAG-X' @('--self-test')
 
@@ -232,7 +239,7 @@ jobs:
             echo "::warning::Secret STUDIO_RELEASE_TOKEN absent : SMAD-X Studio n'est pas publié dans $REPO."
             exit 0
           fi
-          notes="SMAD-X Studio $TAG, réservé aux enseignants : la création des exercices et des examens, et la correction des copies de SMAD-X, SMAR-X et SMAG-X. Notes de version : https://github.com/$GITHUB_REPOSITORY/releases/tag/$TAG"
+          notes="SMAD-X Studio $TAG, réservé aux enseignants : la création des exercices et des examens, et la correction des copies de SMAD-X, SMAR-X et SMAG-X ; avec SMAE-X, l'évaluation des environnements réels (Active Directory, GPO, partages, fichiers, NTFS) par Pester. Notes de version : https://github.com/$GITHUB_REPOSITORY/releases/tag/$TAG"
           # Les quatre plateformes publient en parallèle : la première crée la release, les autres y ajoutent leur archive
           for attempt in 1 2 3 4 5; do
             gh release view "$TAG" --repo "$REPO" > /dev/null 2>&1 \

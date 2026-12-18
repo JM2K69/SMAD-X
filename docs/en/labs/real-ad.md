@@ -5,6 +5,9 @@ SMAD-X simulates a domain. To move to a real Active Directory (the console, Powe
 !!! danger "An isolated training domain, never production"
     The setup script weakens the domain **on purpose**: accounts without Kerberos pre-authentication, replication rights given to an ordinary account, unconstrained delegation… Run it only on an isolated training domain, on a virtual machine with a checkpoint taken first, and keep the files to yourself.
 
+!!! tip "A lab built by hand: SMAE-X"
+    To evaluate an environment you prepared yourself (accounts, shares, NTFS permissions, GPOs), without a SMAD-X lab, see [SMAE-X](smae-x.md): it compares the virtual machine's starting and final states and writes the Pester grading.
+
 ## Several labs in one domain
 
 An attack path lab is sometimes fixed in three commands: one virtual machine per lab would be out of proportion. Studio therefore **merges the ticked labs into one domain**, so that an exam fits on one virtual machine: Kerberoasting, DCSync and RBCD for instance, each with its objectives and points. A single lab is still possible.

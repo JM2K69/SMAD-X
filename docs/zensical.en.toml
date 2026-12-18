@@ -35,6 +35,7 @@ nav = [
     "labs/create.md",
     "labs/studio.md",
     "labs/real-ad.md",
+    "labs/smae-x.md",
   ] },
   { "SMAR-X" = [
     "smar-x/index.md",

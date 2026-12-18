@@ -77,7 +77,7 @@ Each release, on the [Releases](https://github.com/JM2K69/SMAD-X/releases/latest
 
 Each program is **a single self-contained executable**, with the licenses: nothing to install, and a learner only runs the simulator of the lab. Once unzipped, the programs **update themselves**: at start, they offer the new version and put it in their folder (see [Automatic update](https://jm2k69.github.io/SMAD-X/en/installation/#automatic-update)). Each release also publishes `SHA256SUMS.txt`, to check that an archive is the release's one (see [Verify the archive](https://jm2k69.github.io/SMAD-X/en/installation/#verify-the-archive)).
 
-**SMAD-X Studio**, the trainers' tool (lab and exam authoring, grading), is for teachers only, so that a student cannot use it on their own exam copy: it is distributed in a private GitHub repository, with the same archives per platform and a provenance attestation (`gh attestation verify`). Teacher? Ask the maintainer for access, with your GitHub account.
+**SMAD-X Studio**, the trainers' tool (lab and exam authoring, grading), is for teachers only, so that a student cannot use it on their own exam copy: it is distributed in a private GitHub repository, with the same archives per platform and a provenance attestation (`gh attestation verify`). **SMAE-X**, which evaluates real environments (Active Directory, GPO, shares, files, NTFS) by comparing two snapshots and writing a Pester grading, ships with it ([documentation](https://jm2k69.github.io/SMAD-X/en/labs/smae-x/)). Teacher? Ask the maintainer for access, with your GitHub account.
 
 ---
 

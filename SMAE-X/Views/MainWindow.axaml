@@ -1,0 +1,197 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:SMAEX.App.ViewModels"
+        xmlns:theme="using:SMADX.Controls"
+        x:Class="SMAEX.App.Views.MainWindow"
+        x:DataType="vm:MainWindowViewModel"
+        Title="{DynamicResource App.Title}"
+        Icon="/Assets/icone.ico"
+        Width="1400" Height="900" MinWidth="1000" MinHeight="640"
+        WindowStartupLocation="CenterScreen">
+
+    <Window.Styles>
+        <!-- Le genre d'une différence : créé en vert, supprimé en rouge, modifié en bleu -->
+        <Style Selector="TextBlock.kind">
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="{theme:Themed '#4C9AFF'}"/>
+        </Style>
+        <Style Selector="TextBlock.kind.added">
+            <Setter Property="Foreground" Value="{theme:Themed '#3FB950'}"/>
+        </Style>
+        <Style Selector="TextBlock.kind.removed">
+            <Setter Property="Foreground" Value="{theme:Themed '#FF7B72'}"/>
+        </Style>
+        <Style Selector="ListBox.rows">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+        </Style>
+        <Style Selector="ListBox.rows ListBoxItem">
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="MinHeight" Value="0"/>
+        </Style>
+        <Style Selector="ListBox.rows ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent"/>
+        </Style>
+        <Style Selector="ListBox.rows ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource ChipBg}"/>
+        </Style>
+        <!-- Les domaines, en pastilles : le choisi en couleur d'accent -->
+        <Style Selector="ListBox.chips">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+        </Style>
+        <Style Selector="ListBox.chips ListBoxItem">
+            <Setter Property="Margin" Value="0,0,6,0"/>
+            <Setter Property="Padding" Value="12,5"/>
+            <Setter Property="MinHeight" Value="0"/>
+            <Setter Property="CornerRadius" Value="12"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style Selector="ListBox.chips ListBoxItem /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="CornerRadius" Value="12"/>
+            <Setter Property="Background" Value="{DynamicResource ChipBg}"/>
+        </Style>
+        <Style Selector="ListBox.chips ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource ChipHoverBg}"/>
+        </Style>
+        <Style Selector="ListBox.chips ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource AccentSoft}"/>
+            <Setter Property="Foreground" Value="{DynamicResource Accent}"/>
+        </Style>
+    </Window.Styles>
+
+    <DockPanel>
+        <!-- ═══ En-tête ═══ -->
+        <Border DockPanel.Dock="Top" Background="{DynamicResource HeaderBg}" BorderBrush="{DynamicResource CardBorder}" BorderThickness="0,0,0,1" Padding="20,12">
+            <Grid ColumnDefinitions="Auto,*,Auto">
+                <StackPanel Orientation="Horizontal" Spacing="14" VerticalAlignment="Center">
+                    <Border Width="40" Height="40" CornerRadius="10">
+                        <Border.Background>
+                            <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+                                <GradientStop Color="#2BB3A3" Offset="0"/>
+                                <GradientStop Color="#3FB950" Offset="1"/>
+                            </LinearGradientBrush>
+                        </Border.Background>
+                        <PathIcon Data="{StaticResource SmaexIcon}" Width="22" Height="22" Foreground="White"/>
+                    </Border>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="SMAE-X" FontSize="19" FontWeight="Bold"/>
+                        <TextBlock Classes="muted" Text="{DynamicResource App.Subtitle}"/>
+                    </StackPanel>
+                </StackPanel>
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <Button Classes="header" Content="{DynamicResource Button.Collector}" Command="{Binding SaveCollectorCommand}"/>
+                    <Button Classes="header" Content="{DynamicResource Button.OpenEval}" Command="{Binding OpenEvaluationCommand}"/>
+                    <Button Classes="header" Content="{DynamicResource Button.SaveEval}" Command="{Binding SaveEvaluationCommand}"
+                            IsEnabled="{Binding HasComparison}"/>
+                    <Button Classes="header" Content="{DynamicResource Button.Language}" Command="{Binding ToggleLanguageCommand}"/>
+                    <Button Classes="header" Content="{DynamicResource Button.Theme}" Click="OnToggleTheme"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- ═══ Les deux instantanés et le titre ═══ -->
+        <Border DockPanel.Dock="Top" Classes="card" Margin="16,14,16,0" Padding="16,12">
+            <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto,Auto" >
+                <TextBlock Grid.Row="0" Text="{DynamicResource Snap.Initial}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,16,0"/>
+                <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding InitialText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                <Button Grid.Row="0" Grid.Column="2" Classes="tool" Content="{DynamicResource Button.Choose}" Command="{Binding ChooseInitialCommand}"/>
+                <TextBlock Grid.Row="1" Text="{DynamicResource Snap.Final}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,8,16,0"/>
+                <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding FinalText}" VerticalAlignment="Center" Margin="0,8,0,0" TextTrimming="CharacterEllipsis"/>
+                <Button Grid.Row="1" Grid.Column="2" Classes="tool" Content="{DynamicResource Button.Choose}" Command="{Binding ChooseFinalCommand}" Margin="0,8,0,0"/>
+                <TextBlock Grid.Row="2" Text="{DynamicResource Eval.Title}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,10,16,0"/>
+                <TextBox Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Text="{Binding Title}" PlaceholderText="{DynamicResource Eval.TitleHint}" Margin="0,10,0,0"/>
+            </Grid>
+        </Border>
+
+        <!-- ═══ Pied : le total, ce qui vient d'être fait, la génération ═══ -->
+        <Border DockPanel.Dock="Bottom" Classes="footer" Padding="16,10">
+            <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+                <TextBlock Text="{Binding Summary}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,20,0"/>
+                <TextBlock Grid.Column="1" Classes="muted" Text="{Binding Status}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                           ToolTip.Tip="{Binding Status}"/>
+                <Button Grid.Column="2" Classes="tool" Content="{DynamicResource Button.OpenFolder}" Command="{Binding OpenOutputFolderCommand}"
+                        IsVisible="{Binding HasOutputFolder}" Margin="8,0"/>
+                <Button Grid.Column="3" Classes="accent" Content="{DynamicResource Button.Generate}" Command="{Binding GenerateCommand}"
+                        IsEnabled="{Binding CanGenerate}"/>
+            </Grid>
+        </Border>
+
+        <!-- ═══ Les avertissements des relevés ═══ -->
+        <Expander DockPanel.Dock="Bottom" Margin="16,0,16,8" IsVisible="{Binding HasWarnings}" HorizontalAlignment="Stretch"
+                  Header="{DynamicResource Warnings.Title}">
+            <ItemsControl ItemsSource="{Binding Warnings}" MaxHeight="140">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <TextBlock Text="{Binding}" TextWrapping="Wrap" Foreground="{theme:Themed '#D29922'}" Margin="0,2"/>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </Expander>
+
+        <!-- ═══ Les filtres ═══ -->
+        <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto,Auto,Auto" Margin="16,12,16,6" IsVisible="{Binding HasComparison}">
+            <ListBox Classes="chips" ItemsSource="{Binding Filters}" SelectedItem="{Binding SelectedFilter}">
+                <ListBox.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel Orientation="Horizontal"/>
+                    </ItemsPanelTemplate>
+                </ListBox.ItemsPanel>
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="vm:AreaFilter">
+                        <TextBlock Text="{Binding Label}"/>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+            <TextBox Grid.Column="1" Width="320" Text="{Binding Search}" PlaceholderText="{DynamicResource Filter.Search}" VerticalAlignment="Center" Margin="12,0"/>
+            <Button Grid.Column="2" Classes="tool" Content="{DynamicResource List.CheckShown}" Command="{Binding CheckShownCommand}" VerticalAlignment="Center"/>
+            <Button Grid.Column="3" Classes="tool" Content="{DynamicResource List.UncheckShown}" Command="{Binding UncheckShownCommand}" VerticalAlignment="Center"/>
+        </Grid>
+
+        <Panel Margin="16,0,16,8">
+            <!-- Rien de chargé : les trois étapes -->
+            <Border Classes="card" IsVisible="{Binding ShowEmpty}" VerticalAlignment="Top" Margin="0,12,0,0" Padding="22,18" MaxWidth="900" HorizontalAlignment="Left">
+                <StackPanel Spacing="10">
+                    <TextBlock Classes="h" Text="{DynamicResource Empty.Title}"/>
+                    <TextBlock Text="{DynamicResource Empty.Step1}" TextWrapping="Wrap"/>
+                    <TextBlock Text="{DynamicResource Empty.Step2}" TextWrapping="Wrap"/>
+                    <TextBlock Text="{DynamicResource Empty.Step3}" TextWrapping="Wrap"/>
+                </StackPanel>
+            </Border>
+            <TextBlock Classes="muted" Text="{DynamicResource Empty.Same}" IsVisible="{Binding NoDifference}" Margin="4,16"/>
+
+            <!-- Les différences : un sujet, puis ses propriétés à cocher -->
+            <ListBox Classes="rows" ItemsSource="{Binding Rows}" IsVisible="{Binding HasComparison}">
+                <ListBox.DataTemplates>
+                    <DataTemplate DataType="vm:SubjectRow">
+                        <Border BorderBrush="{DynamicResource CardBorder}" BorderThickness="0,1,0,0" Padding="8,10,8,4">
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <CheckBox IsChecked="{Binding IsChecked}" VerticalAlignment="Center"/>
+                                <Border Classes="chip" Padding="8,2" VerticalAlignment="Center">
+                                    <TextBlock Classes="kind" Classes.added="{Binding IsAdded}" Classes.removed="{Binding IsRemoved}" Text="{Binding KindText}"/>
+                                </Border>
+                                <TextBlock Text="{Binding Label}" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                <TextBlock Classes="muted" Text="{Binding AreaText}" FontSize="12" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                    <DataTemplate DataType="vm:PropertyRow">
+                        <Grid ColumnDefinitions="40,Auto,*,Auto" Margin="8,2,8,2">
+                            <CheckBox Grid.Column="1" IsChecked="{Binding IsChecked}" VerticalAlignment="Center"/>
+                            <StackPanel Grid.Column="2" Margin="6,0,12,0" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding Label}" TextWrapping="Wrap"/>
+                                <TextBlock Classes="muted mono" Text="{Binding Values}" TextWrapping="Wrap" FontSize="12"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                <NumericUpDown Value="{Binding Points}" Minimum="0" Maximum="100" Increment="0.5" FormatString="0.##"
+                                               Width="120" IsEnabled="{Binding IsChecked}"/>
+                                <TextBlock Classes="muted" Text="{DynamicResource List.Points}" VerticalAlignment="Center" Width="44"/>
+                            </StackPanel>
+                        </Grid>
+                    </DataTemplate>
+                </ListBox.DataTemplates>
+            </ListBox>
+        </Panel>
+    </DockPanel>
+</Window>

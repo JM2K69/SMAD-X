@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Captures d'écran de SMAE-X pour le site de documentation, rendues hors écran (Avalonia Headless + Skia).
+       Commande : voir Program.cs -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Headless" Version="12.2.1" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\SMAE-X\SMAE-X.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Le contraste des textes dans chaque thème : SMAX_THEME=light ou dark -->
+    <Compile Include="..\Shared\ThemeCheck.cs" />
+  </ItemGroup>
+</Project>

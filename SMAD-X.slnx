@@ -12,4 +12,7 @@
   <Project Path="SMAG-X.Core/SMAG-X.Core.csproj" />
   <Project Path="SMAG-X/SMAG-X.csproj" />
   <Project Path="SMAG-X.Tests/SMAG-X.Tests.csproj" />
+  <Project Path="SMAE-X.Core/SMAE-X.Core.csproj" />
+  <Project Path="SMAE-X/SMAE-X.csproj" />
+  <Project Path="SMAE-X.Tests/SMAE-X.Tests.csproj" />
 </Solution>
