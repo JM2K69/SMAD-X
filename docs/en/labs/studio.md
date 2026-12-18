@@ -2,6 +2,9 @@
 
 **SMAD-X Studio** is the trainer's tool of the [SMA-X](../index.md) suite: an executable shipped in its own archive, for teachers only (see [Installation](../installation.md)), that creates labs, checks them and produces the trainer sheet. It does, with a window, what the [how-to](create.md) describes by hand. It also creates SMAR-X labs (see [SMAR-X labs](#smar-x-labs)), SMAG-X labs and exams (see [SMAG-X scenarios](#smag-x-scenarios)), and grades their copies.
 
+!!! tip "SMAE-X, in the same archive"
+    The Studio archive also holds **SMAE-X**, a separate executable: it compares the starting and final states of a real virtual machine (Active Directory, GPO, shares, files, NTFS permissions) and writes the Pester grading to run on each learner's machine. See [SMAE-X](smae-x.md).
+
 Studio does not replace SMAD-X: the domain is prepared and fixed in SMAD-X, the lab is shaped in Studio, the learner does it in SMAD-X and hands in a **submission**, which Studio grades with the rest of the class.
 
 ![SMAD-X Studio home](../assets/screens/studio-home.png)

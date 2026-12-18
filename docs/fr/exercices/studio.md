@@ -2,6 +2,9 @@
 
 **SMAD-X Studio** est l'outil du formateur de la suite [SMA-X](../index.md) : un exécutable livré dans sa propre archive, réservée aux enseignants (voir [Installation](../installation.md)), qui crée des exercices, les vérifie et produit la fiche du formateur. Il fait, avec une fenêtre, ce que le [mode opératoire](creer.md) décrit à la main. Il crée aussi les exercices de SMAR-X (voir [Exercices SMAR-X](#exercices-smar-x)), les exercices et les examens de SMAG-X (voir [Scénarios SMAG-X](#scenarios-smag-x)), et corrige leurs copies.
 
+!!! tip "SMAE-X, dans la même archive"
+    L'archive de Studio contient aussi **SMAE-X**, un exécutable à part : il compare l'état de départ et l'état d'arrivée d'une vraie machine virtuelle (Active Directory, GPO, partages, fichiers, droits NTFS) et écrit la correction Pester à lancer sur la machine de chaque apprenant. Voir [SMAE-X](smae-x.md).
+
 Studio ne remplace pas SMAD-X : le domaine se prépare et se corrige dans SMAD-X, l'exercice se met en forme dans Studio, l'apprenant le fait dans SMAD-X et rend sa **copie**, que Studio corrige avec celles de toute la classe.
 
 ![Accueil de SMAD-X Studio](../assets/screens/studio-home.png)

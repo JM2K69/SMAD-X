@@ -48,9 +48,9 @@ The name of each simulator adds one letter to the **SMA** root: **D** for the di
 
     ---
 
-    The **trainer's** tool, shared by the three simulators: it creates the labs and exams (recommendations, recipes, prepared domain or servers, Git scenarios), writes the subject and the trainer sheet, and grades the copies of a whole class.
+    The **trainer's** tool, shared by the three simulators: it creates the labs and exams (recommendations, recipes, prepared domain or servers, Git scenarios), writes the subject and the trainer sheet, and grades the copies of a whole class. With it, **SMAE-X** evaluates a real environment (Active Directory, GPO, shares, NTFS) with Pester.
 
-    [:octicons-arrow-right-24: SMAD-X Studio](labs/studio.md)
+    [:octicons-arrow-right-24: SMAD-X Studio](labs/studio.md) · [SMAE-X](labs/smae-x.md)
 
 </div>
 

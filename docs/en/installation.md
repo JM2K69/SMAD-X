@@ -15,7 +15,7 @@ Each version of the SMA-X suite is published on the repository's [Releases](http
 - **SMAG-X**: the [Git simulator](smag-x/index.md), with its GitLab and GitHub forges and its scenarios, alone or by two.
 
 !!! note "SMAD-X Studio, for teachers only"
-    [SMAD-X Studio](labs/studio.md) creates labs and exams, and grades submissions. It is not published with the simulators, so that a student cannot use it on their own exam submission: it is distributed in a private GitHub repository, with the same archives per platform (`SMAD-X-Studio-<platform>.zip`) for each version. Teacher? Ask the project's maintainer for access, with your GitHub account.
+    [SMAD-X Studio](labs/studio.md) creates labs and exams, and grades submissions. It is not published with the simulators, so that a student cannot use it on their own exam submission: it is distributed in a private GitHub repository, with the same archives per platform (`SMAD-X-Studio-<platform>.zip`) for each version. Each Studio archive also holds **[SMAE-X](labs/smae-x.md)**, which evaluates a real environment (Active Directory, GPO, shares, files, NTFS) with Pester. Teacher? Ask the project's maintainer for access, with your GitHub account.
 
 Each program is **a single self-contained executable**, with the licenses; a learner only runs the one of the lab. The .NET runtime, graphics libraries and the application's content (sheets, labs and PDF report fonts for SMAD-X, sample servers for SMAR-X, scenarios for SMAG-X) are included. Nothing to install.
 
@@ -69,11 +69,11 @@ The command fails if the archive was not built by a GitHub Actions workflow of t
 ### Unzip and run
 
 1. Unzip the archive in a folder you can write to (your documents, a USB stick, `C:\Tools\SMA-X`…): the [update](#version-and-updates) puts the new version in this same folder. On macOS, keep the folder of your processor, `Apple Silicon` or `Intel` (Apple menu > About This Mac: "Apple chip" or "Intel processor").
-2. Run the executable: `SMAD-X.exe`, `SMAD-X.Studio.exe`, `SMAR-X.exe` or `SMAG-X.exe` on Windows; `SMAD-X`, `SMAD-X.Studio`, `SMAR-X` or `SMAG-X` on Linux and macOS.
+2. Run the executable: `SMAD-X.exe`, `SMAD-X.Studio.exe`, `SMAE-X.exe`, `SMAR-X.exe` or `SMAG-X.exe` on Windows; `SMAD-X`, `SMAD-X.Studio`, `SMAE-X`, `SMAR-X` or `SMAG-X` on Linux and macOS.
 
 === "macOS"
 
-    The downloaded file is quarantined by Gatekeeper. Once the archive is verified, in a terminal, in the folder of your processor (here for SMAD-X; likewise for `SMAR-X`, `SMAG-X` and `SMAD-X.Studio`):
+    The downloaded file is quarantined by Gatekeeper. Once the archive is verified, in a terminal, in the folder of your processor (here for SMAD-X; likewise for `SMAR-X`, `SMAG-X`, `SMAD-X.Studio` and `SMAE-X`):
 
     ```bash
     chmod +x SMAD-X && xattr -d com.apple.quarantine SMAD-X
@@ -81,7 +81,7 @@ The command fails if the archive was not built by a GitHub Actions workflow of t
 
 === "Linux"
 
-    The executables keep their execute permission in the archive. If it was lost (copied through a Windows share, for example), give it back (here for SMAD-X; likewise for `SMAR-X`, `SMAG-X` and `SMAD-X.Studio`):
+    The executables keep their execute permission in the archive. If it was lost (copied through a Windows share, for example), give it back (here for SMAD-X; likewise for `SMAR-X`, `SMAG-X`, `SMAD-X.Studio` and `SMAE-X`):
 
     ```bash
     chmod +x SMAD-X
@@ -116,7 +116,7 @@ Two exceptions stay as line art, in the text color:
 
 ## Version and updates
 
-The version is shown in **Help > About**. It is defined in a single place in the source code (`<Version>` in `Directory.Build.props`, shared by SMAD-X, SMAD-X Studio, SMAR-X and SMAG-X), and each release matches a `vX.Y.Z` tag. The three programs always have the same version.
+The version is shown in **Help > About**. It is defined in a single place in the source code (`<Version>` in `Directory.Build.props`, shared by SMAD-X, SMAD-X Studio, SMAR-X, SMAG-X and SMAE-X), and each release matches a `vX.Y.Z` tag. The three programs always have the same version.
 
 ### Automatic update
 
@@ -142,7 +142,7 @@ To spare GitHub's limit (60 requests per hour and per IP address without an acco
 !!! tip "Turning the check off on a fleet"
     In a managed classroom (central deployment, exam network without Internet), set the environment variable `SMAX_NO_UPDATE=1` on the computers: the suite no longer asks GitHub anything, and the window no longer opens by itself. The update settings (last request, skipped version) are in `%LOCALAPPDATA%\SMA-X\updates.json` on Windows, `~/.local/share/SMA-X/updates.json` on Linux and `~/Library/Application Support/SMA-X/updates.json` on macOS.
 
-SMAD-X Studio, distributed separately in the private repository, does not update itself: download the new version from that repository. An executable started from source (`dotnet run`) does not update itself either.
+SMAD-X Studio and SMAE-X, distributed separately in the private repository, do not update themselves: download the new version from that repository. An executable started from source (`dotnet run`) does not update itself either.
 
 ## Build from source
 
@@ -166,7 +166,7 @@ To produce the self-contained executable, like the release:
 dotnet publish SMAD-X/SMAD-X.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
 ```
 
-Same command with `SMAD-X.Studio/SMAD-X.Studio.csproj` for Studio, `SMAR-X/SMAR-X.csproj` for SMAR-X and `SMAG-X/SMAG-X.csproj` for SMAG-X. Replace `win-x64` with `linux-x64`, `osx-x64` or `osx-arm64` as needed. The CI then puts the three programs together in each system's archive; the macOS one has a folder per processor (`osx-arm64` in `Apple Silicon`, `osx-x64` in `Intel`).
+Same command with `SMAD-X.Studio/SMAD-X.Studio.csproj` for Studio, `SMAE-X/SMAE-X.csproj` for SMAE-X, `SMAR-X/SMAR-X.csproj` for SMAR-X and `SMAG-X/SMAG-X.csproj` for SMAG-X. Replace `win-x64` with `linux-x64`, `osx-x64` or `osx-arm64` as needed. The CI then puts the three programs together in each system's archive; the macOS one has a folder per processor (`osx-arm64` in `Apple Silicon`, `osx-x64` in `Intel`).
 
 Before publishing a release, the CI runs each published executable, without a window: `SMAD-X --self-test` checks that the labs, sheets and fonts can be read inside the exe; `SMAR-X --self-test` builds the sample servers and checks the verdict of its four engines (Linux kernel, Samba, NTFS, SMB); `SMAG-X --self-test` checks that a first commit gets the identifier the real Git gives, and that the texts exist in both languages; Studio validates a lab. An exit code other than 0 fails the release.
 

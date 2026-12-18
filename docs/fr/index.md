@@ -48,9 +48,9 @@ Le nom de chaque simulateur ajoute une lettre à la racine **SMA** : **D** pour 
 
     ---
 
-    L'outil du **formateur**, commun aux trois simulateurs : il crée les exercices et les examens (recommandations, recettes, domaine ou serveurs préparés, scénarios Git), écrit le sujet et la fiche formateur, et corrige les copies de toute une classe.
+    L'outil du **formateur**, commun aux trois simulateurs : il crée les exercices et les examens (recommandations, recettes, domaine ou serveurs préparés, scénarios Git), écrit le sujet et la fiche formateur, et corrige les copies de toute une classe. Avec lui, **SMAE-X** évalue un environnement réel (Active Directory, GPO, partages, NTFS) avec Pester.
 
-    [:octicons-arrow-right-24: SMAD-X Studio](exercices/studio.md)
+    [:octicons-arrow-right-24: SMAD-X Studio](exercices/studio.md) · [SMAE-X](exercices/smae-x.md)
 
 </div>
 
