@@ -49,11 +49,53 @@ jobs:
       contents: read
     uses: ./.github/workflows/tests.yml
 
+  # Les pannes de SMAE-X et les modèles d'exercices de script, avec leurs corrigés, ne sont pas dans ce dépôt public mais
+  # dans « source » du dépôt privé (voir Directory.Build.props). Ce job les lit avec le jeton et n'exécute aucun code du
+  # projet ; il les passe au job « build » par le cache d'Actions, limité au tag comme l'archive de Studio. Le jeton ne
+  # sort pas d'ici. Seuls Studio et SMAE-X les compilent : les trois logiciels des apprenants n'en dépendent pas.
+  prive:
+    name: Partie privée
+    needs: version
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      present: ${{ steps.lire.outputs.present }}
+    steps:
+      - name: Lire le dépôt privé
+        id: lire
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.STUDIO_RELEASE_TOKEN }}
+          REPO: JM2K69/SMAD-X-Studio
+        run: |
+          set -euo pipefail
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::warning::Secret STUDIO_RELEASE_TOKEN absent : Studio et SMAE-X sont compilés sans les pannes ni les modèles."
+            exit 0
+          fi
+          gh repo clone "$REPO" "$RUNNER_TEMP/depot" -- --depth 1 --quiet
+          mkdir prive
+          mv "$RUNNER_TEMP/depot/source" prive/source
+          rm -rf "$RUNNER_TEMP/depot"
+          echo "present=true" >> "$GITHUB_OUTPUT"
+
+      - name: Partie privée, pour le job build
+        if: steps.lire.outputs.present == 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: prive/source
+          key: smadx-prive-${{ github.run_id }}
+          enableCrossOsArchive: true
+
   # Ce job exécute du code tiers (restauration et cibles MSBuild des paquets NuGet, puis les exe publiés) :
   # il n'a que la lecture du dépôt et ne reçoit aucun secret.
   build:
     name: Build – ${{ matrix.rid }}
-    needs: tests
+    needs: [tests, prive]
+    # « prive » est sauté hors d'un tag : la compilation se fait alors sans lui
+    if: ${{ !cancelled() && needs.tests.result == 'success' && (needs.prive.result == 'success' || needs.prive.result == 'skipped') }}
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
@@ -77,6 +119,15 @@ jobs:
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: "10.0.x"
+
+      - name: Partie privée
+        if: needs.prive.outputs.present == 'true'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: prive/source
+          key: smadx-prive-${{ github.run_id }}
+          enableCrossOsArchive: true
+          fail-on-cache-miss: true
 
       # Une application par dossier, donc par archive : SMAD-X, SMAD-X Studio, SMAR-X et SMAG-X, chacune un exécutable
       # autonome (un seul fichier). Le nom du dossier devient celui de l'archive : SMAD-X-Studio-win-x64.zip.
@@ -120,6 +171,8 @@ jobs:
       - name: Smoke test the published executables
         if: matrix.rid != 'osx-x64'
         shell: pwsh
+        env:
+          PRIVE: ${{ needs.prive.outputs.present }}
         run: |
           $ext = if ($IsWindows) { '.exe' } else { '' }
           function Invoke-Published([string]$folder, [string]$exe, [string[]]$arguments) {
@@ -128,7 +181,9 @@ jobs:
             # Exe fenêtrés sous Windows : Start-Process attend la fin et rend le code de sortie
             $out = New-TemporaryFile
             $p = Start-Process -FilePath $path -ArgumentList $arguments -Wait -PassThru -NoNewWindow -RedirectStandardOutput $out
-            Get-Content $out
+            $text = Get-Content $out
+            $text | Write-Host
+            if ($exe -eq 'SMAE-X' -and $env:PRIVE -eq 'true' -and "$text" -notmatch 'faults ok') { throw 'SMAE-X compilé sans la partie privée' }
             if ($p.ExitCode -ne 0) { throw "$exe $($arguments -join ' ') : code $($p.ExitCode)" }
           }
           Invoke-Published 'SMAD-X' 'SMAD-X' @('--self-test')
@@ -257,9 +312,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           KEY: smadx-studio-${{ matrix.rid }}-${{ github.run_id }}
+          PRIVE: smadx-prive-${{ github.run_id }}
+          RID: ${{ matrix.rid }}
         run: |
           gh cache delete "$KEY" --repo "$GITHUB_REPOSITORY" \
             || echo "::warning::Le cache $KEY n'a pas pu être supprimé : il expirera seul."
+          # Les quatre compilations sont finies : la partie privée ne sert plus
+          if [ "$RID" = linux-x64 ]; then
+            gh cache delete "$PRIVE" --repo "$GITHUB_REPOSITORY" \
+              || echo "::warning::Le cache $PRIVE n'a pas pu être supprimé : il expirera seul."
+          fi
 
   release:
     name: GitHub Release
