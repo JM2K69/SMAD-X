@@ -100,7 +100,8 @@ public class FidelityTests
             Compare("portée", a.GroupScope, b.GroupScope);
             Compare("catégorie", a.GroupCategory, b.GroupCategory);
             Compare("membre de", Sorted(a.MemberOf), Sorted(b.MemberOf));
-            Compare("GPO liées", Sorted(a.LinkedGPOs), Sorted(b.LinkedGPOs));
+            // Dans l'ordre des liens : il décide de la GPO qui l'emporte
+            Compare("GPO liées", string.Join(" | ", a.LinkedGPOs), string.Join(" | ", b.LinkedGPOs));
             Compare("administrateurs locaux", Sorted(a.LocalAdmins), Sorted(b.LocalAdmins));
             Compare("LAPS", a.LapsPasswordExpiration != null, b.LapsPasswordExpiration != null);
             Compare("délégation contrainte", Sorted(a.AllowedToDelegateTo), Sorted(b.AllowedToDelegateTo));

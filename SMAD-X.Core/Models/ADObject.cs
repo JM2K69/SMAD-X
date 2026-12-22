@@ -54,7 +54,7 @@ namespace SMADX.Models
         public ObservableCollection<string> MemberOf { get; set; } = new();
 
         /// <summary>
-        /// Pour OU : liste des noms de GPO liées à cette OU
+        /// Pour OU : liste des noms de GPO liées à cette OU, de la plus prioritaire (ordre de lien 1) à la moins prioritaire
         /// </summary>
         public ObservableCollection<string> LinkedGPOs { get; set; } = new();
 
@@ -167,6 +167,14 @@ namespace SMADX.Models
         /// </summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public DateTime? ExportedAt { get; set; }
+
+        /// <summary>
+        /// Pour le domaine importé d'un vrai AD : les GPO liées sont rangées par priorité. gPLink les écrit dans l'ordre
+        /// inverse, que les exports d'avant la 0.24.1 gardaient tel quel ; SMAD-X les remet dans l'ordre à l'ouverture
+        /// (voir <see cref="Services.ADDataService.OrderImportedGpoLinks"/>).
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public bool GpoLinksByPrecedence { get; set; }
 
         /// <summary>
         /// Pour le domaine : noms, descriptions et DN remplacés par des pseudonymes (Fichier > Pseudonymiser le domaine,

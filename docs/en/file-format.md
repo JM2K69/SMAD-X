@@ -21,15 +21,16 @@ A readable JSON file that versions well in Git:
 | Field | Content |
 |---|---|
 | `Version` | format version, currently **2** |
-| `Domain` | the object tree: name, type, DN, tier, Markdown description, memberships, linked GPOs, delegations, security attributes, children |
+| `Domain` | the object tree: name, type, DN, tier, Markdown description, memberships, linked GPOs (the highest precedence first), delegations, security attributes, children |
 | `SitesTopology` | sites, subnets, domain controllers and replication links |
 | `TierConfigurations` | custom tiers (names, levels, colors), if any |
 
-Two fields of the domain object tell where it comes from. They only appear when set:
+Three fields of the domain object tell where it comes from. They only appear when set:
 
 | Domain field | Content |
 |---|---|
 | `ExportedAt` | date of the export, written by the [import script](export.md#from-a-real-active-directory-the-import-script): the domain comes from a real directory |
+| `GpoLinksByPrecedence` | `true`: the linked GPOs of this export go from the highest precedence to the lowest (see [Import and export](export.md#from-a-real-active-directory-the-import-script)) |
 | `Pseudonymized` | `true`: names, descriptions and DNs replaced with pseudonyms (see [Pseudonymizing an exported domain](export.md#pseudonymizing-an-exported-domain)) |
 
 ### Versions

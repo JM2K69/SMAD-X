@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
@@ -74,6 +75,7 @@ namespace SMADX.Services
 
                 RestoreParentReferences(document.Domain, null);
                 ApplyImportedWmiFilters(document.Domain);
+                OrderImportedGpoLinks(document);
                 return new DocumentLoadResult(DocumentLoadStatus.Loaded, document, fileVersion);
             }
             catch (DocumentTooNewException ex)
@@ -134,7 +136,26 @@ namespace SMADX.Services
             return result.Document?.Domain;
         }
 
-        /// <summary>Rétablit les liens Parent (non sérialisés) d'un arbre désérialisé.</summary>
+        /// <summary>
+        /// Export d'un vrai AD d'avant la 0.24.1 : il gardait l'ordre de gPLink, où la GPO la plus prioritaire est écrite en
+        /// dernier. Les GPO liées sont remises de la plus prioritaire à la moins prioritaire, une seule fois. Un domaine fait
+        /// dans SMAD-X est déjà dans cet ordre. Les exercices ne passent pas ici : ils gardent l'ordre sur lequel ils ont été validés.
+        /// </summary>
+        public static void OrderImportedGpoLinks(ADRootDocument document)
+        {
+            var domain = document.Domain;
+            if (domain.GpoLinksByPrecedence || !DomainPseudonymizer.IsRealExport(domain)) return;
+            var pending = new Stack<ADObject>([domain]);
+            while (pending.TryPop(out var current))
+            {
+                current.LinkedGPOs = new(current.LinkedGPOs.Reverse());
+                foreach (var child in current.Children) pending.Push(child);
+            }
+            foreach (var site in document.SitesTopology?.Sites ?? [])
+                site.LinkedGPOs = new(site.LinkedGPOs.Reverse());
+            domain.GpoLinksByPrecedence = true;
+        }
+
         /// <summary>
         /// GPO importées : le filtre WMI se lit dans ses requêtes (serveurs, postes ou tous), sauf si le document le fixe déjà.
         /// </summary>
@@ -146,6 +167,7 @@ namespace SMADX.Services
                 ApplyImportedWmiFilters(child);
         }
 
+        /// <summary>Rétablit les liens Parent (non sérialisés) d'un arbre désérialisé.</summary>
         public static void RestoreParentReferences(ADObject current, ADObject? parent)
         {
             current.Parent = parent;

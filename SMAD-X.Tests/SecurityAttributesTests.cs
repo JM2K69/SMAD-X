@@ -686,4 +686,67 @@ public class SecurityPowerShellTests
 
         Assert.Equal(WindowsServerVersion.Server2019, domain.ServerVersion);
     }
+
+    /// <summary>
+    /// gPLink écrit la GPO la plus prioritaire (ordre de lien 1) en dernier ; dans SMAD-X, elle est la première. Le lien
+    /// désactivé (option 1) n'est pas importé, le lien appliqué (option 2) l'est.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(PowerShellRunner.Shells), MemberType = typeof(PowerShellRunner))]
+    public async Task ImportScript_ListsGpoLinksFromTheHighestPrecedence(string shell)
+    {
+        var scriptPath = TempFile(".ps1");
+        Assert.True(await new ADImportPowerShellService().GenerateImportScriptAsync(scriptPath));
+        var script = await File.ReadAllTextAsync(scriptPath);
+        var function = script[script.IndexOf("function Get-GPOLinksForDN", StringComparison.Ordinal)..script.IndexOf("# ── 6. PSOs", StringComparison.Ordinal)];
+        static string Link(string id, int options) => $"[LDAP://cn={{{id}}},cn=policies,cn=system,DC=contoso,DC=com;{options}]";
+        var harness = new StringBuilder()
+            .AppendLine("Set-StrictMode -Version 2.0")
+            .AppendLine("$ErrorActionPreference = 'Stop'")
+            .AppendLine("[Console]::OutputEncoding = [Text.Encoding]::UTF8")
+            .AppendLine("function Get-ADObject { param($Identity, $Properties)")
+            .AppendLine($"    if ($Identity -eq 'OU=Une') {{ return [pscustomobject]@{{ gpLink = '{Link("A", 0)}' }} }}")
+            .AppendLine($"    [pscustomobject]@{{ gpLink = '{Link("C", 0)}{Link("X", 1)}{Link("B", 2)}{Link("A", 0)}' }} }}")
+            .AppendLine("$gpoMap = @{}")
+            .AppendLine("foreach ($n in 'A', 'B', 'C', 'X') { $gpoMap[\"cn={$n},cn=policies,cn=system,dc=contoso,dc=com\"] = \"GPO $n\" }")
+            .AppendLine(function)
+            .AppendLine("(@(Get-GPOLinksForDN 'OU=Corp') -join ',') + '|' + (@(Get-GPOLinksForDN 'OU=Une') -join ',')");
+        var harnessPath = TempFile(".ps1");
+        await File.WriteAllTextAsync(harnessPath, harness.ToString(), new UTF8Encoding(true));
+
+        Assert.Equal("GPO A,GPO B,GPO C|GPO A", (await PowerShellRunner.RunAsync(shell, "-File", harnessPath)).Trim());
+        Assert.Contains("\"GpoLinksByPrecedence\":true", script);
+    }
+
+    /// <summary>
+    /// Un export d'avant la 0.24.1 gardait l'ordre de gPLink : il est remis dans l'ordre à l'ouverture, une seule fois.
+    /// Default Domain Policy, liée à la création du domaine, a l'ordre de lien 1.
+    /// </summary>
+    [Fact]
+    public async Task OlderRealExport_HasItsGpoLinksPutInOrderOnce()
+    {
+        var service = new ADDataService();
+        var document = (await service.LoadDocumentAsync(Path.Combine(AppContext.BaseDirectory, "Fidelity", "hardenad-2025.smad-x.json"))).Document!;
+
+        Assert.True(document.Domain.LinkedGPOs.Count > 1);
+        Assert.Equal("Default Domain Policy", document.Domain.LinkedGPOs[0]);
+        Assert.Equal("Default Domain Controllers Policy", Find(document.Domain, "Domain Controllers").LinkedGPOs[0]);
+
+        var path = TempFile(".smad-x.json");
+        Assert.True(await service.SaveDocumentAsync(document, path));
+        Assert.Equal(document.Domain.LinkedGPOs, (await service.LoadDocumentAsync(path)).Document!.Domain.LinkedGPOs);
+    }
+
+    /// <summary>Un domaine fait dans SMAD-X est déjà dans l'ordre : l'ouvrir n'y touche pas.</summary>
+    [Fact]
+    public async Task DomainMadeInSmadX_KeepsItsGpoOrder()
+    {
+        var service = new ADDataService();
+        var domain = BuildSmallDomain();
+        domain.LinkedGPOs = ["Première", "Seconde"];
+        var path = TempFile(".smad-x.json");
+        Assert.True(await service.SaveDocumentAsync(new ADRootDocument { Domain = domain }, path));
+
+        Assert.Equal(["Première", "Seconde"], (await service.LoadDocumentAsync(path)).Document!.Domain.LinkedGPOs);
+    }
 }

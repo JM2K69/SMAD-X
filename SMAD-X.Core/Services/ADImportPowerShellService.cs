@@ -437,7 +437,9 @@ namespace SMADX.Services
             L(s, "        $obj = Get-ADObject -Identity $dn -Properties gpLink");
             L(s, "        if ($obj.gpLink) {");
             L(s, "            # Liens actifs seulement : l'option 1 de gPLink désactive le lien (2 : lien appliqué)");
-            L(s, "            $links = [regex]::Matches($obj.gpLink, '\\[LDAP://([^\\];]+);(\\d+)\\]') | Where-Object { ([int]$_.Groups[2].Value -band 1) -eq 0 } | ForEach-Object { $_.Groups[1].Value }");
+            L(s, "            $links = @([regex]::Matches($obj.gpLink, '\\[LDAP://([^\\];]+);(\\d+)\\]') | Where-Object { ([int]$_.Groups[2].Value -band 1) -eq 0 } | ForEach-Object { $_.Groups[1].Value })");
+            L(s, "            # gPLink lists the links from the lowest precedence to the highest (link order 1): SMAD-X reads them the other way round");
+            L(s, "            [array]::Reverse($links)");
             L(s, "            return @($links | ForEach-Object { $k = $_.ToLower(); if ($gpoMap.ContainsKey($k)) { $gpoMap[$k] } else { $_ } })");
             L(s, "        }");
             L(s, "    } catch {}");
@@ -630,7 +632,8 @@ namespace SMADX.Services
             L(s, "    $exportedAtJson = ''");
             L(s, "    if ($simType -eq 'Domain') {");
             L(s, "        # Date of the export: SMAD-X Studio knows the domain comes from a real directory and warns before it becomes an exercise");
-            L(s, "        $exportedAtJson = ',\"ExportedAt\":\"' + (Get-Date).ToString('o') + '\"'");
+            L(s, "        # (GpoLinksByPrecedence: the GPO links below go from link order 1 to the last one)");
+            L(s, "        $exportedAtJson = ',\"ExportedAt\":\"' + (Get-Date).ToString('o') + '\",\"GpoLinksByPrecedence\":true'");
             L(s, "        try {");
             L(s, "            $maq = (Get-ADObject -Identity $dn -Properties 'ms-DS-MachineAccountQuota' -ErrorAction Stop).'ms-DS-MachineAccountQuota'");
             L(s, "            if ($null -ne $maq) { $maqJson = [int]$maq }");

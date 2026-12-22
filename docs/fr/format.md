@@ -21,15 +21,16 @@ Un fichier JSON lisible, qui se versionne bien dans Git :
 | Champ | Contenu |
 |---|---|
 | `Version` | version du format, actuellement **2** |
-| `Domain` | l'arbre des objets : nom, type, DN, tier, description Markdown, appartenances, GPO liées, délégations, attributs de sécurité, enfants |
+| `Domain` | l'arbre des objets : nom, type, DN, tier, description Markdown, appartenances, GPO liées (la plus prioritaire d'abord), délégations, attributs de sécurité, enfants |
 | `SitesTopology` | sites, sous-réseaux, contrôleurs de domaine et liens de réplication |
 | `TierConfigurations` | les tiers personnalisés (noms, niveaux, couleurs), s'il y en a |
 
-Deux champs de l'objet domaine disent d'où il vient. Ils n'apparaissent que s'ils sont posés :
+Trois champs de l'objet domaine disent d'où il vient. Ils n'apparaissent que s'ils sont posés :
 
 | Champ du domaine | Contenu |
 |---|---|
 | `ExportedAt` | date de l'export, écrite par le [script d'import](export.md#depuis-un-vrai-active-directory-le-script-dimport) : le domaine vient d'un vrai annuaire |
+| `GpoLinksByPrecedence` | `true` : les GPO liées de cet export sont rangées de la plus prioritaire à la moins prioritaire (voir [Importer et exporter](export.md#depuis-un-vrai-active-directory-le-script-dimport)) |
 | `Pseudonymized` | `true` : noms, descriptions et DN remplacés par des pseudonymes (voir [Pseudonymiser un domaine exporté](export.md#pseudonymiser-un-domaine-exporte)) |
 
 ### Versions

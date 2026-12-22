@@ -26,6 +26,9 @@ Seules les permissions qui donnent un contrôle sont reprises : contrôle total,
 
 Le script date l'export (champ `ExportedAt` du domaine) : SMAD-X Studio sait ainsi que le domaine vient d'un vrai annuaire, et prévient avant d'en faire un exercice (voir [SMAD-X Studio](exercices/studio.md)). Un export d'une version plus ancienne se reconnaît à ses GPO, que l'annuaire nomme par leur GUID.
 
+!!! warning "Exports faits avant la version 0.24.1"
+    Quand plusieurs GPO sont liées à la même OU, la première de la liste l'emporte (l'ordre de lien 1 de la console de gestion des stratégies de groupe). L'annuaire écrit cette liste à l'envers dans `gPLink`, et le script d'import gardait cet ordre jusqu'à la 0.24.0 : la mauvaise GPO pouvait l'emporter dans les chemins d'attaque et le cloisonnement. Le script les range désormais par priorité, et SMAD-X remet dans l'ordre un export plus ancien à son ouverture. Refaites l'export si vous avez ajouté des liens de GPO dans SMAD-X depuis, et vérifiez l'ordre des GPO des exercices déjà créés à partir d'un tel export : ils ne sont pas modifiés.
+
 ## Pseudonymiser un domaine exporté
 
 **Fichier > Pseudonymiser le domaine...** remplace, après confirmation, les noms, les descriptions et les DN du domaine affiché par des pseudonymes :

@@ -14,7 +14,7 @@ namespace SMADX.Services.Audit
     /// de session (un compte refusé ne laisse pas ses identifiants sur la machine) et les membres du groupe local
     /// Administrateurs. Une GPO s'applique à un ordinateur quand elle est liée à son OU ou à l'une de ses OU parentes
     /// (seuls les liens actifs sont gardés) et que son filtre WMI le vise. Pour un même paramètre, la GPO liée au plus
-    /// près de l'ordinateur l'emporte ; à égalité, la première de la liste des GPO liées. Les liens appliqués, le blocage
+    /// près de l'ordinateur l'emporte ; à égalité, la première de la liste des GPO liées (ordre de lien 1). Les liens appliqués, le blocage
     /// de l'héritage et le filtrage de sécurité ne sont pas modélisés.
     /// </summary>
     public sealed class GroupPolicyEffects

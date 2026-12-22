@@ -26,6 +26,9 @@ Only the permissions that give control are kept: full control, changing the perm
 
 The script dates the export (the domain's `ExportedAt` field): SMAD-X Studio thus knows the domain comes from a real directory, and warns before turning it into a lab (see [SMAD-X Studio](labs/studio.md)). An export from an older version is recognized by its GPOs, which the directory names by their GUID.
 
+!!! warning "Exports made before version 0.24.1"
+    When several GPOs are linked to the same OU, the first in the list wins (link order 1 in the Group Policy Management Console). The directory writes this list the other way round in `gPLink`, and the import script kept that order up to 0.24.0: the wrong GPO could win in the attack paths and the tiering. The script now sorts them by precedence, and SMAD-X puts an older export back in order when it is opened. Run the export again if you have added GPO links in SMAD-X since, and check the GPO order of the labs already made from such an export: they are not changed.
+
 ## Pseudonymizing an exported domain
 
 **File > Pseudonymize Domain...** replaces, after confirmation, the names, descriptions and DNs of the displayed domain with pseudonyms:
