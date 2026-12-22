@@ -28,6 +28,7 @@ public class ADObjectTests
         };
         pso.MemberOf.Add("Domain Admins");
         pso.LinkedGPOs.Add("GPO-Baseline");
+        pso.SetEnforced("GPO-Baseline", true);
         pso.PSOAppliesTo.Add("Tier0-Admins");
         pso.Delegations.Add(new ADDelegation { TrusteeName = "Helpdesk", Right = "ResetPassword", TargetDN = "OU=Corp" });
 
@@ -36,6 +37,8 @@ public class ADObjectTests
         Assert.NotEqual(pso.Id, clone.Id);
         Assert.Equal(["Domain Admins"], clone.MemberOf);
         Assert.Equal(["GPO-Baseline"], clone.LinkedGPOs);
+        Assert.Equal(["GPO-Baseline"], clone.Enforced());
+        Assert.NotSame(pso.EnforcedGPOs, clone.EnforcedGPOs);
         Assert.Equal(["Tier0-Admins"], clone.PSOAppliesTo);
         Assert.Equal("Site-Paris", clone.SiteName);
         Assert.Equal(10, clone.PSOPrecedence);

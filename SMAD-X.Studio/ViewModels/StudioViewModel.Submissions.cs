@@ -292,6 +292,15 @@ namespace SMADX.Studio.ViewModels
             });
         }
 
+        private MoodleViewModel? _moodle;
+
+        /// <summary>L'aller-retour avec un devoir Moodle : ZIP des travaux remis, feuille d'évaluation, comptes rendus.</summary>
+        public MoodleViewModel Moodle => _moodle ??= new MoodleViewModel(_dialogs, new MoodleSource(
+            LabSubmissionService.FileExtension, () => Project?.SubmissionsFolder, paths => AddSubmissions(paths),
+            () => _graded.Where(r => r.Graded).Select(r => new MoodleCopy(r.Path, r.Student, r.Scaled(Scale), r.Submission?.SavedAt ?? DateTime.MinValue, r.ToReview, r.Marks?.Comment)).ToList(),
+            (copy, pdf) => ADDocumentReportService.MarkdownToPdf(SubmissionGrader.StudentReport(CurrentLab(), _graded.First(r => r.Path == copy), EditCulture, Scale), pdf),
+            () => LabId, () => Scale, () => EditCulture, message => Status = message));
+
         /// <summary>Un compte rendu PDF par copie corrigée, dans le dossier choisi, à remettre à chaque apprenant.</summary>
         [RelayCommand(CanExecute = nameof(HasSubmissions))]
         private async Task ExportReportsAsync()

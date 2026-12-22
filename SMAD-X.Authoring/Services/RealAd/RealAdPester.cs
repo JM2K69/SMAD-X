@@ -387,6 +387,9 @@ namespace SMADX.Services.RealAd
                     case LabCheckType.PsoAppliesTo:
                         return Should($"@((Get-ADFineGrainedPasswordPolicy -Identity {Q(name)}).AppliesTo) -contains {NameDn(objects, check.Target, suffix)}", true,
                                       T($"« {name} » doit s'appliquer à « {check.Target} »", $"« {name} » must apply to « {check.Target} »"));
+                    case LabCheckType.GpoApplies or LabCheckType.GpoNotApplies or LabCheckType.ResultantSetting:
+                        return Skip(T("la stratégie résultante se juge dans SMAD-X (exportez le domaine), ou avec gpresult sur le poste",
+                                      "the resultant policy is judged in SMAD-X (export the domain), or with gpresult on the workstation"));
                     case LabCheckType.DelegationExists:
                         var holder = Find(objects, check.Target) ?? throw new InvalidOperationException(check.Target);
                         return Should($"Test-SmadxAce {Dn(holder, suffix)} {Q(check.Trustee)} @({Q(check.RightCategory.ToString())})", true,

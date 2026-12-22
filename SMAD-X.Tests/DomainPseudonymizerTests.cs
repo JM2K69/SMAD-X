@@ -70,6 +70,7 @@ public class DomainPseudonymizerTests
             GpoWmiQuery = "SELECT * FROM Win32_ComputerSystem WHERE Name LIKE 'PC-JDUPONT%'"
         });
         ou.LinkedGPOs.Add("GPO-Postes-Compta");
+        ou.SetEnforced("GPO-Postes-Compta", true);
         // Les GPO d'un vrai AD se nomment par leur GUID dans leur DN
         var added = Find(domain, "GPO-Postes-Compta");
         added.DistinguishedName = "CN={0A1B2C3D-4E5F-4A6B-8C7D-9E0F1A2B3C4D}," + added.Parent!.DistinguishedName;
@@ -236,6 +237,7 @@ public class DomainPseudonymizerTests
         var gpo = Flatten(domain).Single(o => o.Type == ADObjectType.Policy && o.GpoLocalAdmins is { Count: > 0 });
         Assert.Equal([group.Name], gpo.GpoLocalAdmins);
         Assert.Equal([gpo.Name], ou.LinkedGPOs);
+        Assert.Equal([gpo.Name], ou.EnforcedGPOs);
         Assert.Matches("^CN=\\{[0-9A-F-]{36}\\},CN=Policies,CN=System,DC=entreprise,DC=local$", gpo.DistinguishedName);
         Assert.DoesNotContain("0A1B2C3D", gpo.DistinguishedName);
 

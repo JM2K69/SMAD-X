@@ -140,6 +140,61 @@ public class GroupPolicyEffectsTests
         Assert.Equal(["Refus invités", "Refus Tier 0", "Default Domain Policy"], policies.Applied(pc2).Select(g => g.Name));
     }
 
+    /// <summary>
+    /// L'ordre de l'onglet « Group Policy Inheritance » d'un vrai domaine durci par HardenAD : les liens « Enforced » du
+    /// domaine d'abord, puis ceux de l'OU, puis les liens ordinaires du domaine.
+    /// </summary>
+    [Fact]
+    public void AnEnforcedLinkOfTheDomain_ComesBeforeTheLinksOfTheOu()
+    {
+        var domain = new ADDataService().CreateFreshDomainStructure("corp.local");
+        var policies = Flatten(domain).First(ADValidationService.IsPoliciesContainer);
+        foreach (var name in new[] { "HAD-UAC-Enabled", "HAD-NTLM-Disabled", "LAPS - CLI", "GPO1", "GPO2" })
+            Add(policies, new ADObject(name, ADObjectType.Policy));
+        var ou = Add(domain, new ADObject("OADUC Tests", ADObjectType.OrganizationalUnit) { LinkedGPOs = ["GPO1", "GPO2"] });
+        domain.LinkedGPOs = ["Default Domain Policy", "HAD-UAC-Enabled", "HAD-NTLM-Disabled", "LAPS - CLI"];
+        domain.SetEnforced("HAD-NTLM-Disabled", true);
+        domain.SetEnforced("HAD-UAC-Enabled", true);
+        var pc = Add(ou, new ADObject("PC-1", ADObjectType.Computer));
+
+        Assert.Equal(["HAD-UAC-Enabled", "HAD-NTLM-Disabled", "GPO1", "GPO2", "Default Domain Policy", "LAPS - CLI"],
+            new AuditContext(domain, Now).Policies.Applied(pc).Select(g => g.Name));
+    }
+
+    [Fact]
+    public void BetweenEnforcedLinks_TheHighestContainerWins()
+    {
+        var (domain, postes, compta) = TwoLevels();
+        var pc = Add(compta, new ADObject("PC-2", ADObjectType.Computer));
+        var administrator = Find(domain, "Administrator");
+        IEnumerable<string> Denied() => new AuditContext(domain, Now).Policies.LogonDeniedBy(administrator, pc).Select(g => g.Name);
+
+        Assert.Empty(Denied());
+        // Appliquée sur l'OU parente, la GPO n'est plus remplacée par celle de l'OU Compta, même appliquée elle aussi
+        postes.SetEnforced("Refus Tier 0", true);
+        Assert.Equal(["Refus Tier 0"], Denied());
+        compta.SetEnforced("Refus invités", true);
+        Assert.Equal(["Refus Tier 0"], Denied());
+        postes.SetEnforced("Refus Tier 0", false);
+        Assert.Empty(Denied());
+    }
+
+    [Fact]
+    public void UnlinkingAGpo_ForgetsThatItsLinkWasEnforced()
+    {
+        var (_, postes, _) = TwoLevels();
+        postes.SetEnforced("refus tier 0", true);
+        Assert.Equal("Refus Tier 0 (Enforced)", postes.LinkLabel("Refus Tier 0"));
+
+        Assert.True(postes.Unlink("Refus Tier 0"));
+        postes.LinkedGPOs.Add("Refus Tier 0");
+
+        Assert.False(postes.IsEnforced("Refus Tier 0"));
+        Assert.Null(postes.EnforcedGPOs);
+        postes.SetEnforced("GPO absente", true);
+        Assert.Null(postes.EnforcedGPOs);
+    }
+
     [Fact]
     public void AWmiFilter_SkipsAComputerOfUnknownType()
     {

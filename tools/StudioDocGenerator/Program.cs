@@ -187,6 +187,20 @@ foreach (var (culture, lang) in new[] { ("fr-FR", "fr"), ("en-US", "en") })
     foreach (var item in realAd.Labs.Where(l => l.Lab.Category == "attack-paths").Take(3)) item.IsSelected = true;
     Capture(new RealAdWindow { DataContext = realAd, Width = 900, Height = 660 }, Out("studio-real-ad"));
 
+    // L'assistant « Exercice de script PowerShell », corrigé essayé pour de vrai. Le corrigé montré est une commande déjà
+    // donnée en exemple dans la documentation, pas celui d'un modèle
+    var script = new ScriptLabViewModel(dialogs, seed: 12)
+    {
+        Title = T(culture, "Les comptes désactivés", "Disabled accounts"),
+        Statement = T(culture, "Écrivez un script `reponse.ps1` qui renvoie les comptes utilisateurs désactivés du domaine chargé, avec la seule propriété `Name`.\n\nIl ne change rien dans le domaine. Il sera essayé sur un domaine que vous ne connaissez pas.",
+                               "Write a script `answer.ps1` that returns the disabled user accounts of the loaded domain, with the `Name` property only.\n\nIt changes nothing in the domain. It will be tried on a domain you do not know."),
+        Solution = "Get-ADUser -Filter 'Enabled -eq $false' |\n    Select-Object Name"
+    };
+    Capture(new ScriptLabWindow { DataContext = script, Width = 1140, Height = 800 }, Out("studio-script-domain"));
+    var trying = script.TryCommand.ExecuteAsync(null);
+    while (!trying.IsCompleted) { Dispatcher.UIThread.RunJobs(); Thread.Sleep(50); }
+    Capture(new ScriptLabWindow { DataContext = script, Width = 1140, Height = 800 }, Out("studio-script-lab"));
+
     Console.WriteLine($"{lang} : captures de Studio dans {outDir}");
 }
 

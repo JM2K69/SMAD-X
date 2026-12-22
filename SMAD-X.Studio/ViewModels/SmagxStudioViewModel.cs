@@ -10,6 +10,7 @@ using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SMADX.Models;
+using SMADX.Services;
 using SMADX.Services.Labs;
 using SMAGX.Labs;
 
@@ -627,6 +628,15 @@ namespace SMADX.Studio.ViewModels
             File.WriteAllText(path, GradesCsv(), new UTF8Encoding(true));
             _status(string.Format(Text["Status.Saved"], Path.GetFileName(path)));
         }
+
+        private MoodleViewModel? _moodle;
+
+        /// <summary>L'aller-retour avec un devoir Moodle : ZIP des travaux remis, feuille d'évaluation, comptes rendus.</summary>
+        public MoodleViewModel Moodle => _moodle ??= new MoodleViewModel(_dialogs, new MoodleSource(
+            SmagxSubmission.FileExtension, () => Project?.SubmissionsFolder, paths => AddSubmissions(paths),
+            () => _graded.Where(r => r.Graded).Select(r => new MoodleCopy(r.Path, r.Student, r.Scaled(Scale), r.Submission?.SavedAt ?? DateTime.MinValue, r.ToReview, r.Marks?.Comment)).ToList(),
+            (copy, pdf) => ADDocumentReportService.MarkdownToPdf(SmagxClassGrader.StudentReport(Lab, _graded.First(r => r.Path == copy), EditCulture, Scale), pdf),
+            () => Lab.Id, () => Scale, () => EditCulture, message => _status(message)));
 
         [RelayCommand]
         private async Task ExportMoodleAsync()

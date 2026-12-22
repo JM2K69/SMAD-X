@@ -29,6 +29,7 @@
   <ItemGroup>
     <None Include="..\Samples\AttackPaths\**\*.smad-x.json" LinkBase="Samples\AttackPaths" CopyToOutputDirectory="PreserveNewest" />
     <None Include="Fidelity\*.smad-x.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Fidelity\ad-cmdlets.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

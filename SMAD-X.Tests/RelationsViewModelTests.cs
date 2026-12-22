@@ -27,6 +27,36 @@ public class RelationsViewModelTests
     }
 
     [Fact]
+    public void AGpoLink_IsAddedEnforced_ThenSwitchedFromTheList()
+    {
+        var domain = new ADDataService().CreateFreshDomainStructure("corp.local");
+        var ou = Add(domain, new ADObject("Postes", ADObjectType.OrganizationalUnit));
+        var vm = new RelationsViewModel(domain);
+        vm.SelectedOuNode = Nodes(vm.OuTreeRoots).Single(n => n.AdObjectRef == ou);
+        vm.GpoLinkGpo = "Default Domain Policy";
+        vm.GpoLinkEnforced = true;
+
+        vm.AddGpoLinkCommand.Execute(null);
+
+        var entry = vm.GpoLinks.Single(l => l.Source == "Postes");
+        Assert.True(entry.Enforced);
+        Assert.Equal(["Default Domain Policy"], ou.Enforced());
+        Assert.False(vm.GpoLinkEnforced);
+
+        entry.Enforced = false;
+        Assert.Null(ou.EnforcedGPOs);
+        Assert.Contains("ordinaire", vm.StatusMessage);
+
+        entry.Enforced = true;
+        vm.SelectedGpoLink = entry;
+        vm.RemoveGpoLinkCommand.Execute(null);
+        Assert.Empty(ou.LinkedGPOs);
+        Assert.Null(ou.EnforcedGPOs);
+
+        static IEnumerable<GpoTargetNode> Nodes(IEnumerable<GpoTargetNode> roots) => roots.SelectMany(n => Nodes(n.Children).Prepend(n));
+    }
+
+    [Fact]
     public void AUniversalGroup_CannotGoIntoAGlobalGroup()
     {
         var domain = new ADDataService().CreateSampleStructure();

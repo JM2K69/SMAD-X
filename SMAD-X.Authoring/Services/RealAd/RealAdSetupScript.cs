@@ -115,18 +115,8 @@ namespace SMADX.Services.RealAd
             }
         }
 
-        /// <summary>Une chaîne PowerShell entre apostrophes ; les apostrophes typographiques aussi sont doublées.</summary>
-        public static string Q(string? value)
-        {
-            var text = value ?? "";
-            var sb = new StringBuilder("'");
-            foreach (var c in text)
-            {
-                sb.Append(c);
-                if (c is '\'' or '‘' or '’' or '‚' or '‛') sb.Append(c);
-            }
-            return sb.Append('\'').ToString();
-        }
+        /// <inheritdoc cref="PowerShellText.Quote"/>
+        public static string Q(string? value) => PowerShellText.Quote(value);
 
         private sealed class Script(RealAdScenario sc)
         {
@@ -226,7 +216,7 @@ namespace SMADX.Services.RealAd
                 L("Set-StrictMode -Version 2.0");
                 L("$ErrorActionPreference = 'Stop'");
                 L("Import-Module ActiveDirectory");
-                if (sc.Objects.Any(o => o.Type == ADObjectType.Policy || o.AddGpoLinks.Count > 0)) L("Import-Module GroupPolicy");
+                if (sc.Objects.Any(o => o.Type == ADObjectType.Policy || o.AddGpoLinks.Count > 0 || o.EnforceGpoLinks.Count > 0 || o.GpoLinkOrder != null || o.BlockGpoInheritance)) L("Import-Module GroupPolicy");
                 L("$script:Cmdlet = $PSCmdlet");
                 L("$domain     = Get-ADDomain");
                 L("$DomainDN   = $domain.DistinguishedName");
@@ -334,6 +324,19 @@ namespace SMADX.Services.RealAd
                 L("    $acl.SetOwner($sid)");
                 L("    Set-Acl -Path \"AD:\\$Target\" -AclObject $acl");
                 L("}");
+                if (sc.Objects.Any(o => o.GpoAppliesTo != null || o.GpoReadableBy.Count > 0))
+                {
+                    L(T("# Filtrage de sécurité : le nom du mandataire est traduit de son SID, dans la langue du contrôleur",
+                        "# Security filtering: the principal's name is translated from its SID, in the language of the controller"));
+                    L("function Set-SmadxGpoPermission([string]$Gpo, [string]$Name, [string]$Level) {");
+                    L("    $p = Get-SmadxPrincipal $Name");
+                    L("    $sid = New-Object System.Security.Principal.SecurityIdentifier([string]$p.objectSid)");
+                    L("    $account = $sid.Translate([System.Security.Principal.NTAccount]).Value");
+                    L("    $class = if ($p.DistinguishedName) { [string](Get-ADObject -Identity $p.DistinguishedName).ObjectClass } else { 'group' }");
+                    L("    $type = if ($class -eq 'user') { 'User' } elseif ($class -eq 'computer') { 'Computer' } else { 'Group' }");
+                    L("    [void](Set-GPPermission -Name $Gpo -TargetName $account -TargetType $type -PermissionLevel $Level -Replace -Confirm:$false)");
+                    L("}");
+                }
                 L("function Add-SmadxMember([string]$Group, [string]$Member) {");
                 L("    $g = Get-SmadxPrincipal $Group; $m = Get-SmadxPrincipal $Member");
                 L("    $members = @((Get-ADObject -Identity $g.DistinguishedName -Properties member).member)");
@@ -504,7 +507,7 @@ namespace SMADX.Services.RealAd
                 var gpos = news.Where(o => o.Type == ADObjectType.Policy).ToList();
                 if (gpos.Count > 0)
                 {
-                    Section("Objets de stratégie de groupe (vides)", "Group Policy objects (empty)");
+                    Section("Objets de stratégie de groupe", "Group Policy objects");
                     foreach (var o in gpos)
                     {
                         L($"Invoke-Step {Q(T("Créer la GPO ", "Create GPO ") + o.Name)} {{");
@@ -513,6 +516,14 @@ namespace SMADX.Services.RealAd
                         L("}");
                     }
                 }
+
+                foreach (var o in sc.Objects.Where(o => o.GpoSettings.Count > 0))
+                    foreach (var (id, value) in o.GpoSettings)
+                        if (GpoSettings.Find(id) is { } setting)
+                        {
+                            var data = setting.ToRegistry(value);
+                            L($"Invoke-Step {Q($"{o.Name} : {setting.Name.Resolve(sc.French ? "fr-FR" : "en-US")}")} {{ [void](Set-GPRegistryValue -Name {Q(o.Name)} -Key {Q($@"{setting.Hive}\{setting.Key}")} -ValueName {Q(setting.ValueName)} -Type {setting.RegistryType} -Value {(setting.RegistryType == "DWord" ? data : Q(data))}) }}");
+                        }
 
                 var psos = news.Where(o => o.Type == ADObjectType.PasswordSettingsObject).ToList();
                 if (psos.Count > 0)
@@ -563,11 +574,28 @@ namespace SMADX.Services.RealAd
                     foreach (var o in accounts) AccountOptions(o);
                 }
 
-                var links = sc.Objects.Where(o => o.AddGpoLinks.Count > 0).ToList();
+                // Après les groupes : le filtrage de sécurité en nomme
+                var filtered = sc.Objects.Where(o => o.GpoAppliesTo != null || o.GpoReadableBy.Count > 0).ToList();
+                if (filtered.Count > 0)
+                {
+                    Section("Filtrage de sécurité des GPO", "Security filtering of the GPOs");
+                    foreach (var o in filtered)
+                    {
+                        const string everyone = "Authenticated Users";
+                        void Allow(string name, string level) => L($"Invoke-Step {Q($"{o.Name} : {name} ({level})")} {{ Set-SmadxGpoPermission {Q(o.Name)} {Q(name)} '{level}' }}");
+                        foreach (var name in o.GpoAppliesTo ?? []) Allow(name, "GpoApply");
+                        foreach (var name in o.GpoReadableBy) Allow(name, "GpoRead");
+                        // Une GPO neuve s'applique à tous : retiré en dernier, sauf s'il garde un droit
+                        if (o.GpoAppliesTo != null && !o.GpoAppliesTo.Concat(o.GpoReadableBy).Contains(everyone, StringComparer.OrdinalIgnoreCase)) Allow(everyone, "None");
+                    }
+                }
+
+                var links = sc.Objects.Where(o => o.AddGpoLinks.Count > 0 || o.EnforceGpoLinks.Count > 0 || o.GpoLinkOrder != null || o.BlockGpoInheritance).ToList();
                 if (links.Count > 0)
                 {
                     Section("Liens des GPO", "GPO links");
                     foreach (var o in links)
+                    {
                         foreach (var gpo in o.AddGpoLinks)
                         {
                             L($"Invoke-Step {Q($"{gpo} → {(o.RelativeDn == "" ? "domaine" : o.RelativeDn)}")} {{");
@@ -577,6 +605,15 @@ namespace SMADX.Services.RealAd
                             L("    }");
                             L("}");
                         }
+                        foreach (var gpo in o.EnforceGpoLinks)
+                            L($"Invoke-Step {Q($"{gpo} → {(o.RelativeDn == "" ? "domaine" : o.RelativeDn)} (Enforced)")} {{ [void](Set-GPLink -Name {Q(gpo)} -Target {Dn(o)} -Enforced Yes) }}");
+                        var where = o.RelativeDn == "" ? T("domaine", "domain") : o.RelativeDn;
+                        if (o.GpoLinkOrder is { } order)
+                            for (var i = 0; i < order.Count; i++)
+                                L($"Invoke-Step {Q($"{order[i]} → {where} ({T("ordre", "order")} {i + 1})")} {{ [void](Set-GPLink -Name {Q(order[i])} -Target {Dn(o)} -Order {i + 1}) }}");
+                        if (o.BlockGpoInheritance)
+                            L($"Invoke-Step {Q(T($"Bloquer l'héritage des GPO sur {where}", $"Block GPO inheritance on {where}"))} {{ [void](Set-GPInheritance -Target {Dn(o)} -IsBlocked Yes) }}");
+                    }
                 }
 
                 var subjects = sc.Objects.Where(o => o.Type == ADObjectType.PasswordSettingsObject && o.PsoAppliesTo.Count > 0).ToList();

@@ -14,12 +14,16 @@ namespace SMADX.Studio.ViewModels
         /// formateur peut aussi garder le domaine tel quel. Le fichier d'origine ne change pas.
         /// </summary>
         /// <param name="title">Titre tiré du nom du fichier.</param>
-        private async Task<(ADRootDocument Document, string Title)> ProtectRealDomainAsync(ADRootDocument document, string title)
+        private Task<(ADRootDocument Document, string Title)> ProtectRealDomainAsync(ADRootDocument document, string title) =>
+            ProtectRealDomainAsync(_dialogs, document, title, EditCulture);
+
+        internal static async Task<(ADRootDocument Document, string Title)> ProtectRealDomainAsync(IStudioDialogs dialogs, ADRootDocument document, string title, string culture)
         {
+            var text = StudioText.Instance;
             if (!DomainPseudonymizer.NeedsPseudonymization(document.Domain)) return (document, title);
-            var pseudonymize = await _dialogs.ConfirmAsync(
-                Text.T("Domaine tiré d'un vrai Active Directory", "Domain exported from a real Active Directory"),
-                Text.T("Ce domaine vient de l'export d'un vrai Active Directory et n'a pas été pseudonymisé. Il contient les noms des personnes, " +
+            var pseudonymize = await dialogs.ConfirmAsync(
+                text.T("Domaine tiré d'un vrai Active Directory", "Domain exported from a real Active Directory"),
+                text.T("Ce domaine vient de l'export d'un vrai Active Directory et n'a pas été pseudonymisé. Il contient les noms des personnes, " +
                        "les descriptions telles qu'elles ont été saisies (téléphones, parfois des mots de passe), le nom du domaine et la carte " +
                        "de ses chemins d'attaque. Le sujet de l'exercice l'enverrait à chaque apprenant.\n\n" +
                        "Pseudonymiser remplace les noms, les descriptions et les DN par des pseudonymes. Les objets intégrés, les appartenances, " +
@@ -29,10 +33,10 @@ namespace SMADX.Studio.ViewModels
                        "The lab's subject would send it to every learner.\n\n" +
                        "Pseudonymizing replaces names, descriptions and DNs with pseudonyms. Built-in objects, memberships, permissions and " +
                        "dates stay: the audit and the attack paths do not change. The original file is not modified."),
-                Text.T("Pseudonymiser", "Pseudonymize"),
-                Text.T("Garder les vrais noms", "Keep the real names"));
+                text.T("Pseudonymiser", "Pseudonymize"),
+                text.T("Garder les vrais noms", "Keep the real names"));
             if (!pseudonymize) return (document, title);
-            var pseudonymized = DomainPseudonymizer.Pseudonymize(document, EditCulture).Document;
+            var pseudonymized = DomainPseudonymizer.Pseudonymize(document, culture).Document;
             return (pseudonymized, pseudonymized.Domain.Name.Split('.')[0]);
         }
     }

@@ -84,8 +84,8 @@ namespace SMADX.Studio
                 export-subject : le sujet à distribuer, sans indices (examen) ni corrigé (questions) ; dans le dossier
                 2-a-distribuer de l'exercice, ou dans --out.
                 --exam-check: allows Check during the exam (objectives met, no score). / autorise « Vérifier » pendant l'examen.
-                --exam-close audit,fixes,paths,comparison: tools closed during the exam (all open by default).
-                --exam-close audit,fixes,paths,comparison : outils fermés pendant l'examen (tous ouverts par défaut).
+                --exam-close audit,fixes,paths,comparison,rsop,powershell: tools closed during the exam (all open by default).
+                --exam-close audit,fixes,paths,comparison,rsop,powershell : outils fermés pendant l'examen (tous ouverts par défaut).
                 grade: grades the learners' submissions with your copy of the lab (with the answer key); + met, ~ in part,
                 - not met, ? to grade by hand in Studio. With a lab folder, the submissions of 3-submissions are graded and
                 every result is written to 4-results; otherwise --csv, --moodle (Moodle grade import), --reports (one PDF
@@ -621,7 +621,9 @@ namespace SMADX.Studio
                                     "fixes" => LabTools.FixGuidance,
                                     "paths" => LabTools.AttackPaths,
                                     "comparison" => LabTools.Comparison,
-                                    _ => throw new CliException($"--exam-close: « {tool} » is not audit, fixes, paths or comparison.")
+                                    "rsop" => LabTools.ResultantPolicy,
+                                    "powershell" => LabTools.PowerShell,
+                                    _ => throw new CliException($"--exam-close: « {tool} » is not audit, fixes, paths, comparison, rsop or powershell.")
                                 };
                             break;
                         case "--csv": options.Csv = Value("--csv"); break;

@@ -228,8 +228,8 @@ namespace SMADX.Services.RealAd
             L();
             L(T("## Ce qu'un vrai domaine ne reproduit pas", "## What a real domain does not reproduce"));
             L();
-            L(T("Un script ne recule pas une date (mot de passe ancien, compte dormant), et sessions, administrateurs locaux, paramètres de GPO et silos ne sont pas dans l'AD. Les ordinateurs des exercices ne sont que des comptes.",
-                "A script cannot move a date back (old password, dormant account), and sessions, local administrators, GPO settings and silos are not in AD. The labs' computers are accounts only."));
+            L(T("Un script ne recule pas une date (mot de passe ancien, compte dormant), et sessions, administrateurs locaux, ouvertures de session refusées par GPO et silos ne sont pas reproduits. Les autres paramètres de GPO, le filtrage de sécurité et l'héritage bloqué le sont. Les ordinateurs des exercices ne sont que des comptes.",
+                "A script cannot move a date back (old password, dormant account), and sessions, local administrators, logons denied by GPO and silos are not reproduced. The other GPO settings, the security filtering and blocked inheritance are. The labs' computers are accounts only."));
             L();
             foreach (var lab in sc.Labs)
             {

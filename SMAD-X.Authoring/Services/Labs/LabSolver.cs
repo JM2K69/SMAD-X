@@ -88,7 +88,7 @@ namespace SMADX.Services.Labs
             foreach (var objective in lab.Objectives.Where(o => !o.Guard))
             {
                 var before = JsonSerializer.Serialize(document, options);
-                if (!Satisfy(objective.Check, document.Domain, now)) continue;
+                if (!Satisfy(objective.Check, document.Domain, now, lab.Objectives.Select(o => o.Check).ToList())) continue;
                 if (GuardBroken(document.Domain))
                 {
                     document = JsonSerializer.Deserialize<ADRootDocument>(before, options)!;
@@ -141,6 +141,9 @@ namespace SMADX.Services.Labs
                         break;
                     case LabCheckType.GroupScopeIs or LabCheckType.GroupCategoryIs:
                         Want(c.Object, ADObjectType.Group);
+                        break;
+                    case LabCheckType.GpoApplies:
+                        Want(c.Object, ADObjectType.Policy);
                         break;
                     case LabCheckType.GpoLinked:
                         Want(c.Object, ADObjectType.Policy);
@@ -215,7 +218,7 @@ namespace SMADX.Services.Labs
         }
 
         /// <summary>Atteint directement un objectif déclaratif ; faux s'il est déjà atteint ou ne se fait pas ainsi.</summary>
-        private static bool Satisfy(LabCheck check, ADObject domain, DateTime now)
+        private static bool Satisfy(LabCheck check, ADObject domain, DateTime now, IReadOnlyList<LabCheck> all)
         {
             var c = new AuditContext(domain, now);
             ADObject? Find(string? name, ADObjectType? type = null) => name == null ? null
@@ -277,9 +280,115 @@ namespace SMADX.Services.Labs
                     if (pso.PSOAppliesTo.Contains(appliesTo.Name, StringComparer.OrdinalIgnoreCase)) return false;
                     pso.PSOAppliesTo.Add(appliesTo.Name);
                     return true;
+                case LabCheckType.GpoApplies or LabCheckType.GpoNotApplies or LabCheckType.ResultantSetting when !LabGrader.IsMet(check, domain, now):
+                    return SatisfyPolicy(check, domain, now, all);
                 default:
                     return false;
             }
+        }
+
+        /// <summary>
+        /// Stratégie résultante : lève un à un les refus qui empêchent la GPO de s'appliquer (lien, filtrage, lecture, filtre
+        /// WMI, héritage bloqué), ou fait passer devant celle qui donne la valeur attendue. Faux si l'objectif reste manqué :
+        /// le formateur le fait alors dans SMAD-X.
+        /// </summary>
+        private static bool SatisfyPolicy(LabCheck check, ADObject domain, DateTime now, IReadOnlyList<LabCheck> all)
+        {
+            var c = new AuditContext(domain, now);
+            ADObject? Find(string? name, ADObjectType type) => c.Objects.FirstOrDefault(o => o.Type == type && string.Equals(o.Name, name, StringComparison.OrdinalIgnoreCase));
+            var user = Find(check.Target, ADObjectType.User);
+            if (Find(user == null ? check.Target : check.Computer, ADObjectType.Computer) is not { } computer) return false;
+            var target = user ?? computer;
+            List<GpoLinkResult> Links(ADObject gpo)
+            {
+                var report = new AuditContext(domain, now).Policies.Resultant(computer, user);
+                return (user != null ? report.UserLinks : report.ComputerLinks).Where(l => l.Gpo == gpo).ToList();
+            }
+
+            void MakeApply(ADObject gpo)
+            {
+                for (var i = 0; i < 6; i++)
+                {
+                    var links = Links(gpo);
+                    if (links.Any(l => l.Applies)) return;
+                    if (links.Count == 0)
+                    {
+                        for (var holder = target.Parent; holder != null; holder = holder.Parent)
+                            if (holder.Type is ADObjectType.OrganizationalUnit or ADObjectType.Domain)
+                            {
+                                holder.LinkedGPOs.Add(gpo.Name);
+                                break;
+                            }
+                        continue;
+                    }
+                    switch (links[0].Refusal)
+                    {
+                        case GpoRefusal.InheritanceBlocked:
+                            links[0].Holder.SetEnforced(gpo.Name, true);
+                            break;
+                        case GpoRefusal.SecurityFiltering:
+                            gpo.GpoAppliesTo!.Add(target.Name);
+                            break;
+                        case GpoRefusal.ComputerCannotRead:
+                            (gpo.GpoReadableBy ??= new()).Add("Domain Computers");
+                            break;
+                        case GpoRefusal.WmiFilter:
+                            gpo.GpoComputerFilter = null;
+                            gpo.GpoWmiQuery = null;
+                            break;
+                    }
+                }
+            }
+
+            void MakeNotApply(ADObject gpo)
+            {
+                // Un autre objectif veut cette GPO pour quelqu'un d'autre : c'est le filtrage de sécurité qui les sépare
+                var wanted = all.Where(x => x.Type == LabCheckType.GpoApplies && string.Equals(x.Object, gpo.Name, StringComparison.OrdinalIgnoreCase))
+                    .Select(x => Find(x.Target, ADObjectType.User) ?? Find(x.Target, ADObjectType.Computer)).OfType<ADObject>().Where(x => x != target).ToList();
+                if (wanted.Count > 0)
+                {
+                    gpo.GpoAppliesTo = new(wanted.Select(w => w.MemberOf.FirstOrDefault(g => c.EffectiveGroups(target).All(x => !string.Equals(x.Name, g, StringComparison.OrdinalIgnoreCase))) ?? w.Name).Distinct(StringComparer.OrdinalIgnoreCase));
+                    if (wanted.Any(w => w.Type == ADObjectType.User) && gpo.GpoReadableBy == null) gpo.GpoReadableBy = ["Domain Computers"];
+                    return;
+                }
+                foreach (var link in Links(gpo).Where(l => l.Applies))
+                    if (!link.Enforced && target.Parent is { Type: ADObjectType.OrganizationalUnit } ou && link.Holder != ou) ou.BlockGpoInheritance = true;
+                    else link.Holder.Unlink(gpo.Name);
+            }
+
+            switch (check.Type)
+            {
+                case LabCheckType.GpoApplies when Find(check.Object, ADObjectType.Policy) is { } gpo:
+                    MakeApply(gpo);
+                    break;
+                case LabCheckType.GpoNotApplies when Find(check.Object, ADObjectType.Policy) is { } gpo:
+                    MakeNotApply(gpo);
+                    break;
+                case LabCheckType.ResultantSetting when check.Setting is { } setting:
+                    ADObject? Winner() => new AuditContext(domain, now).Policies.Resultant(computer, user).Setting(setting)?.Winner;
+                    if (check.Value == null)
+                    {
+                        if (Winner() is { } unwanted) MakeNotApply(unwanted);
+                        break;
+                    }
+                    var carrier = c.Objects.FirstOrDefault(o => o.Type == ADObjectType.Policy && string.Equals(o.GpoSettings?.GetValueOrDefault(setting), check.Value, StringComparison.OrdinalIgnoreCase));
+                    if (carrier == null)
+                    {
+                        // Aucune GPO ne donne la valeur : celle qui l'emporte change d'avis, sinon une GPO déjà appliquée la reçoit
+                        var report = c.Policies.Resultant(computer, user);
+                        var editable = Winner() ?? (GpoSettings.Find(setting)?.Side == GpoSettingSide.User ? report.UserLinks : report.ComputerLinks)
+                            .FirstOrDefault(l => l.Applies && !l.Gpo.Name.StartsWith("Default Domain", StringComparison.OrdinalIgnoreCase))?.Gpo;
+                        if (editable != null) (editable.GpoSettings ??= new(StringComparer.Ordinal))[setting] = check.Value;
+                        break;
+                    }
+                    MakeApply(carrier);
+                    // Battue par une GPO de la même OU : l'ordre des liens suffit
+                    while (Winner() is { } rival && rival != carrier && Links(carrier).FirstOrDefault(l => l.Applies)?.Holder is { } holder
+                           && holder.LinkedGPOs.IndexOf(rival.Name) is >= 0 and var above && above < holder.LinkedGPOs.IndexOf(carrier.Name) && holder.MoveLink(carrier.Name, true)) { }
+                    if (Winner() != carrier && Links(carrier).FirstOrDefault(l => l.Applies) is { } losing) losing.Holder.SetEnforced(carrier.Name, true);
+                    break;
+            }
+            return LabGrader.IsMet(check, domain, now);
         }
 
         /// <summary>Nom du droit d'une délégation, comme l'import les nomme.</summary>
@@ -386,7 +495,7 @@ namespace SMADX.Services.Labs
                 case "TIER-02":
                     var unlinked = false;
                     foreach (var container in c.Objects.Where(x => x.Type is ADObjectType.OrganizationalUnit or ADObjectType.Domain && TierLevel(x) < TierLevel(o)))
-                        unlinked |= container.LinkedGPOs.Remove(o.Name);
+                        unlinked |= container.Unlink(o.Name);
                     return unlinked;
                 // Une délégation confiée à un tier inférieur, ou un administrateur local d'un tier inférieur : on la retire
                 case "TIER-03":

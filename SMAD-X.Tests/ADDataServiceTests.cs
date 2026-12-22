@@ -211,6 +211,7 @@ public class ADDataServiceTests
         var root = BuildSmallDomain();
         Find(root, "jdoe").MemberOf.Add("Helpdesk");
         Find(root, "Corp").LinkedGPOs.Add("GPO-Workstations");
+        Find(root, "Corp").SetEnforced("GPO-Workstations", true);
         Find(root, "Corp").Delegations.Add(new ADDelegation
         {
             TrusteeName = "Helpdesk",
@@ -233,6 +234,8 @@ public class ADDataServiceTests
         Assert.Equal(["Helpdesk"], jdoe.MemberOf);
         Assert.Same(Find(loaded.Domain, "Corp"), jdoe.Parent);
         Assert.Equal(["GPO-Workstations"], Find(loaded.Domain, "Corp").LinkedGPOs);
+        Assert.Equal(["GPO-Workstations"], Find(loaded.Domain, "Corp").EnforcedGPOs);
+        Assert.Null(loaded.Domain.EnforcedGPOs);
         Assert.Equal(RightCategory.PasswordReset, Assert.Single(Find(loaded.Domain, "Corp").Delegations).RightCategory);
         Assert.Equal("Default-First-Site-Name", Assert.Single(loaded.SitesTopology!.Sites).Name);
     }

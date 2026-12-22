@@ -1650,6 +1650,45 @@ public class StudioTests
         Assert.True(File.Exists(MarksKey.Local().FilePath)); // exercice enregistré seul : la clé locale (dossier de test)
     }
 
+    /// <summary>Un devoir Moodle de bout en bout : le ZIP entre, la note et le compte rendu repartent au bon participant.</summary>
+    [Fact]
+    public async Task Moodle_TheZipComesIn_TheGradesAndTheReportsGoBack()
+    {
+        var (vm, dialogs, lou) = await ExamWithAWrittenAnswer();
+        vm.ClearSubmissionsCommand.Execute(null);
+        await vm.Moodle.CreateWorksheetCommand.ExecuteAsync(null);
+        Assert.Equal(StudioText.Instance["Moodle.NoParticipant"], vm.Status);
+
+        var work = TempDir();
+        var zip = Path.Combine(work, "devoir.zip");
+        using (var archive = System.IO.Compression.ZipFile.Open(zip, System.IO.Compression.ZipArchiveMode.Create))
+        {
+            System.IO.Compression.ZipFileExtensions.CreateEntryFromFile(archive, lou, "Lou Petit_77_assignsubmission_file_/copie" + LabSubmissionService.FileExtension);
+            archive.CreateEntry("Noa Roux_78_assignsubmission_file_/lisez-moi.txt");
+        }
+        dialogs.OpenPath = zip;
+        await vm.Moodle.AddZipCommand.ExecuteAsync(null);
+        var row = Assert.Single(vm.Submissions);
+        Assert.Equal(Path.Combine(work, "devoir"), Path.GetDirectoryName(row.Graded.Path)); // sans dossier d'exercice : à côté du ZIP
+
+        var sheet = Path.Combine(work, "notes.csv");
+        File.WriteAllText(sheet, "Identifiant,\"Nom complet\",Note,\"Note maximale\"\n\"Participant 77\",\"Lou Petit\",,20\n\"Participant 78\",\"Noa Roux\",,20\n");
+        dialogs.OpenPath = sheet;
+        dialogs.SavePath = Path.Combine(work, "remplie.csv");
+        await vm.Moodle.FillWorksheetCommand.ExecuteAsync(null);
+        var grade = row.Graded.Scaled(20).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
+        Assert.Contains($"\"Lou Petit\",{grade},20", File.ReadAllText(dialogs.SavePath));
+        Assert.Contains("Noa Roux", vm.Status); // sans copie
+        Assert.Contains(string.Format(StudioText.Instance["Moodle.Provisional"], 1), vm.Status); // une réponse reste à noter
+
+        dialogs.SavePath = Path.Combine(work, "retours.zip");
+        await vm.Moodle.ExportFeedbackCommand.ExecuteAsync(null);
+        using var feedback = System.IO.Compression.ZipFile.OpenRead(dialogs.SavePath);
+        var entry = Assert.Single(feedback.Entries);
+        Assert.StartsWith("Lou Petit_77_assignfeedback_file_", entry.FullName);
+        Assert.True(entry.Length > 1000);
+    }
+
     [Fact]
     public async Task ExportReports_GoesOn_WhenOneReportFails_AndNamesIt()
     {

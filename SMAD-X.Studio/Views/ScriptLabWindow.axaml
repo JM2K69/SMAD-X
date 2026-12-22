@@ -1,0 +1,194 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:SMADX.Studio.ViewModels"
+        xmlns:labs="using:SMADX.Services.ScriptLabs"
+        x:Class="SMADX.Studio.Views.ScriptLabWindow"
+        x:DataType="vm:ScriptLabViewModel"
+        x:Name="Root"
+        Title="{Binding [Script.Title], Source={StaticResource S}}"
+        Width="1180" Height="800" MinWidth="980" MinHeight="600"
+        WindowStartupLocation="CenterOwner"
+        Icon="avares://SMAD-X.Studio/Assets/icone.ico">
+
+    <Window.Styles>
+        <!-- Les cases d'une ligne d'objet : serrées, pour en voir beaucoup -->
+        <Style Selector="ListBox.objects ListBoxItem">
+            <Setter Property="Padding" Value="8,2"/>
+        </Style>
+        <Style Selector="ListBox.objects TextBox">
+            <Setter Property="MinHeight" Value="30"/>
+            <Setter Property="Padding" Value="8,4"/>
+            <Setter Property="Margin" Value="0,0,6,0"/>
+        </Style>
+        <Style Selector="ListBox.objects ComboBox">
+            <Setter Property="MinHeight" Value="30"/>
+            <Setter Property="Padding" Value="8,4"/>
+            <Setter Property="Margin" Value="0,0,6,0"/>
+        </Style>
+    </Window.Styles>
+
+    <!-- Trois étapes : le domaine de l'énoncé, l'énoncé et le corrigé, l'essai sur les deux domaines -->
+    <DockPanel Margin="16">
+        <TextBlock DockPanel.Dock="Top" Classes="hint" Margin="0,0,0,8" Text="{Binding [Script.Intro], Source={StaticResource S}}"/>
+
+        <Grid DockPanel.Dock="Bottom" ColumnDefinitions="Auto,*,Auto" Margin="0,12,0,0">
+            <Button Classes="tool" Command="{Binding ReopenCommand}" IsEnabled="{Binding IsReady}" Content="{Binding [Script.Reopen], Source={StaticResource S}}"/>
+            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
+                <Button Classes="tool" Command="{Binding TryCommand}" Content="{Binding [Script.Try], Source={StaticResource S}}"/>
+                <Button Classes="accent" Command="{Binding WriteCommand}" Content="{Binding WriteLabel}"/>
+                <Button Classes="tool" Click="CloseWindow" Content="{Binding [Script.Close], Source={StaticResource S}}"/>
+            </StackPanel>
+        </Grid>
+
+        <Border DockPanel.Dock="Bottom" Padding="12,10" CornerRadius="8" Margin="0,10,0,0" Background="{DynamicResource ChipBg}" IsVisible="{Binding HasStatus}">
+            <SelectableTextBlock TextWrapping="Wrap" Text="{Binding Status}" MaxLines="5"/>
+        </Border>
+
+        <TabControl Classes="suite" SelectedIndex="{Binding SelectedTab}" Padding="0">
+            <TabItem Header="{Binding [Script.Tab.Domain], Source={StaticResource S}}">
+                <DockPanel Margin="0,10,0,0">
+                    <Grid DockPanel.Dock="Top" ColumnDefinitions="320,*">
+                        <StackPanel>
+                            <TextBlock Classes="label" Margin="0,0,0,4" Text="{Binding [Script.DomainName], Source={StaticResource S}}"/>
+                            <TextBox x:Name="DomainNameBox" Text="{Binding DomainName, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="{Binding [Script.DomainName], Source={StaticResource S}}"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Margin="20,0,0,0">
+                            <TextBlock Classes="label" Margin="0,0,0,4" Text="{Binding [Script.StartFrom], Source={StaticResource S}}"/>
+                            <WrapPanel>
+                                <Button Classes="tool" Command="{Binding UseSampleCommand}" IsEnabled="{Binding IsReady}" Content="{Binding [Script.UseSample], Source={StaticResource S}}"/>
+                                <Button Classes="tool" Command="{Binding UseOpenLabCommand}" IsVisible="{Binding HasOpenLab}" IsEnabled="{Binding IsReady}" Content="{Binding [Script.UseOpenLab], Source={StaticResource S}}"/>
+                                <Button Classes="tool" Command="{Binding PickDomainCommand}" IsEnabled="{Binding IsReady}" Content="{Binding [Script.File], Source={StaticResource S}}"/>
+                                <Button Classes="tool" Command="{Binding ClearObjectsCommand}" IsEnabled="{Binding IsReady}" Content="{Binding [Script.Clear], Source={StaticResource S}}"/>
+                            </WrapPanel>
+                        </StackPanel>
+                    </Grid>
+
+                    <Border DockPanel.Dock="Top" Classes="card" Padding="14,10" Margin="0,12,0,0">
+                        <StackPanel Spacing="8">
+                            <TextBlock Classes="label" Margin="0" Text="{Binding [Script.AddOne], Source={StaticResource S}}"/>
+                            <Grid ColumnDefinitions="160,*,Auto,260,Auto">
+                                <ComboBox ItemsSource="{Binding ObjectTypes}" SelectedItem="{Binding NewType}" HorizontalAlignment="Stretch" Margin="0,0,8,0" AutomationProperties.Name="{Binding [Script.Col.Type], Source={StaticResource S}}"/>
+                                <TextBox x:Name="NewNameBox" Grid.Column="1" Text="{Binding NewName}" PlaceholderText="{Binding [Script.Col.Name], Source={StaticResource S}}" KeyDown="AddOnEnter" AutomationProperties.Name="{Binding [Script.Col.Name], Source={StaticResource S}}"/>
+                                <TextBlock Grid.Column="2" Text="{Binding [Script.In], Source={StaticResource S}}" Margin="10,0" VerticalAlignment="Center"/>
+                                <ComboBox Grid.Column="3" ItemsSource="{Binding Places}" SelectedItem="{Binding NewPlace}" HorizontalAlignment="Stretch" Margin="0,0,8,0" AutomationProperties.Name="{Binding [Script.Col.Place], Source={StaticResource S}}">
+                                    <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:ScriptPlace"><TextBlock Text="{Binding Label}"/></DataTemplate></ComboBox.ItemTemplate>
+                                </ComboBox>
+                                <Button Grid.Column="4" Classes="accent" Margin="0" Command="{Binding AddObjectCommand}" Content="{Binding [Script.Add], Source={StaticResource S}}"/>
+                            </Grid>
+                            <TextBlock Classes="label" Margin="0,4,0,0" Text="{Binding [Script.AddMany], Source={StaticResource S}}"/>
+                            <Grid ColumnDefinitions="110,Auto,110,Auto,110,Auto,*,Auto">
+                                <NumericUpDown Value="{Binding AccountCount}" Minimum="1" Maximum="100" FormatString="0" AutomationProperties.Name="{Binding [Script.Many.Accounts], Source={StaticResource S}}"/>
+                                <TextBlock Grid.Column="1" Text="{Binding [Script.Many.Accounts], Source={StaticResource S}}" Margin="8,0,16,0" VerticalAlignment="Center"/>
+                                <NumericUpDown Grid.Column="2" Value="{Binding DisabledCount}" Minimum="0" Maximum="100" FormatString="0" AutomationProperties.Name="{Binding [Script.Many.Disabled], Source={StaticResource S}}"/>
+                                <TextBlock Grid.Column="3" Text="{Binding [Script.Many.Disabled], Source={StaticResource S}}" Margin="8,0,16,0" VerticalAlignment="Center"/>
+                                <NumericUpDown Grid.Column="4" Value="{Binding UndescribedCount}" Minimum="0" Maximum="100" FormatString="0" AutomationProperties.Name="{Binding [Script.Many.Undescribed], Source={StaticResource S}}"/>
+                                <TextBlock Grid.Column="5" Text="{Binding [Script.Many.Undescribed], Source={StaticResource S}}" Margin="8,0,10,0" VerticalAlignment="Center"/>
+                                <ComboBox Grid.Column="6" ItemsSource="{Binding Places}" SelectedItem="{Binding AccountPlace}" HorizontalAlignment="Stretch" Margin="0,0,8,0" AutomationProperties.Name="{Binding [Script.Col.Place], Source={StaticResource S}}">
+                                    <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:ScriptPlace"><TextBlock Text="{Binding Label}"/></DataTemplate></ComboBox.ItemTemplate>
+                                </ComboBox>
+                                <Button Grid.Column="7" Classes="tool" Margin="0" Command="{Binding AddAccountsCommand}" Content="{Binding [Script.Add], Source={StaticResource S}}"/>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <TextBlock DockPanel.Dock="Bottom" Classes="muted" Margin="4,6,0,0" Text="{Binding ObjectSummary}"/>
+
+                    <Border Classes="card" Padding="6" Margin="0,12,0,0">
+                        <DockPanel>
+                            <Grid DockPanel.Dock="Top" ColumnDefinitions="100,2*,2*,2*,2*,70,44" Margin="8,2,8,4" IsVisible="{Binding !HasNoObjects}">
+                                <TextBlock Classes="muted" Text="{Binding [Script.Col.Type], Source={StaticResource S}}"/>
+                                <TextBlock Grid.Column="1" Classes="muted" Text="{Binding [Script.Col.Name], Source={StaticResource S}}"/>
+                                <TextBlock Grid.Column="2" Classes="muted" Text="{Binding [Script.Col.Place], Source={StaticResource S}}"/>
+                                <TextBlock Grid.Column="3" Classes="muted" Text="{Binding [Script.Col.Description], Source={StaticResource S}}"/>
+                                <TextBlock Grid.Column="4" Classes="muted" Text="{Binding [Script.Col.Groups], Source={StaticResource S}}"/>
+                                <TextBlock Grid.Column="5" Classes="muted" Text="{Binding [Script.Col.Active], Source={StaticResource S}}"/>
+                            </Grid>
+                            <Panel>
+                                <TextBlock Classes="hint" Margin="24" HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center" MaxWidth="620"
+                                           IsVisible="{Binding HasNoObjects}" Text="{Binding [Script.NoObjects], Source={StaticResource S}}"/>
+                                <ListBox Classes="plain objects" ItemsSource="{Binding Objects}" SelectedItem="{Binding SelectedObject}">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:ScriptObjectRow">
+                                            <Grid ColumnDefinitions="100,2*,2*,2*,2*,70,44">
+                                                <TextBlock Text="{Binding Kind}" VerticalAlignment="Center"/>
+                                                <TextBox Grid.Column="1" Text="{Binding Name, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="{Binding [Script.Col.Name], Source={StaticResource S}}"/>
+                                                <ComboBox Grid.Column="2" ItemsSource="{Binding Owner.Places}" SelectedItem="{Binding Place}" HorizontalAlignment="Stretch" AutomationProperties.Name="{Binding [Script.Col.Place], Source={StaticResource S}}">
+                                                    <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:ScriptPlace"><TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis"/></DataTemplate></ComboBox.ItemTemplate>
+                                                </ComboBox>
+                                                <TextBox Grid.Column="3" Text="{Binding Description, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="{Binding [Script.Col.Description], Source={StaticResource S}}"/>
+                                                <TextBox Grid.Column="4" Text="{Binding Groups, UpdateSourceTrigger=LostFocus}" IsVisible="{Binding HasGroups}" AutomationProperties.Name="{Binding [Script.Col.Groups], Source={StaticResource S}}"/>
+                                                <CheckBox Grid.Column="5" IsChecked="{Binding IsActive}" IsVisible="{Binding IsAccount}" MinWidth="0" Margin="6,0,0,0" AutomationProperties.Name="{Binding [Script.Col.Active], Source={StaticResource S}}"/>
+                                                <Button Grid.Column="6" Classes="tool" Margin="0" Padding="8,4" Content="✕" Command="{Binding Owner.RemoveObjectCommand}" CommandParameter="{Binding}"
+                                                        ToolTip.Tip="{Binding [Script.Remove], Source={StaticResource S}}" AutomationProperties.Name="{Binding [Script.Remove], Source={StaticResource S}}"/>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                            </Panel>
+                        </DockPanel>
+                    </Border>
+                </DockPanel>
+            </TabItem>
+
+            <TabItem Header="{Binding [Script.Tab.Statement], Source={StaticResource S}}">
+                <Grid RowDefinitions="Auto,Auto,Auto,*,Auto,*" Margin="0,10,0,0">
+                    <Grid ColumnDefinitions="*,20,320,Auto">
+                        <StackPanel>
+                            <TextBlock Classes="label" Margin="0,0,0,4" Text="{Binding [Script.Name], Source={StaticResource S}}"/>
+                            <TextBox Text="{Binding Title}" AutomationProperties.Name="{Binding [Script.Name], Source={StaticResource S}}"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" IsVisible="{Binding HasModels}">
+                            <TextBlock Classes="label" Margin="0,0,0,4" Text="{Binding [Script.Model], Source={StaticResource S}}"/>
+                            <ComboBox ItemsSource="{Binding Models}" SelectedItem="{Binding SelectedModel}" HorizontalAlignment="Stretch" Margin="0,0,8,0"
+                                      PlaceholderText="{Binding [Script.NoModel], Source={StaticResource S}}" AutomationProperties.Name="{Binding [Script.Model], Source={StaticResource S}}">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="labs:ScriptLabModel"><TextBlock Text="{Binding Title}"/></DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </StackPanel>
+                        <Button Grid.Column="3" Classes="tool" Margin="0" VerticalAlignment="Bottom" IsVisible="{Binding HasModels}" Command="{Binding UseModelCommand}" Content="{Binding [Script.UseModel], Source={StaticResource S}}"/>
+                    </Grid>
+                    <TextBlock Grid.Row="2" Classes="label" Text="{Binding [Script.Statement], Source={StaticResource S}}"/>
+                    <TextBox Grid.Row="3" Classes="code" Text="{Binding Statement}" VerticalContentAlignment="Top" PlaceholderText="{Binding [Script.StatementHint], Source={StaticResource S}}" AutomationProperties.Name="{Binding [Script.Statement], Source={StaticResource S}}"/>
+                    <TextBlock Grid.Row="4" Classes="label" Text="{Binding [Script.Solution], Source={StaticResource S}}"/>
+                    <TextBox Grid.Row="5" Classes="code" Text="{Binding Solution}" VerticalContentAlignment="Top" AcceptsTab="True" TextWrapping="NoWrap" PlaceholderText="{Binding [Script.SolutionHint], Source={StaticResource S}}" AutomationProperties.Name="{Binding [Script.Solution], Source={StaticResource S}}"/>
+                </Grid>
+            </TabItem>
+
+            <TabItem Header="{Binding [Script.Tab.Trial], Source={StaticResource S}}">
+                <ScrollViewer Margin="0,10,0,0">
+                    <StackPanel Spacing="12">
+                        <Border Classes="card" Padding="14,12">
+                            <StackPanel Spacing="6">
+                                <TextBlock Classes="label" Margin="0" Text="{Binding [Script.Hidden], Source={StaticResource S}}"/>
+                                <TextBlock TextWrapping="Wrap" Text="{Binding HiddenLabel}"/>
+                                <WrapPanel>
+                                    <Button Classes="tool" Margin="0,4,6,0" Command="{Binding BuildHiddenCommand}" IsEnabled="{Binding IsReady}" Content="{Binding [Script.BuildHidden], Source={StaticResource S}}"/>
+                                    <Button Classes="tool" Margin="0,4,6,0" Command="{Binding PickHiddenCommand}" IsEnabled="{Binding IsReady}" Content="{Binding [Script.File], Source={StaticResource S}}"/>
+                                </WrapPanel>
+                            </StackPanel>
+                        </Border>
+                        <TextBlock Classes="hint" IsVisible="{Binding !HasTrial}" Text="{Binding [Script.TryHint], Source={StaticResource S}}"/>
+                        <ItemsControl ItemsSource="{Binding Trial}">
+                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:TrialCard">
+                                    <Border Classes="card" Padding="14,12" Margin="0,0,12,12">
+                                        <StackPanel Spacing="6">
+                                            <Grid ColumnDefinitions="Auto,*">
+                                                <TextBlock Text="{Binding Mark}" FontWeight="Bold" Margin="0,0,8,0"/>
+                                                <TextBlock Grid.Column="1" FontWeight="SemiBold" TextWrapping="Wrap" Text="{Binding Title}"/>
+                                            </Grid>
+                                            <SelectableTextBlock TextWrapping="Wrap" Text="{Binding Summary}"/>
+                                            <SelectableTextBlock Classes="muted" FontFamily="Consolas, Cascadia Mono, Menlo, monospace" FontSize="12" TextWrapping="Wrap" Text="{Binding Details}" IsVisible="{Binding HasDetails}"/>
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+        </TabControl>
+    </DockPanel>
+</Window>

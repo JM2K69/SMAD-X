@@ -121,6 +121,24 @@ public class TierModelTests
         Assert.All(new[] { "TIER-05", "TIER-06", "TIER-07", "TIER-08" }, rule => Assert.Empty(Findings(domain, rule)));
     }
 
+    /// <summary>HardenAD crée ses liens « Enforced », sauf un (TasksSequence_HardenAD.xml) ; Microsoft n'en crée aucun.</summary>
+    [Fact]
+    public void HardenAd_EnforcesItsLinks_AndMicrosoftNone()
+    {
+        var links = TierModelCatalog.Find("hardenad")!.GroupPolicies.SelectMany(g => g.Links).ToList();
+        Assert.Equal((132, 131), (links.Count, links.Count(l => l.Enforced)));
+        var domain = FreshWith("hardenad");
+        Assert.True(domain.IsEnforced("HAD-NTLM-Disabled"));
+        Assert.False(domain.IsEnforced("Default Domain Policy"));
+        Assert.All(Flatten(FreshWith("microsoft")), o => Assert.Null(o.EnforcedGPOs));
+
+        // Un domaine cloisonné avant la 0.25.0 n'a pas l'état des liens : appliquer de nouveau le modèle le pose, une fois
+        domain.EnforcedGPOs = null;
+        var model = TierModelCatalog.Find("hardenad")!;
+        Assert.True(TierModelService.Apply(domain, model, new DateTime(2026, 12, 22)).Links > 0);
+        Assert.Equal(0, TierModelService.Apply(domain, model, new DateTime(2026, 12, 22)).Total);
+    }
+
     [Fact]
     public void Compliance_WithoutModel_RulesStaySilent()
     {

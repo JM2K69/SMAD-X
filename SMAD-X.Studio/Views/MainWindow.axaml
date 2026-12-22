@@ -34,6 +34,7 @@
                 <MenuItem Header="{Binding [Menu.NewFromRecipe], Source={StaticResource S}}" Command="{Binding NewFromRecipeCommand}" InputGesture="Ctrl+N" HotKey="Ctrl+N"/>
                 <MenuItem Header="{Binding [Menu.NewFromDomain], Source={StaticResource S}}" Command="{Binding NewFromDomainCommand}"/>
                 <MenuItem Header="{Binding [Menu.Convert], Source={StaticResource S}}" Command="{Binding ConvertScenarioCommand}"/>
+                <MenuItem Header="{Binding [Menu.ScriptLab], Source={StaticResource S}}" Click="ShowScriptLab"/>
                 <MenuItem Header="{Binding [Menu.Sources], Source={StaticResource S}}" Click="ShowSources"/>
                 <Separator/>
                 <MenuItem Header="{Binding [Menu.NewSmarxRecipe], Source={StaticResource S}}" Command="{Binding NewSmarxFromRecipeCommand}"/>
@@ -58,6 +59,8 @@
                     <MenuItem Classes="builtin" Header="{Binding [Menu.BuiltIn.General], Source={StaticResource S}}" ItemsSource="{Binding BuiltInLabs}"/>
                     <MenuItem Classes="builtin" Header="{Binding [Menu.BuiltIn.DiscoveryFr], Source={StaticResource S}}" ItemsSource="{Binding FrenchDiscoveryLabs}"/>
                     <MenuItem Classes="builtin" Header="{Binding [Menu.BuiltIn.DiscoveryEn], Source={StaticResource S}}" ItemsSource="{Binding EnglishDiscoveryLabs}"/>
+                    <MenuItem Classes="builtin" Header="{Binding [Menu.BuiltIn.PolicyFr], Source={StaticResource S}}" ItemsSource="{Binding FrenchPolicyLabs}"/>
+                    <MenuItem Classes="builtin" Header="{Binding [Menu.BuiltIn.PolicyEn], Source={StaticResource S}}" ItemsSource="{Binding EnglishPolicyLabs}"/>
                     <MenuItem Classes="builtin" Header="{Binding [Menu.BuiltIn.AttackPathsFr], Source={StaticResource S}}" ItemsSource="{Binding FrenchAttackPathLabs}"/>
                     <MenuItem Classes="builtin" Header="{Binding [Menu.BuiltIn.AttackPathsEn], Source={StaticResource S}}" ItemsSource="{Binding EnglishAttackPathLabs}"/>
                 </MenuItem>
@@ -150,6 +153,20 @@
                                             </Panel>
                                             <TextBlock Text="{Binding [Home.Convert], Source={StaticResource S}}" FontWeight="SemiBold" TextWrapping="Wrap"/>
                                             <TextBlock Classes="hint" Text="{Binding [Home.Convert.Text], Source={StaticResource S}}"/>
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Classes="tile" Click="ShowScriptLab" ToolTip.Tip="{Binding [Home.Script.Tip], Source={StaticResource S}}">
+                                        <StackPanel Spacing="8">
+                                            <Panel Width="42" Height="42" HorizontalAlignment="Left">
+                                                <Border Width="36" Height="36" CornerRadius="9" Background="{StaticResource SmadxBrush}" HorizontalAlignment="Left" VerticalAlignment="Top">
+                                                    <PathIcon Data="{StaticResource PromptIcon}" Width="18" Height="18" Foreground="White"/>
+                                                </Border>
+                                                <Border Width="20" Height="20" CornerRadius="10" Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource CardBorder}" BorderThickness="1" HorizontalAlignment="Right" VerticalAlignment="Bottom">
+                                                    <PathIcon Data="{StaticResource NewIcon}" Width="10" Height="10" Foreground="{DynamicResource Accent}"/>
+                                                </Border>
+                                            </Panel>
+                                            <TextBlock Text="{Binding [Home.Script], Source={StaticResource S}}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                            <TextBlock Classes="hint" Text="{Binding [Home.Script.Text], Source={StaticResource S}}"/>
                                         </StackPanel>
                                     </Button>
                                 </WrapPanel>
@@ -458,6 +475,8 @@
                                     <CheckBox IsChecked="{Binding ExamCloseFixGuidance}" Content="{Binding [Lab.ExamTools.FixGuidance], Source={StaticResource S}}"/>
                                     <CheckBox IsChecked="{Binding ExamCloseAttackPaths}" Content="{Binding [Lab.ExamTools.AttackPaths], Source={StaticResource S}}"/>
                                     <CheckBox IsChecked="{Binding ExamCloseComparison}" Content="{Binding [Lab.ExamTools.Comparison], Source={StaticResource S}}"/>
+                                    <CheckBox IsChecked="{Binding ExamCloseResultantPolicy}" Content="{Binding [Lab.ExamTools.ResultantPolicy], Source={StaticResource S}}"/>
+                                    <CheckBox IsChecked="{Binding ExamClosePowerShell}" Content="{Binding [Lab.ExamTools.PowerShell], Source={StaticResource S}}"/>
                                     <TextBlock Classes="hint" Text="{Binding [Lab.ExamTools.Hint], Source={StaticResource S}}"/>
                                 </StackPanel>
                                 <!-- Entraînement : vérifications du QCM permises, puis réponses figées (en examen, les questions ne se vérifient pas) -->
@@ -614,6 +633,18 @@
                                         <StackPanel IsVisible="{Binding ShowAppliesTo}">
                                             <TextBlock Classes="label" Text="{Binding [Objective.AppliesTo], Source={StaticResource S}}"/>
                                             <AutoCompleteBox Text="{Binding Target}" FilterMode="ContainsOrdinal" ItemsSource="{Binding #Root.DataContext.ObjectNames}"/>
+                                        </StackPanel>
+                                        <StackPanel IsVisible="{Binding ShowPolicyTarget}">
+                                            <TextBlock Classes="label" Text="{Binding [Objective.PolicyTarget], Source={StaticResource S}}"/>
+                                            <AutoCompleteBox Text="{Binding Target}" FilterMode="ContainsOrdinal" ItemsSource="{Binding #Root.DataContext.ObjectNames}"/>
+                                            <TextBlock Classes="label" TextWrapping="Wrap" Text="{Binding [Objective.PolicyComputer], Source={StaticResource S}}"/>
+                                            <AutoCompleteBox Text="{Binding Computer}" FilterMode="ContainsOrdinal" ItemsSource="{Binding #Root.DataContext.ObjectNames}"/>
+                                        </StackPanel>
+                                        <StackPanel IsVisible="{Binding ShowSetting}">
+                                            <TextBlock Classes="label" Text="{Binding [Objective.Setting], Source={StaticResource S}}"/>
+                                            <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding SettingChoices}" SelectedItem="{Binding Setting}"/>
+                                            <TextBlock Classes="label" TextWrapping="Wrap" Text="{Binding [Objective.SettingValue], Source={StaticResource S}}"/>
+                                            <AutoCompleteBox Text="{Binding SettingValue}" FilterMode="ContainsOrdinal" MinimumPrefixLength="0" ItemsSource="{Binding SettingValues}"/>
                                         </StackPanel>
                                         <TextBlock Classes="hint" IsVisible="{Binding ShowCreateHint}" Text="{Binding [Objective.Create], Source={StaticResource S}}"/>
 
@@ -850,6 +881,7 @@
                                     <Button Classes="tool" Command="{Binding RegradeSubmissionsCommand}" Content="{Binding [Submissions.Regrade], Source={StaticResource S}}"/>
                                     <Button Classes="tool" Command="{Binding ExportGradesCommand}" Content="{Binding [Submissions.ExportCsv], Source={StaticResource S}}"/>
                                     <Button Classes="tool" Command="{Binding ExportMoodleCommand}" Content="{Binding [Submissions.ExportMoodle], Source={StaticResource S}}"/>
+                                    <views:MoodleMenu DataContext="{Binding Moodle}"/>
                                     <Button Classes="tool" Command="{Binding ExportReportsCommand}" Content="{Binding [Submissions.ExportReports], Source={StaticResource S}}"/>
                                     <Button Classes="tool" Command="{Binding ExportClassReportCommand}" Content="{Binding [Submissions.ExportReport], Source={StaticResource S}}"/>
                                     <Button Classes="tool" Command="{Binding ClearSubmissionsCommand}" Content="{Binding [Submissions.Clear], Source={StaticResource S}}"/>

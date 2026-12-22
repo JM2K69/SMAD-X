@@ -60,12 +60,16 @@ public class ADDomainEditorTests
     public void RenamingAGpoOrADomainController_UpdatesOusAndSites()
     {
         var (domain, sites) = BuildLinkedDomain();
+        Find(domain, "Corp").SetEnforced("GPO-Securite", true);
+        sites.Sites[0].SetEnforced("GPO-Securite", true);
 
         ADDomainEditor.Rename(domain, Find(domain, "GPO-Securite"), "GPO-Durcissement", sites, out _);
         ADDomainEditor.Rename(domain, Find(domain, "SRV01"), "DC02", sites, out _);
 
         Assert.Equal(["GPO-Durcissement"], Find(domain, "Corp").LinkedGPOs);
         Assert.Equal(["GPO-Durcissement"], sites.Sites[0].LinkedGPOs);
+        Assert.Equal(["GPO-Durcissement"], Find(domain, "Corp").Enforced());
+        Assert.Equal(["GPO-Durcissement"], sites.Sites[0].Enforced());
         Assert.Equal(["DC02.contoso.com"], sites.Sites[0].DomainControllers);
     }
 
@@ -139,6 +143,7 @@ public class ADDomainEditorTests
         corp.Children.Remove(helpdesk);
         domain.Children.Remove(gpo);
 
+        corp.SetEnforced(gpo.Name, true);
         var removed = ADDomainEditor.RemoveReferences(domain, helpdesk, sites) + ADDomainEditor.RemoveReferences(domain, gpo, sites);
 
         Assert.Equal(6, removed);
@@ -147,6 +152,7 @@ public class ADDomainEditorTests
         Assert.Empty(Find(domain, "PSO-Admins").PSOAppliesTo);
         Assert.Empty(Find(domain, "Servers").Delegations);
         Assert.Empty(corp.LinkedGPOs);
+        Assert.Null(corp.EnforcedGPOs);
         Assert.Empty(sites.Sites[0].LinkedGPOs);
     }
 

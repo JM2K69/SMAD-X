@@ -484,12 +484,14 @@ public class LabViewModelTests
     public async Task ExamTools_ClosedByTheTrainer_CannotBeOpened()
     {
         await _main.OpenStartupFileAsync(LabFile("05-hygiene-comptes", exam: true,
-            l => l.ExamClosedTools = LabTools.AttackPaths | LabTools.Comparison | LabTools.FixGuidance));
+            l => l.ExamClosedTools = LabTools.AttackPaths | LabTools.Comparison | LabTools.FixGuidance | LabTools.PowerShell));
 
         Assert.True(_main.ShowAuditCommand.CanExecute(null));
         Assert.False(_main.ShowAttackPathsCommand.CanExecute(null));
         Assert.False(_main.ShowComparisonCommand.CanExecute(null));
         Assert.False(_main.MarkBaselineCommand.CanExecute(null));
+        Assert.False(_main.ShowPowerShellCommand.CanExecute(null));
+        Assert.False(_main.PowerShellTrainingCommand.CanExecute(null));
 
         // L'audit reste ouvert, mais ses fiches n'ont plus de section « Comment corriger »
         _main.ShowAuditCommand.Execute(null);

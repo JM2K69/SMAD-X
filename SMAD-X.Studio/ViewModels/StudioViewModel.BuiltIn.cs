@@ -20,6 +20,7 @@ namespace SMADX.Studio.ViewModels
     public sealed partial class StudioViewModel
     {
         private const string DiscoveryCategory = "discovery";
+        private const string PolicyCategory = "group-policy";
         private const string AttackPathCategory = "attack-paths";
 
         /// <summary>Lus une fois, pour le menu seulement : un exercice ouvert est relu à neuf (voir <see cref="LabService.BuiltInLab"/>).</summary>
@@ -33,6 +34,12 @@ namespace SMADX.Studio.ViewModels
 
         /// <summary>Série « Découverte d'AD » en anglais (discovery-01 à discovery-06).</summary>
         public IReadOnlyList<BuiltInLabItem> EnglishDiscoveryLabs => BuiltInMenu(DiscoveryCategory, "en-US");
+
+        /// <summary>Série « Stratégies de groupe » en français (gpo-01 à gpo-04).</summary>
+        public IReadOnlyList<BuiltInLabItem> FrenchPolicyLabs => BuiltInMenu(PolicyCategory, "fr-FR");
+
+        /// <summary>Série « Stratégies de groupe » en anglais (policy-01 à policy-04).</summary>
+        public IReadOnlyList<BuiltInLabItem> EnglishPolicyLabs => BuiltInMenu(PolicyCategory, "en-US");
 
         /// <summary>Série « Chemins d'attaque » en français (chemin-01 à chemin-15).</summary>
         public IReadOnlyList<BuiltInLabItem> FrenchAttackPathLabs => BuiltInMenu(AttackPathCategory, "fr-FR");

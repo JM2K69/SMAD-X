@@ -56,6 +56,10 @@ internal sealed class FakeDialogService : IDialogService
     public LabViewModel? LastLab { get; private set; }
     public void ShowLab(LabViewModel viewModel) { LastLab = viewModel; Opened.Add("Lab"); }
     public ComparisonViewModel? LastComparison { get; private set; }
+    public PowerShellViewModel? LastPowerShell { get; private set; }
+    public void ShowPowerShell(PowerShellViewModel viewModel) { LastPowerShell = viewModel; Opened.Add("PowerShell"); }
+    public ResultantPolicyViewModel? LastResultantPolicy;
+    public void ShowResultantPolicy(ResultantPolicyViewModel viewModel) { LastResultantPolicy = viewModel; Opened.Add("ResultantPolicy"); }
     public void ShowComparison(ComparisonViewModel viewModel) { LastComparison = viewModel; Opened.Add("Comparison"); }
     public TierImpactViewModel? LastTierImpact { get; private set; }
     public void ShowTierImpact(TierImpactViewModel viewModel) { LastTierImpact = viewModel; Opened.Add("TierImpact"); }

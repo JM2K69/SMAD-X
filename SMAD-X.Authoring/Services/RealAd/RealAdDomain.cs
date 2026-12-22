@@ -104,6 +104,14 @@ namespace SMADX.Services.RealAd
             if (change.SetAdminCount) target.AdminCount = true;
             if (change.Owner != null) target.Owner = change.Owner;
             foreach (var gpo in change.AddGpoLinks) AddDistinct(target.LinkedGPOs, gpo);
+            foreach (var gpo in change.EnforceGpoLinks) target.SetEnforced(gpo, true);
+            if (change.GpoLinkOrder is { } linkOrder)
+                target.LinkedGPOs = new ObservableCollection<string>(target.LinkedGPOs.OrderBy(g =>
+                    linkOrder.FindIndex(x => x.Equals(g, StringComparison.OrdinalIgnoreCase)) is >= 0 and var i ? i : int.MaxValue));
+            if (change.BlockGpoInheritance) target.BlockGpoInheritance = true;
+            if (change.GpoAppliesTo is { } appliesTo) target.GpoAppliesTo = new ObservableCollection<string>(appliesTo);
+            foreach (var reader in change.GpoReadableBy) AddDistinct(target.GpoReadableBy ??= new(), reader);
+            foreach (var (id, value) in change.GpoSettings) (target.GpoSettings ??= new(StringComparer.Ordinal))[id] = value;
             foreach (var d in change.AddDelegations)
                 if (!target.Delegations.Any(e => !e.IsInherited && e.TrusteeName.Equals(d.TrusteeName, StringComparison.OrdinalIgnoreCase)
                                                  && e.Effective == d.Effective && string.Equals(e.Right, d.Right, StringComparison.OrdinalIgnoreCase)))

@@ -45,6 +45,15 @@ namespace SMADX.Services.RealAd
         public bool SetAdminCount { get; set; }
         public string? Owner { get; set; }
         public List<string> AddGpoLinks { get; } = new();
+        /// <summary>GPO dont le lien, ajouté ou déjà là, devient appliqué (« Enforced »).</summary>
+        public List<string> EnforceGpoLinks { get; } = new();
+        /// <summary>Ordre des liens de l'exercice, du lien 1 au dernier, quand il n'est pas celui dans lequel ils s'ajoutent.</summary>
+        public List<string>? GpoLinkOrder { get; set; }
+        public bool BlockGpoInheritance { get; set; }
+        /// <summary>Filtrage de sécurité de la GPO ; null : celui d'une GPO neuve.</summary>
+        public List<string>? GpoAppliesTo { get; set; }
+        public List<string> GpoReadableBy { get; } = new();
+        public SortedDictionary<string, string> GpoSettings { get; } = new(StringComparer.Ordinal);
         public List<ADDelegation> AddDelegations { get; } = new();
         public List<string> PsoAppliesTo { get; } = new();
         /// <summary>Expiration du mot de passe LAPS, en jours à partir du lancement du script.</summary>
@@ -53,7 +62,8 @@ namespace SMADX.Services.RealAd
 
         public bool HasChanges =>
             IsNew || AddFlags != 0 || RemoveFlags != 0 || AddMemberOf.Count > 0 || RemoveMemberOf.Count > 0 || AddSpns.Count > 0
-            || AllowedToDelegateTo.Count > 0 || SetAdminCount || Owner != null || AddGpoLinks.Count > 0 || AddDelegations.Count > 0
+            || AllowedToDelegateTo.Count > 0 || SetAdminCount || Owner != null || AddGpoLinks.Count > 0 || EnforceGpoLinks.Count > 0 || AddDelegations.Count > 0
+            || GpoLinkOrder != null || BlockGpoInheritance || GpoAppliesTo != null || GpoReadableBy.Count > 0 || GpoSettings.Count > 0
             || PsoAppliesTo.Count > 0 || LapsDays != null;
     }
 
@@ -226,7 +236,7 @@ namespace SMADX.Services.RealAd
         {
             var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var c in lab.Objectives.Select(o => o.Check))
-                foreach (var n in new[] { c.Object, c.Group, c.Trustee, c.Target, c.Container }.OfType<string>()) names.Add(n);
+                foreach (var n in new[] { c.Object, c.Group, c.Trustee, c.Target, c.Container, c.Computer }.OfType<string>()) names.Add(n);
             names.UnionWith(new ADSecurityAuditService().Run(domain, now).Findings.Select(f => f.Object.Name));
             foreach (var path in new AttackPathService(domain, now).PathsToDomainControl())
                 names.UnionWith(new[] { path.Start }.Concat(path.Steps.Select(s => s.To)).Select(n => n.Object?.Name).OfType<string>());
@@ -308,6 +318,18 @@ namespace SMADX.Services.RealAd
             }
 
             foreach (var gpo in o.LinkedGPOs.Except(b?.LinkedGPOs ?? [], StringComparer.OrdinalIgnoreCase)) AddDistinct(target.AddGpoLinks, gpo);
+            foreach (var gpo in o.Enforced().Except(b?.Enforced() ?? [], StringComparer.OrdinalIgnoreCase)) AddDistinct(target.EnforceGpoLinks, gpo);
+
+            var added = (b?.LinkedGPOs ?? []).Concat(o.LinkedGPOs.Except(b?.LinkedGPOs ?? [], StringComparer.OrdinalIgnoreCase));
+            if (!o.LinkedGPOs.SequenceEqual(added.Where(g => o.LinkedGPOs.Contains(g, StringComparer.OrdinalIgnoreCase)), StringComparer.OrdinalIgnoreCase))
+                target.GpoLinkOrder ??= o.LinkedGPOs.ToList();
+            target.BlockGpoInheritance |= o.BlockGpoInheritance && b?.BlockGpoInheritance != true;
+            if (o.GpoAppliesTo is { } appliesTo && b?.GpoAppliesTo == null) target.GpoAppliesTo = (target.GpoAppliesTo ?? []).Union(appliesTo, StringComparer.OrdinalIgnoreCase).ToList();
+            foreach (var reader in (o.GpoReadableBy ?? []).Except(b?.GpoReadableBy ?? [], StringComparer.OrdinalIgnoreCase)) AddDistinct(target.GpoReadableBy, reader);
+            foreach (var (id, value) in o.GpoSettings ?? [])
+                if (b?.GpoSettings?.GetValueOrDefault(id) != value && !target.GpoSettings.TryAdd(id, value) && target.GpoSettings[id] != value)
+                    warnings.Add(Tr($"{lab.Id} : la GPO « {o.Name} » règle {id} autrement dans un autre exercice ; elle garde « {target.GpoSettings[id]} ».",
+                                    $"{lab.Id}: the GPO « {o.Name} » sets {id} differently in another lab; it keeps « {target.GpoSettings[id]} »."));
 
             var baseKeys = new HashSet<string>((b?.Delegations ?? []).Where(d => !d.IsInherited).Select(DelegationKey));
             var known = new HashSet<string>(target.AddDelegations.Select(DelegationKey));
@@ -463,8 +485,8 @@ namespace SMADX.Services.RealAd
             "KRB-05" or "PWD-04" or "PWD-05" or "PWD-06" or "PWD-07" or "ACC-02" =>
                 french ? "un script ne recule pas une date : mot de passe ou connexion du jour" : "a script cannot move a date back: today's password or logon",
             _ when ruleId.StartsWith("TIER-", StringComparison.Ordinal) =>
-                french ? "sessions, administrateurs locaux et paramètres de GPO ne sont pas reproduits" : "sessions, local administrators and GPO settings are not reproduced",
-            _ => french ? "sessions, administrateurs locaux, paramètres de GPO ou silos" : "sessions, local administrators, GPO settings or silos"
+                french ? "sessions, administrateurs locaux et ouvertures de session refusées par GPO ne sont pas reproduits" : "sessions, local administrators and logons denied by GPO are not reproduced",
+            _ => french ? "sessions, administrateurs locaux, ouvertures de session refusées par GPO ou silos" : "sessions, local administrators, logons denied by GPO or silos"
         };
 
         // ─── Noms de compte ──────────────────────────────────────────────

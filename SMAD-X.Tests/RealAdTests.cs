@@ -99,6 +99,34 @@ public class RealAdTests
         Assert.Contains("[string]$Domaine", setup);
     }
 
+    /// <summary>Filtrage, paramètres, ordre des liens et héritage bloqué se refont sur le vrai domaine, et la stratégie résultante y est la même.</summary>
+    [Fact]
+    public void Group_policy_details_are_rebuilt()
+    {
+        var lab = Lab("gpo-01-ordre");
+        var domain = lab.Start.Domain;
+        ADObject Named(string name) => RealAdScenario.Flatten(domain).First(o => o.Name == name);
+        var policies = Named("Policies");
+        LabDomainBuilder.Add(policies, new ADObject("G-Neuve", ADObjectType.Policy)
+        {
+            GpoAppliesTo = ["Domain Users"], GpoReadableBy = ["Domain Computers"],
+            GpoSettings = new() { ["NoMulticastNames"] = GpoSetting.Enabled, ["ScreenSaverTimeout"] = "600" }
+        });
+        domain.LinkedGPOs.Insert(0, "G-Neuve");
+        Named("Domain Controllers").BlockGpoInheritance = true;
+
+        var scenario = RealAdScenario.Build([lab], Now, french: true);
+        var setup = RealAdSetupScript.Generate(scenario);
+
+        Assert.Contains(@"Set-GPRegistryValue -Name 'G-Neuve' -Key 'HKLM\Software\Policies\Microsoft\Windows NT\DNSClient' -ValueName 'EnableMulticast' -Type DWord -Value 0", setup);
+        Assert.Contains("-ValueName 'ScreenSaveTimeOut' -Type String -Value '600'", setup);
+        Assert.Contains("Set-SmadxGpoPermission 'G-Neuve' 'Domain Users' 'GpoApply'", setup);
+        Assert.Contains("Set-SmadxGpoPermission 'G-Neuve' 'Domain Computers' 'GpoRead'", setup);
+        Assert.Contains("Set-SmadxGpoPermission 'G-Neuve' 'Authenticated Users' 'None'", setup);
+        Assert.Contains("Set-GPLink -Name 'G-Neuve' -Target (Get-SmadxDn '' 'contoso.local' 'Domain' -Builtin) -Order 1", setup);
+        Assert.Contains("-IsBlocked Yes", setup);
+    }
+
     [Theory]
     [InlineData("ResetPassword", RightCategory.PasswordReset, ADObjectType.OrganizationalUnit, "ExtendedRight", "User-Force-Change-Password", "Descendents", "user")]
     [InlineData("UnlockAccount", RightCategory.AccountUnlock, ADObjectType.Container, "WriteProperty", "lockoutTime", "Descendents", "user")]
@@ -189,6 +217,22 @@ public class RealAdTests
         Assert.Contains("Install-PackageProvider -Name NuGet -MinimumVersion 2.8.5.201 -Force", script);
         Assert.Contains("Install-Module Pester -MinimumVersion 5.0.0 -Force -SkipPublisherCheck", script);
         Assert.Contains("Save-Module Pester", script);
+    }
+
+    [Fact]
+    public void An_enforced_gpo_link_is_enforced_by_the_script_and_in_the_domain_handed_out()
+    {
+        var lab = new LabService().BuiltInLabs().Single(l => l.Id == "chemin-13-dcsync");
+        lab.Start.Domain.SetEnforced("Default Domain Policy", true);
+        var scenario = RealAdScenario.Build([lab], Now, french: true);
+
+        // Le lien existe déjà dans un domaine neuf : seul son état change
+        var setup = RealAdSetupScript.Generate(scenario);
+        Assert.Contains("Import-Module GroupPolicy", setup);
+        Assert.Contains("Set-GPLink -Name 'Default Domain Policy' -Target", setup);
+        Assert.Contains("-Enforced Yes", setup);
+        Assert.DoesNotContain("New-GPLink -Name 'Default Domain Policy'", setup);
+        Assert.Equal(["Default Domain Policy"], RealAdDomain.Build(scenario).Domain.Enforced());
     }
 
     [Fact]

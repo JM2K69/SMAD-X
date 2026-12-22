@@ -104,6 +104,11 @@ public class StudioSmagxTests
 
             await smagx.ExportGradesCommand.ExecuteAsync(null);
             Assert.True(File.Exists(project.GradesPath));
+
+            // Le compte rendu de l'élève : sa note et ses objectifs, sans les remarques réservées au formateur
+            var report = SmagxClassGrader.StudentReport(trainer, row.Graded, "fr-FR");
+            Assert.Contains($"{trainer.MaxPoints} / {trainer.MaxPoints}, soit 20 / 20", report);
+            Assert.Equal(trainer.Objectives.Count(o => !o.Guard), report.Split("| ✔ |").Length - 1);
             Directory.Delete(Path.GetDirectoryName(copy)!, recursive: true);
         }
         finally

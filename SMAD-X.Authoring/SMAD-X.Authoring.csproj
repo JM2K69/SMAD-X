@@ -14,6 +14,11 @@
     <InternalsVisibleTo Include="SMAD-X.Tests" />
   </ItemGroup>
 
+  <!-- Les modèles d'exercices de script et leurs corrigés : dépôt privé (voir Directory.Build.props) -->
+  <ItemGroup Condition="'$(HasPrivateSource)' == 'true'">
+    <Compile Include="$(PrivateSource)SMAD-X.Authoring\*.cs" LinkBase="Services\ScriptLabs" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\SMAD-X.Core\SMAD-X.Core.csproj" />
   </ItemGroup>

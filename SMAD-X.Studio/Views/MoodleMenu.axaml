@@ -1,0 +1,16 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="SMADX.Studio.Views.MoodleMenu">
+    <!-- L'aller-retour avec un devoir Moodle, le même pour les trois outils (MoodleViewModel) -->
+    <Button Classes="tool" Content="{Binding [Moodle.Menu], Source={StaticResource S}}" ToolTip.Tip="{Binding [Moodle.Tip], Source={StaticResource S}}">
+        <Button.Flyout>
+            <MenuFlyout>
+                <MenuItem Header="{Binding [Moodle.AddZip], Source={StaticResource S}}" Command="{Binding AddZipCommand}"/>
+                <Separator/>
+                <MenuItem Header="{Binding [Moodle.Fill], Source={StaticResource S}}" Command="{Binding FillWorksheetCommand}"/>
+                <MenuItem Header="{Binding [Moodle.Create], Source={StaticResource S}}" Command="{Binding CreateWorksheetCommand}"/>
+                <MenuItem Header="{Binding [Moodle.Feedback], Source={StaticResource S}}" Command="{Binding ExportFeedbackCommand}"/>
+            </MenuFlyout>
+        </Button.Flyout>
+    </Button>
+</UserControl>

@@ -50,6 +50,20 @@ public class GraphFilterTests
     }
 
     [Fact]
+    public void AnEnforcedGpoLink_SaysSo_DirectAndInherited()
+    {
+        var builder = Build(Domain("hardenad"), new GraphFilter { GpoInheritanceEverywhere = true });
+        var link = builder.Edges.First(e => e.Type == EdgeType.GpoLink && e.Enforced);
+        var ordinary = builder.Edges.First(e => e.Type == EdgeType.GpoLink && e.Target.Label == "Default Domain Policy");
+        var inherited = builder.Edges.First(e => e.Type == EdgeType.GpoInheritance && e.Enforced);
+
+        Assert.EndsWith("(Enforced)", link.Label);
+        Assert.False(ordinary.Enforced);
+        Assert.DoesNotContain("Enforced", ordinary.Label);
+        Assert.Equal($"{inherited.GpoName} (Enforced)", inherited.InheritedGpoLabel);
+    }
+
+    [Fact]
     public void Memberships_AreDirect_UnlessTransitiveIsAsked()
     {
         var domain = Domain("hardenad");

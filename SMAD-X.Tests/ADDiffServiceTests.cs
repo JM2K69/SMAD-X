@@ -121,11 +121,16 @@ public class ADDiffServiceTests
         [nameof(ADObject.Tier)] = (ChangeCategory.Structure, o => o.Tier = "Tier 0"),
         [nameof(ADObject.MemberOf)] = (ChangeCategory.MemberOf, o => o.MemberOf.Add("Domain Admins")),
         [nameof(ADObject.LinkedGPOs)] = (ChangeCategory.GPO, o => o.LinkedGPOs.Add("GPO")),
+        [nameof(ADObject.EnforcedGPOs)] = (ChangeCategory.GPO, o => o.SetEnforced("Déjà liée", true)),
         [nameof(ADObject.GpoDenyInteractiveLogon)] = (ChangeCategory.GPO, o => o.GpoDenyInteractiveLogon = ["Domain Admins"]),
         [nameof(ADObject.GpoDenyRemoteInteractiveLogon)] = (ChangeCategory.GPO, o => o.GpoDenyRemoteInteractiveLogon = ["Domain Admins"]),
         [nameof(ADObject.GpoLocalAdmins)] = (ChangeCategory.GPO, o => o.GpoLocalAdmins = ["Helpdesk"]),
         [nameof(ADObject.GpoReplaceLocalAdmins)] = (ChangeCategory.GPO, o => o.GpoReplaceLocalAdmins = true),
         [nameof(ADObject.GpoComputerFilter)] = (ChangeCategory.GPO, o => o.GpoComputerFilter = GpoComputerFilter.Servers),
+        [nameof(ADObject.BlockGpoInheritance)] = (ChangeCategory.GPO, o => o.BlockGpoInheritance = true),
+        [nameof(ADObject.GpoAppliesTo)] = (ChangeCategory.GPO, o => o.GpoAppliesTo = ["Helpdesk"]),
+        [nameof(ADObject.GpoReadableBy)] = (ChangeCategory.GPO, o => o.GpoReadableBy = ["Domain Computers"]),
+        [nameof(ADObject.GpoSettings)] = (ChangeCategory.GPO, o => o.GpoSettings = new() { ["NoRun"] = GpoSetting.Enabled }),
         [nameof(ADObject.GpoWmiQuery)] = (ChangeCategory.GPO, o => o.GpoWmiQuery = "SELECT * FROM Win32_OperatingSystem"),
         [nameof(ADObject.PSOAppliesTo)] = (ChangeCategory.PSO, o => o.PSOAppliesTo.Add("Helpdesk")),
         [nameof(ADObject.PSOPrecedence)] = (ChangeCategory.PSO, o => o.PSOPrecedence = 7),
@@ -165,6 +170,7 @@ public class ADDiffServiceTests
         [nameof(ADObject.ServerVersion)] = "origine du document",
         [nameof(ADObject.ExportedAt)] = "origine du document",
         [nameof(ADObject.GpoLinksByPrecedence)] = "origine du document",
+        [nameof(ADObject.GpoRegistry)] = "relevé de l'import, devenu GpoSettings à l'ouverture",
         [nameof(ADObject.Pseudonymized)] = "origine du document",
         [nameof(ADObject.TierModel)] = "le modèle appliqué se voit à ce qu'il a changé",
         [nameof(ADObject.TierModelVersion)] = "le modèle appliqué se voit à ce qu'il a changé"
@@ -190,6 +196,7 @@ public class ADDiffServiceTests
         var before = BuildSmallDomain();
         var after = BuildSmallDomain();
         Find(after, "Helpdesk").Id = Find(before, "Helpdesk").Id;
+        foreach (var domain in new[] { before, after }) Find(domain, "Helpdesk").LinkedGPOs.Add("Déjà liée");
         Compared[property].Change(Find(after, "Helpdesk"));
 
         var change = Assert.Single(Compare(before, after));

@@ -145,11 +145,11 @@ namespace SMADX.Studio.ViewModels
         }
 
         // Les champs utiles à chaque type
-        public bool ShowAccount => Check.Type is SmarxCheckType.AccessAllowed or SmarxCheckType.AccessDenied or SmarxCheckType.CreatedAllows or SmarxCheckType.AccountUnchanged;
-        public bool ShowOther => Check.Type == SmarxCheckType.CreatedAllows;
-        public bool ShowOperation => Check.Type is SmarxCheckType.AccessAllowed or SmarxCheckType.AccessDenied or SmarxCheckType.CreatedAllows;
+        public bool ShowAccount => Check.Type is SmarxCheckType.AccessAllowed or SmarxCheckType.AccessDenied or SmarxCheckType.CreatedAllows or SmarxCheckType.CreatedDenies or SmarxCheckType.AccountUnchanged;
+        public bool ShowOther => Check.Type is SmarxCheckType.CreatedAllows or SmarxCheckType.CreatedDenies;
+        public bool ShowOperation => Check.Type is SmarxCheckType.AccessAllowed or SmarxCheckType.AccessDenied or SmarxCheckType.CreatedAllows or SmarxCheckType.CreatedDenies;
         public bool ShowPath => Check.Type is not (SmarxCheckType.ExactAccess or SmarxCheckType.AccountUnchanged);
-        public bool ShowShare => Check.Type is SmarxCheckType.AccessAllowed or SmarxCheckType.AccessDenied or SmarxCheckType.ExactAccess or SmarxCheckType.CreatedAllows
+        public bool ShowShare => Check.Type is SmarxCheckType.AccessAllowed or SmarxCheckType.AccessDenied or SmarxCheckType.ExactAccess or SmarxCheckType.CreatedAllows or SmarxCheckType.CreatedDenies
                                  || Check.Type == SmarxCheckType.Hygiene && Check.Rule == SmarxHygieneRule.ShareStandard;
         public bool ShowExact => Check.Type == SmarxCheckType.ExactAccess;
         public bool ShowRule => Check.Type == SmarxCheckType.Hygiene;
@@ -168,6 +168,7 @@ namespace SMADX.Studio.ViewModels
                 SmarxCheckType.AccessDenied => Text.T($"{Check.Account} ne peut pas {Check.Operation} {Check.Path}{via}", $"{Check.Account} cannot {Check.Operation} {Check.Path}{via}"),
                 SmarxCheckType.ExactAccess => Text.T($"exactement les accès nécessaires{via}", $"exactly the accesses needed{via}"),
                 SmarxCheckType.CreatedAllows => Text.T($"{Check.Other} peut {Check.Operation} ce que {Check.Account} crée dans {Check.Path}", $"{Check.Other} can {Check.Operation} what {Check.Account} creates in {Check.Path}"),
+                SmarxCheckType.CreatedDenies => Text.T($"{Check.Other} ne peut pas {Check.Operation} ce que {Check.Account} crée dans {Check.Path}", $"{Check.Other} cannot {Check.Operation} what {Check.Account} creates in {Check.Path}"),
                 SmarxCheckType.Hygiene => Check.Rule is { } r ? Text[$"Smarx.Rule.{r}"] : "",
                 SmarxCheckType.AccountUnchanged => Text.T($"le compte {Check.Account} ne change pas", $"account {Check.Account} does not change"),
                 _ => Text.T($"les droits de {Check.Path} ne changent pas", $"the permissions of {Check.Path} do not change")
@@ -343,13 +344,16 @@ namespace SMADX.Studio.ViewModels
             set
             {
                 Lab.Exam = value;
-                if (!value) Lab.ExamCheck = false;
-                OnPropertyChanged(); OnPropertyChanged(nameof(ExamCheck));
+                if (!value) Lab.ExamCheck = Lab.ExamCommands = false;
+                OnPropertyChanged(); OnPropertyChanged(nameof(ExamCheck)); OnPropertyChanged(nameof(ExamCommands));
                 // Un examen qui reprend un exercice fourni : l'apprenant l'a en entraînement (voir BuiltInExams)
                 if (value && BuiltInExams.Warnings(Lab, Text.Culture) is [var builtIn]) _status(builtIn.Message);
             }
         }
         public bool ExamCheck { get => Lab.ExamCheck; set { Lab.ExamCheck = value && Lab.Exam; OnPropertyChanged(); } }
+
+        /// <summary>En examen, laisser à l'apprenant les commandes équivalentes que SMAR-X écrit (cachées par défaut).</summary>
+        public bool ExamCommands { get => Lab.ExamCommands; set { Lab.ExamCommands = value && Lab.Exam; OnPropertyChanged(); } }
 
         /// <summary>
         /// En entraînement, vérifications des questions permises à l'apprenant (2 par défaut, 0 = aucune). Le défaut
@@ -893,6 +897,15 @@ namespace SMADX.Studio.ViewModels
             File.WriteAllText(path, GradesCsv(), new UTF8Encoding(true));
             _status(string.Format(Text["Status.Saved"], Path.GetFileName(path)));
         }
+
+        private MoodleViewModel? _moodle;
+
+        /// <summary>L'aller-retour avec un devoir Moodle : ZIP des travaux remis, feuille d'évaluation, comptes rendus.</summary>
+        public MoodleViewModel Moodle => _moodle ??= new MoodleViewModel(_dialogs, new MoodleSource(
+            SmarxSubmission.FileExtension, () => Project?.SubmissionsFolder, paths => AddSubmissions(paths),
+            () => _graded.Where(r => r.Graded).Select(r => new MoodleCopy(r.Path, r.Student, r.Scaled(Scale), r.Submission?.SavedAt ?? DateTime.MinValue, r.ToReview, r.Marks?.Comment)).ToList(),
+            (copy, pdf) => ADDocumentReportService.MarkdownToPdf(SmarxClassGrader.StudentReport(Lab, _graded.First(r => r.Path == copy), EditCulture, Scale), pdf),
+            () => Lab.Id, () => Scale, () => EditCulture, message => _status(message)));
 
         [RelayCommand]
         private async Task ExportMoodleAsync()

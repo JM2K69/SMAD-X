@@ -495,6 +495,77 @@ public class SecurityPowerShellTests
     }
 
     /// <summary>
+    /// Registry.pol tel que Windows l'écrit, et filtrage de sécurité lu dans l'ACL de la GPO : ce que SMAD-X connaît est
+    /// relevé, le reste ne sort pas du domaine.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(PowerShellRunner.Shells), MemberType = typeof(PowerShellRunner))]
+    public async Task ImportScript_ReadsPolicySettingsAndSecurityFiltering(string shell)
+    {
+        var scriptPath = TempFile(".ps1");
+        Assert.True(await new ADImportPowerShellService().GenerateImportScriptAsync(scriptPath));
+        var script = await File.ReadAllTextAsync(scriptPath);
+        var functions = script[script.IndexOf("function ConvertTo-JsonString", StringComparison.Ordinal)..script.IndexOf("# ── 4. Collect GPOs", StringComparison.Ordinal)];
+
+        var gpo = Directory.CreateTempSubdirectory("smadx-pol").FullName;
+        await WritePol(Path.Combine(gpo, "Machine"),
+            (@"Software\Policies\Microsoft\Windows NT\DNSClient", "EnableMulticast", 4, BitConverter.GetBytes(0)),
+            (@"Software\Interne", "Secret", 1, Encoding.Unicode.GetBytes("mot de passe\0")),
+            (@"Software\Policies\Microsoft\Windows\System", "UserPolicyMode", 4, BitConverter.GetBytes(2)));
+        await WritePol(Path.Combine(gpo, "User"),
+            (@"Software\Microsoft\Windows\CurrentVersion\Policies\System", "Wallpaper", 1, Encoding.Unicode.GetBytes(@"\\srv\fond [1];.jpg" + "\0")),
+            (@"Software\Policies\Microsoft\Windows\Control Panel\Desktop", "ScreenSaveTimeOut", 1, Encoding.Unicode.GetBytes("600\0")));
+
+        const string gpc = "(A;CI;CCDCLCSWRPWPDTLOSDRCWDWO;;;S-1-5-21-1-2-3-512)(A;CI;CCDCLCSWRPWPDTLOSDRCWDWO;;;SY)(A;CI;LCRPLORC;;;ED)";
+        const string apply = "edacfd8f-ffb3-11d1-b41d-00a0c968f939";
+        var harness = new StringBuilder()
+            .AppendLine("Set-StrictMode -Version 2.0")
+            .AppendLine("$ErrorActionPreference = 'Stop'")
+            .AppendLine("[Console]::OutputEncoding = [Text.Encoding]::UTF8")
+            .AppendLine(functions)
+            .AppendLine("$wellKnownNames['S-1-5-21-1-2-3-1105'] = 'GG-Ventes'; $wellKnownNames['S-1-5-21-1-2-3-515'] = 'Domain Computers'")
+            .AppendLine($"Get-GpoSettingsJson '{gpo}' ''")
+            .AppendLine("function Read-Sddl([string]$sddl) { $sd = New-Object System.DirectoryServices.ActiveDirectorySecurity; $sd.SetSecurityDescriptorSddlForm($sddl); $r = Get-GpoFilteringJson $sd 'G'; if ($r) { $r } else { '-' } }")
+            // Une GPO neuve : tout le monde la lit et se la voit appliquer, rien à dire
+            .AppendLine($"Read-Sddl 'D:P{gpc}(A;CI;LCRPLORC;;;AU)(OA;CI;CR;{apply};;AU)'")
+            .AppendLine($"Read-Sddl 'D:P{gpc}(A;CI;LCRPLORC;;;S-1-5-21-1-2-3-1105)(OA;CI;CR;{apply};;S-1-5-21-1-2-3-1105)(A;CI;LCRPLORC;;;S-1-5-21-1-2-3-515)'")
+            .AppendLine($"Read-Sddl 'D:P{gpc}'");
+        var harnessPath = TempFile(".ps1");
+        await File.WriteAllTextAsync(harnessPath, harness.ToString(), new UTF8Encoding(true));
+
+        var lines = (await PowerShellRunner.RunAsync(shell, "-File", harnessPath))
+            .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+        var read = System.Text.Json.JsonSerializer.Deserialize<ADObject>("{\"Name\":\"G\",\"Type\":\"Policy\"" + lines[0] + "}", ADDataService.SerializerOptions)!;
+        ADDataService.ApplyImportedWmiFilters(read);
+        Assert.DoesNotContain("Secret", lines[0]);
+        Assert.Equal(new Dictionary<string, string>
+        {
+            ["Loopback"] = GpoSetting.Replace, ["NoMulticastNames"] = GpoSetting.Enabled, ["ScreenSaverTimeout"] = "600", ["Wallpaper"] = @"\\srv\fond [1];.jpg"
+        }, read.GpoSettings!);
+        Assert.Equal(["-", ",\"GpoAppliesTo\":[\"GG-Ventes\"],\"GpoReadableBy\":[\"Domain Computers\"]", ",\"GpoAppliesTo\":[]"], lines[1..]);
+    }
+
+    private static async Task WritePol(string folder, params (string Key, string Name, int Type, byte[] Data)[] values)
+    {
+        Directory.CreateDirectory(folder);
+        using var stream = new MemoryStream();
+        void Text(string s) => stream.Write(Encoding.Unicode.GetBytes(s));
+        stream.Write("PReg\u0001\0\0\0"u8);
+        foreach (var v in values)
+        {
+            Text($"[{v.Key}\0;{v.Name}\0;");
+            stream.Write(BitConverter.GetBytes(v.Type));
+            Text(";");
+            stream.Write(BitConverter.GetBytes(v.Data.Length));
+            Text(";");
+            stream.Write(v.Data);
+            Text("]");
+        }
+        await File.WriteAllBytesAsync(Path.Combine(folder, "Registry.pol"), stream.ToArray());
+    }
+
+    /// <summary>
     /// Silos d'authentification : les ordinateurs depuis lesquels la stratégie du silo laisse ses comptes s'authentifier
     /// (SID ou alias SDDL dans l'ACE conditionnelle), et le silo tel que le script l'écrit.
     /// </summary>
@@ -671,7 +742,7 @@ public class SecurityPowerShellTests
             .AppendLine("function Get-ADComputer { param($Filter, $SearchBase, $Properties, $ErrorAction)")
             .AppendLine("    [pscustomobject]@{ operatingSystem = 'Windows Server 2022 Datacenter'; whenCreated = [datetime]'2024-03-01' }")
             .AppendLine("    [pscustomobject]@{ operatingSystem = 'Windows Server 2019 Standard'; whenCreated = [datetime]'2020-01-15' } }")
-            .AppendLine("function Get-GPOLinksForDN { param($dn) @() }")
+            .AppendLine("function Get-GPOLinksForDN { param($dn, [switch]$Enforced) if ($Enforced) { 'GPO A' } else { 'GPO A', 'GPO B' } }")
             .AppendLine("$gpoMap = @{}; $psoObjects = @()")
             .AppendLine(helpers)
             .AppendLine(builder)
@@ -685,6 +756,8 @@ public class SecurityPowerShellTests
         var domain = JsonSerializer.Deserialize<ADObject>(output, new JsonSerializerOptions { Converters = { new JsonStringEnumConverter() } })!;
 
         Assert.Equal(WindowsServerVersion.Server2019, domain.ServerVersion);
+        Assert.Equal(["GPO A", "GPO B"], domain.LinkedGPOs);
+        Assert.Equal(["GPO A"], domain.EnforcedGPOs);
     }
 
     /// <summary>
@@ -706,15 +779,15 @@ public class SecurityPowerShellTests
             .AppendLine("[Console]::OutputEncoding = [Text.Encoding]::UTF8")
             .AppendLine("function Get-ADObject { param($Identity, $Properties)")
             .AppendLine($"    if ($Identity -eq 'OU=Une') {{ return [pscustomobject]@{{ gpLink = '{Link("A", 0)}' }} }}")
-            .AppendLine($"    [pscustomobject]@{{ gpLink = '{Link("C", 0)}{Link("X", 1)}{Link("B", 2)}{Link("A", 0)}' }} }}")
+            .AppendLine($"    [pscustomobject]@{{ gpLink = '{Link("D", 2)}{Link("C", 0)}{Link("X", 1)}{Link("Y", 3)}{Link("B", 2)}{Link("A", 0)}' }} }}")
             .AppendLine("$gpoMap = @{}")
-            .AppendLine("foreach ($n in 'A', 'B', 'C', 'X') { $gpoMap[\"cn={$n},cn=policies,cn=system,dc=contoso,dc=com\"] = \"GPO $n\" }")
+            .AppendLine("foreach ($n in 'A', 'B', 'C', 'D', 'X', 'Y') { $gpoMap[\"cn={$n},cn=policies,cn=system,dc=contoso,dc=com\"] = \"GPO $n\" }")
             .AppendLine(function)
-            .AppendLine("(@(Get-GPOLinksForDN 'OU=Corp') -join ',') + '|' + (@(Get-GPOLinksForDN 'OU=Une') -join ',')");
+            .AppendLine("(@(Get-GPOLinksForDN 'OU=Corp') -join ',') + '|' + (@(Get-GPOLinksForDN 'OU=Une') -join ',') + '|' + (@(Get-GPOLinksForDN 'OU=Corp' -Enforced) -join ',') + '|' + @(Get-GPOLinksForDN 'OU=Une' -Enforced).Count");
         var harnessPath = TempFile(".ps1");
         await File.WriteAllTextAsync(harnessPath, harness.ToString(), new UTF8Encoding(true));
 
-        Assert.Equal("GPO A,GPO B,GPO C|GPO A", (await PowerShellRunner.RunAsync(shell, "-File", harnessPath)).Trim());
+        Assert.Equal("GPO A,GPO B,GPO C,GPO D|GPO A|GPO B,GPO D|0", (await PowerShellRunner.RunAsync(shell, "-File", harnessPath)).Trim());
         Assert.Contains("\"GpoLinksByPrecedence\":true", script);
     }
 

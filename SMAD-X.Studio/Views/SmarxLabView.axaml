@@ -2,6 +2,7 @@
         xmlns:conv="using:SMADX.Converters"
         xmlns:theme="using:SMADX.Controls"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:views="using:SMADX.Studio.Views"
              x:Class="SMADX.Studio.Views.SmarxLabView"
              x:Name="SmarxRoot">
 
@@ -45,6 +46,8 @@
                             <StackPanel Margin="24,6,0,0" Spacing="2" IsVisible="{Binding IsExam}">
                                 <CheckBox IsChecked="{Binding ExamCheck}" Content="{Binding [Lab.ExamCheck], Source={StaticResource S}}"/>
                                 <TextBlock Classes="hint" Text="{Binding [Lab.ExamCheck.Hint], Source={StaticResource S}}"/>
+                                <CheckBox IsChecked="{Binding ExamCommands}" Content="{Binding [Smarx.ExamCommands], Source={StaticResource S}}"/>
+                                <TextBlock Classes="hint" Text="{Binding [Smarx.ExamCommands.Hint], Source={StaticResource S}}"/>
                             </StackPanel>
                             <!-- Entraînement : vérifications des questions permises, puis réponses figées (en examen, les questions ne se vérifient pas) -->
                             <StackPanel Margin="0,16,0,0" Spacing="2" IsVisible="{Binding !IsExam}">
@@ -323,6 +326,7 @@
                                 <Button Classes="tool" Command="{Binding RegradeCommand}" Content="{Binding [Submissions.Regrade], Source={StaticResource S}}"/>
                                 <Button Classes="tool" Command="{Binding ExportGradesCommand}" Content="{Binding [Submissions.ExportCsv], Source={StaticResource S}}"/>
                                 <Button Classes="tool" Command="{Binding ExportMoodleCommand}" Content="{Binding [Submissions.ExportMoodle], Source={StaticResource S}}"/>
+                                <views:MoodleMenu DataContext="{Binding Moodle}"/>
                                 <Button Classes="tool" Command="{Binding ExportReportsCommand}" Content="{Binding [Submissions.ExportReports], Source={StaticResource S}}"/>
                                 <Button Classes="tool" Command="{Binding ExportClassReportCommand}" Content="{Binding [Submissions.ExportReport], Source={StaticResource S}}"/>
                                 <Button Classes="tool" Command="{Binding ClearSubmissionsCommand}" Content="{Binding [Submissions.Clear], Source={StaticResource S}}"/>

@@ -40,6 +40,7 @@ namespace SMADX.Studio.ViewModels
             {
                 var series = lab.Category switch
                 {
+                    "group-policy" => text.T("stratégies de groupe", "Group Policy"),
                     "discovery" => text.T("découverte d'AD", "AD discovery"),
                     "attack-paths" => text.T("chemin d'attaque", "attack path"),
                     _ => text.T("exercice fourni", "built-in lab")

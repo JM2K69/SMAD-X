@@ -102,7 +102,7 @@ namespace SMADX.Studio.ViewModels
 
         [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(HasLab), nameof(IsEmpty), nameof(LabId), nameof(LabTitle), nameof(Statement), nameof(Level), nameof(Duration), nameof(IsExam), nameof(ExamCheck),
-            nameof(ExamCloseAudit), nameof(ExamCloseFixGuidance), nameof(ExamCloseAttackPaths), nameof(ExamCloseComparison), nameof(QuestionChecks), nameof(QuestionChecksUnlimited),
+            nameof(ExamCloseAudit), nameof(ExamCloseFixGuidance), nameof(ExamCloseAttackPaths), nameof(ExamCloseComparison), nameof(ExamCloseResultantPolicy), nameof(ExamClosePowerShell), nameof(QuestionChecks), nameof(QuestionChecksUnlimited),
                                   nameof(LanguageChoice), nameof(CategoryChoice), nameof(DomainSummary), nameof(TotalPoints))]
         [NotifyCanExecuteChangedFor(nameof(SaveCommand), nameof(SaveAsCommand), nameof(ExportSheetCommand), nameof(ExportSubjectCommand), nameof(ValidateCommand),
                                     nameof(SuggestCommand), nameof(AddObjectiveCommand), nameof(AddQuestionCommand), nameof(InsertTemplateCommand), nameof(ChooseSolutionCommand), nameof(ProposeSolutionCommand),
@@ -119,6 +119,9 @@ namespace SMADX.Studio.ViewModels
         [ObservableProperty] private string _solutionLabel = "";
 
         public bool HasLab => Lab != null;
+
+        /// <summary>L'exercice SMAD-X ouvert, tel qu'il est à l'écran ; null sinon.</summary>
+        internal LabDefinition? OpenLab => HasLab ? CurrentLab() : null;
 
         // ─── Exercice SMAR-X ouvert (à la place d'un exercice SMAD-X) ────────────
 
@@ -477,6 +480,8 @@ namespace SMADX.Studio.ViewModels
         public bool ExamCloseFixGuidance { get => IsClosedInExam(LabTools.FixGuidance); set => CloseInExam(LabTools.FixGuidance, value); }
         public bool ExamCloseAttackPaths { get => IsClosedInExam(LabTools.AttackPaths); set => CloseInExam(LabTools.AttackPaths, value); }
         public bool ExamCloseComparison { get => IsClosedInExam(LabTools.Comparison); set => CloseInExam(LabTools.Comparison, value); }
+        public bool ExamCloseResultantPolicy { get => IsClosedInExam(LabTools.ResultantPolicy); set => CloseInExam(LabTools.ResultantPolicy, value); }
+        public bool ExamClosePowerShell { get => IsClosedInExam(LabTools.PowerShell); set => CloseInExam(LabTools.PowerShell, value); }
 
         private bool IsClosedInExam(LabTools tool) => Lab?.ExamClosedTools.HasFlag(tool) ?? false;
 
@@ -504,7 +509,7 @@ namespace SMADX.Studio.ViewModels
         }
 
         public IReadOnlyList<Choice<string?>> Categories =>
-            [new(null, Text["Lab.Category.General"]), new(DiscoveryCategory, Text["Lab.Category.Discovery"]), new(AttackPathCategory, Text["Lab.Category.AttackPaths"])];
+            [new(null, Text["Lab.Category.General"]), new(DiscoveryCategory, Text["Lab.Category.Discovery"]), new(PolicyCategory, Text["Lab.Category.Policy"]), new(AttackPathCategory, Text["Lab.Category.AttackPaths"])];
 
         public Choice<string?>? CategoryChoice
         {
@@ -1031,10 +1036,13 @@ namespace SMADX.Studio.ViewModels
             });
         }
 
-        private async Task<ADRootDocument> LoadDocumentAsync(string path)
+        private Task<ADRootDocument> LoadDocumentAsync(string path) => LoadDomainAsync(path);
+
+        /// <summary>Lit un domaine ; une erreur dit pourquoi, dans la langue de Studio (<see cref="DomainLoadException"/>).</summary>
+        internal static async Task<ADRootDocument> LoadDomainAsync(string path)
         {
-            var result = await _data.LoadDocumentAsync(path);
-            return result.Document ?? throw new DomainLoadException(LoadFailureMessage(result, path, Text.French));
+            var result = await new ADDataService().LoadDocumentAsync(path);
+            return result.Document ?? throw new DomainLoadException(LoadFailureMessage(result, path, StudioText.Instance.French));
         }
 
         /// <summary>
@@ -1394,7 +1402,7 @@ namespace SMADX.Studio.ViewModels
             if (ready) Status = Text["Status.Ready"];
             _questionKinds = null;
             foreach (var name in new[] { nameof(Levels), nameof(Level), nameof(Languages), nameof(LanguageChoice), nameof(Categories), nameof(CategoryChoice), nameof(DomainSummary), nameof(QuestionKinds),
-                                         nameof(BuiltInLabs), nameof(FrenchDiscoveryLabs), nameof(EnglishDiscoveryLabs), nameof(FrenchAttackPathLabs), nameof(EnglishAttackPathLabs) })
+                                         nameof(BuiltInLabs), nameof(FrenchDiscoveryLabs), nameof(EnglishDiscoveryLabs), nameof(FrenchPolicyLabs), nameof(EnglishPolicyLabs), nameof(FrenchAttackPathLabs), nameof(EnglishAttackPathLabs) })
                 OnPropertyChanged(name);
             foreach (var q in Questions) q.Refresh();
             if (Lab?.Language == null) EditCulture = culture;

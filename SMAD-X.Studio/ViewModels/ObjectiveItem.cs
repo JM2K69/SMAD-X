@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using CommunityToolkit.Mvvm.ComponentModel;
+using System.Linq;
 using SMADX.Models;
 using SMADX.Services.Audit;
 using SMADX.Services.Labs;
@@ -79,7 +80,7 @@ namespace SMADX.Studio.ViewModels
                 foreach (var name in new[] { nameof(ShowObject), nameof(ShowObjectType), nameof(ShowGroup), nameof(ShowRule), nameof(ShowSeverity),
                                              nameof(ShowScore), nameof(ShowFlag), nameof(ShowTier), nameof(ShowTrustee), nameof(ShowTarget),
                                              nameof(ShowRight), nameof(ShowAnyUserHint), nameof(ShowContainer), nameof(ShowContainerEffective),
-                                             nameof(ShowScope), nameof(ShowCategory), nameof(ShowAppliesTo), nameof(ShowCreateHint), nameof(CanBeGuard), nameof(CanBePartial) })
+                                             nameof(ShowScope), nameof(ShowCategory), nameof(ShowAppliesTo), nameof(ShowPolicyTarget), nameof(ShowSetting), nameof(ShowCreateHint), nameof(CanBeGuard), nameof(CanBePartial) })
                     OnPropertyChanged(name);
             }
         }
@@ -101,9 +102,51 @@ namespace SMADX.Studio.ViewModels
         public ADGroupScope? Scope { get => Check.Scope; set { Check.Scope = value; Changed(); } }
         public ADGroupCategory? Category { get => Check.Category; set { Check.Category = value; Changed(); } }
 
+        public string Computer { get => Check.Computer ?? ""; set { Check.Computer = Empty(value); Changed(); } }
+
+        /// <summary>
+        /// Paramètres de GPO à choisir, par leur nom ; la valeur se choisit ensuite, ou se saisit. Une seule liste par langue
+        /// pour tous les objectifs : une liste propre à chacun pousserait l'ancien choix dans l'objectif sélectionné ensuite.
+        /// </summary>
+        public IReadOnlyList<Choice<string>> SettingChoices
+        {
+            get
+            {
+                var culture = _culture();
+                if (!SettingLists.TryGetValue(culture, out var list))
+                    SettingLists[culture] = list = GpoSettings.All.Select(s => new Choice<string>(s.Id, s.Name.Resolve(culture))).ToList();
+                return list;
+            }
+        }
+
+        private static readonly Dictionary<string, IReadOnlyList<Choice<string>>> SettingLists = new();
+
+        public Choice<string>? Setting
+        {
+            get => SettingChoices.FirstOrDefault(c => c.Value == Check.Setting);
+            set
+            {
+                if (value == null || value.Value == Check.Setting) return;
+                Check.Setting = value.Value;
+                Check.Value = GpoSettings.Find(value.Value)?.Choices.FirstOrDefault();
+                OnPropertyChanged(nameof(SettingValues));
+                OnPropertyChanged(nameof(SettingValue));
+                OnPropertyChanged();
+                Changed();
+            }
+        }
+
+        /// <summary>Valeurs proposées ; un nombre ou un texte se saisit. Vide : non configuré.</summary>
+        public IReadOnlyList<string> SettingValues => GpoSettings.Find(Check.Setting ?? "")?.Choices ?? [];
+        public string SettingValue { get => Check.Value ?? ""; set { Check.Value = Empty(value); OnPropertyChanged(); Changed(); } }
+
         public bool ShowObject => CheckType is LabCheckType.RuleClear or LabCheckType.NoAttackPath or LabCheckType.ObjectExists or LabCheckType.ObjectAbsent
             or LabCheckType.MemberOf or LabCheckType.NotMemberOf or LabCheckType.HasFlag or LabCheckType.NotHasFlag or LabCheckType.TierIs or LabCheckType.NotModified
-            or LabCheckType.InContainer or LabCheckType.GroupScopeIs or LabCheckType.GroupCategoryIs or LabCheckType.GpoLinked or LabCheckType.PsoAppliesTo;
+            or LabCheckType.InContainer or LabCheckType.GroupScopeIs or LabCheckType.GroupCategoryIs or LabCheckType.GpoLinked or LabCheckType.PsoAppliesTo
+            or LabCheckType.GpoApplies or LabCheckType.GpoNotApplies;
+        /// <summary>Pour qui se calcule la stratégie résultante : un ordinateur, ou un utilisateur et son ordinateur.</summary>
+        public bool ShowPolicyTarget => CheckType is LabCheckType.GpoApplies or LabCheckType.GpoNotApplies or LabCheckType.ResultantSetting;
+        public bool ShowSetting => CheckType == LabCheckType.ResultantSetting;
         public bool ShowObjectType => CheckType is LabCheckType.ObjectExists or LabCheckType.ObjectAbsent or LabCheckType.NotModified or LabCheckType.InContainer;
         public bool ShowGroup => CheckType is LabCheckType.MemberOf or LabCheckType.NotMemberOf;
         public bool ShowRule => CheckType == LabCheckType.RuleClear;

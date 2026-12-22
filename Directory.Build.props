@@ -5,4 +5,13 @@
     <Version>0.24.1</Version>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
   </PropertyGroup>
+
+  <!-- Ce dépôt est public. Ce qui donnerait les réponses aux élèves (les pannes de SMAE-X, les modèles d'exercices de script
+       et leurs corrigés) est dans le dépôt privé JM2K69/SMAD-X-Studio, cloné ici dans « prive », que Git ignore. Sans lui,
+       tout compile, sans ces deux parties. La release le lit pour Studio et SMAE-X seulement (release.yml). -->
+  <PropertyGroup>
+    <PrivateSource>$(MSBuildThisFileDirectory)prive\source\</PrivateSource>
+    <HasPrivateSource Condition="Exists('$(PrivateSource)')">true</HasPrivateSource>
+    <DefineConstants Condition="'$(HasPrivateSource)' == 'true'">$(DefineConstants);SMAX_PRIVATE</DefineConstants>
+  </PropertyGroup>
 </Project>

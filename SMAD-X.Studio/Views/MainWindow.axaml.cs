@@ -38,6 +38,8 @@ namespace SMADX.Studio.Views
         /// <summary>Les fiches des sources, à côté de Studio.</summary>
         private void ShowSources(object? sender, RoutedEventArgs e) => SourcesWindow.Open(this);
 
+        private void ShowScriptLab(object? sender, RoutedEventArgs e) => ScriptLabWindow.Open(this, (DataContext as StudioViewModel)?.OpenLab);
+
         /// <summary>Un exercice modifié et non enregistré fait demander « enregistrer ? » avant de fermer.</summary>
         private async void OnClosing(object? sender, WindowClosingEventArgs e)
         {

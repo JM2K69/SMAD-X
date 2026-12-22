@@ -24,6 +24,7 @@ namespace SMADX.Studio
             ThemeService.Instance.ApplyTheme(StudioSettings.Load().Theme == nameof(AppTheme.Light) ? AppTheme.Light : AppTheme.Dark);
             ErrorReporter.LogDirectory = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(ErrorReporter.LogDirectory)!, "Studio");
 
+            ScreenFit.Install();
             Dispatcher.UIThread.UnhandledException += (_, e) =>
             {
                 ErrorReporter.Log("Studio", e.Exception);
