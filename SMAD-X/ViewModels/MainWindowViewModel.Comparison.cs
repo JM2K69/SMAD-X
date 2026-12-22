@@ -26,5 +26,17 @@ namespace SMADX.ViewModels
             RecordHistory();
             _dialogs.ShowComparison(new ComparisonViewModel(() => _baseline, () => RootObject));
         }
+
+        /// <summary>Le domaine vient de changer : l'état a rejoint l'historique, ou en revient.</summary>
+        public event System.Action? DomainChanged;
+
+        /// <summary>Analyse > En PowerShell : les commandes de ce qui a été fait depuis le point de référence.</summary>
+        [RelayCommand(CanExecute = nameof(CanShowPowerShell))]
+        private void ShowPowerShell()
+        {
+            if (RootObject == null) return;
+            RecordHistory();
+            _dialogs.ShowPowerShell(new PowerShellViewModel(this, () => CanShowPowerShell ? _baseline : null, () => RootObject));
+        }
     }
 }

@@ -57,6 +57,10 @@ namespace SMADX.Models
                 {
                     OnPropertyChanged(nameof(TierColor));
                 }
+                if (e.PropertyName == nameof(ADObject.EnforcedGPOs))
+                {
+                    OnPropertyChanged(nameof(LinkedGPOsSummary));
+                }
             };
 
             // S'abonner aux changements de la collection LinkedGPOs
@@ -98,7 +102,7 @@ namespace SMADX.Models
         public string LinkedGPOsSummary =>
             Data.LinkedGPOs.Count == 0
                 ? string.Empty
-                : "🔗 " + string.Join(", ", Data.LinkedGPOs);
+                : "🔗 " + string.Join(", ", Data.LinkedGPOs.Select(Data.LinkLabel));
 
         /// <summary>
         /// Vrai si cet objet a des délégations définies

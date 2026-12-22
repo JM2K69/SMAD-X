@@ -62,6 +62,7 @@
                     <Separator/>
                     <MenuItem Header="{Binding MenuFileExportJson}" Command="{Binding #MainWindowRoot.DataContext.ExportToJsonCommand}" InputGesture="Ctrl+E"/>
                     <MenuItem Header="{Binding MenuFileGenerateImportScript}" Command="{Binding #MainWindowRoot.DataContext.GenerateImportScriptCommand}" InputGesture="Ctrl+I"/>
+                    <MenuItem Header="{Binding MenuFilePowerShellTraining}" Command="{Binding #MainWindowRoot.DataContext.PowerShellTrainingCommand}"/>
                     <!-- L'export d'un vrai AD, avant de le partager ; jamais en mode exercice ni en examen -->
                     <MenuItem Header="{Binding MenuFilePseudonymize}" Command="{Binding #MainWindowRoot.DataContext.PseudonymizeDomainCommand}"
                               IsVisible="{Binding #MainWindowRoot.DataContext.IsFreeMode}"/>
@@ -115,6 +116,8 @@
                     <MenuItem Header="{Binding MenuAnalyseAudit}" Command="{Binding #MainWindowRoot.DataContext.ShowAuditCommand}" InputGesture="Ctrl+Shift+A"/>
                     <MenuItem Header="{Binding MenuAnalyseAttackPaths}" Command="{Binding #MainWindowRoot.DataContext.ShowAttackPathsCommand}" InputGesture="Ctrl+Shift+K"/>
                     <MenuItem Header="{Binding MenuAnalyseComparison}" Command="{Binding #MainWindowRoot.DataContext.ShowComparisonCommand}" InputGesture="Ctrl+Shift+B"/>
+                    <MenuItem Header="{Binding MenuAnalyseResultantPolicy}" Command="{Binding #MainWindowRoot.DataContext.ShowResultantPolicyCommand}" InputGesture="Ctrl+Shift+G"/>
+                    <MenuItem Header="{Binding MenuAnalysePowerShell}" Command="{Binding #MainWindowRoot.DataContext.ShowPowerShellCommand}" InputGesture="Ctrl+Shift+P"/>
                     <MenuItem Header="{Binding MenuAnalyseMarkBaseline}" Command="{Binding #MainWindowRoot.DataContext.MarkBaselineCommand}"/>
                     <MenuItem Header="{Binding MenuAnalyseSimulateTiering}" Command="{Binding #MainWindowRoot.DataContext.SimulateTieringCommand}"/>
                     <Separator/>
@@ -149,6 +152,15 @@
                             </Style>
                         </MenuItem.Styles>
                     </MenuItem>
+                    <MenuItem Header="{Binding MenuLabsPolicy}" ItemsSource="{Binding #MainWindowRoot.DataContext.PolicyLabs}" IsVisible="{Binding #MainWindowRoot.DataContext.IsFreeMode}">
+                        <MenuItem.Styles>
+                            <Style Selector="MenuItem > MenuItem" x:DataType="vm:LabMenuItem">
+                                <Setter Property="Header" Value="{Binding Title}"/>
+                                <Setter Property="Command" Value="{Binding #MainWindowRoot.DataContext.OpenBuiltInLabCommand}"/>
+                                <Setter Property="CommandParameter" Value="{Binding}"/>
+                            </Style>
+                        </MenuItem.Styles>
+                    </MenuItem>
                     <MenuItem Header="{Binding MenuLabsAttackPaths}" ItemsSource="{Binding #MainWindowRoot.DataContext.AttackPathLabs}" IsVisible="{Binding #MainWindowRoot.DataContext.IsFreeMode}">
                         <MenuItem.Styles>
                             <Style Selector="MenuItem > MenuItem" x:DataType="vm:LabMenuItem">
@@ -173,7 +185,7 @@
 
           <!-- Barre d'outils : créer, supprimer, analyser, exporter -->
           <Border Classes="header" Padding="16,8">
-            <StackPanel Orientation="Horizontal" Spacing="6" x:Name="Toolbar" DataContext="{StaticResource Loc}">
+            <WrapPanel Orientation="Horizontal" ItemSpacing="6" LineSpacing="6" x:Name="Toolbar" DataContext="{StaticResource Loc}">
                 <Button Command="{Binding #MainWindowRoot.DataContext.AddOrganizationalUnitCommand}" Classes="tool">
                     <StackPanel Orientation="Horizontal" Spacing="4">
                         <TextBlock Text="📁" FontSize="14"/>
@@ -257,7 +269,7 @@
                         <TextBlock Text="{Binding ToolbarExportPNG}" VerticalAlignment="Center"/>
                     </StackPanel>
                 </Button>
-            </StackPanel>
+            </WrapPanel>
           </Border>
         </StackPanel>
 
@@ -680,6 +692,35 @@
 
                                                 <!-- GPO : refus d'ouverture de session, administrateurs locaux, filtre WMI -->
                                                 <StackPanel Spacing="4" IsVisible="{Binding #MainWindowRoot.DataContext.SelectedSecurity.IsPolicy, FallbackValue=False}">
+                                                    <TextBlock Text="{Binding SecurityGpoAppliesTo}" FontWeight="SemiBold" Margin="0,6,0,0" TextWrapping="Wrap"/>
+                                                    <TextBox Text="{Binding #MainWindowRoot.DataContext.SelectedSecurity.GpoAppliesToText, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                                                             PlaceholderText="{Binding SecurityGpoAppliesToNote}"
+                                                             AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="40" MaxHeight="120"
+                                                             FontFamily="Consolas, Courier New, monospace" FontSize="12"/>
+                                                    <TextBlock Text="{Binding SecurityGpoReadableBy}" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                                                    <TextBox Text="{Binding #MainWindowRoot.DataContext.SelectedSecurity.GpoReadableByText, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                                                             AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="40" MaxHeight="120"
+                                                             FontFamily="Consolas, Courier New, monospace" FontSize="12"/>
+                                                    <TextBlock Text="{Binding SecurityGpoReadableByNote}" TextWrapping="Wrap" FontSize="11" Opacity="0.8"/>
+                                                    <Expander HorizontalAlignment="Stretch" Margin="0,6,0,0"
+                                                              Header="{Binding #MainWindowRoot.DataContext.SelectedSecurity.GpoSettingsTitle}">
+                                                        <ItemsControl ItemsSource="{Binding #MainWindowRoot.DataContext.SelectedSecurity.GpoSettingItems}">
+                                                            <ItemsControl.ItemTemplate>
+                                                                <DataTemplate x:DataType="vm:GpoSettingItem">
+                                                                    <Grid ColumnDefinitions="*,190" Margin="0,3" ColumnSpacing="8">
+                                                                        <StackPanel VerticalAlignment="Center">
+                                                                            <TextBlock Text="{Binding Name}" TextWrapping="Wrap" FontSize="12"/>
+                                                                            <TextBlock Text="{Binding Side}" FontSize="11" Opacity="0.7"/>
+                                                                        </StackPanel>
+                                                                        <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" VerticalAlignment="Center" IsVisible="{Binding IsChoice}"
+                                                                                  ItemsSource="{Binding Choices}" SelectedIndex="{Binding ChoiceIndex, Mode=TwoWay}"/>
+                                                                        <TextBox Grid.Column="1" VerticalAlignment="Center" IsVisible="{Binding !IsChoice}" PlaceholderText="{Binding NotConfigured}"
+                                                                                 Text="{Binding Text, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"/>
+                                                                    </Grid>
+                                                                </DataTemplate>
+                                                            </ItemsControl.ItemTemplate>
+                                                        </ItemsControl>
+                                                    </Expander>
                                                     <TextBlock Text="{Binding SecurityGpo}" FontWeight="SemiBold" Margin="0,6,0,0"/>
                                                     <TextBlock Text="{Binding SecurityGpoNote}" TextWrapping="Wrap" FontSize="11" Opacity="0.8"/>
                                                     <TextBlock Text="{Binding SecurityGpoDenyInteractiveLogon}" Margin="0,4,0,0" TextWrapping="Wrap"/>
@@ -804,6 +845,9 @@
                                                             Command="{Binding #MainWindowRoot.DataContext.ManageRelationsCommand}"
                                                             Classes="tool"/>
                                                 </DockPanel>
+                                                <CheckBox IsChecked="{Binding #MainWindowRoot.DataContext.SelectedSecurity.BlockGpoInheritance, Mode=TwoWay, FallbackValue=False}"
+                                                          Content="{Binding Source={StaticResource Loc}, Path=DetailsBlockInheritance}"
+                                                          ToolTip.Tip="{Binding Source={StaticResource Loc}, Path=DetailsBlockInheritanceTip}"/>
                                                 <ScrollViewer MaxHeight="150" VerticalScrollBarVisibility="Auto">
                                                     <ItemsControl ItemsSource="{Binding #MainWindowRoot.DataContext.SelectedLinkedGPOs}">
                                                         <ItemsControl.ItemTemplate>

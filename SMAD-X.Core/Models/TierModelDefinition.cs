@@ -199,6 +199,10 @@ namespace SMADX.Models
 
         /// <summary>Le modèle crée certains liens désactivés, à activer après test.</summary>
         public bool Enabled { get; set; }
+
+        /// <summary>Lien appliqué (« Enforced ») : il passe devant les liens des OU situées en dessous.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public bool Enforced { get; set; }
     }
 
     public sealed class TierModelMembership

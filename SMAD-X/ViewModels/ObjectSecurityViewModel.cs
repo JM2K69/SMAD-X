@@ -224,6 +224,47 @@ namespace SMADX.ViewModels
             }
         }
 
+        /// <summary>Héritage des GPO bloqué sur l'OU ou le domaine sélectionné.</summary>
+        public bool BlockGpoInheritance
+        {
+            get => _obj.BlockGpoInheritance;
+            set
+            {
+                if (_obj.BlockGpoInheritance == value) return;
+                _obj.BlockGpoInheritance = value;
+                Touch();
+            }
+        }
+
+        /// <summary>
+        /// Filtrage de sécurité ; vide = Authenticated Users. Les noms par défaut écrits en toutes lettres reviennent au
+        /// défaut : ce n'est pas une modification.
+        /// </summary>
+        public string GpoAppliesToText
+        {
+            get => string.Join(Environment.NewLine, _obj.GpoAppliesTo ?? []);
+            set
+            {
+                var list = SetOptionalLines(_obj.GpoAppliesTo, value);
+                _obj.GpoAppliesTo = list is ["Authenticated Users"] ? null : list;
+            }
+        }
+
+        /// <summary>Comptes et groupes qui lisent la GPO sans se la voir appliquer.</summary>
+        public string GpoReadableByText
+        {
+            get => string.Join(Environment.NewLine, _obj.GpoReadableBy ?? []);
+            set => _obj.GpoReadableBy = SetOptionalLines(_obj.GpoReadableBy, value);
+        }
+
+        private System.Collections.Generic.IReadOnlyList<GpoSettingItem>? _gpoSettingItems;
+
+        /// <summary>Tous les paramètres que SMAD-X connaît, avec leur valeur dans la GPO.</summary>
+        public System.Collections.Generic.IReadOnlyList<GpoSettingItem> GpoSettingItems => _gpoSettingItems ??=
+            _obj.Type != ADObjectType.Policy ? [] : GpoSettings.All.Select(s => new GpoSettingItem(s, _obj, () => Touch(nameof(GpoSettingsTitle)))).ToList();
+
+        public string GpoSettingsTitle => string.Format(Loc["Security.GpoSettingsCount"], _obj.GpoSettings?.Count ?? 0);
+
         /// <summary>Requêtes du filtre WMI d'une GPO importée, d'où SMAD-X a tiré le filtre.</summary>
         public string GpoWmiQuery => _obj.GpoWmiQuery ?? string.Empty;
         public bool HasGpoWmiQuery => GpoWmiQuery.Length > 0;

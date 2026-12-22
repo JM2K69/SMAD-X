@@ -131,6 +131,23 @@ namespace SMADX.ViewModels
                 : Loc["Status.ErrorGenerateImportScript"];
         });
 
+        /// <summary>Vrai si le domaine peut sortir de SMAD-X et si le PowerShell n'est pas fermé pendant l'examen.</summary>
+        public bool CanTrainInPowerShell => CanSaveDomain && CanShowPowerShell;
+
+        /// <summary>Pose le domaine affiché et le module PowerShell simulé dans un même dossier : l'état du domaine ouvert ne change pas.</summary>
+        [RelayCommand(CanExecute = nameof(CanTrainInPowerShell))]
+        private Task PowerShellTraining() => RunFileCommandAsync(async () =>
+        {
+            if (RootObject == null) return;
+            var path = await _dialogs.PickSaveFileAsync(Loc["PowerShellTraining.Title"], GetSmadxFileName(), "smad-x.json", SmadxFilter, AllFilesFilter);
+            if (path == null) return;
+            var french = Loc.CurrentCulture.TwoLetterISOLanguageName == "fr";
+            var folder = System.IO.Path.GetDirectoryName(path)!;
+            await System.IO.File.WriteAllTextAsync(path, SerializeDocument());
+            SimulationModule.Write(folder, System.IO.Path.GetFileName(path), french);
+            StatusMessage = string.Format(Loc["PowerShellTraining.Done"], folder, SimulationModule.FirstStepsFileName(french));
+        });
+
         [RelayCommand]
         private async Task ExportReport()
         {

@@ -14,10 +14,12 @@ namespace SMADX.Services.Audit
     /// de session (un compte refusé ne laisse pas ses identifiants sur la machine) et les membres du groupe local
     /// Administrateurs. Une GPO s'applique à un ordinateur quand elle est liée à son OU ou à l'une de ses OU parentes
     /// (seuls les liens actifs sont gardés) et que son filtre WMI le vise. Pour un même paramètre, la GPO liée au plus
-    /// près de l'ordinateur l'emporte ; à égalité, la première de la liste des GPO liées (ordre de lien 1). Les liens appliqués, le blocage
-    /// de l'héritage et le filtrage de sécurité ne sont pas modélisés.
+    /// près de l'ordinateur l'emporte ; à égalité, la première de la liste des GPO liées (ordre de lien 1). Un lien appliqué
+    /// (« Enforced ») passe devant tous les liens ordinaires et, entre liens appliqués, le plus haut placé l'emporte : le
+    /// domaine avant l'OU. Le blocage de l'héritage et le filtrage de sécurité comptent (voir <see cref="Links"/>) ; les liens
+    /// de site n'entrent que dans le jeu de stratégie résultant (<see cref="Resultant"/>), où l'on choisit le site.
     /// </summary>
-    public sealed class GroupPolicyEffects
+    public sealed partial class GroupPolicyEffects
     {
         private readonly AuditContext _context;
         private readonly Dictionary<string, ADObject> _gpos;
@@ -40,16 +42,12 @@ namespace SMADX.Services.Audit
             _model = TierModelCatalog.Find(context.Domain.TierModel);
         }
 
-        /// <summary>GPO qui s'appliquent à l'ordinateur, de la plus prioritaire à la moins prioritaire.</summary>
+        /// <summary>GPO qui s'appliquent à l'ordinateur (sans celles de son site), de la plus prioritaire à la moins prioritaire.</summary>
         public IReadOnlyList<ADObject> Applied(ADObject computer)
         {
             if (_applied.TryGetValue(computer, out var cached)) return cached;
-            var result = new List<ADObject>();
-            for (var container = computer.Parent; container != null; container = container.Parent)
-                foreach (var name in container.LinkedGPOs)
-                    if (_gpos.TryGetValue(name, out var gpo) && !result.Contains(gpo) && Targets(gpo, computer))
-                        result.Add(gpo);
-            return _applied[computer] = result;
+            return _applied[computer] = Links(computer, computer, computer, null, false, new HashSet<ADObject>())
+                .Where(l => l.Applies).Select(l => l.Gpo).ToList();
         }
 
         /// <summary>

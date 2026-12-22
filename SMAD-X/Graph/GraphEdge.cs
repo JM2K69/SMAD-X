@@ -25,12 +25,18 @@ namespace SMADX.Graph
         /// <summary>Nom de la GPO source pour les arêtes d'héritage</summary>
         public string? GpoName { get; set; }
 
+        /// <summary>Lien de GPO appliqué (« Enforced »), direct ou hérité</summary>
+        public bool Enforced { get; init; }
+
+        /// <summary>« GPO » ou « GPO (Enforced) », sur une arête d'héritage</summary>
+        public string? InheritedGpoLabel => Enforced ? $"{GpoName} ({Loc["Relations.ColEnforced"]})" : GpoName;
+
         /// <summary>Libellé de l'arête dans la langue courante (relu à chaque dessin du graphe).</summary>
         public string Label => Type switch
         {
             EdgeType.MemberOf        => Loc["Relation.MemberOf"],
             EdgeType.GroupNesting    => Loc["Relation.GroupNesting"],
-            EdgeType.GpoLink         => Loc["Relation.GpoLink"],
+            EdgeType.GpoLink         => Loc[Enforced ? "Relation.GpoLinkEnforced" : "Relation.GpoLink"],
             EdgeType.GpoInheritance  => $"⬇ {Loc["Relation.GpoInheritance"]}",
             EdgeType.PsoSubject      => Loc["Relation.PsoSubject"],
             EdgeType.ParentChild     => Loc["Relation.ParentChild"],

@@ -162,13 +162,44 @@ namespace SMADX.Services
         /// Copie pseudonymisée du document ; l'original ne change pas. Les pseudonymes sont dans la langue donnée (celle de
         /// SMAD-X par défaut) ; <paramref name="seed"/> fixe l'ordre tiré au hasard, pour les tests.
         /// </summary>
-        public static PseudonymizationResult Pseudonymize(ADRootDocument document, string? culture = null, int? seed = null)
+        public static PseudonymizationResult Pseudonymize(ADRootDocument document, string? culture = null, int? seed = null) =>
+            Run(document, culture, seed, null, null);
+
+        /// <summary>
+        /// Le même domaine sous d'autres noms, pour essayer un script ailleurs que sur celui de l'énoncé : les noms de
+        /// <paramref name="keep"/> et les descriptions restent. Ce n'est pas une protection : la copie n'est pas marquée
+        /// comme pseudonymisée.
+        /// </summary>
+        public static ADRootDocument RenameAll(ADRootDocument document, IEnumerable<string> keep, string culture, int seed)
+        {
+            var kept = new HashSet<string>(keep.Select(Normalize), StringComparer.OrdinalIgnoreCase);
+            var french = !culture.StartsWith("en", StringComparison.OrdinalIgnoreCase);
+            var name = french ? "filiale.local" : "branch.local";
+            if (string.Equals(document.Domain.Name, name, StringComparison.OrdinalIgnoreCase)) name = french ? "siege.local" : "head-office.local";
+            var copy = Run(document, culture, seed, kept, name).Document;
+            copy.Domain.Pseudonymized = document.Domain.Pseudonymized;
+            return copy;
+        }
+
+        /// <summary>Des identifiants inventés (prenom.nom), tous différents, dans un ordre que fixe <paramref name="seed"/>.</summary>
+        public static IReadOnlyList<string> InventedAccountNames(bool french, int seed)
+        {
+            var (first, last) = french ? (FirstNamesFr, LastNamesFr) : (FirstNamesEn, LastNamesEn);
+            var names = first.SelectMany(f => last.Select(l => $"{f}.{l}")).ToArray();
+            new Random(seed).Shuffle(names);
+            return names;
+        }
+
+        /// <summary>Un nom que SMAD-X ne change jamais : un compte, un groupe ou un conteneur intégré, un mandataire bien connu.</summary>
+        public static bool IsBuiltInName(string? name) => IsWellKnown(name);
+
+        private static PseudonymizationResult Run(ADRootDocument document, string? culture, int? seed, IReadOnlySet<string>? keep, string? fqdn)
         {
             var options = ADDataService.SerializerOptions;
             var copy = JsonSerializer.Deserialize<ADRootDocument>(JsonSerializer.Serialize(document, options), options)!;
             ADDataService.RestoreParentReferences(copy.Domain, null);
             var french = !(culture ?? LocalizationService.Instance.CurrentCulture.Name).StartsWith("en", StringComparison.OrdinalIgnoreCase);
-            var pseudonymizer = new DomainPseudonymizer(copy.Domain, french, new Random(seed ?? RandomNumberGenerator.GetInt32(int.MaxValue)));
+            var pseudonymizer = new DomainPseudonymizer(copy.Domain, french, new Random(seed ?? RandomNumberGenerator.GetInt32(int.MaxValue)), keep, fqdn);
             pseudonymizer.Run(copy);
             return new PseudonymizationResult(copy, pseudonymizer._renamed, pseudonymizer._kept);
         }
@@ -188,16 +219,19 @@ namespace SMADX.Services
         private readonly string _oldFqdn, _newFqdn, _oldNetBios, _newNetBios;
         private List<string>? _userNames;
         private int _renamed, _kept;
+        /// <summary>Noms à garder en plus des noms intégrés (<see cref="RenameAll"/>) ; null : une vraie pseudonymisation.</summary>
+        private readonly IReadOnlySet<string>? _keep;
 
-        private DomainPseudonymizer(ADObject domain, bool french, Random random)
+        private DomainPseudonymizer(ADObject domain, bool french, Random random, IReadOnlySet<string>? keep, string? fqdn)
         {
+            _keep = keep;
             _french = french;
             _random = random;
             foreach (var kind in Enum.GetValues<Kind>())
                 _maps[kind] = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             _oldFqdn = domain.Name ?? string.Empty;
             _oldNetBios = BuiltInSecurityDefaults.NetBiosName(_oldFqdn);
-            _newFqdn = T("entreprise.local", "company.local");
+            _newFqdn = fqdn ?? T("entreprise.local", "company.local");
             _newNetBios = BuiltInSecurityDefaults.NetBiosName(_newFqdn);
             _defaultDescriptions = DefaultDescriptions();
         }
@@ -328,13 +362,13 @@ namespace SMADX.Services
                 if (IsKept(o.Name))
                 {
                     _kept++;
-                    o.Description = _defaultDescriptions.GetValueOrDefault(DescriptionKey(o), string.Empty);
+                    if (_keep == null) o.Description = _defaultDescriptions.GetValueOrDefault(DescriptionKey(o), string.Empty);
                 }
                 else
                 {
                     _renamed++;
                     o.Name = _maps[KindOf(o)][o.Name];
-                    o.Description = string.Empty;
+                    if (_keep == null) o.Description = string.Empty;
                 }
                 // Une GPO garde la forme de son RDN : son GUID entre accolades
                 var (type, value) = FirstRdn(oldDn);
@@ -371,6 +405,7 @@ namespace SMADX.Services
         {
             MapAll(o.MemberOf, MapPrincipal);
             MapAll(o.LinkedGPOs, MapPolicy);
+            MapAll(o.EnforcedGPOs, MapPolicy);
             MapAll(o.PSOAppliesTo, MapPrincipal);
             if (o.SiteName != null) o.SiteName = MapName(Kind.Site, o.SiteName);
             foreach (var delegation in o.Delegations)
@@ -384,6 +419,11 @@ namespace SMADX.Services
             MapAll(o.GpoDenyInteractiveLogon, MapPrincipal);
             MapAll(o.GpoDenyRemoteInteractiveLogon, MapPrincipal);
             MapAll(o.GpoLocalAdmins, MapPrincipal);
+            MapAll(o.GpoAppliesTo, MapPrincipal);
+            MapAll(o.GpoReadableBy, MapPrincipal);
+            // Le chemin d'un fichier nomme souvent un serveur ou l'établissement
+            foreach (var id in o.GpoSettings?.Keys.Where(id => GpoSettings.Find(id) is not { Kind: not GpoSettingKind.Text }).ToList() ?? [])
+                o.GpoSettings![id] = MapName(Kind.Value, o.GpoSettings[id]);
             MapAll(o.LocalAdmins, MapPrincipal);
             MapAll(o.Sessions, MapPrincipal);
             // Les valeurs comparées par un filtre WMI (un préfixe de nom de machine…) ; ProductType, un nombre, reste
@@ -407,6 +447,7 @@ namespace SMADX.Services
                 site.Description = site.Location = string.Empty;
                 MapAll(site.DomainControllers, MapDnsName);
                 MapAll(site.LinkedGPOs, MapPolicy);
+                MapAll(site.EnforcedGPOs, MapPolicy);
                 foreach (var subnet in site.Subnets)
                 {
                     subnet.Cidr = MapSubnet(subnet.Cidr);
@@ -580,7 +621,9 @@ namespace SMADX.Services
 
         // ─── Outils ──────────────────────────────────────────────────────────────
 
-        private static bool IsKept(string? name) =>
+        private bool IsKept(string? name) => IsWellKnown(name) || _keep != null && _keep.Contains(Normalize(name!));
+
+        private static bool IsWellKnown(string? name) =>
             string.IsNullOrWhiteSpace(name) || KeptNames.Value.Contains(Normalize(name)) || RodcKrbtgt().IsMatch(name)
             // SID bien connu (S-1-5-32-544, S-1-1-0…) : seuls ceux d'un domaine (S-1-5-21-…) le désignent
             || name.StartsWith("S-1-", StringComparison.OrdinalIgnoreCase) && !name.StartsWith("S-1-5-21-", StringComparison.OrdinalIgnoreCase);

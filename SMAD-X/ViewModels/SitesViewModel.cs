@@ -127,7 +127,7 @@ namespace SMADX.ViewModels
                     Location          = site.Location,
                     IsDefault         = site.Name.Equals("Default-First-Site-Name", StringComparison.OrdinalIgnoreCase),
                     LinkedGPOsText    = site.LinkedGPOs.Count > 0
-                                            ? string.Join(", ", site.LinkedGPOs)
+                                            ? string.Join(", ", site.LinkedGpoLabels)
                                             : "—",
                 };
                 GraphNodes.Add(node);

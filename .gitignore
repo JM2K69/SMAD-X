@@ -2,8 +2,10 @@
 *.ps1
 *.psm1
 *.psd1
-# Sauf la bibliothèque de relevé de SMAE-X, embarquée dans son noyau (script de collecte et tests Pester)
+# Sauf les scripts embarqués dans les noyaux : le relevé et les pannes de SMAE-X, le module simulé de SMAD-X
 !SMAE-X.Core/PowerShell/SmaexFacts.ps1
+!SMAE-X.Core/PowerShell/SmaexFaults.ps1
+!SMAD-X.Core/PowerShell/SmadxSimulation.psm1
 
 # Répertoires de build
 bin/

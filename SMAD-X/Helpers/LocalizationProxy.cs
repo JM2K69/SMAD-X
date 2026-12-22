@@ -323,6 +323,9 @@ namespace SMADX.Helpers
         public string RelationsColTargetGroup => _localizationService["Relations.ColTargetGroup"];
         public string RelationsColRelation => _localizationService["Relations.ColRelation"];
         public string RelationsColGpo => _localizationService["Relations.ColGpo"];
+        public string RelationsColEnforced => _localizationService["Relations.ColEnforced"];
+        public string RelationsEnforced => _localizationService["Relations.Enforced"];
+        public string RelationsEnforcedTip => _localizationService["Relations.EnforcedTip"];
         public string RelationsColTargetOU => _localizationService["Relations.ColTargetOU"];
         public string RelationsColPso => _localizationService["Relations.ColPso"];
         public string RelationsColTargetPso => _localizationService["Relations.ColTargetPso"];
@@ -579,5 +582,40 @@ namespace SMADX.Helpers
         public string TimelineColumnType        => _localizationService["Timeline.Column.Type"];
         public string TimelineColumnDN          => _localizationService["Timeline.Column.DN"];
         public string TimelineColumnDetails     => _localizationService["Timeline.Column.Details"];
+
+        public string MenuAnalyseResultantPolicy => _localizationService["Menu.Analyse.ResultantPolicy"];
+        public string RsopTitle => _localizationService["Rsop.Title"];
+        public string RsopIntro => _localizationService["Rsop.Intro"];
+        public string RsopUser => _localizationService["Rsop.User"];
+        public string RsopComputer => _localizationService["Rsop.Computer"];
+        public string RsopSite => _localizationService["Rsop.Site"];
+        public string RsopRefresh => _localizationService["Rsop.Refresh"];
+        public string RsopComputerHalf => _localizationService["Rsop.ComputerHalf"];
+        public string RsopUserHalf => _localizationService["Rsop.UserHalf"];
+        public string RsopSettings => _localizationService["Rsop.Settings"];
+        public string RsopNoSettings => _localizationService["Rsop.NoSettings"];
+        public string RsopNoComputer => _localizationService["Rsop.NoComputer"];
+        public string DetailsBlockInheritance => _localizationService["Details.BlockInheritance"];
+        public string DetailsBlockInheritanceTip => _localizationService["Details.BlockInheritanceTip"];
+        public string RelationsMoveUp => _localizationService["Relations.MoveUp"];
+        public string RelationsMoveDown => _localizationService["Relations.MoveDown"];
+        public string RelationsLinkOrderTip => _localizationService["Relations.LinkOrderTip"];
+        public string SecurityGpoAppliesTo => _localizationService["Security.GpoAppliesTo"];
+        public string SecurityGpoAppliesToNote => _localizationService["Security.GpoAppliesToNote"];
+        public string SecurityGpoReadableBy => _localizationService["Security.GpoReadableBy"];
+        public string SecurityGpoReadableByNote => _localizationService["Security.GpoReadableByNote"];
+        public string SecurityGpoSettings => _localizationService["Security.GpoSettings"];
+
+        public string MenuLabsPolicy => _localizationService["Menu.Labs.Policy"];
+
+        public string MenuAnalysePowerShell => _localizationService["Menu.Analyse.PowerShell"];
+        public string PowerShellTitle => _localizationService["PowerShell.Title"];
+        public string PowerShellIntro => _localizationService["PowerShell.Intro"];
+        public string PowerShellTextOnly => _localizationService["PowerShell.TextOnly"];
+        public string PowerShellEmpty => _localizationService["PowerShell.Empty"];
+        public string PowerShellCopyAll => _localizationService["PowerShell.CopyAll"];
+        public string PowerShellWithout => _localizationService["PowerShell.Without"];
+
+        public string MenuFilePowerShellTraining => _localizationService["Menu.File.PowerShellTraining"];
     }
 }

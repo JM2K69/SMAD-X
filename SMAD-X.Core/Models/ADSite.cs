@@ -1,5 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Linq;
+using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 
 namespace SMADX.Models
@@ -9,7 +12,7 @@ namespace SMADX.Models
     /// Les sites vivent dans le contexte de nommage Configuration, séparément
     /// de la hiérarchie du domaine.
     /// </summary>
-    public class ADSite
+    public class ADSite : IGpoLinkHolder
     {
         public Guid Id { get; set; } = Guid.NewGuid();
 
@@ -30,6 +33,14 @@ namespace SMADX.Models
 
         /// <summary>Noms des GPO liées à ce site (CN dans CN=Policies,CN=System).</summary>
         public ObservableCollection<string> LinkedGPOs { get; set; } = new();
+
+        /// <inheritdoc/>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public ObservableCollection<string>? EnforcedGPOs { get; set; }
+
+        /// <summary>Les GPO liées telles que les montre la fenêtre des sites, avec « (Enforced) » quand le lien est appliqué.</summary>
+        [JsonIgnore]
+        public IEnumerable<string> LinkedGpoLabels => LinkedGPOs.Select(this.LinkLabel);
 
         /// <summary>Niveau de tier hérité du contexte (optionnel).</summary>
         public string? Tier { get; set; }

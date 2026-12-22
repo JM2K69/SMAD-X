@@ -43,6 +43,10 @@ namespace SMADX.Services
 
         /// <summary>Fenêtre non modale « avant / après », actualisable pendant le travail.</summary>
         void ShowComparison(ComparisonViewModel viewModel);
+        void ShowResultantPolicy(ResultantPolicyViewModel viewModel);
+
+        /// <summary>Fenêtre non modale « En PowerShell », qui suit le travail.</summary>
+        void ShowPowerShell(PowerShellViewModel viewModel);
 
         /// <summary>Fenêtre non modale « Simuler un cloisonnement ».</summary>
         void ShowTierImpact(TierImpactViewModel viewModel);

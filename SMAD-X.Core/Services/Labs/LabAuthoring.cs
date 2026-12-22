@@ -299,8 +299,17 @@ namespace SMADX.Services.Labs
                 LabCheckType.GroupCategoryIs => T(culture, $"type de « {Obj()} » : {Label("GroupCategory", check.Category)}", $"type of \"{Obj()}\": {Label("GroupCategory", check.Category)}"),
                 LabCheckType.GpoLinked => T(culture, $"GPO « {Obj()} » liée à « {check.Container} »", $"GPO \"{Obj()}\" linked to \"{check.Container}\""),
                 LabCheckType.PsoAppliesTo => T(culture, $"PSO « {Obj()} » appliquée à « {check.Target} »", $"PSO \"{Obj()}\" applied to \"{check.Target}\""),
+                LabCheckType.GpoApplies => T(culture, $"GPO « {Obj()} » appliquée à {Audience()}", $"GPO \"{Obj()}\" applied to {Audience()}"),
+                LabCheckType.GpoNotApplies => T(culture, $"GPO « {Obj()} » non appliquée à {Audience()}", $"GPO \"{Obj()}\" not applied to {Audience()}"),
+                LabCheckType.ResultantSetting => $"{Audience()} : {Setting()}",
                 _ => check.Type.ToString()
             };
+
+            string Audience() => check.Computer is { Length: > 0 } computer
+                ? T(culture, $"« {check.Target ?? "?"} » sur « {computer} »", $"\"{check.Target ?? "?"}\" on \"{computer}\"")
+                : T(culture, $"« {check.Target ?? "?"} »", $"\"{check.Target ?? "?"}\"");
+            string Setting() => GpoSettings.Find(check.Setting ?? "") is not { } setting ? "?"
+                : $"{setting.Name.Resolve(culture)} = {(check.Value is { } value ? setting.Display(value, culture) : LocalizationService.Instance.Translate("Gpo.NotConfigured", culture))}";
         }
 
         /// <summary>
@@ -323,7 +332,8 @@ namespace SMADX.Services.Labs
         public static bool CanBeGuard(LabCheck check) =>
             check.Type is LabCheckType.ObjectExists or LabCheckType.MemberOf or LabCheckType.DelegationExists or LabCheckType.NotModified
                 or LabCheckType.TierIs or LabCheckType.HasFlag or LabCheckType.InContainer or LabCheckType.GroupScopeIs
-                or LabCheckType.GroupCategoryIs or LabCheckType.GpoLinked or LabCheckType.PsoAppliesTo;
+                or LabCheckType.GroupCategoryIs or LabCheckType.GpoLinked or LabCheckType.PsoAppliesTo
+                or LabCheckType.GpoApplies or LabCheckType.GpoNotApplies or LabCheckType.ResultantSetting;
 
         internal static IEnumerable<ADObject> AllObjects(ADObject root) => new[] { root }.Concat(root.Children.SelectMany(AllObjects));
     }

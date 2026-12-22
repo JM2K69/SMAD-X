@@ -179,7 +179,8 @@
                             IsVisible="{Binding ShowGrading}"/>
                     <Button Content="{Binding Source={StaticResource Loc}, Path=LabExportResult}" Command="{Binding ExportResultCommand}" Classes="tool"
                             IsVisible="{Binding ShowGrading}"/>
-                    <Button Content="{Binding Source={StaticResource Loc}, Path=LabSaveSubmission}" Command="{Binding SaveSubmissionCommand}" Classes="tool"/>
+                    <Button Content="{Binding Source={StaticResource Loc}, Path=LabSaveSubmission}" Command="{Binding SaveSubmissionCommand}"
+                            Classes.tool="{Binding CanCheck}" Classes.accent="{Binding !CanCheck}"/>
                     <Button Content="{Binding CheckLabel}" Command="{Binding CheckCommand}" Classes="accent"
                             FontWeight="SemiBold" IsVisible="{Binding CanCheck}"/>
                 </StackPanel>

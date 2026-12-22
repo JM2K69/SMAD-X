@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -225,8 +226,8 @@ namespace SMADX.ViewModels
         /// <summary>MemberOf de l'objet sélectionné</summary>
         public ObservableCollection<string>? SelectedMemberOf => SelectedNode?.Data?.MemberOf;
 
-        /// <summary>GPO liées à l'OU sélectionnée</summary>
-        public ObservableCollection<string>? SelectedLinkedGPOs => SelectedNode?.Data?.LinkedGPOs;
+        /// <summary>GPO liées à l'OU sélectionnée, avec « (Enforced) » quand le lien est appliqué</summary>
+        public IReadOnlyList<string>? SelectedLinkedGPOs => SelectedNode?.Data is { } o ? o.LinkedGPOs.Select((g, i) => $"{i + 1}. {o.LinkLabel(g)}").ToList() : null;
 
         /// <summary>Sujets du PSO sélectionné</summary>
         public ObservableCollection<string>? SelectedPSOAppliesTo => SelectedNode?.Data?.PSOAppliesTo;
@@ -270,6 +271,7 @@ namespace SMADX.ViewModels
             UpdateObjectCounts();
             ResetHistory();
             ResetBaseline();
+            DomainChanged?.Invoke();
             MarkSaved();
         }
 

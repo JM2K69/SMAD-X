@@ -39,8 +39,9 @@ namespace SMADX.ViewModels
         public void RecordHistory()
         {
             if (_restoring || RootObject == null) return;
-            if (_history.Record(SerializeDocument()))
-                RefreshHistoryCommands();
+            if (!_history.Record(SerializeDocument())) return;
+            RefreshHistoryCommands();
+            DomainChanged?.Invoke();
         }
 
         private bool CanUndo() => _history.CanUndo || (RootObject != null && _history.Current != SerializeDocument());
@@ -108,6 +109,7 @@ namespace SMADX.ViewModels
                 _restoring = false;
             }
             RefreshHistoryCommands();
+            DomainChanged?.Invoke();
         }
     }
 }

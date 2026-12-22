@@ -114,7 +114,7 @@ namespace SMADX.Graph
                     foreach (var gpo in container.LinkedGPOs)
                     {
                         if (_nodeMap.TryGetValue(gpo, out var tgtNode))
-                            Edges.Add(new GraphEdge(srcNode, tgtNode, EdgeType.GpoLink));
+                            Edges.Add(new GraphEdge(srcNode, tgtNode, EdgeType.GpoLink) { Enforced = container.IsEnforced(gpo) });
                     }
                 }
             }
@@ -130,7 +130,7 @@ namespace SMADX.Graph
                     foreach (var gpoName in container.LinkedGPOs)
                     {
                         if (!_nodeMap.TryGetValue(gpoName, out var gpoNode)) continue;
-                        PropagateGpoInheritance(container, gpoNode, gpoName);
+                        PropagateGpoInheritance(container, gpoNode, gpoName, container.IsEnforced(gpoName));
                     }
                 }
                 if (filter.GpoInheritanceEverywhere) Edges.AddRange(_inheritance);
@@ -284,7 +284,7 @@ namespace SMADX.Graph
         /// Traverse tous les types de conteneurs enfants (OU et Container) pour ne pas rater
         /// des OUs imbriquées dans des Containers intermédiaires.
         /// </summary>
-        private void PropagateGpoInheritance(ADObject parent, GraphNode gpoNode, string gpoName)
+        private void PropagateGpoInheritance(ADObject parent, GraphNode gpoNode, string gpoName, bool enforced)
         {
             foreach (var child in parent.Children)
             {
@@ -293,29 +293,29 @@ namespace SMADX.Graph
                     if (!_nodeMap.TryGetValue(child.Name, out var childNode)) continue;
 
                     bool hasDirectLink = child.LinkedGPOs.Contains(gpoName);
-                    if (!hasDirectLink) AddInheritance(childNode, gpoNode, gpoName);
+                    if (!hasDirectLink) AddInheritance(childNode, gpoNode, gpoName, enforced);
 
                     // Propager dans la sous-OU (OUs imbriquées + objets enfants)
-                    PropagateGpoInheritance(child, gpoNode, gpoName);
+                    PropagateGpoInheritance(child, gpoNode, gpoName, enforced);
                 }
                 else if (child.Type == ADObjectType.Container)
                 {
                     // Traverser les Containers sans ajouter d'arête
-                    PropagateGpoInheritance(child, gpoNode, gpoName);
+                    PropagateGpoInheritance(child, gpoNode, gpoName, enforced);
                 }
                 else if (child.Type is ADObjectType.Computer or ADObjectType.User or ADObjectType.GMSA)
                 {
                     // Les objets dans une OU héritent des GPOs de leur OU parente
                     if (_nodeMap.TryGetValue(child.Name, out var childNode))
-                        AddInheritance(childNode, gpoNode, gpoName);
+                        AddInheritance(childNode, gpoNode, gpoName, enforced);
                 }
             }
         }
 
-        private void AddInheritance(GraphNode child, GraphNode gpo, string gpoName)
+        private void AddInheritance(GraphNode child, GraphNode gpo, string gpoName, bool enforced)
         {
             if (!_inheritance.Any(e => e.Source == child && e.Target == gpo))
-                _inheritance.Add(new GraphEdge(child, gpo, EdgeType.GpoInheritance, gpoName));
+                _inheritance.Add(new GraphEdge(child, gpo, EdgeType.GpoInheritance, gpoName) { Enforced = enforced });
         }
 
         private static void CollectAll(ADObject obj, List<ADObject> result)

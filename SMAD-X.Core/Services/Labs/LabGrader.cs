@@ -147,7 +147,7 @@ namespace SMADX.Services.Labs
 
             public HashSet<string> Involved(LabCheck check)
             {
-                var names = new[] { check.Object, check.Group, check.Trustee, check.Target, check.Container }.OfType<string>()
+                var names = new[] { check.Object, check.Group, check.Trustee, check.Target, check.Container, check.Computer }.OfType<string>()
                     .ToHashSet(StringComparer.OrdinalIgnoreCase);
                 switch (check.Type)
                 {
@@ -207,6 +207,9 @@ namespace SMADX.Services.Labs
                     : Fail("Lab.Feedback.GroupCategory", g.Name, Loc[$"GroupCategory.{g.GroupCategory ?? ADGroupCategory.Security}"], Loc[$"GroupCategory.{check.Category}"]),
                 LabCheckType.GpoLinked => GpoLinked(check, context),
                 LabCheckType.PsoAppliesTo => PsoAppliesTo(check, context),
+                LabCheckType.GpoApplies => GpoApplies(check, context, expected: true),
+                LabCheckType.GpoNotApplies => GpoApplies(check, context, expected: false),
+                LabCheckType.ResultantSetting => ResultantSetting(check, context),
                 _ => Fail("Lab.Feedback.UnknownCheck", check.Type)
             };
         }
@@ -270,6 +273,54 @@ namespace SMADX.Services.Labs
             return pso.PSOAppliesTo.Contains(target.Name, StringComparer.OrdinalIgnoreCase)
                 ? Ok()
                 : Fail("Lab.Feedback.PsoNotApplied", pso.Name, target.Name);
+        }
+
+        /// <summary>
+        /// La stratégie résultante que vise la vérification : celle d'un ordinateur, ou d'un utilisateur sur un ordinateur.
+        /// Les liens de site n'y entrent pas (la correction ne lit que le domaine). Le nom introuvable, sinon.
+        /// </summary>
+        private static (ResultantPolicyReport? Report, string? Missing) Resultant(LabCheck check, AuditContext context)
+        {
+            var target = context.Objects.FirstOrDefault(o => o.Type is ADObjectType.User or ADObjectType.Computer && string.Equals(o.Name, check.Target, StringComparison.OrdinalIgnoreCase));
+            if (target == null) return (null, check.Target ?? "?");
+            if (target.Type == ADObjectType.Computer) return (context.Policies.Resultant(target, null), null);
+            return FindOfType(context, check.Computer, ADObjectType.Computer) is { } computer
+                ? (context.Policies.Resultant(computer, target), null)
+                : (null, check.Computer ?? "?");
+        }
+
+        /// <summary>« PC-01 », ou « alice (PC-01) ».</summary>
+        private static string Audience(ResultantPolicyReport report) =>
+            report.User is { } user ? $"{user.Name} ({report.Computer.Name})" : report.Computer.Name;
+
+        private static (bool, string) GpoApplies(LabCheck check, AuditContext context, bool expected)
+        {
+            // Une GPO supprimée ne s'applique plus à personne ; une garde la protège si elle doit rester
+            var gpo = FindOfType(context, check.Object, ADObjectType.Policy);
+            if (gpo == null && expected) return Fail("Lab.Feedback.Missing", check.Object!);
+            var (report, missing) = Resultant(check, context);
+            if (report == null) return Fail("Lab.Feedback.Missing", missing!);
+            var links = (report.User != null ? report.UserLinks : report.ComputerLinks).Where(l => l.Gpo == gpo).ToList();
+            var applies = links.Any(l => l.Applies);
+            if (applies == expected) return Ok();
+            return applies
+                ? Fail("Lab.Feedback.GpoApplies", check.Object!, Audience(report))
+                : Fail("Lab.Feedback.GpoNotApplies", check.Object!, Audience(report),
+                       Loc[$"Gpo.Refusal.{(links.Count > 0 ? links[0].Refusal.ToString() : "NotLinked")}"]);
+        }
+
+        private static (bool, string) ResultantSetting(LabCheck check, AuditContext context)
+        {
+            var (report, missing) = Resultant(check, context);
+            if (report == null) return Fail("Lab.Feedback.Missing", missing!);
+            if (GpoSettings.Find(check.Setting ?? "") is not { } setting) return Fail("Lab.Feedback.UnknownCheck", check.Setting ?? "?");
+            var found = report.Setting(setting.Id);
+            if (string.Equals(found?.Value, check.Value, StringComparison.OrdinalIgnoreCase)) return Ok();
+            var culture = Loc.CurrentCulture.Name;
+            string Text(string? value) => value == null ? Loc["Gpo.NotConfigured"] : setting.Display(value, culture);
+            return found == null
+                ? Fail("Lab.Feedback.SettingMissing", setting.Name.Resolve(culture), Audience(report), Text(check.Value))
+                : Fail("Lab.Feedback.Setting", setting.Name.Resolve(culture), Audience(report), Text(found.Value), found.Winner.Name, Text(check.Value));
         }
 
         private static (bool, string) RuleClear(LabCheck check, AuditReport audit)

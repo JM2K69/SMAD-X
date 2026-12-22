@@ -77,7 +77,7 @@ namespace SMADX.Services.Labs
         /// </summary>
         public string Serialize(LabDefinition lab)
         {
-            lab.FormatVersion = LabDefinition.RequiredFormatVersion(lab.Objectives.Select(o => o.Check));
+            lab.FormatVersion = LabDefinition.RequiredFormatVersion(lab);
             lab.EngineVersion = EngineInfo.Version;
             return JsonSerializer.Serialize(lab, Options);
         }
@@ -114,7 +114,7 @@ namespace SMADX.Services.Labs
                 foreach (var objective in node["Objectives"]!.AsArray().OfType<JsonObject>())
                     objective.Remove("Check");
                 node["ChecksWithheld"] = true;
-                node["FormatVersion"] = LabDefinition.RequiredFormatVersion([]);
+                node["FormatVersion"] = LabDefinition.RequiredFormatVersion(new LabDefinition { Start = lab.Start, ExamClosedTools = lab.ExamClosedTools });
             }
             return node.ToJsonString(Options);
         }

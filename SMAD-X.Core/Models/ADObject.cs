@@ -10,7 +10,7 @@ namespace SMADX.Models
     /// <summary>
     /// Représente un objet Active Directory (Domain, OU, User, Group, Computer, etc.)
     /// </summary>
-    public partial class ADObject : ObservableObject
+    public partial class ADObject : ObservableObject, IGpoLinkHolder
     {
         public Guid Id { get; set; } = Guid.NewGuid();
 
@@ -57,6 +57,16 @@ namespace SMADX.Models
         /// Pour OU : liste des noms de GPO liées à cette OU, de la plus prioritaire (ordre de lien 1) à la moins prioritaire
         /// </summary>
         public ObservableCollection<string> LinkedGPOs { get; set; } = new();
+
+        private ObservableCollection<string>? _enforcedGPOs;
+
+        /// <inheritdoc cref="IGpoLinkHolder.EnforcedGPOs"/>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public ObservableCollection<string>? EnforcedGPOs
+        {
+            get => _enforcedGPOs;
+            set => SetProperty(ref _enforcedGPOs, value);
+        }
 
         /// <summary>
         /// Pour les contrôleurs de domaine (Computer) : nom du site AD auquel l'objet appartient.
@@ -169,6 +179,19 @@ namespace SMADX.Models
         public DateTime? ExportedAt { get; set; }
 
         /// <summary>
+        /// Pour OU et domaine : héritage des GPO bloqué (« Bloquer l'héritage », gPOptions = 1). Les GPO liées plus haut ne
+        /// s'appliquent plus aux objets qu'elle contient, sauf celles dont le lien est appliqué (« Enforced »).
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public bool BlockGpoInheritance
+        {
+            get => _blockGpoInheritance;
+            set => SetProperty(ref _blockGpoInheritance, value);
+        }
+
+        private bool _blockGpoInheritance;
+
+        /// <summary>
         /// Pour le domaine importé d'un vrai AD : les GPO liées sont rangées par priorité. gPLink les écrit dans l'ordre
         /// inverse, que les exports d'avant la 0.24.1 gardaient tel quel ; SMAD-X les remet dans l'ordre à l'ouverture
         /// (voir <see cref="Services.ADDataService.OrderImportedGpoLinks"/>).
@@ -230,6 +253,35 @@ namespace SMADX.Models
         /// <summary>Pour Policy : filtre WMI, ordinateurs auxquels la GPO s'applique. Null = tous.</summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public GpoComputerFilter? GpoComputerFilter { get; set; }
+
+        /// <summary>
+        /// Pour Policy : filtrage de sécurité, comptes et groupes qui ont les droits Lire et Appliquer la stratégie de groupe.
+        /// Null = Authenticated Users, comme une GPO neuve.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public ObservableCollection<string>? GpoAppliesTo { get; set; }
+
+        /// <summary>
+        /// Pour Policy : comptes et groupes qui ont le droit Lire sans celui de l'appliquer. Depuis MS16-072, c'est
+        /// l'ordinateur qui lit les GPO de l'utilisateur : une GPO filtrée sur un groupe d'utilisateurs doit rester lisible
+        /// par les ordinateurs. Null = aucun.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public ObservableCollection<string>? GpoReadableBy { get; set; }
+
+        /// <summary>
+        /// Pour Policy : paramètres définis (<see cref="Models.GpoSettings"/>) et leur valeur. Null = aucun ; un paramètre
+        /// absent n'est pas configuré.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public System.Collections.Generic.SortedDictionary<string, string>? GpoSettings { get; set; }
+
+        /// <summary>
+        /// Pour Policy importée : valeurs de Registry.pol relevées par le script (« HKLM\clé|valeur|donnée »). SMAD-X en tire
+        /// <see cref="GpoSettings"/> à l'ouverture, puis les oublie.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public System.Collections.Generic.List<string>? GpoRegistry { get; set; }
 
         /// <summary>
         /// Pour Policy : requêtes du filtre WMI d'une GPO importée (msWMI-Parm2). SMAD-X en tire
@@ -347,6 +399,8 @@ namespace SMADX.Models
                 SiteName = SiteName,
                 MemberOf = new ObservableCollection<string>(MemberOf),
                 LinkedGPOs = new ObservableCollection<string>(LinkedGPOs),
+                EnforcedGPOs = EnforcedGPOs is { } enforced ? new ObservableCollection<string>(enforced) : null,
+                BlockGpoInheritance = BlockGpoInheritance,
                 PSOAppliesTo = new ObservableCollection<string>(PSOAppliesTo),
                 Delegations = new ObservableCollection<ADDelegation>(Delegations.Select(d => new ADDelegation
                 {
@@ -382,6 +436,9 @@ namespace SMADX.Models
                 GpoReplaceLocalAdmins = GpoReplaceLocalAdmins,
                 GpoComputerFilter = GpoComputerFilter,
                 GpoWmiQuery = GpoWmiQuery,
+                GpoAppliesTo = GpoAppliesTo is { } appliesTo ? new ObservableCollection<string>(appliesTo) : null,
+                GpoReadableBy = GpoReadableBy is { } readableBy ? new ObservableCollection<string>(readableBy) : null,
+                GpoSettings = GpoSettings is { } settings ? new System.Collections.Generic.SortedDictionary<string, string>(settings, StringComparer.Ordinal) : null,
                 AuthenticationSilos = AuthenticationSilos is { } silos ? new ObservableCollection<ADAuthenticationSilo>(silos.Select(s => s.Copy())) : null,
                 CreatedDate = DateTime.Now,
                 ModifiedDate = DateTime.Now

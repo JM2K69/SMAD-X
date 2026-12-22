@@ -17,6 +17,8 @@ namespace SMADX.ViewModels
         public bool CanShowAudit => IsToolOpen(LabTools.Audit);
         public bool CanShowAttackPaths => IsToolOpen(LabTools.AttackPaths);
         public bool CanShowComparison => IsToolOpen(LabTools.Comparison);
+        public bool CanShowResultantPolicy => IsToolOpen(LabTools.ResultantPolicy);
+        public bool CanShowPowerShell => IsToolOpen(LabTools.PowerShell);
 
         /// <summary>
         /// Enregistrer ou exporter le domaine : pas pendant un examen aux outils fermés, où le fichier, rouvert dans un
@@ -31,6 +33,10 @@ namespace SMADX.ViewModels
             OnPropertyChanged(nameof(CanShowAudit));
             OnPropertyChanged(nameof(CanShowAttackPaths));
             OnPropertyChanged(nameof(CanShowComparison));
+            OnPropertyChanged(nameof(CanShowResultantPolicy));
+            ShowResultantPolicyCommand.NotifyCanExecuteChanged();
+            OnPropertyChanged(nameof(CanShowPowerShell));
+            ShowPowerShellCommand.NotifyCanExecuteChanged();
             ShowAuditCommand.NotifyCanExecuteChanged();
             ShowAttackPathsCommand.NotifyCanExecuteChanged();
             ShowComparisonCommand.NotifyCanExecuteChanged();
@@ -38,6 +44,7 @@ namespace SMADX.ViewModels
             OnPropertyChanged(nameof(CanSaveDomain));
             SaveToFileCommand.NotifyCanExecuteChanged();
             ExportToJsonCommand.NotifyCanExecuteChanged();
+            PowerShellTrainingCommand.NotifyCanExecuteChanged();
         }
 
         [RelayCommand(CanExecute = nameof(CanShowAudit))]
@@ -53,6 +60,17 @@ namespace SMADX.ViewModels
         {
             if (RootObject == null) return;
             _dialogs.ShowAttackPaths(new AttackPathsViewModel(() => RootObject, SelectObject, _dialogs));
+        }
+
+        /// <summary>
+        /// Analyse > Stratégie résultante des GPO : pour l'utilisateur ou l'ordinateur sélectionné dans l'arbre, sinon les
+        /// premiers du domaine.
+        /// </summary>
+        [RelayCommand(CanExecute = nameof(CanShowResultantPolicy))]
+        private void ShowResultantPolicy()
+        {
+            if (RootObject == null) return;
+            _dialogs.ShowResultantPolicy(new ResultantPolicyViewModel(() => RootObject, () => SitesTopology, SelectedNode?.Data));
         }
 
         /// <summary>Badge sur chaque nœud : gravité du constat le plus grave et liste des règles en échec.</summary>

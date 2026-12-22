@@ -323,7 +323,7 @@
                         <!-- Sélecteur GPO + bouton Ajouter -->
                         <Border Grid.Row="0"
                                 Classes="code" Padding="12" Margin="0,0,0,8">
-                            <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="*,10,Auto">
+                            <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="*,10,Auto,10,Auto">
                                 <TextBlock Grid.Row="0" Grid.Column="0"
                                            Text="{Binding Source={StaticResource Loc}, Path=RelationsLabelGpo}"
                                            FontWeight="SemiBold" Margin="0,0,0,4"/>
@@ -341,7 +341,11 @@
                                         </DataTemplate>
                                     </ComboBox.ItemTemplate>
                                 </ComboBox>
-                                <Button Grid.Row="1" Grid.Column="2"
+                                <CheckBox Grid.Row="1" Grid.Column="2"
+                                          Content="{Binding Source={StaticResource Loc}, Path=RelationsEnforced}"
+                                          IsChecked="{Binding GpoLinkEnforced, Mode=TwoWay}"
+                                          ToolTip.Tip="{Binding Source={StaticResource Loc}, Path=RelationsEnforcedTip}"/>
+                                <Button Grid.Row="1" Grid.Column="4"
                                         Content="{Binding Source={StaticResource Loc}, Path=RelationsAdd}"
                                         Command="{Binding #RelationsWindowRoot.DataContext.AddGpoLinkCommand}"
                                         Classes="accent" VerticalAlignment="Bottom"/>
@@ -349,18 +353,23 @@
                         </Border>
 
                         <!-- En-têtes liste -->
-                        <Grid Grid.Row="1" ColumnDefinitions="180,*">
+                        <Grid Grid.Row="1" ColumnDefinitions="180,*,110">
                             <Border Grid.Column="0" Classes="RelHeader"><TextBlock Text="{Binding Source={StaticResource Loc}, Path=RelationsColTargetOU}" FontWeight="SemiBold"/></Border>
                             <Border Grid.Column="1" Classes="RelHeader"><TextBlock Text="{Binding Source={StaticResource Loc}, Path=RelationsColGpo}" FontWeight="SemiBold"/></Border>
+                            <Border Grid.Column="2" Classes="RelHeader" ToolTip.Tip="{Binding Source={StaticResource Loc}, Path=RelationsEnforcedTip}"><TextBlock Text="{Binding Source={StaticResource Loc}, Path=RelationsColEnforced}" FontWeight="SemiBold"/></Border>
                         </Grid>
 
                         <!-- Liste des liens existants -->
                         <ListBox Grid.Row="2" Classes="plain" ItemsSource="{Binding GpoLinks}" SelectedItem="{Binding SelectedGpoLink, Mode=TwoWay}">
                             <ListBox.ItemTemplate>
-                                <DataTemplate x:DataType="vm:RelationEntry">
-                                    <Grid ColumnDefinitions="180,*">
-                                        <Border Grid.Column="0" Classes="RelRow"><TextBlock Text="{Binding Source}" TextTrimming="CharacterEllipsis"/></Border>
-                                        <Border Grid.Column="1" Classes="RelRow"><TextBlock Text="{Binding Target}" TextTrimming="CharacterEllipsis"/></Border>
+                                <DataTemplate x:DataType="vm:GpoLinkEntry">
+                                    <Grid ColumnDefinitions="180,*,110">
+                                        <Border Grid.Column="0" Classes="RelRow"><TextBlock Text="{Binding Source}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/></Border>
+                                        <Border Grid.Column="1" Classes="RelRow"><TextBlock Text="{Binding Target}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/></Border>
+                                        <Border Grid.Column="2" Classes="RelRow">
+                                            <CheckBox IsChecked="{Binding Enforced, Mode=TwoWay}" MinHeight="0" Padding="0" Margin="0,-8"
+                                                      ToolTip.Tip="{Binding Source={StaticResource Loc}, Path=RelationsEnforcedTip}"/>
+                                        </Border>
                                     </Grid>
                                 </DataTemplate>
                             </ListBox.ItemTemplate>
@@ -371,6 +380,12 @@
                                     Content="{Binding Source={StaticResource Loc}, Path=RelationsDelete}"
                                     Command="{Binding #RelationsWindowRoot.DataContext.RemoveGpoLinkCommand}"
                                     Padding="10,5"/>
+                            <Button Classes="tool" Padding="10,5" Command="{Binding #RelationsWindowRoot.DataContext.MoveGpoLinkUpCommand}"
+                                    Content="{Binding Source={StaticResource Loc}, Path=RelationsMoveUp}"
+                                    ToolTip.Tip="{Binding Source={StaticResource Loc}, Path=RelationsLinkOrderTip}"/>
+                            <Button Classes="tool" Padding="10,5" Command="{Binding #RelationsWindowRoot.DataContext.MoveGpoLinkDownCommand}"
+                                    Content="{Binding Source={StaticResource Loc}, Path=RelationsMoveDown}"
+                                    ToolTip.Tip="{Binding Source={StaticResource Loc}, Path=RelationsLinkOrderTip}"/>
                         </StackPanel>
                     </Grid>
 

@@ -98,6 +98,16 @@ namespace SMADX.Views
         public void ShowComparison(ComparisonViewModel viewModel) =>
             new ComparisonWindow { DataContext = viewModel }.Show(_owner);
 
+        public void ShowResultantPolicy(ResultantPolicyViewModel viewModel) =>
+            new ResultantPolicyWindow { DataContext = viewModel }.Show(_owner);
+
+        public void ShowPowerShell(PowerShellViewModel viewModel)
+        {
+            var window = new PowerShellWindow { DataContext = viewModel };
+            window.Closed += (_, _) => viewModel.Dispose();
+            window.Show(_owner);
+        }
+
         public void ShowTierImpact(TierImpactViewModel viewModel) =>
             new TierImpactWindow { DataContext = viewModel }.Show(_owner);
 

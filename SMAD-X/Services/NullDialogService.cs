@@ -19,6 +19,8 @@ namespace SMADX.Services
         public void ShowAudit(AuditViewModel viewModel) { }
         public void ShowLab(LabViewModel viewModel) { }
         public void ShowComparison(ComparisonViewModel viewModel) { }
+        public void ShowResultantPolicy(ResultantPolicyViewModel viewModel) { }
+        public void ShowPowerShell(PowerShellViewModel viewModel) { }
         public void ShowTierImpact(TierImpactViewModel viewModel) { }
         public Task<bool> ShowAuthenticationSilosAsync(AuthenticationSilosViewModel viewModel) => Task.FromResult(false);
         public void ShowAttackPaths(AttackPathsViewModel viewModel) { }

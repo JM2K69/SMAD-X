@@ -90,6 +90,8 @@ namespace SMADX.Views
                 (Key.A, true, true)       => vm.ShowAuditCommand,
                 (Key.K, true, true)       => vm.ShowAttackPathsCommand,
                 (Key.B, true, true)       => vm.ShowComparisonCommand,
+                (Key.G, true, true)       => vm.ShowResultantPolicyCommand,
+                (Key.P, true, true)       => vm.ShowPowerShellCommand,
                 (Key.Z, true, false)      => vm.UndoCommand,
                 (Key.Z, true, true)       => vm.RedoCommand,
                 (Key.Y, true, false)      => vm.RedoCommand,

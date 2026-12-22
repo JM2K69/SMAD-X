@@ -157,12 +157,19 @@ namespace SMADX.Services
         }
 
         /// <summary>
-        /// GPO importées : le filtre WMI se lit dans ses requêtes (serveurs, postes ou tous), sauf si le document le fixe déjà.
+        /// GPO importées : le filtre WMI se lit dans ses requêtes (serveurs, postes ou tous), sauf si le document le fixe déjà,
+        /// et les paramètres dans les valeurs de Registry.pol.
         /// </summary>
         public static void ApplyImportedWmiFilters(ADObject root)
         {
             if (root is { Type: ADObjectType.Policy, GpoWmiQuery: { } query, GpoComputerFilter: null })
                 root.GpoComputerFilter = WmiQueryFilter.Classify(query);
+            // Les paramètres lus dans Registry.pol prennent leur nom ; ceux que SMAD-X ne connaît pas sont oubliés
+            if (root.GpoRegistry is { } registry)
+            {
+                root.GpoSettings ??= GpoSettings.FromRegistry(registry);
+                root.GpoRegistry = null;
+            }
             foreach (var child in root.Children)
                 ApplyImportedWmiFilters(child);
         }

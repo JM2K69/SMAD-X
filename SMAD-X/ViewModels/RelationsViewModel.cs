@@ -19,6 +19,26 @@ namespace SMADX.ViewModels
         public string RelationType { get; set; } = string.Empty;
     }
 
+    /// <summary>Lien d'une GPO vers le domaine, une OU ou un site ; la case « Enforced » de la liste agit sur le modèle.</summary>
+    public class GpoLinkEntry : RelationEntry
+    {
+        public required IGpoLinkHolder Holder { get; init; }
+
+        /// <summary>Prévenu quand la case change l'état du lien.</summary>
+        public System.Action<GpoLinkEntry>? Changed { get; init; }
+
+        public bool Enforced
+        {
+            get => Holder.IsEnforced(Target);
+            set
+            {
+                if (value == Enforced) return;
+                Holder.SetEnforced(Target, value);
+                Changed?.Invoke(this);
+            }
+        }
+    }
+
     /// <summary>
     /// Objet de suggestion dans les ComboBox (nom + type + icône)
     /// </summary>
@@ -162,12 +182,19 @@ namespace SMADX.ViewModels
         }
 
         // --- Onglet GPO Links ---
-        public ObservableCollection<RelationEntry> GpoLinks { get; } = new();
-        private RelationEntry? _selectedGpoLink;
-        public RelationEntry? SelectedGpoLink
+        public ObservableCollection<GpoLinkEntry> GpoLinks { get; } = new();
+        private GpoLinkEntry? _selectedGpoLink;
+        public GpoLinkEntry? SelectedGpoLink
         {
             get => _selectedGpoLink;
             set => SetProperty(ref _selectedGpoLink, value);
+        }
+        private bool _gpoLinkEnforced;
+        /// <summary>Le lien à ajouter sera appliqué (« Enforced »).</summary>
+        public bool GpoLinkEnforced
+        {
+            get => _gpoLinkEnforced;
+            set => SetProperty(ref _gpoLinkEnforced, value);
         }
         private string _gpoLinkOu = string.Empty;
         public string GpoLinkOu
@@ -459,13 +486,7 @@ namespace SMADX.ViewModels
                 if (obj.Type == ADObjectType.OrganizationalUnit || obj.Type == ADObjectType.Domain)
                 {
                     foreach (var gpo in obj.LinkedGPOs)
-                        GpoLinks.Add(new RelationEntry
-                        {
-                            Source = obj.Name,
-                            SourceType = obj.Type == ADObjectType.Domain ? "Domain" : "OU",
-                            Target = gpo,
-                            RelationType = Loc["Relation.GpoLink"]
-                        });
+                        GpoLinks.Add(GpoEntry(obj, obj.Name, obj.Type == ADObjectType.Domain ? "Domain" : "OU", gpo));
                 }
                 if (obj.Type == ADObjectType.PasswordSettingsObject)
                 {
@@ -485,13 +506,7 @@ namespace SMADX.ViewModels
             {
                 foreach (var site in _topology.Sites)
                     foreach (var gpo in site.LinkedGPOs)
-                        GpoLinks.Add(new RelationEntry
-                        {
-                            Source = site.Name,
-                            SourceType = "Site",
-                            Target = gpo,
-                            RelationType = Loc["Relation.GpoLink"]
-                        });
+                        GpoLinks.Add(GpoEntry(site, site.Name, "Site", gpo));
             }
         }
 
@@ -639,13 +654,8 @@ namespace SMADX.ViewModels
                     return;
                 }
                 site.LinkedGPOs.Add(GpoLinkGpo);
-                GpoLinks.Add(new RelationEntry
-                {
-                    Source = site.Name,
-                    SourceType = "Site",
-                    Target = GpoLinkGpo,
-                    RelationType = Loc["Relation.GpoLink"]
-                });
+                site.SetEnforced(GpoLinkGpo, GpoLinkEnforced);
+                GpoLinks.Add(GpoEntry(site, site.Name, "Site", GpoLinkGpo));
                 StatusMessage = string.Format(Loc["Relations.Msg.GpoLinkedToSite"], GpoLinkGpo, site.Name);
             }
             else if (SelectedOuNode.AdObjectRef != null)
@@ -658,13 +668,8 @@ namespace SMADX.ViewModels
                     return;
                 }
                 ou.LinkedGPOs.Add(GpoLinkGpo);
-                GpoLinks.Add(new RelationEntry
-                {
-                    Source = ou.Name,
-                    SourceType = ou.Type == ADObjectType.Domain ? "Domain" : "OU",
-                    Target = GpoLinkGpo,
-                    RelationType = Loc["Relation.GpoLink"]
-                });
+                ou.SetEnforced(GpoLinkGpo, GpoLinkEnforced);
+                GpoLinks.Add(GpoEntry(ou, ou.Name, ou.Type == ADObjectType.Domain ? "Domain" : "OU", GpoLinkGpo));
                 StatusMessage = string.Format(Loc["Relations.Msg.GpoLinked"], GpoLinkGpo, ou.Name);
             }
 
@@ -672,31 +677,47 @@ namespace SMADX.ViewModels
             SelectedOuNode = null;
             GpoLinkOu = string.Empty;
             GpoLinkGpo = string.Empty;
+            GpoLinkEnforced = false;
         }
+
+        private GpoLinkEntry GpoEntry(IGpoLinkHolder holder, string source, string sourceType, string gpo) => new()
+        {
+            Holder = holder,
+            Source = source,
+            SourceType = sourceType,
+            Target = gpo,
+            RelationType = Loc["Relation.GpoLink"],
+            Changed = e => StatusMessage = string.Format(Loc[e.Enforced ? "Relations.Msg.GpoEnforced" : "Relations.Msg.GpoNotEnforced"], e.Target, e.Source)
+        };
 
         [RelayCommand]
         private void RemoveGpoLink()
         {
             if (SelectedGpoLink == null) return;
 
-            // Try ADSite first
-            if (_topology != null)
-            {
-                var site = _topology.Sites.FirstOrDefault(s => s.Name == SelectedGpoLink.Source);
-                if (site != null)
-                {
-                    site.LinkedGPOs.Remove(SelectedGpoLink.Target);
-                    GpoLinks.Remove(SelectedGpoLink);
-                    StatusMessage = Loc["Relations.Msg.GpoLinkRemoved"];
-                    return;
-                }
-            }
-
-            // Fall back to ADObject
-            var ou = FindObject(SelectedGpoLink.Source);
-            ou?.LinkedGPOs.Remove(SelectedGpoLink.Target);
+            SelectedGpoLink.Holder.Unlink(SelectedGpoLink.Target);
             GpoLinks.Remove(SelectedGpoLink);
             StatusMessage = Loc["Relations.Msg.GpoLinkRemoved"];
+        }
+
+        /// <summary>Ordre de lien : monte ou descend le lien choisi parmi ceux de la même OU, du même domaine ou du même site.</summary>
+        [RelayCommand]
+        private void MoveGpoLinkUp() => MoveGpoLink(true);
+
+        [RelayCommand]
+        private void MoveGpoLinkDown() => MoveGpoLink(false);
+
+        private void MoveGpoLink(bool up)
+        {
+            if (SelectedGpoLink is not { } link || !link.Holder.MoveLink(link.Target, up)) return;
+            // La liste range les liens d'un même conteneur à la suite, dans l'ordre : l'échange se fait avec le voisin
+            var from = GpoLinks.IndexOf(link);
+            var to = from;
+            do to += up ? -1 : 1;
+            while (to >= 0 && to < GpoLinks.Count && GpoLinks[to].Holder != link.Holder);
+            if (to >= 0 && to < GpoLinks.Count) GpoLinks.Move(from, to);
+            SelectedGpoLink = link;
+            StatusMessage = string.Format(Loc["Relations.Msg.GpoMoved"], link.Target, link.Holder.LinkedGPOs.IndexOf(link.Target) + 1, link.Source);
         }
 
         // --- Commandes PSO ---

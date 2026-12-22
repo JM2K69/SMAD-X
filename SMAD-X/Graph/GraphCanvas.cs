@@ -341,7 +341,7 @@ namespace SMADX.Graph
                 if (highlighted)
                 {
                     string label = isInherited && !string.IsNullOrEmpty(edge.GpoName)
-                        ? $"⬇ {edge.GpoName}"
+                        ? $"⬇ {edge.InheritedGpoLabel}"
                         : edge.Label;
                     edgeLabels.Add((label, new Point((start.X + end.X) / 2, (start.Y + end.Y) / 2), color));
                 }

@@ -580,7 +580,8 @@ static class HardenAdTierModel
                 Links = gpo.Elements("GpoLink").Select(l => new TierModelGpoLink
                 {
                     Target = Source.OuPath(T(l.Attribute("Path")?.Value)) ?? string.Empty,
-                    Enabled = !string.Equals(l.Attribute("Enabled")?.Value, "No", StringComparison.OrdinalIgnoreCase)
+                    Enabled = !string.Equals(l.Attribute("Enabled")?.Value, "No", StringComparison.OrdinalIgnoreCase),
+                    Enforced = string.Equals(l.Attribute("Enforced")?.Value, "Yes", StringComparison.OrdinalIgnoreCase)
                 }).ToList(),
                 ComputerFilter = await Filter(http, commit, tree, gpo.Element("GpoFilter")?.Attribute("WMI")?.Value)
             };

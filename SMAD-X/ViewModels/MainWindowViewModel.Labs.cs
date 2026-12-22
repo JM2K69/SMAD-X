@@ -1,4 +1,5 @@
 using System;
+using System.Text.Json;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
@@ -28,10 +29,14 @@ namespace SMADX.ViewModels
         /// <summary>Exercices de la série « Découverte d'AD » (AD1 à AD6), pour débuter.</summary>
         public ObservableCollection<LabMenuItem> DiscoveryLabs => LabMenu(DiscoveryCategory);
 
+        /// <summary>Exercices de la série « Stratégies de groupe » (GPO1 à GPO4).</summary>
+        public ObservableCollection<LabMenuItem> PolicyLabs => LabMenu(PolicyCategory);
+
         /// <summary>Exercices de la série « Chemins d'attaque ».</summary>
         public ObservableCollection<LabMenuItem> AttackPathLabs => LabMenu(AttackPathCategory);
 
         public const string DiscoveryCategory = "discovery";
+        public const string PolicyCategory = "group-policy";
         public const string AttackPathCategory = "attack-paths";
 
         /// <summary>
@@ -68,6 +73,7 @@ namespace SMADX.ViewModels
         {
             OnPropertyChanged(nameof(BuiltInLabs));
             OnPropertyChanged(nameof(DiscoveryLabs));
+            OnPropertyChanged(nameof(PolicyLabs));
             OnPropertyChanged(nameof(AttackPathLabs));
             OnPropertyChanged(nameof(WindowTitle));
         }
@@ -249,6 +255,8 @@ namespace SMADX.ViewModels
         {
             _dataService.ApplyTierConfiguration(working);
             ShowDomain(working, expandDefaultNodes: true);
+            // Copie reprise : « avant » reste le départ de l'exercice, pas le travail déjà fait
+            _baseline = JsonSerializer.Serialize(session.Start, ADDataService.SerializerOptions);
             StatusMessage = string.Format(Loc["Lab.Started"], session.Lab.Title.Resolve(Loc.CurrentCulture.Name));
         }
 

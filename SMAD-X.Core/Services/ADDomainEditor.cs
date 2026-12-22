@@ -80,7 +80,10 @@ namespace SMADX.Services
             {
                 count += RemoveAll(o.MemberOf, groups);
                 count += RemoveAll(o.PSOAppliesTo, principals);
-                count += RemoveAll(o.LinkedGPOs, policies);
+                // Une GPO qui ne visait que l'objet supprimé ne vise plus personne : la liste reste, vide
+                if (o.GpoAppliesTo is { } appliesTo) count += RemoveAll(appliesTo, principals);
+                if (o.GpoReadableBy is { } readableBy) count += RemoveAll(readableBy, principals);
+                count += Unlink(o, policies);
                 if (o.Owner != null && principals.Contains(o.Owner))
                 {
                     o.Owner = null;
@@ -94,7 +97,7 @@ namespace SMADX.Services
             }
             foreach (var site in sites?.Sites ?? Enumerable.Empty<ADSite>())
             {
-                count += RemoveAll(site.LinkedGPOs, policies);
+                count += Unlink(site, policies);
                 foreach (var dc in site.DomainControllers.Where(dc => computers.Contains(HostName(dc))).ToList())
                 {
                     site.DomainControllers.Remove(dc);
@@ -117,9 +120,11 @@ namespace SMADX.Services
             foreach (var o in Flatten(root))
             {
                 if (group) count += Replace(o.MemberOf, oldName, newName);
-                if (policy) count += Replace(o.LinkedGPOs, oldName, newName);
+                if (policy) count += RenameLink(o, oldName, newName);
                 if (!principal) continue;
                 count += Replace(o.PSOAppliesTo, oldName, newName);
+                if (o.GpoAppliesTo is { } appliesTo) count += Replace(appliesTo, oldName, newName);
+                if (o.GpoReadableBy is { } readableBy) count += Replace(readableBy, oldName, newName);
                 if (o.Owner != null && Same(o.Owner, oldName))
                 {
                     o.Owner = newName;
@@ -133,7 +138,7 @@ namespace SMADX.Services
             }
             foreach (var site in sites?.Sites ?? Enumerable.Empty<ADSite>())
             {
-                if (policy) count += Replace(site.LinkedGPOs, oldName, newName);
+                if (policy) count += RenameLink(site, oldName, newName);
                 if (!computer) continue;
                 for (var i = 0; i < site.DomainControllers.Count; i++)
                 {
@@ -167,6 +172,15 @@ namespace SMADX.Services
                 count++;
             }
             return count;
+        }
+
+        private static int Unlink(IGpoLinkHolder holder, HashSet<string> policies) => policies.Count(holder.Unlink);
+
+        /// <summary>Le lien suit le nouveau nom de la GPO, et reste appliqué s'il l'était.</summary>
+        private static int RenameLink(IGpoLinkHolder holder, string oldName, string newName)
+        {
+            if (holder.EnforcedGPOs is { } enforced) Replace(enforced, oldName, newName);
+            return Replace(holder.LinkedGPOs, oldName, newName);
         }
 
         private static int RemoveAll(ObservableCollection<string> names, HashSet<string> removed)

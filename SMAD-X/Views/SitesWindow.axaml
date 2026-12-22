@@ -128,7 +128,7 @@
 							<StackPanel Grid.Column="6" Spacing="2">
 								<TextBlock Text="{Binding Source={StaticResource Loc}, Path=SitesDetailGPOs}"
 										   Foreground="#CCAA44" FontSize="11" FontWeight="SemiBold"/>
-								<ItemsControl ItemsSource="{Binding SelectedSite.LinkedGPOs}">
+								<ItemsControl ItemsSource="{Binding SelectedSite.LinkedGpoLabels}">
 									<ItemsControl.ItemTemplate>
 										<DataTemplate x:DataType="x:String">
 											<TextBlock FontSize="11"

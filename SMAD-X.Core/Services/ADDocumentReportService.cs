@@ -174,7 +174,7 @@ namespace SMADX.Services
             if (!string.IsNullOrWhiteSpace(obj.Tier))
                 sb.AppendLine($"- **Tier :** {obj.Tier}");
             if (obj.LinkedGPOs.Count > 0)
-                sb.AppendLine($"- **GPO liées :** {string.Join(", ", obj.LinkedGPOs)}");
+                sb.AppendLine($"- **GPO liées :** {string.Join(", ", obj.LinkedGPOs.Select(obj.LinkLabel))}");
             AppendSecurityAttributes(obj, sb);
             sb.AppendLine();
             if (!string.IsNullOrWhiteSpace(obj.Description))
@@ -189,6 +189,15 @@ namespace SMADX.Services
         /// <summary>Puces des attributs de sécurité renseignés (options de compte, SPN, délégation, groupe, propriétaire).</summary>
         private static void AppendSecurityAttributes(ADObject obj, StringBuilder sb)
         {
+            if (obj.BlockGpoInheritance)
+                sb.AppendLine("- **Héritage des GPO :** bloqué");
+            if (obj.GpoAppliesTo is { } appliesTo)
+                sb.AppendLine($"- **Filtrage de sécurité :** {(appliesTo.Count > 0 ? string.Join(", ", appliesTo) : "personne")}");
+            if (obj.GpoReadableBy is { Count: > 0 } readers)
+                sb.AppendLine($"- **Droit Lire seul :** {string.Join(", ", readers)}");
+            foreach (var (id, value) in obj.GpoSettings ?? [])
+                if (GpoSettings.Find(id) is { } setting)
+                    sb.AppendLine($"- **{setting.Name.Resolve("fr-FR")} :** {setting.Display(value, "fr-FR")}");
             if (obj.AccountFlags != ADAccountFlags.None)
                 sb.AppendLine($"- **Options du compte :** {obj.AccountFlags}");
             if (obj.ServicePrincipalNames.Count > 0)
@@ -215,7 +224,7 @@ namespace SMADX.Services
             if (site.DomainControllers.Count > 0)
                 sb.AppendLine($"- **Contrôleurs de domaine :** {string.Join(", ", site.DomainControllers)}");
             if (site.LinkedGPOs.Count > 0)
-                sb.AppendLine($"- **GPO liées :** {string.Join(", ", site.LinkedGPOs)}");
+                sb.AppendLine($"- **GPO liées :** {string.Join(", ", site.LinkedGPOs.Select(site.LinkLabel))}");
             sb.AppendLine();
             if (!string.IsNullOrWhiteSpace(site.Description))
             {
@@ -385,7 +394,7 @@ namespace SMADX.Services
                     if (site.DomainControllers.Count > 0)
                         sb.AppendLine($"- **DCs :** {string.Join(", ", site.DomainControllers)}");
                     if (site.LinkedGPOs.Count > 0)
-                        sb.AppendLine($"- **GPOs liées :** {string.Join(", ", site.LinkedGPOs)}");
+                        sb.AppendLine($"- **GPOs liées :** {string.Join(", ", site.LinkedGPOs.Select(site.LinkLabel))}");
                     if (!string.IsNullOrWhiteSpace(site.Description))
                     {
                         sb.AppendLine();
@@ -434,7 +443,7 @@ namespace SMADX.Services
                         if (!string.IsNullOrWhiteSpace(obj.Tier))
                             sb.AppendLine($"- **Tier :** {obj.Tier}");
                         if (obj.LinkedGPOs.Count > 0)
-                            sb.AppendLine($"- **GPOs liées :** {string.Join(", ", obj.LinkedGPOs)}");
+                            sb.AppendLine($"- **GPOs liées :** {string.Join(", ", obj.LinkedGPOs.Select(obj.LinkLabel))}");
                         AppendSecurityAttributes(obj, sb);
                         sb.AppendLine();
                         sb.AppendLine(obj.Description);

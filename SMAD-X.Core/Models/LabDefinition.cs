@@ -16,17 +16,29 @@ namespace SMADX.Models
         /// Version du format des exercices écrite par cette version de SMAD-X. v2 : gardes explicites
         /// (<see cref="LabObjective.Guard"/>), réglages d'examen et version du moteur. v3 : questions de
         /// compréhension (<see cref="Questions"/>) et crédit partiel (<see cref="LabObjective.Partial"/>). v4 : vérifications de
-        /// découverte (<see cref="LabCheckType.InContainer"/> et suivantes).
+        /// découverte (<see cref="LabCheckType.InContainer"/> et suivantes). v5 : stratégie résultante des GPO
+        /// (<see cref="LabCheckType.GpoApplies"/> et suivantes) et les outils d'analyse ajoutés avec elle.
         /// </summary>
-        public const int CurrentFormatVersion = 4;
+        public const int CurrentFormatVersion = 5;
 
         /// <summary>
-        /// Plus ancien format qui sait lire ces vérifications : v4 seulement si l'une est une vérification de découverte,
-        /// v3 sinon. Un exercice qui n'en emploie pas reste lisible par les versions précédentes de SMAD-X ; un exercice
+        /// Plus ancien format qui sait lire ces vérifications : v5 si l'une porte sur la stratégie résultante, v4 si l'une
+        /// est une vérification de découverte, v3 sinon. Un exercice qui n'en emploie pas reste lisible par les versions précédentes de SMAD-X ; un exercice
         /// qui en emploie leur demande d'être mises à jour au lieu d'échouer sur un type inconnu.
         /// </summary>
         public static int RequiredFormatVersion(IEnumerable<LabCheck> checks) =>
-            checks.Any(c => c.Type >= LabCheckType.InContainer) ? CurrentFormatVersion : 3;
+            checks.Select(c => c.Type >= LabCheckType.GpoApplies ? 5 : c.Type >= LabCheckType.InContainer ? 4 : 3).Append(3).Max();
+
+        /// <summary>
+        /// Le même pour un exercice entier. Une version plus ancienne ne fermerait pas les outils qu'elle ne connaît pas, et
+        /// perdrait l'héritage bloqué, le filtrage et les paramètres des GPO du domaine de départ : il lui faut v5.
+        /// </summary>
+        public static int RequiredFormatVersion(LabDefinition lab) =>
+            lab.ExamClosedTools >= LabTools.ResultantPolicy || HasPolicyDetails(lab.Start?.Domain) ? 5
+                : RequiredFormatVersion(lab.ChecksWithheld ? [] : lab.Objectives.Select(o => o.Check));
+
+        private static bool HasPolicyDetails(ADObject? o) =>
+            o != null && (o.BlockGpoInheritance || o.GpoAppliesTo != null || o.GpoReadableBy != null || o.GpoSettings != null || o.Children.Any(HasPolicyDetails));
 
         public string Format { get; set; } = "smadx-lab";
         public int FormatVersion { get; set; } = CurrentFormatVersion;
@@ -156,7 +168,11 @@ namespace SMADX.Models
         /// <summary>Comparaison avant / après.</summary>
         Comparison = 4,
         /// <summary>Section « Comment corriger » des fiches de l'audit.</summary>
-        FixGuidance = 8
+        FixGuidance = 8,
+        /// <summary>Stratégie résultante : les GPO qui s'appliquent, et pourquoi.</summary>
+        ResultantPolicy = 16,
+        /// <summary>« En PowerShell » : les commandes de ce que l'apprenant a fait.</summary>
+        PowerShell = 32
     }
 
     public sealed class LabObjective
@@ -226,7 +242,16 @@ namespace SMADX.Models
         /// <summary>La GPO Object est liée à l'OU ou au domaine Container.</summary>
         GpoLinked,
         /// <summary>La PSO Object s'applique directement à l'utilisateur ou au groupe Target.</summary>
-        PsoAppliesTo
+        PsoAppliesTo,
+        /// <summary>La GPO Object s'applique à Target : un ordinateur, ou un utilisateur sur l'ordinateur Computer.</summary>
+        GpoApplies,
+        /// <summary>La GPO Object ne s'applique pas à Target.</summary>
+        GpoNotApplies,
+        /// <summary>
+        /// Le paramètre de GPO Setting vaut Value pour Target (un ordinateur, ou un utilisateur sur Computer), quelle que
+        /// soit la GPO qui l'emporte ; sans Value, il n'est pas configuré.
+        /// </summary>
+        ResultantSetting
     }
 
     /// <summary>
@@ -263,5 +288,17 @@ namespace SMADX.Models
         /// <summary>Le type attendu d'un groupe (sécurité ou distribution) : GroupCategoryIs.</summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public ADGroupCategory? Category { get; set; }
+
+        /// <summary>L'ordinateur où l'utilisateur Target ouvre sa session : GpoApplies, GpoNotApplies, ResultantSetting.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? Computer { get; set; }
+
+        /// <summary>Le paramètre de GPO (identifiant de <see cref="GpoSettings"/>) : ResultantSetting.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? Setting { get; set; }
+
+        /// <summary>La valeur attendue du paramètre ; null : non configuré.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? Value { get; set; }
     }
 }

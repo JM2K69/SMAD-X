@@ -160,7 +160,7 @@ namespace SMADX.Services.Labs
             foreach (var o in lab.Objectives)
             {
                 var c = o.Check;
-                foreach (var name in new[] { c.Object, c.Group, c.Trustee, c.Target }.OfType<string>().Where(n => n != AttackPathService.AnyUserId))
+                foreach (var name in new[] { c.Object, c.Group, c.Trustee, c.Target, c.Computer }.OfType<string>().Where(n => n != AttackPathService.AnyUserId))
                     if (!names.Contains(name) && !(c.Type == LabCheckType.ObjectAbsent && name == c.Object))
                         AddMissing(o, name);
                 if (c.Type == LabCheckType.RuleClear && Audit.AuditRules.All.All(r => r.Id != c.RuleId))
@@ -182,6 +182,11 @@ namespace SMADX.Services.Labs
             {
                 var c = o.Check;
                 if (c.Type < LabCheckType.InContainer) return;
+                if (c.Type >= LabCheckType.GpoApplies)
+                {
+                    CheckPolicy(o);
+                    return;
+                }
                 if (string.IsNullOrWhiteSpace(c.Object))
                     Add(LabIssueLevel.Error, "Précisez l'objet vérifié.", "Specify the object to check.", o.Id);
                 if (c.Type is LabCheckType.InContainer or LabCheckType.GpoLinked && string.IsNullOrWhiteSpace(c.Container))
@@ -202,6 +207,28 @@ namespace SMADX.Services.Labs
                     Add(LabIssueLevel.Error, $"« {c.Container} » n'est ni une OU, ni un conteneur, ni le domaine.", $"\"{c.Container}\" is neither an OU, a container nor the domain.", o.Id);
                 else if (containers.Count == 0)
                     AddMissing(o, c.Container);
+            }
+
+            // Stratégie résultante : une GPO ou un paramètre, et pour qui
+            void CheckPolicy(LabObjective o)
+            {
+                var c = o.Check;
+                if (c.Type != LabCheckType.ResultantSetting && string.IsNullOrWhiteSpace(c.Object))
+                    Add(LabIssueLevel.Error, "Précisez la GPO.", "Specify the GPO.", o.Id);
+                if (string.IsNullOrWhiteSpace(c.Target))
+                    Add(LabIssueLevel.Error, "Précisez l'utilisateur ou l'ordinateur.", "Specify the user or computer.", o.Id);
+                var target = objects.FirstOrDefault(x => x.Type is ADObjectType.User or ADObjectType.Computer && string.Equals(x.Name, c.Target, StringComparison.OrdinalIgnoreCase));
+                if (target == null && c.Target != null && names.Contains(c.Target))
+                    Add(LabIssueLevel.Error, $"« {c.Target} » n'est ni un utilisateur, ni un ordinateur.", $"\"{c.Target}\" is neither a user nor a computer.", o.Id);
+                if (target?.Type == ADObjectType.User && string.IsNullOrWhiteSpace(c.Computer))
+                    Add(LabIssueLevel.Error, "Précisez l'ordinateur où l'utilisateur ouvre sa session.", "Specify the computer the user logs on to.", o.Id);
+                if (c.Type != LabCheckType.ResultantSetting) return;
+                if (GpoSettings.Find(c.Setting ?? "") is not { } setting)
+                    Add(LabIssueLevel.Error, "Précisez le paramètre de GPO.", "Specify the GPO setting.", o.Id);
+                else if (c.Value != null && !setting.Accepts(c.Value))
+                    Add(LabIssueLevel.Error, $"« {c.Value} » n'est pas une valeur de ce paramètre.", $"\"{c.Value}\" is not a value of this setting.", o.Id);
+                else if (setting.Side == GpoSettingSide.User && target?.Type == ADObjectType.Computer)
+                    Add(LabIssueLevel.Error, "Un paramètre utilisateur se vérifie pour un utilisateur.", "A user setting is checked for a user.", o.Id);
             }
 
             // ─── Au départ : objectifs non atteints, gardes atteintes ───────────

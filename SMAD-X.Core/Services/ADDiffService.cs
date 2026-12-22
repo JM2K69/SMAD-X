@@ -59,6 +59,7 @@ namespace SMADX.Services
 
                 // LinkedGPOs delta, and the settings of a GPO
                 var gpoItems = DeltaStrings(before.LinkedGPOs, after.LinkedGPOs, "GPO");
+                gpoItems.AddRange(DeltaStrings(before.Enforced(), after.Enforced(), "GPO.Enforced"));
                 gpoItems.AddRange(DetectGpoSettingChanges(before, after));
                 if (gpoItems.Count > 0)
                     result.Add(Item(ChangeType.Modified, ChangeCategory.GPO, after, gpoItems));
@@ -112,7 +113,7 @@ namespace SMADX.Services
         /// Pairs the objects of both trees by DN, then by Id: an object renamed or moved keeps its Id.
         /// Two siblings may share a DN in a file edited by hand: they pair in order instead of failing.
         /// </summary>
-        private static (List<(ADObject Before, ADObject After)> Pairs, List<ADObject> Removed, List<ADObject> Added) Pair(
+        internal static (List<(ADObject Before, ADObject After)> Pairs, List<ADObject> Removed, List<ADObject> Added) Pair(
             List<ADObject> a, List<ADObject> b)
         {
             var byDn = b.GroupBy(o => o.DistinguishedName, StringComparer.OrdinalIgnoreCase)
@@ -145,7 +146,7 @@ namespace SMADX.Services
             return (pairs, removed, unmatched);
         }
 
-        private static IEnumerable<ADObject> Flatten(ADObject root)
+        internal static IEnumerable<ADObject> Flatten(ADObject root)
         {
             yield return root;
             foreach (var child in root.Children)
@@ -220,9 +221,14 @@ namespace SMADX.Services
             c.AddRange(DeltaSetting(before.GpoDenyInteractiveLogon, after.GpoDenyInteractiveLogon, "GPO.DenyInteractiveLogon"));
             c.AddRange(DeltaSetting(before.GpoDenyRemoteInteractiveLogon, after.GpoDenyRemoteInteractiveLogon, "GPO.DenyRemoteInteractiveLogon"));
             c.AddRange(DeltaSetting(before.GpoLocalAdmins, after.GpoLocalAdmins, "GPO.LocalAdmins"));
+            Check(c, "GPO.BlockInheritance", before.BlockGpoInheritance.ToString(), after.BlockGpoInheritance.ToString());
             Check(c, "GPO.ReplaceLocalAdmins", before.GpoReplaceLocalAdmins.ToString(), after.GpoReplaceLocalAdmins.ToString());
             // Le filtre non fixé se lit dans la requête : un document ouvert et le même relu d'un exercice ne diffèrent pas
             CheckNullable(c, "GPO.ComputerFilter", ComputerFilter(before), ComputerFilter(after));
+            c.AddRange(DeltaSetting(before.GpoAppliesTo, after.GpoAppliesTo, "GPO.AppliesTo"));
+            c.AddRange(DeltaSetting(before.GpoReadableBy, after.GpoReadableBy, "GPO.ReadableBy"));
+            foreach (var id in (before.GpoSettings?.Keys ?? Enumerable.Empty<string>()).Union(after.GpoSettings?.Keys ?? Enumerable.Empty<string>()).Order(StringComparer.Ordinal))
+                Check(c, $"GPO.{id}", before.GpoSettings?.GetValueOrDefault(id) ?? "", after.GpoSettings?.GetValueOrDefault(id) ?? "");
             Check(c, "GPO.WmiQuery", before.GpoWmiQuery ?? "", after.GpoWmiQuery ?? "");
             return c;
         }

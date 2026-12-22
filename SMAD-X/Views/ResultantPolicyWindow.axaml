@@ -1,0 +1,95 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:theme="using:SMADX.Controls"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:SMADX.ViewModels"
+        x:Class="SMADX.Views.ResultantPolicyWindow"
+        x:DataType="vm:ResultantPolicyViewModel"
+        Title="{Binding Source={StaticResource Loc}, Path=RsopTitle}"
+        Icon="/Assets/icone.ico"
+        Width="1150" Height="760"
+        WindowStartupLocation="CenterOwner">
+
+    <Window.DataTemplates>
+        <DataTemplate x:DataType="vm:PolicyLinkItem">
+            <Grid ColumnDefinitions="Auto,*" Margin="0,4">
+                <Panel Grid.Column="0" Width="24" Height="24" Margin="0,0,10,0" VerticalAlignment="Top">
+                    <Border CornerRadius="12" Background="{theme:Themed '#27AE60'}" IsVisible="{Binding Applies}"/>
+                    <Border CornerRadius="12" Background="{DynamicResource ChipBg}" IsVisible="{Binding !Applies}"/>
+                    <TextBlock Text="{Binding Number}" Foreground="White" FontWeight="Bold" IsVisible="{Binding Applies}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    <TextBlock Text="{Binding Number}" IsVisible="{Binding !Applies}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Panel>
+                <StackPanel Grid.Column="1" Spacing="1">
+                    <TextBlock Text="{Binding Gpo}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                    <TextBlock Classes="muted" Text="{Binding Where}" FontSize="12" TextWrapping="Wrap"/>
+                    <TextBlock Text="{Binding Status}" FontSize="12" TextWrapping="Wrap" IsVisible="{Binding !Applies}" Foreground="{theme:Themed '#C0392B'}"/>
+                </StackPanel>
+            </Grid>
+        </DataTemplate>
+    </Window.DataTemplates>
+
+    <Grid RowDefinitions="Auto,*" Margin="16">
+
+        <!-- ═══ Pour qui ═══ -->
+        <Border Grid.Row="0" Classes="card" Padding="18,14" Margin="0,0,0,12">
+            <StackPanel Spacing="10">
+                <TextBlock Classes="muted" Text="{Binding Source={StaticResource Loc}, Path=RsopIntro}" FontSize="13" TextWrapping="Wrap"/>
+                <WrapPanel ItemSpacing="14" LineSpacing="8">
+                    <StackPanel Spacing="3">
+                        <TextBlock Classes="label" Text="{Binding Source={StaticResource Loc}, Path=RsopUser}"/>
+                        <ComboBox Width="300" ItemsSource="{Binding Users}" SelectedItem="{Binding SelectedUser, Mode=TwoWay}"/>
+                    </StackPanel>
+                    <StackPanel Spacing="3">
+                        <TextBlock Classes="label" Text="{Binding Source={StaticResource Loc}, Path=RsopComputer}"/>
+                        <ComboBox Width="300" ItemsSource="{Binding Computers}" SelectedItem="{Binding SelectedComputer, Mode=TwoWay}"/>
+                    </StackPanel>
+                    <StackPanel Spacing="3" IsVisible="{Binding HasSites}">
+                        <TextBlock Classes="label" Text="{Binding Source={StaticResource Loc}, Path=RsopSite}"/>
+                        <ComboBox Width="230" ItemsSource="{Binding Sites}" SelectedItem="{Binding SelectedSite, Mode=TwoWay}"/>
+                    </StackPanel>
+                    <Button Classes="tool" VerticalAlignment="Bottom" Content="{Binding Source={StaticResource Loc}, Path=RsopRefresh}" Command="{Binding RefreshCommand}"/>
+                </WrapPanel>
+                <TextBlock Text="{Binding Loopback}" IsVisible="{Binding HasLoopback}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                <TextBlock Text="{Binding Source={StaticResource Loc}, Path=RsopNoComputer}" IsVisible="{Binding !HasComputer}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+            </StackPanel>
+        </Border>
+
+        <Grid Grid.Row="1" ColumnDefinitions="*,12,*,12,*" IsVisible="{Binding HasComputer}">
+            <Border Grid.Column="0" Classes="card" Padding="14">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Top" Classes="h" Text="{Binding Source={StaticResource Loc}, Path=RsopComputerHalf}" Margin="0,0,0,8"/>
+                    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                        <ItemsControl ItemsSource="{Binding ComputerLinks}"/>
+                    </ScrollViewer>
+                </DockPanel>
+            </Border>
+            <Border Grid.Column="2" Classes="card" Padding="14">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Top" Classes="h" Text="{Binding Source={StaticResource Loc}, Path=RsopUserHalf}" Margin="0,0,0,8"/>
+                    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                        <ItemsControl ItemsSource="{Binding UserLinks}"/>
+                    </ScrollViewer>
+                </DockPanel>
+            </Border>
+            <Border Grid.Column="4" Classes="card" Padding="14">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Top" Classes="h" Text="{Binding Source={StaticResource Loc}, Path=RsopSettings}" Margin="0,0,0,8"/>
+                    <TextBlock DockPanel.Dock="Top" Classes="muted" Text="{Binding Source={StaticResource Loc}, Path=RsopNoSettings}" IsVisible="{Binding HasNoSettings}" TextWrapping="Wrap"/>
+                    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                        <ItemsControl ItemsSource="{Binding Settings}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:PolicySettingItem">
+                                    <StackPanel Margin="0,5" Spacing="1">
+                                        <TextBlock Text="{Binding Name}" TextWrapping="Wrap" FontSize="12"/>
+                                        <TextBlock Text="{Binding Value}" TextWrapping="Wrap" FontWeight="SemiBold"/>
+                                        <TextBlock Classes="muted" Text="{Binding Winner}" TextWrapping="Wrap" FontSize="12"/>
+                                        <TextBlock Classes="muted" Text="{Binding Overridden}" IsVisible="{Binding HasOverridden}" TextWrapping="Wrap" FontSize="12"/>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </DockPanel>
+            </Border>
+        </Grid>
+    </Grid>
+</Window>

@@ -25,6 +25,7 @@ namespace SMADX
         public override void OnFrameworkInitializationCompleted()
         {
             InstallGlobalExceptionHandlers();
+            ScreenFit.Install();
             // Trace des examens : registre des ouvertures sur ce poste, autres fenêtres de SMAD-X, SMAR-X ou SMAG-X repérées
             SMADX.Services.Labs.ExamTrailRecorder.Configure("SMAD-X");
             ThemeService.Instance.ApplyTheme(AppTheme.Dark);
