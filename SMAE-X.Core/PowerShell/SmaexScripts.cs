@@ -249,7 +249,8 @@ public static class SmaexScripts
                 var title = FactText.Check(check.Area, check.Machine, check.Subject, check.Property, check.Expected, french);
                 var points = check.Points.ToString("0.##", CultureInfo.InvariantCulture);
                 var label = $"{title} ({points} pt{(check.Points > 1 ? "s" : "")})";
-                L($"    It {Q(TestName(label))} -Tag {Q("check:c" + n)}, {Q("points:" + points)} {{");
+                // Pester ne recopie pas sur un test les étiquettes de son bloc : le lanceur lit la zone sur chaque test
+                L($"    It {Q(TestName(label))} -Tag {Q("area:" + check.Area)}, {Q("check:c" + n)}, {Q("points:" + points)} {{");
                 var read = $"Get-SmaexFact {Q(check.Area)} {Q(check.Machine)} {Q(check.Subject)} {Q(check.Property)}";
                 L(check.Expected is null
                     ? $"        {read} | Should -BeNullOrEmpty"

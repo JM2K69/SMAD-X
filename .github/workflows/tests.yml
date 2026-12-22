@@ -39,5 +39,15 @@ jobs:
         if: runner.os == 'Windows'
         run: powershell -NoProfile -Command '$PSVersionTable.PSVersion'
 
+      # Le lanceur de SMAE-X est exécuté avec le vrai Pester : installé seulement si la machine ne l'a pas
+      - name: Check Pester 5
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          if (-not (Get-Module -ListAvailable Pester | Where-Object { $_.Version.Major -ge 5 })) {
+            Install-Module Pester -MinimumVersion 5.0 -Scope CurrentUser -Force -SkipPublisherCheck
+          }
+          (Get-Module -ListAvailable Pester).Version | ForEach-Object { "Pester $_" }
+
       - name: Test
         run: dotnet test SMAD-X.slnx --configuration Debug

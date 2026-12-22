@@ -84,6 +84,9 @@ C:\Evaluation\Evaluer.ps1 -Apprenant "Nom Prénom" -Rapport C:\Evaluation\nom.cs
 
 Le résultat donne chaque vérification et ses points, puis le total et la note sur 20 (`-Sur 10` pour une note sur 10). Le rapport CSV garde une ligne par vérification.
 
+!!! warning "Scripts générés avec la 0.24.0"
+    `Evaluation.Tests.ps1` généré par SMAE-X 0.24.0 n'affiche pas la note. Régénérez-le avec la 0.24.1, à partir de la même évaluation.
+
 Pester 5 est nécessaire ; Windows n'est livré qu'avec Pester 3.4. Avec un accès à Internet, `Evaluer.ps1 -InstallerPester` l'installe. Sans Internet : sur un poste connecté, `Save-Module Pester -Path C:\Temp`, puis copiez `C:\Temp\Pester` dans `C:\Program Files\WindowsPowerShell\Modules` de la machine virtuelle. Le mieux : l'installer dans la machine virtuelle de base, avant son point de contrôle.
 
 ## Comment une vérification juge

@@ -17,7 +17,22 @@ internal static class Shell
         return shells;
     }
 
-    public static async Task<(int Code, string Out, string Err)> RunAsync(string shell, params string[] args)
+    public static Task<(int Code, string Out, string Err)> RunAsync(string shell, params string[] args) => RunAsync(shell, null, args);
+
+    /// <summary>
+    /// Le dossier de modules qui contient le vrai Pester (5 ou plus). Absent, le test échoue : la 0.24.0 est sortie avec
+    /// un lanceur qui ne donnait aucune note, parce que rien ne l'avait exécuté avec le vrai Pester.
+    /// </summary>
+    public static async Task<string> PesterModulesAsync()
+    {
+        var (_, output, _) = await RunAsync("pwsh", "-Command",
+            "(Get-Module -ListAvailable Pester | Where-Object { $_.Version.Major -ge 5 } | Sort-Object Version -Descending | Select-Object -First 1).ModuleBase");
+        var folder = output.Trim();
+        Assert.True(folder.Length > 0, "Pester 5 est introuvable : Install-Module Pester -MinimumVersion 5.0 -Scope CurrentUser (dans PowerShell 7).");
+        return Path.GetFullPath(Path.Combine(folder, "..", ".."));
+    }
+
+    public static async Task<(int Code, string Out, string Err)> RunAsync(string shell, string? modules, string[] args)
     {
         var psi = new ProcessStartInfo(shell, ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", .. args])
         {
@@ -31,6 +46,9 @@ internal static class Shell
         var pwsh7Modules = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "PowerShell", "7", "Modules");
         if (shell == "powershell" && Directory.Exists(pwsh7Modules))
             psi.Environment["PSModulePath"] = pwsh7Modules + Path.PathSeparator + Environment.GetEnvironmentVariable("PSModulePath");
+        if (modules is not null)
+            psi.Environment["PSModulePath"] = modules + Path.PathSeparator
+                + (psi.Environment.TryGetValue("PSModulePath", out var current) ? current : null);
         Process process;
         try
         {
@@ -184,9 +202,26 @@ public class PowerShellTests
             return output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         }
 
+        // Le lanceur remis à l'enseignant, avec le vrai Pester : le tableau, la note et le rapport CSV
+        var launcher = package.Single(p => p.EndsWith("Evaluer.ps1"));
+        var modules = await Shell.PesterModulesAsync();
+        async Task<(string[] Rows, string Out)> Evaluate(string name)
+        {
+            var report = Path.Combine(work, name);
+            var (code, output, error) = await Shell.RunAsync(shell, modules, ["-File", launcher, "-Rapport", report, "-Apprenant", "Camille"]);
+            Assert.True(code == 0 && File.Exists(report), output + error);
+            return (File.ReadAllLines(report)[1..], output);
+        }
+
         var results = await Grade();
         Assert.Equal(project.Checks.Count, results.Length);
         Assert.All(results, r => Assert.StartsWith("PASS|", r));
+        var evaluated = await Evaluate("complet.csv");
+        Assert.Equal(project.Checks.Count, evaluated.Rows.Length);
+        Assert.All(evaluated.Rows, r => Assert.EndsWith("\"Passed\"", r));
+        // Chaque ligne nomme sa zone : c'est elle qui manquait
+        Assert.All(evaluated.Rows, r => Assert.Matches("^\"Camille\";\"[^\"]+\";", r));
+        Assert.Contains("Note : 20 / 20", evaluated.Out);
 
         // Une copie où le travail n'est pas fait : le dossier Direction manque, le vieux fichier est encore là
         Directory.Delete(direction);
@@ -195,6 +230,10 @@ public class PowerShellTests
         Assert.Contains(results, r => r.StartsWith("FAIL|") && r.Contains("Direction"));
         Assert.Contains(results, r => r.StartsWith("FAIL|") && r.Contains("Vieux.txt n'existe plus"));
         Assert.Contains(results, r => r.StartsWith("PASS|") && r.Contains("note.txt"));
+        evaluated = await Evaluate("incomplet.csv");
+        Assert.Equal(results.Count(r => r.StartsWith("FAIL|")), evaluated.Rows.Count(r => r.EndsWith("\"Failed\"")));
+        Assert.Contains("Note : ", evaluated.Out);
+        Assert.DoesNotContain("Note : 20 / 20", evaluated.Out);
     }
 
     [System.Runtime.Versioning.SupportedOSPlatform("windows")]
