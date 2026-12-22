@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using Avalonia.Controls;
+using SMARX.Services;
 using SMARX.Services.Labs;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
@@ -33,24 +34,22 @@ namespace SMARX.Views
                 using var reader = new StreamReader(stream);
                 ViewModel.Load(SmarxDocument.Parse(await reader.ReadToEndAsync()));
             }
-            catch (Exception ex) when (ex is InvalidDataException or IOException or FormatException)
+            catch (Exception ex) when (ex is InvalidDataException or IOException or FormatException or UnauthorizedAccessException)
             {
                 ErrorReporter.Log("Ouverture", ex);
+                var text = SmarxText.Instance;
+                await ChoiceDialog.ShowAsync(this, text.T("Ouverture impossible", "Could not open"),
+                    text.T($"« {files[0].Name} » n'a pas pu être ouvert : {ex.Message}", $"\"{files[0].Name}\" could not be opened: {ex.Message}"), "OK");
             }
         }
 
         private async void OnSave(object? sender, RoutedEventArgs e)
         {
-            if (ViewModel == null) return;
-            var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
-            {
-                FileTypeChoices = [SmarxFiles],
-                SuggestedFileName = ViewModel.SuggestedFileName
-            });
-            if (file == null) return;
-            await using var stream = await file.OpenWriteAsync();
-            await using var writer = new StreamWriter(stream);
-            await writer.WriteAsync(ViewModel.ToDocument().Serialize());
+            if (ViewModel is not { } vm) return;
+            await DocumentWriter.SaveAsync(this,
+                new FilePickerSaveOptions { FileTypeChoices = [SmarxFiles], SuggestedFileName = vm.SuggestedFileName },
+                () => vm.ToDocument().Serialize(),
+                SmarxText.Instance.T("Votre travail n'est pas enregistré.", "Your work is not saved."));
         }
 
         private void OnToggleTheme(object? sender, RoutedEventArgs e) => ThemeService.Instance.ToggleTheme();
@@ -116,7 +115,7 @@ namespace SMARX.Views
                 }
                 OpenLab(lab);
             }
-            catch (Exception ex) when (ex is InvalidDataException or IOException)
+            catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException)
             {
                 await ChoiceDialog.ShowAsync(this, text["Lab.OpenFile"], ex.Message, "OK");
             }

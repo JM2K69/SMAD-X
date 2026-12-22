@@ -1,9 +1,9 @@
-using System.IO;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using SMADX.Services;
 using SMARX.Models;
+using SMARX.Services;
 using SMARX.Services.Labs;
 using SMARX.ViewModels;
 
@@ -37,17 +37,12 @@ namespace SMARX.Views
         private async void OnSave(object? sender, RoutedEventArgs e)
         {
             if (ViewModel is not { HasStudentName: true } vm) return;
-            var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
-            {
-                FileTypeChoices = [SubmissionFiles],
-                SuggestedFileName = vm.SuggestedFileName
-            });
-            if (file == null) return;
-            var submission = vm.Submission();
-            await using (var stream = await file.OpenWriteAsync())
-            await using (var writer = new StreamWriter(stream))
-                await writer.WriteAsync(SmarxLabService.SerializeSubmission(submission));
-            vm.Saved(file.Name, submission);
+            SmarxSubmission? submission = null;
+            var name = await DocumentWriter.SaveAsync(this,
+                new FilePickerSaveOptions { FileTypeChoices = [SubmissionFiles], SuggestedFileName = vm.SuggestedFileName },
+                () => SmarxLabService.SerializeSubmission(submission = vm.Submission()),
+                SmarxText.Instance.T("Votre copie n'est pas enregistrée.", "Your copy is not saved."));
+            if (name != null && submission != null) vm.Saved(name, submission);
         }
     }
 }
