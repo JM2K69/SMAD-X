@@ -71,6 +71,12 @@ Les options utilisent les vrais bits de `userAccountControl` : l'import PowerShe
 | GPO → OU | liens de GPO vers les OU et le domaine |
 | PSO | comptes et groupes soumis à une PSO |
 
+**Un lien de GPO peut être « Enforced »** (« Appliqué » dans la console en français). La case se coche en ajoutant le lien, ou plus tard dans la liste. Une GPO ainsi liée passe devant toutes celles dont le lien est ordinaire, et une OU située en dessous ne peut plus la contredire : c'est ainsi qu'une règle du domaine s'impose partout. SMAD-X écrit « (Enforced) » après son nom dans les détails de l'OU, le graphe, la fenêtre des sites et les rapports (voir [L'ordre des GPO](cloisonnement.md#lordre-des-gpo)).
+
+![Les liens de GPO](assets/screens/gpo-links.png)
+
+*Capture : la première GPO du domaine d'exemple est liée « Enforced ».*
+
 L'audit et les chemins d'attaque calculent l'**appartenance effective** : un compte membre d'un groupe lui-même membre de Domain Admins est administrateur du domaine.
 
 Les imbrications suivent les portées d'AD (modèle AGDLP) : un groupe **global** ne contient que des comptes et des groupes globaux, un groupe **universel** accepte aussi des universels mais pas de domaine local, un groupe de **domaine local** accepte les trois. Une imbrication impossible est refusée avec son explication. Un gMSA peut être membre d'un groupe, comme un compte.

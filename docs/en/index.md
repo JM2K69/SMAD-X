@@ -99,4 +99,4 @@ The SMAR-X details, and what these measurements taught, are in [Faithful to real
 | **License** | Apache 2.0, including in paid training |
 
 !!! warning "Simulators, not administration tools"
-    No application of the suite ever connects to a real directory or server. Importing a domain into SMAD-X goes through a PowerShell script that you run yourself and that only reads. The commands SMAR-X shows (`icacls`, `chmod`, `setfacl`, PowerShell) are there to be tried on a lab, by you. SMAG-X does not run Git and contacts no forge: its forges are simulated, and pair work only links two SMAG-X of the room.
+    No application of the suite ever connects to a real directory or server. Importing a domain into SMAD-X goes through a PowerShell script that you run yourself and that only reads. The commands that SMAD-X (ActiveDirectory module) and SMAR-X show (`icacls`, `chmod`, `setfacl`, PowerShell) are there to be tried on a lab, by you. SMAG-X does not run Git and contacts no forge: its forges are simulated, and pair work only links two SMAG-X of the room.

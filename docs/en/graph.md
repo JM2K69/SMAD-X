@@ -10,7 +10,7 @@
 |---|---|
 | MemberOf | an account is a member of a group |
 | Group in group | a group is nested in another |
-| GPO link | a GPO is linked to the domain or an OU |
+| GPO link | a GPO is linked to the domain or an OU; "(Enforced)" if its link is, once the object is selected |
 | Inherited GPO | an OU, an account or a computer receives a GPO from a parent OU (see below) |
 | PSO Subject | a PSO applies to an account or a group |
 | Delegation | a trustee has delegated rights over an object |

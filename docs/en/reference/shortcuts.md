@@ -32,7 +32,9 @@ The list is also in the application: **Help > Keyboard shortcuts...**
 |---|---|
 | `Ctrl+Shift+A` | Security audit |
 | `Ctrl+Shift+K` | Attack paths |
+| `Ctrl+Shift+G` | Resultant policy of the GPOs |
 | `Ctrl+Shift+B` | Before / after |
+| `Ctrl+Shift+P` | In PowerShell |
 | `Ctrl+D` | Delegations |
 | `Ctrl+T` | Domain timeline (compare two files) |
 | `Ctrl+Shift+S` | AD sites |

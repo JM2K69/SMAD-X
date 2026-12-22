@@ -28,6 +28,17 @@
 | AD5: Administrator passwords (PSO) | Intermediate | 30 min | `contoso.local` | 6 (12 pts) | 5 |
 | AD6: Review: the London office | Intermediate | 50 min | `contoso.local` | 17 (29 pts) | 8 |
 
+## Group Policy
+
+**Labs > Group Policy (GPO)** menu. Four independent labs about processing order, blocked inheritance and enforced links, security filtering and loopback processing. All of them are checked in the [resultant policy](../resultant-policy.md), and each one asks three course questions.
+
+| Lab | Level | Duration | Domain | Objectives | Questions |
+|---|---|---|---|---|---|
+| GPO1: Which GPO wins? | Beginner | 25 min | `contoso.local` | 4 (8 pts) | 3 |
+| GPO2: Blocked inheritance and enforced link | Beginner | 25 min | `contoso.local` | 4 (8 pts) | 3 |
+| GPO3: Whom does a GPO apply to? | Intermediate | 30 min | `contoso.local` | 5 (9 pts) | 3 |
+| GPO4: The lobby kiosk | Advanced | 35 min | `contoso.local` | 5 (8 pts) | 3 |
+
 ## Attack paths
 
 **Labs > Attack paths** menu. Each lab has its own organisation and domain; the French version uses other domains.

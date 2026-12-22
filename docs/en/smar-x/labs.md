@@ -11,14 +11,14 @@ A SMAR-X lab describes a need: who must be able to do what, on what, and nothing
 The **Labs** button in the header offers:
 
 - the labs provided with SMAR-X;
-- **Open a lab file (.smarx-lab.json)…**, for a lab given by the trainer;
+- **Open a lab or resume a copy…**, for a lab given by the trainer (`.smarx-lab.json`), or to continue a saved copy (`.smarx-submission.json`);
 - **Show the current lab** and **Leave the lab**, during a lab.
 
 The lab replaces the servers of the workspace it uses (Linux, Windows or both) with its starting servers, and the tree opens on the first objective's object. The lab window opens alongside: the learner works in the main window, as usual.
 
 During a lab, **Sample server** and **Open…** are hidden: they would replace the learner's work. **Leave the lab** reloads the sample servers.
 
-During an exam, the menu offers only **Show the current lab**: neither **Leave the lab** nor another lab. The exam ends by saving the copy, as in SMAD-X. Reopening the subject would start a new session, and the time would start again from zero.
+During an exam, the menu offers only **Show the current lab**: neither **Leave the lab** nor another lab. The exam ends by saving the copy, as in SMAD-X. If SMAR-X closed, see [Resuming your work](#resuming-your-work): the session and the time go on.
 
 ## The objectives
 
@@ -28,6 +28,7 @@ During an exam, the menu offers only **Show the current lab**: neither **Leave t
 | Access denied | an account cannot perform it |
 | Exactly the accesses needed | for a few accounts, objects and operations: each access is allowed **if and only if** it is needed. Without partial credit, every cell must be right; with it, each right cell earns its share of the points |
 | What a new file gets | what an account will create in a folder, another account will be able to read or modify it |
+| What a new file does not give | what an account will create in a folder, another account will not be able to read or modify it |
 | Hygiene rule | a good practice, see below |
 | Guard | see below |
 
@@ -73,9 +74,20 @@ With their name and, optionally, their **ID** (their number or address, used by 
 
 If the chosen location refuses the file (protected folder, disconnected share, full disk), SMAR-X says so, with the reason, and offers to choose another one: the copy is saved only once **Copy saved** is shown.
 
+### Resuming your work
+
+Closing SMAR-X, opening another lab or reloading the sample while your work is not saved first asks what to do with it.
+
+- **Recovery copy**: every minute, and on closing, SMAR-X keeps your lab work on this computer. If the program stopped, it offers to **resume** it the next time the same lab is opened. It disappears when you save your copy, or after 14 days.
+- **Continuing later**: **Labs > Open a lab or resume a copy…** reopens a saved copy, on this computer or another.
+
+The session, the time spent, the hints viewed and the checks already made are carried over. A copy changed outside SMAR-X is refused.
+
+The recovery copy is in the user's profile (`%LOCALAPPDATA%\SMAR-X\Recovery`): on a shared Windows account, the next person could be offered it, with its author's name. Save your copy before you leave.
+
 ## Exam mode
 
-In an exam, there are no hints, no score and no **Restart**. **Check** is available only if the trainer allowed it: it then shows only the objectives met, without explanation. The learner saves their copy and hands it to the trainer.
+In an exam, there are no hints, no score and no **Restart**. **Check** is available only if the trainer allowed it: it then shows only the objectives met, without explanation. The equivalent commands (`chmod`, `icacls`, PowerShell...) that SMAR-X usually writes are hidden, unless the trainer left them; the cheat sheet stays open. The learner saves their copy and hands it to the trainer.
 
 After each save of an exam copy, SMAR-X shows an eight-character **hand-in code** (`ABCD-EFGH`). It changes at each save: the learner copies the last one onto the attendance sheet before leaving. The trainer compares it with the code of the copy they receive. The copy also keeps the time of the opening and of each save, the measured duration, and the other SMAD-X, SMAR-X or SMAG-X windows open during the exam: the trainer sees them.
 
@@ -88,6 +100,10 @@ The trainer's copy of an exam holds the answer key of the questions and, if **Ch
 | The project team's folder | beginner | Linux | a folder shared by a team, including for the files to come |
 | The HR department share | intermediate | Windows | a broad share for a department, and its NTFS permissions following AGDLP |
 | Why can't carol write? | intermediate | Linux and Samba | diagnose an access denied through a share, then fix it without granting anything more |
+| The permissions of files to come | beginner | Linux | the umask: what the files created later will get |
+| The drop folder where files vanish | beginner | Linux | who can delete what in a folder open to several people |
+| The ACL that no longer grants anything | intermediate | Linux | reading what a POSIX ACL really grants |
+| The payroll folder all of accounting can read | intermediate | Windows | restricting a subfolder without touching the rest |
 
 ## How it is verified
 

@@ -87,7 +87,7 @@ Le script :
 - trouve les groupes et les comptes intégrés **par leur SID** : sur un contrôleur en français, `Domain Admins` s'appelle `Admins du domaine` ;
 - ne change rien tant que le nom du domaine n'a pas été retapé, ou donné par `-Domaine` (pour un lancement sans question, par PowerShell Direct). `-WhatIf` montre chaque étape sans rien changer ;
 - saute ce qui existe déjà : on peut le relancer. Une étape qui échoue n'arrête pas les autres ; le bilan final les liste ;
-- crée les OU, les groupes (étendue et type), les utilisateurs, les comptes d'ordinateur, les comptes de service gérés (avec une clé racine KDS datée de 10 heures plus tôt, utilisable aussitôt), les GPO (vides) et leurs liens, les PSO et leurs cibles ;
+- crée les OU, les groupes (étendue et type), les utilisateurs, les comptes d'ordinateur, les comptes de service gérés (avec une clé racine KDS datée de 10 heures plus tôt, utilisable aussitôt), les GPO (vides) et leurs liens (« Enforced » si l'exercice le veut), les PSO et leurs cibles ;
 - pose les appartenances, les options des comptes (`userAccountControl`), les SPN, `msDS-AllowedToDelegateTo`, `adminCount`, la politique de mot de passe du domaine et `ms-DS-MachineAccountQuota` ;
 - pose les délégations comme l'assistant de délégation, avec les ACE que l'import de SMAD-X relit dans la même catégorie, puis les propriétaires ;
 - vide `Schema Admins` et `Enterprise Admins`, comme au départ des exercices, après avoir étendu le schéma si besoin ;

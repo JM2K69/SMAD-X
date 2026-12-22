@@ -27,7 +27,9 @@ nav = [
     { "Analyser" = [
       "audit.md",
       "chemins-d-attaque.md",
+      "strategie-resultante.md",
       "avant-apres.md",
+      "en-powershell.md",
     ] },
   ] },
   { "Exercices" = [
@@ -37,6 +39,7 @@ nav = [
     "exercices/studio.md",
     "exercices/vrai-ad.md",
     "exercices/smae-x.md",
+    "exercices/pannes.md",
   ] },
   { "SMAR-X" = [
     "smar-x/index.md",

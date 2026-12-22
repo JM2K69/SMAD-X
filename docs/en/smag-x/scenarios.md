@@ -62,7 +62,7 @@ See [Pair work, on two computers](index.md#pair-work-on-two-computers) to link b
 
 ## A subject handed out by the trainer
 
-The trainer creates their labs and exams in [SMAD-X Studio](../labs/studio.md#smag-x-scenarios), then hands out the **subject**, a `.smagx-lab.json` file. In the path, **Open a lab file…** loads it: it joins the **Files** list and is played like the others.
+The trainer creates their labs and exams in [SMAD-X Studio](../labs/studio.md#smag-x-scenarios), then hands out the **subject**, a `.smagx-lab.json` file. In the path, **Open a lab or resume a copy…** loads it: it joins the **Files** list and is played like the others.
 
 ![A subject opened from its file](../assets/screens/smagx-fichier.png)
 
@@ -92,6 +92,15 @@ The copy holds the scenario received, the work of this SMAG-X's workstations (th
 You can save your copy at any time, and again later, on the same file: hand in only the last one. Two copies of the same work session are flagged at grading as copies of each other. Each workstation of the scenario also has its machine ID (`/etc/machine-id`), derived from the session: workstations taken from a classmate's copy are spotted at grading, even under another name. In a lab too, the button is there, for work to hand in.
 
 In an exam, after each save, the scenario panel shows an eight-character **hand-in code** (`ABCD-EFGH`). It changes at each save: copy the last one onto the attendance sheet before leaving. Your trainer compares it with the code of the copy they receive. The copy also keeps the time of the opening and of each save, the measured duration, and the other SMAD-X, SMAR-X or SMAG-X windows open during the exam: your trainer sees them.
+
+### Resuming your work
+
+Every minute, and on closing, SMAG-X keeps a **recovery copy** of your scenario on this computer. If the program stopped, it offers to **resume** it the next time the same scenario is opened. It disappears when you save your copy, or after 14 days. To continue later or on another computer, **Open a lab or resume a copy…** reopens a saved copy.
+
+- The session, the time spent and the hints viewed are carried over. A copy changed outside SMAG-X is refused.
+- The passphrase of an SSH key is not written in the copy: after resuming, SMAG-X no longer asks for it.
+- A scenario played **on two computers** has neither recovery copy nor resume: the forge is shared. Save your copy before closing.
+- Free work, outside a scenario, is not saved: SMAG-X warns before erasing it.
 
 !!! note "By two, on two computers"
     Each learner saves their copy on their SMAG-X: it holds their workstation and the shared forge. Studio grades each copy on the objectives of its role and those of the forge; the objectives of the other's workstation, absent from the copy, are not counted, and Studio says so.

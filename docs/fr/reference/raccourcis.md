@@ -32,7 +32,9 @@ La liste est aussi dans l'application : **Aide > Raccourcis clavier...**
 |---|---|
 | `Ctrl+Shift+A` | Audit de sécurité |
 | `Ctrl+Shift+K` | Chemins d'attaque |
+| `Ctrl+Shift+G` | Stratégie résultante des GPO |
 | `Ctrl+Shift+B` | Avant / après |
+| `Ctrl+Shift+P` | En PowerShell |
 | `Ctrl+D` | Délégations |
 | `Ctrl+T` | Évolution du domaine (comparer deux fichiers) |
 | `Ctrl+Shift+S` | Sites AD |

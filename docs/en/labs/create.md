@@ -86,11 +86,11 @@ The file is still readable JSON (see § 3). Do not edit `Start` by hand: rebuild
 |---|---|
 | `Format`, `FormatVersion` | `"smadx-lab"` and `3` (v2: marked guards, exam settings; v3: questions and partial credit). A v1 file is read and its guards recognised; a file from a newer version is refused with a clear message. |
 | `EngineVersion` | SMAD-X version that wrote the lab; grading depends on its audit rules. |
-| `Exam`, `ExamCheck`, `ExamClosedTools` | Optional. Exam mode, "Check" allowed during the exam, closed tools (`Audit`, `FixGuidance`, `AttackPaths`, `Comparison`). |
+| `Exam`, `ExamCheck`, `ExamClosedTools` | Optional. Exam mode, "Check" allowed during the exam, closed tools (`Audit`, `FixGuidance`, `AttackPaths`, `Comparison`, `ResultantPolicy`, `PowerShell`). |
 | `Id` | Stable identifier: letters, digits, `.`, `_` or `-`, no spaces and no `..`, 64 characters at most. Studio uses it as a folder name, and it starts the name of submissions and reports. A lab whose identifier is a path (`..\..\Desktop`, `C:\Users\…`) is refused when opened. |
 | `Title`, `Statement` | Texts per language (`fr-FR`, `en-US`). When the interface language is missing, SMAD-X falls back to French, then to the first text. |
 | `Language` | Optional. Set it when the **domain** is written in one language only (OU and account names…): the menu then only offers the lab in that language. Leave it empty for a bilingual lab. |
-| `Category` | Optional. `"attack-paths"` puts the lab under **Labs > Attack paths**, `"discovery"` under **Labs > AD discovery**; empty, it goes under **Built-in labs**. |
+| `Category` | Optional. `"attack-paths"` puts the lab under **Labs > Attack paths**, `"discovery"` under **Labs > AD discovery**, `"group-policy"` under **Labs > Group Policy (GPO)**; empty, it goes under **Built-in labs**. |
 | `Level` | `Beginner`, `Intermediate` or `Advanced`. |
 | `DurationMinutes` | Indicative duration. |
 | `ReferenceDate` | Date at which the domain's dates were frozen. When the lab opens, every date is shifted by "today − ReferenceDate": an account that logged on "yesterday" still did, whatever day the lab is taken. |
@@ -152,6 +152,8 @@ Each objective has a unique `Id` (`o1`, `o2`…), `Points`, a `Title`, a `Hint` 
 | `GroupScopeIs` | `Object`, `Scope` (`DomainLocal`, `Global`, `Universal`) | the group has this scope |
 | `GroupCategoryIs` | `Object`, `Category` (`Security`, `Distribution`) | the group is of this type (security or distribution) |
 | `GpoLinked` | `Object`, `Container` | the GPO is linked to this OU or to the domain |
+| `GpoApplies` / `GpoNotApplies` | `Object`, `Target`, `Computer` | the GPO applies / does not apply to the computer `Target`, or to the user `Target` on the computer `Computer` |
+| `ResultantSetting` | `Setting`, `Value`, `Target`, `Computer` | the GPO setting is `Value` for this target, whichever GPO wins; without `Value`, it is not configured |
 | `PsoAppliesTo` | `Object`, `Target` | the PSO applies directly to this user or group |
 
 Audit rule identifiers (`KRB-01`, `DLG-01`, `PRIV-04`…) are the ones shown in the Audit window; each sheet lists its ANSSI, NIST and MITRE references. `Object` names an object, which must be unique in the lab's domain.
@@ -188,6 +190,18 @@ To discover Active Directory, the `InContainer`, `GroupScopeIs`, `GroupCategoryI
 - **Guards**: these checks can be guards, for instance so that a user stays in their OU while being added to a group.
 - **Format**: a lab that uses one of these checks is written in format v4. SMAD-X versions older than these checks cannot read it and ask to be updated. Other labs stay in format v3, which those versions read.
 
+### 5.5 Labs about GPOs
+
+`GpoLinked` looks at a link; `GpoApplies`, `GpoNotApplies` and `ResultantSetting` look at **what the target really gets**, once link order, blocked inheritance, enforced links, filtering and loopback processing are counted (see [Resultant policy of the GPOs](../resultant-policy.md)). The learner therefore chooses the method: only the result counts.
+
+```json
+{ "Type": "ResultantSetting", "Setting": "ScreenSaverTimeout", "Value": "600", "Target": "alice", "Computer": "PC-01" }
+```
+
+- `Target` alone names a computer. For a user, also give `Computer`, the computer they sign in to.
+- Protect what must stay: for example, a `GpoApplies` guard on another department prevents simply unlinking the GPO.
+- **Format**: a lab that uses one of these checks, closes one of the two new tools or describes GPOs in detail is written in format v5. Older versions of SMAD-X ask to be updated.
+
 ---
 
 ## 6. Method B: a lab shipped with the application
@@ -198,6 +212,7 @@ Shipped labs live in `SMAD-X.Core/Labs/` and are embedded in the exe (see `SMAD-
 |---|---|---|
 | `tools/LabGenerator` | general bilingual labs (`01-premier-audit`…) | `dotnet run --project tools/LabGenerator -- SMAD-X.Core/Labs` |
 | `tools/DiscoveryGenerator` | the "AD discovery" series, one file per language (`decouverte-*`, `discovery-*`) | `dotnet run --project tools/DiscoveryGenerator -- SMAD-X.Core/Labs` |
+| `tools/PolicyGenerator` | the "Group Policy (GPO)" series, one file per language (`gpo-*`, `policy-*`) | `dotnet run --project tools/PolicyGenerator -- SMAD-X.Core/Labs` |
 | `tools/SampleGenerator` | the "Attack paths" series, one file per language (`chemin-*`, `path-*`), plus the samples in `Samples/AttackPaths` | `dotnet run --project tools/SampleGenerator -- Samples/AttackPaths SMAD-X.Core/Labs` |
 
 To add an attack-path scenario in `tools/SampleGenerator/Program.cs`:

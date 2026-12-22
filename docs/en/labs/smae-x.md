@@ -21,6 +21,7 @@ It writes the **snapshot** `<COMPUTER>-<date>.smae-x.json` in the current folder
 | `-Output` | The file to write, instead of the default name |
 | `-Folders` | Other folders to read (files and NTFS permissions), on every computer where they exist |
 | `-Computers` | Other computers whose shares, files and NTFS permissions to read, remotely (PowerShell Remoting, on by default on Windows Server) |
+| `-Learner` | The learner's name, written in the snapshot and in the file name (see [Grading a whole class](#5-grade-a-whole-class)) |
 | `-NoAd`, `-NoGpo`, `-NoShares`, `-NoFiles` | Do not read that area |
 | `-MaxItems` | The maximum number of items read under each folder (5000 by default) |
 
@@ -61,6 +62,16 @@ The "Password not required" option of a created account stays unticked: it depen
 
 ![Shares: permissions added and removed](../assets/screens/smaex-shares.png)
 
+### A marking scheme by question
+
+Without any other setting, each check earns its points. The optional **Marking scheme by question** groups the checks as in your subject: “Q1: the OU tree, 4 points”. Add a question, choose it, then click **+ question** next to the checks, or **Put what is ticked and shown in it** after filtering the list.
+
+- A question shares its points between its checks; the points of each one become its **weight**.
+- **All or nothing**: the question only earns its points when all its checks are right.
+- The checks left outside questions each count for their points.
+
+![A marking scheme by question](../assets/screens/smaex-questions.png)
+
 **Save the evaluation...** writes a `.smae-x-eval.json` file: both snapshots and the ticked boxes with their points. **Open an evaluation...** opens it again, on this computer or another.
 
 ## 4. Write the grading
@@ -89,11 +100,31 @@ The result gives each check and its points, then the total and the grade out of 
 
 Pester 5 is required; Windows only ships Pester 3.4. With Internet access, `Evaluate.ps1 -InstallPester` installs it. Without Internet: on a connected computer, `Save-Module Pester -Path C:\Temp`, then copy `C:\Temp\Pester` into `C:\Program Files\WindowsPowerShell\Modules` on the virtual machine. Best: install it in the base virtual machine, before its checkpoint.
 
+## 5. Grade a whole class
+
+The Pester grading runs machine by machine. For a class, another way avoids installing Pester and copying the answers to the machines: each learner hands in the **snapshot** of their machine, and SMAE-X grades them together.
+
+1. **Collection script...**, once the evaluation is open, writes a `Collect.ps1` that already reads the folders and computers of this evaluation. It does not contain the answers.
+2. On each virtual machine: `.\Collect.ps1 -Learner "Full Name"`. The script shows a short **fingerprint** of the file.
+3. **Grade a class...** adds the snapshots: files, a folder, or the ZIP of submissions of a Moodle assignment.
+
+![Grading a class](../assets/screens/smaex-class.png)
+
+*Screenshot: fictitious learners.*
+
+- **Not read**: an unreachable computer or a forbidden folder does not prove that the work is missing. The check earns no points and shows apart; **Mark right** or **Mark wrong** decides. The decision is kept in the evaluation: save it.
+- **Another domain name**: a learner who created `LAB` instead of `WORKSHOP` is not penalised, the names of their domain are replaced with yours. The same goes for the computer name, network paths (`\\SRV\Share`) included, when there is only one on each side.
+- **Success by check** shows what the class got right, and what to teach again.
+- **CSV table...** and **PDF reports...** write the grades and one report per learner. **For Moodle** fills in the grading worksheet of your assignment and prepares the ZIP of the reports, as in [Studio](studio.md#round-trip-with-moodle).
+
+!!! warning "A snapshot is not proof"
+    It is a text file the learner can change. For a graded evaluation, run the collection yourself, or note the fingerprint shown on the attendance sheet: SMAE-X shows the one of the file received. For an exam, the Pester grading on the machine remains the safest.
+
 ## How a check judges
 
 The collection script and the tests carry **the same reading functions**: a test reads again on the learner's virtual machine exactly what the snapshot read, and compares.
 
-- **Subjects are matched by name**: an account by its logon name (sAMAccountName), an OU by its path, a GPO and a share by their name, a file by its full path. A learner must use the same names, and their computers must have the same names as the teacher's.
+- **Subjects are matched by name**: an account by its logon name (sAMAccountName), an OU by its path, a GPO and a share by their name, a file by its full path. A learner must use the same names, and their computers must have the same names as the teacher's. [Grading a class](#5-grade-a-whole-class) accepts another domain name; the Pester grading does not.
 - **Values are compared ignoring case.** A "no longer exists" check passes when the subject is gone. A false option is not recorded: it reads "no".
 - **NTFS permissions and delegations** compare an account's explicit permissions: the same rights with the same inheritance. SMAE-X shows them as `icacls` does: `(OI)(CI)(M)`.
 - **AD delegations** only keep the rights given to created accounts and groups: the rights Windows sets by default (built-in accounts, Domain Admins...) are left aside. Protection from accidental deletion is a property of its own.
@@ -104,4 +135,4 @@ The collection script and the tests carry **the same reading functions**: a test
 
 - The tests run on the domain controller (or on a server with the RSAT Active Directory and Group Policy Management tools). The other computers are read remotely.
 - Under each folder, 5000 items at most are read (`-MaxItems` to change that number).
-- DNS, roles and features, services and the local accounts of member servers are not read.
+- DNS, roles and features, services and the local accounts of member servers are not read. Only the [faults](faults.md) have checks for the DNS client and a service.

@@ -92,14 +92,14 @@ Les fiches viennent du relevé livré avec Studio, dont la date s'affiche sous l
 
 ![Onglet Exercice](../assets/screens/studio-lab.png)
 
-Titre, identifiant (le nom du fichier), langue, série du menu (exercices généraux, découverte d'AD ou chemins d'attaque), niveau et durée. Le résumé du domaine de départ indique la version de Windows Server qui l'a promu, le nombre d'objets, les chemins d'attaque hors Tier 0 et le score d'audit.
+Titre, identifiant (le nom du fichier), langue, série du menu (exercices généraux, découverte d'AD, stratégies de groupe ou chemins d'attaque), niveau et durée. Le résumé du domaine de départ indique la version de Windows Server qui l'a promu, le nombre d'objets, les chemins d'attaque hors Tier 0 et le score d'audit.
 
 Un exercice est **bilingue** ou n'existe que dans **une langue**. La liste *Langue des textes en cours d'édition*, en haut de la fenêtre, choisit les textes que vous modifiez.
 
 **Mode examen** : dans SMAD-X, l'exercice n'a plus ni indice, ni score, ni « Recommencer », et aucun autre domaine ne peut être ouvert ; le temps passé est mesuré. L'apprenant enregistre sa copie et vous la rend. Deux réglages complètent le mode examen :
 
 - **Autoriser « Vérifier »** : l'apprenant voit quels objectifs sont atteints, sans score ni explication. Le sujet distribué contient alors les vérifications des objectifs, lisibles dans un éditeur de texte : l'apprenant peut y lire la cible de chaque objectif (l'objet, l'attribut ou le groupe visé). La fiche formateur le rappelle ;
-- **Outils fermés pendant l'examen** : audit de sécurité, section « Comment corriger » des fiches, chemins d'attaque, comparaison avant / après. Tous sont ouverts par défaut : ils aident à analyser, mais ils montrent aussi ce que la correction vérifie. Avec un outil fermé, **Enregistrer** et **Exporter** le domaine sont désactivés : rouvert dans un second SMAD-X en mode libre, le fichier rendrait l'audit et les chemins d'attaque. La copie s'enregistre par **Enregistrer ma copie**. Fermer un outil reste une consigne, pas une garantie : l'apprenant contrôle son poste. Un second SMAD-X, SMAR-X ou SMAG-X ouvert pendant l'examen est noté dans la copie, et Studio le signale (voir [La trace d'examen](#la-trace-dexamen)).
+- **Outils fermés pendant l'examen** : audit de sécurité, section « Comment corriger » des fiches, chemins d'attaque, comparaison avant / après, stratégie résultante des GPO, « En PowerShell ». Tous sont ouverts par défaut : ils aident à analyser, mais ils montrent aussi ce que la correction vérifie. Avec un outil fermé, **Enregistrer** et **Exporter** le domaine sont désactivés : rouvert dans un second SMAD-X en mode libre, le fichier rendrait l'audit et les chemins d'attaque. La copie s'enregistre par **Enregistrer ma copie**. Fermer un outil reste une consigne, pas une garantie : l'apprenant contrôle son poste. Un second SMAD-X, SMAR-X ou SMAG-X ouvert pendant l'examen est noté dans la copie, et Studio le signale (voir [La trace d'examen](#la-trace-dexamen)).
 
 **Un examen tiré d'un exercice fourni** : les apprenants ont les exercices fournis avec SMAD-X en entraînement, avec les indices, **Vérifier** et **Recommencer**. Un examen qui en reprend un tel quel se prépare donc avant l'épreuve. Cocher **Mode examen** sur un tel exercice le dit dans la barre d'état, et **Valider l'exercice** donne cet avertissement : « Cet examen reprend l'exercice fourni « *titre* (*identifiant*) » : l'apprenant l'a en entraînement dans SMAD-X, avec indices et Vérifier. Modifiez le départ ou les objectifs. » Studio compare le domaine de départ et les vérifications des objectifs. Le titre, les textes, les indices, les points, la durée et l'ordre des objectifs ne comptent pas : les changer ne suffit pas. L'avertissement disparaît dès que le domaine de départ ou une vérification diffère. Il ne bloque rien, et un exercice d'entraînement n'en reçoit pas.
 
@@ -126,7 +126,7 @@ L'énoncé s'écrit en Markdown, avec un aperçu tel que l'apprenant le verra. *
 
 ![Onglet Objectifs](../assets/screens/studio-objectives.png)
 
-À gauche, la liste des objectifs et le total des points ; à droite, l'objectif sélectionné : titre, indice, points et vérification. Seuls les champs utiles à la vérification choisie s'affichent, et les noms d'objets se complètent à partir du domaine de départ. Un nom absent du domaine de départ désigne un objet que l'apprenant doit créer, sous ce nom exact : la validation le signale par un avertissement. Les vérifications disponibles sont décrites dans le [mode opératoire](creer.md), dont celles des [exercices de découverte](creer.md#54-les-exercices-de-decouverte) : un objet dans une OU, l'étendue ou le type d'un groupe, une GPO liée, une PSO appliquée.
+À gauche, la liste des objectifs et le total des points ; à droite, l'objectif sélectionné : titre, indice, points et vérification. Seuls les champs utiles à la vérification choisie s'affichent, et les noms d'objets se complètent à partir du domaine de départ. Un nom absent du domaine de départ désigne un objet que l'apprenant doit créer, sous ce nom exact : la validation le signale par un avertissement. Les vérifications disponibles sont décrites dans le [mode opératoire](creer.md), dont celles des [exercices de découverte](creer.md#54-les-exercices-de-decouverte) : un objet dans une OU, l'étendue ou le type d'un groupe, une GPO liée, une PSO appliquée, et celles des [exercices sur les GPO](creer.md#55-les-exercices-sur-les-gpo) : la GPO qui s'applique, la valeur d'un paramètre.
 
 **Proposer des objectifs** analyse le domaine de départ et propose ce qui n'est pas encore dans l'exercice :
 
@@ -309,6 +309,22 @@ Dans SMAD-X, l'apprenant peut indiquer un **identifiant** (son numéro ou son ad
 
 Les noms repris des copies perdent leurs caractères invisibles (espace de largeur nulle, inversion du sens d'écriture) : un nom s'affiche comme il s'écrit, et deux noms qui ne diffèrent que par ces caractères sont le même nom. Dans le bilan Markdown, une adresse écrite par un apprenant (`https://…`, `www.…`, un courriel) reste du texte, jamais un lien cliquable.
 
+### Aller-retour avec Moodle
+
+Le menu **Moodle** de l'onglet des copies travaille avec un **devoir** Moodle, pour les trois sortes d'exercices. Tout passe par des **fichiers** : Studio ne se connecte pas à Moodle et n'y écrit rien.
+
+1. Dans Moodle, téléchargez tous les travaux remis. Dans Studio, **Ajouter le ZIP des travaux remis...** range les copies avec les autres et les corrige. Les autres fichiers du ZIP sont laissés de côté, et la barre d'état les compte.
+2. Relisez, notez à la main ce qui doit l'être.
+3. Dans Moodle, téléchargez la **feuille d'évaluation** du devoir. **Remplir la feuille d'évaluation de Moodle...** y écrit les notes, sur le barème du devoir, et les appréciations. Importez-la ensuite dans Moodle.
+4. **ZIP des comptes rendus à déposer dans Moodle...** prépare les PDF aux noms qu'attend l'envoi de plusieurs fichiers de feedback.
+
+Chaque élève est reconnu au **numéro de participant** que Moodle met dans le nom des fichiers, pas à son nom : gardez ces noms. Studio dit qui n'a pas de copie corrigée, et qui est absent de la feuille.
+
+**Créer une feuille d'évaluation...** dépanne quand le devoir n'en propose pas. Dans Moodle, la feuille et l'envoi groupé s'activent dans les réglages du devoir : *Feuille d'évaluation externe* et *Fichiers de feedback*.
+
+!!! info "Essayez d'abord avec un devoir de test"
+    Cet échange suit le format documenté de Moodle, mais n'a pas encore été essayé sur un vrai devoir. Gardez la feuille d'origine : Studio en écrit une nouvelle.
+
 ---
 
 ## Exercices SMAR-X
@@ -376,6 +392,7 @@ Les onglets **Exercice**, **Énoncé** et **Questions** sont ceux d'un exercice 
 | Accès autorisé, accès refusé | compte, opération, chemin, et le partage par lequel passe l'accès (ou en local) |
 | Exactement les accès nécessaires | les comptes, les chemins et les opérations vérifiés, un par ligne ; les accès nécessaires, un par ligne (`compte opération chemin`) ; le partage |
 | Ce que reçoit un nouveau fichier | le compte qui crée, le dossier, l'autre compte et l'opération qu'il doit pouvoir faire |
+| Un nouveau fichier : accès refusé à un autre compte | les mêmes champs : l'autre compte ne doit pas pouvoir faire l'opération. Un ancien SMAR-X ne sait pas lire un exercice qui l'utilise |
 | Règle d'hygiène | la règle, et le chemin ou le partage concerné |
 | Le compte ne change pas | le compte, ou `*` pour tous |
 | Les droits du chemin ne changent pas | le chemin |
@@ -384,6 +401,8 @@ Les listes proposent les comptes, les chemins et les partages des serveurs de d�
 
 - **« Exactement les accès nécessaires »** : chaque case (compte, chemin, opération) est juste si l'accès est permis exactement quand il est nécessaire. Sans **crédit partiel**, l'objectif est atteint quand toutes les cases sont justes. Avec, chaque case juste rapporte sa part des points, y compris les refus déjà justes au départ.
 - **Une garde** est respectée au départ et ne rapporte rien. Violée, elle annule les objectifs du même compte ou du même chemin. Le compte et les droits d'un chemin qui ne changent pas sont des gardes.
+
+**Commandes équivalentes en examen** : SMAR-X écrit la commande (`chmod`, `icacls`, PowerShell...) qui correspond aux cases cochées. En examen, elle est cachée, car elle répondrait à la place de l'apprenant. **Montrer les commandes équivalentes** la rend.
 
 ### Valider
 
@@ -598,6 +617,47 @@ Un exercice enregistré par une version précédente, seul dans son dossier, s'o
 
 ---
 
+## Un exercice de script PowerShell
+
+**Fichier > Exercice de script PowerShell...**, ou la tuile **Script PowerShell** de l'accueil, crée un exercice où les élèves écrivent un script sur un [domaine simulé](../en-powershell.md#sentrainer-sur-un-domaine-simule). Une réponse est juste si elle fait la même chose que votre corrigé sur un **second domaine**, que les élèves ne voient pas.
+
+La fenêtre suit trois étapes. La première compose le domaine que les élèves reçoivent :
+
+![Le domaine de l'exercice : son nom et ses objets](../assets/screens/studio-script-domain.png)
+
+1. **Nommez le domaine.** Le nom change partout à la fois, jusque dans le nom du fichier distribué.
+2. **Retouchez les objets déjà présents.** Le domaine s'ouvre avec les OU, les comptes, les groupes et les ordinateurs d'une petite entreprise, en plus des objets de Windows. Changez un nom, un emplacement, une description, les groupes ou l'état activé directement dans la liste ; `✕` supprime. Ajoutez vos objets un par un, ou plusieurs comptes d'un coup, avec des noms inventés dont certains désactivés ou sans description. **Vider** ne laisse que les objets de Windows. **Fichier...** part d'un de vos domaines, et **Exercice ouvert** du départ de l'exercice en cours dans Studio. Un export d'un vrai Active Directory est d'abord à pseudonymiser.
+3. **Écrivez l'énoncé et le corrigé**, deuxième onglet. Dites ce que le script doit **changer** et ce qu'il doit **renvoyer** : tout le reste compte comme un écart. Le corrigé ne charge ni le module ni le domaine. Quatre modèles sont fournis si vous voulez partir d'un exemple ; ils ne remplacent que l'énoncé et le corrigé, jamais votre domaine.
+4. **Gardez le domaine caché de Studio**, troisième onglet, ou choisissez votre fichier. Studio reprend votre domaine, change les noms et ajoute des comptes. Les noms cités dans l'énoncé restent, et la fenêtre les liste. Ceux qui ne sont que dans le corrigé changent : un corrigé écrit en dur échoue donc à l'essai.
+5. **Essayer le corrigé** le joue dans PowerShell sur les deux domaines et montre ce qu'il renvoie et ce qu'il change : `+` ajouté, `-` retiré, `~` modifié. Studio signale un corrigé qui s'arrête, qui ne fait rien, qui ne donne pas deux fois le même résultat, ou qui renvoie la même chose sur les deux domaines.
+6. **Écrire l'exercice...** crée un dossier au nom de l'exercice.
+
+![L'essai du corrigé sur les deux domaines](../assets/screens/studio-script-lab.png)
+
+```
+le-groupe-d-accueil/
+├── eleves/                  à distribuer
+│   ├── ENONCE.md
+│   ├── Premiers-pas.txt
+│   ├── SmadxSimulation.psm1
+│   └── tp-scripts.smad-x.json
+└── corrige-enseignant/      à garder
+    ├── corrige.ps1
+    ├── corriger.ps1         corrige toute la classe
+    ├── domaine-cache.smad-x.json
+    ├── SmadxSimulation.psm1
+    └── rendus/              où mettre les scripts des élèves
+```
+
+**Reprendre un exercice...** rouvre ce dossier. **Mettre à jour l'exercice** le réécrit ensuite à la même place, sans toucher aux scripts rendus.
+
+La correction se lance dans PowerShell avec `corriger.ps1` : voir [Corriger toute une classe](../en-powershell.md#corriger-toute-une-classe). Studio n'exécute que votre corrigé, jamais les scripts des élèves.
+
+!!! info "L'essai demande une machine sans les outils RSAT"
+    Si le vrai module ActiveDirectory est installé, le module simulé refuse de se charger : la fenêtre le dit, et l'exercice peut quand même être écrit. L'essai s'arrête au bout d'une minute, par exemple si le corrigé attend une saisie. Seul le domaine est simulé : le corrigé s'exécute vraiment, avec vos droits.
+
+---
+
 ## Un vrai domaine AD
 
 **Fichier > Préparer un vrai domaine AD...** réunit l'exercice ouvert et des exercices fournis dans un vrai domaine Active Directory, pour un TP ou un examen sur une machine virtuelle : script de mise en place, correction Pester et blueprint HV-LAB. Voir [Exercices sur un vrai domaine AD](vrai-ad.md).
@@ -671,7 +731,7 @@ SMAD-X.Studio recipe SMX-ARBO SMX-GROUPE --company "Atelier Martin" --services "
 | `--combine` | `recipe` : un seul exercice avec tous les manques dans le même domaine |
 | `--exam` | `recipe`, `convert` : exercice en mode examen |
 | `--exam-check` | avec `--exam` : « Vérifier » permis (objectifs atteints, sans score) |
-| `--exam-close audit,fixes,paths,comparison` | avec `--exam` : outils fermés pendant l'examen |
+| `--exam-close audit,fixes,paths,comparison,rsop,powershell` | avec `--exam` : outils fermés pendant l'examen |
 | `--csv <fichier>` | `grade` : tableau des notes pour Excel |
 | `--moodle <fichier>` | `grade` : fichier d'import des notes de Moodle |
 | `--reports <dossier>` | `grade` : un compte rendu PDF par apprenant |

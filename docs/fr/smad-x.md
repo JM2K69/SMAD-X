@@ -41,6 +41,22 @@ Aucune infrastructure n'est nécessaire : tout se passe dans l'application, sur 
 
     [:octicons-arrow-right-24: Chemins d'attaque](chemins-d-attaque.md)
 
+-   :material-layers-search: **Comprendre les GPO**
+
+    ---
+
+    Quelles GPO reçoit cet utilisateur sur cet ordinateur, laquelle l'emporte, et pourquoi les autres sont refusées.
+
+    [:octicons-arrow-right-24: Stratégie résultante](strategie-resultante.md)
+
+-   :material-powershell: **Passer à PowerShell**
+
+    ---
+
+    La commande de chaque action, et un module pour s'entraîner aux commandes ActiveDirectory sur un domaine simulé.
+
+    [:octicons-arrow-right-24: De SMAD-X à PowerShell](en-powershell.md)
+
 -   :material-school: **S'exercer**
 
     ---
@@ -69,4 +85,4 @@ Aucune infrastructure n'est nécessaire : tout se passe dans l'application, sur 
 | **Licence** | Apache 2.0, y compris en formation payante |
 
 !!! warning "Un simulateur, pas un outil d'administration"
-    SMAD-X ne se connecte jamais à un annuaire réel. L'import se fait par un script PowerShell que vous lancez vous-même et qui ne fait que lire ; SMAD-X ne produit aucun script qui modifie un annuaire.
+    SMAD-X ne se connecte jamais à un annuaire réel. L'import se fait par un script PowerShell que vous lancez vous-même et qui ne fait que lire. Les commandes de [En PowerShell](en-powershell.md) sont du texte : SMAD-X ne les exécute pas.

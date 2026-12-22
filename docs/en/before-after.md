@@ -22,7 +22,7 @@
 !!! tip "A fix can bring up a finding"
     Always check the **New findings** tab: fixing an object can move the problem elsewhere. An account removed from a protected group keeps `adminCount = 1`, for example, and the audit reports it as an **orphaned adminCount**: in a real AD, SDProp does not reset this attribute.
 
-**Changes** covers the whole configuration of the domain: the structure, memberships, delegations, the links and the **settings of the GPOs** (denied logons, local administrators, WMI filter), the settings of PSOs and of the password policy, **authentication silos**, account options. Three things are left out: the last logon date, which changes all the time, the order of the GPOs linked to one container, and the site topology. The `NotModified` check of a lab judges with the same comparison.
+**Changes** covers the whole configuration of the domain: the structure, memberships, delegations, the links (and their enforced state) and the **settings of the GPOs** (denied logons, local administrators, WMI filter), the settings of PSOs and of the password policy, **authentication silos**, account options. Three things are left out: the last logon date, which changes all the time, the order of the GPOs linked to one container, and the site topology. The `NotModified` check of a lab judges with the same comparison.
 
 **Refresh** runs the comparison again after further changes, without closing the window.
 

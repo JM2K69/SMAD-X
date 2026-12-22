@@ -26,7 +26,9 @@ nav = [
     { "Analyse" = [
       "audit.md",
       "attack-paths.md",
+      "resultant-policy.md",
       "before-after.md",
+      "in-powershell.md",
     ] },
   ] },
   { "Labs" = [
@@ -36,6 +38,7 @@ nav = [
     "labs/studio.md",
     "labs/real-ad.md",
     "labs/smae-x.md",
+    "labs/faults.md",
   ] },
   { "SMAR-X" = [
     "smar-x/index.md",

@@ -28,6 +28,17 @@ Menu **Exercices > Découverte d'AD**. Six exercices pour débuter, à faire dan
 | AD5 : Les mots de passe des administrateurs (PSO) | Intermédiaire | 30 min | `contoso.local` | 6 (12 pts) | 5 |
 | AD6 : Bilan : l'agence de Londres | Intermédiaire | 50 min | `contoso.local` | 17 (29 pts) | 8 |
 
+## Stratégies de groupe
+
+Menu **Exercices > Stratégies de groupe (GPO)**. Quatre exercices indépendants sur l'ordre d'application, l'héritage bloqué et le lien appliqué, le filtrage de sécurité et le traitement en boucle. Tous se contrôlent dans [la stratégie résultante](../strategie-resultante.md), et chacun pose trois questions de cours.
+
+| Exercice | Niveau | Durée | Domaine | Objectifs | Questions |
+|---|---|---|---|---|---|
+| GPO1 : Quelle GPO l'emporte ? | Débutant | 25 min | `contoso.local` | 4 (8 pts) | 3 |
+| GPO2 : Héritage bloqué et lien appliqué | Débutant | 25 min | `contoso.local` | 4 (8 pts) | 3 |
+| GPO3 : À qui s'applique une GPO ? | Intermédiaire | 30 min | `contoso.local` | 5 (9 pts) | 3 |
+| GPO4 : La borne du hall | Avancé | 35 min | `contoso.local` | 5 (8 pts) | 3 |
+
 ## Chemins d'attaque
 
 Menu **Exercices > Chemins d'attaque**. Chaque exercice a son organisation et son domaine ; la version anglaise utilise d'autres domaines.

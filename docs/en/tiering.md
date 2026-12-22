@@ -58,7 +58,7 @@ The model's GPOs come with the settings that change attack paths. You read and c
 | **Members of the local Administrators group** | the computer's local administrators; restricted groups (Microsoft model) replace the machine's own, preferences (HardenAD) are added to them |
 | **WMI filter** | the GPO targets only servers or only workstations (this is how HardenAD links its server GPOs and its workstation GPOs to the same OU) |
 
-A GPO applies to the computers of the OUs it is linked to, and of the OUs they contain. For the same setting, the GPO linked closest to the computer wins; on a tie, the first one in the list of linked GPOs. SMAD-X does not keep the operating system: for the WMI filter, a computer is a server or a workstation according to the model OU that contains it (servers, workstations, PAWs), otherwise according to its tier (Tier 0 and Tier 1: servers, Tier 2: workstations). A computer whose type nothing tells passes no filter.
+A GPO applies to the computers of the OUs it is linked to, and of the OUs they contain. When several GPOs define the same setting, only one wins (see [The order of GPOs](#the-order-of-gpos)). SMAD-X does not keep the operating system: for the WMI filter, a computer is a server or a workstation according to the model OU that contains it (servers, workstations, PAWs), otherwise according to its tier (Tier 0 and Tier 1: servers, Tier 2: workstations). A computer whose type nothing tells passes no filter.
 
 In a computer's **Security** section, SMAD-X shows the local administrators the GPOs set on it and the sessions they deny it. The **Attack paths** window counts the denied sessions, and rule TIER-04 does not report them: they cannot happen.
 
@@ -77,9 +77,20 @@ The accounts and groups built into AD (Administrator, Domain Admins…) and the 
 
 On a domain where a model has just been applied, TIER-06 therefore lists everything left to place: this is the migration work towards the model.
 
+## The order of GPOs
+
+For a computer, SMAD-X sorts the GPOs like the console's **Group Policy Inheritance** tab. For the same setting, the first one wins:
+
+1. **enforced** links, from the highest to the closest: the domain first, then the OUs on the way down;
+2. ordinary links, the other way round: the computer's OU first, then its parent OUs, and the domain last.
+
+Within one container, the first GPO of the list comes before the others (link order 1). Example: the domain links `HAD-NTLM-Disabled` (enforced) and `Default Domain Policy`, the OU links `GPO1` and `GPO2`. The order is `HAD-NTLM-Disabled`, `GPO1`, `GPO2`, `Default Domain Policy`.
+
+HardenAD creates its links enforced, except one: applying its model in SMAD-X does the same. A domain tiered before 0.25.0 does not have this state; applying the model again adds it. Microsoft's model creates none.
+
 ## What SMAD-X does not reproduce
 
-- **GPO settings**: apart from logon denials, local administrators and the WMI filter, they are not modelled (firewall, AppLocker, audit…). Neither are enforced links, inheritance blocking and GPO security filtering.
+- **GPO settings**: apart from logon denials, local administrators and the WMI filter, they are not modelled (firewall, AppLocker, audit…). Neither are inheritance blocking, GPO security filtering and GPOs linked to sites. TIER-05 checks that a link of the model exists, not that it is enforced.
 - **The Microsoft model**: its optional components (MSA, gMSA and dMSA, Windows LAPS, authentication silos) are not included. The "*- " prefix of GPO names is removed. Links the model creates disabled stay disabled.
 - **HardenAD**: every task of its sequence is included, as if all were enabled (they are disabled by default). Administration accounts keep the names of the source (`T0M-AHARDEN`…). Redirecting the default containers to Provisioning is not modelled. PAWs shared by several tiers (`PawAccess`, `PawT12L`) and their logon groups have no tier. The local administration group specific to each computer (`L-S_LocalAdmins_%ComputerName%`) is not created.
 - **Authentication silos**: neither model enforces them. HardenAD creates none; Microsoft offers them as an option, created in audit mode and with no administration account in them. SMAD-X lets you create them and measure their effect (see [Modeling](modeling.md#authentication-silos)).

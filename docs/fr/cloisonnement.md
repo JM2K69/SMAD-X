@@ -58,7 +58,7 @@ Les GPO du modèle sont reprises avec les paramètres qui changent les chemins d
 | **Membres du groupe local Administrateurs** | les administrateurs locaux de l'ordinateur ; les groupes restreints (modèle Microsoft) remplacent ceux de la machine, les préférences (HardenAD) s'y ajoutent |
 | **Filtre WMI** | la GPO ne vise que les serveurs ou que les postes de travail (HardenAD lie ainsi à la même OU les GPO de ses serveurs et celles de ses postes) |
 
-Une GPO s'applique aux ordinateurs des OU où elle est liée, et des OU qu'elles contiennent. Pour un même paramètre, la GPO liée au plus près de l'ordinateur l'emporte ; à égalité, la première de la liste des GPO liées. SMAD-X ne garde pas le système d'exploitation : pour le filtre WMI, un ordinateur est un serveur ou un poste d'après l'OU du modèle qui le contient (serveurs, postes, PAW), sinon d'après son tier (Tier 0 et Tier 1 : serveurs, Tier 2 : postes). Un ordinateur dont rien ne dit le type ne passe aucun filtre.
+Une GPO s'applique aux ordinateurs des OU où elle est liée, et des OU qu'elles contiennent. Quand plusieurs GPO règlent le même paramètre, une seule l'emporte (voir [L'ordre des GPO](#lordre-des-gpo)). SMAD-X ne garde pas le système d'exploitation : pour le filtre WMI, un ordinateur est un serveur ou un poste d'après l'OU du modèle qui le contient (serveurs, postes, PAW), sinon d'après son tier (Tier 0 et Tier 1 : serveurs, Tier 2 : postes). Un ordinateur dont rien ne dit le type ne passe aucun filtre.
 
 Dans la section **Sécurité** d'un ordinateur, SMAD-X montre les administrateurs locaux que lui imposent les GPO et les sessions qu'elles lui interdisent. La fenêtre **Chemins d'attaque** compte les sessions refusées, et la règle TIER-04 ne les signale pas : elles ne peuvent pas avoir lieu.
 
@@ -77,9 +77,20 @@ Les comptes et groupes intégrés à AD (Administrator, Domain Admins…) et les
 
 Sur un domaine où l'on vient d'appliquer un modèle, TIER-06 liste donc tout ce qu'il reste à ranger : c'est le travail de migration vers le modèle.
 
+## L'ordre des GPO
+
+Pour un ordinateur, SMAD-X range les GPO comme l'onglet **Héritage de stratégie de groupe** de la console. Pour un même paramètre, la première l'emporte :
+
+1. les liens **« Enforced »**, du plus haut placé au plus proche : le domaine d'abord, puis les OU en descendant ;
+2. les liens ordinaires, dans l'autre sens : l'OU de l'ordinateur d'abord, puis ses OU parentes, et le domaine en dernier.
+
+Dans un même conteneur, la première GPO de la liste passe avant les autres (l'ordre de lien 1). Exemple : le domaine lie `HAD-NTLM-Disabled` (« Enforced ») et `Default Domain Policy`, l'OU lie `GPO1` et `GPO2`. L'ordre est `HAD-NTLM-Disabled`, `GPO1`, `GPO2`, `Default Domain Policy`.
+
+HardenAD crée ses liens « Enforced », sauf un : appliquer son modèle dans SMAD-X fait de même. Un domaine cloisonné avant la 0.25.0 n'a pas cet état ; appliquer de nouveau le modèle l'ajoute. Le modèle de Microsoft n'en crée aucun.
+
 ## Ce que SMAD-X ne reproduit pas
 
-- **Les paramètres des GPO** : en dehors des refus d'ouverture de session, des administrateurs locaux et du filtre WMI, ils ne sont pas modélisés (pare-feu, AppLocker, audit…). Les liens appliqués, le blocage de l'héritage et le filtrage de sécurité des GPO non plus.
+- **Les paramètres des GPO** : en dehors des refus d'ouverture de session, des administrateurs locaux et du filtre WMI, ils ne sont pas modélisés (pare-feu, AppLocker, audit…). Le blocage de l'héritage et le filtrage de sécurité des GPO non plus, ni les GPO liées aux sites. TIER-05 vérifie qu'un lien du modèle existe, pas qu'il est « Enforced ».
 - **Le modèle Microsoft** : ses composants optionnels (MSA, gMSA et dMSA, Windows LAPS, silos d'authentification) ne sont pas repris. Le préfixe « *- » des noms de GPO est retiré. Les liens que le modèle crée désactivés restent désactivés.
 - **HardenAD** : toutes les tâches de sa séquence sont reprises, comme si elles étaient toutes activées (elles sont désactivées par défaut). Les comptes d'administration gardent les noms de la source (`T0M-AHARDEN`…). La redirection des conteneurs par défaut vers Provisioning n'est pas modélisée. Les PAW partagées par plusieurs tiers (`PawAccess`, `PawT12L`) et leurs groupes de connexion n'ont pas de tier. Le groupe d'administration locale propre à chaque ordinateur (`L-S_LocalAdmins_%ComputerName%`) n'est pas créé.
 - **Les silos d'authentification** : aucun des deux modèles ne les applique. HardenAD n'en crée pas ; Microsoft les propose en option, créés en mode audit et sans y placer de compte d'administration. SMAD-X permet d'en créer et d'en mesurer l'effet (voir [Modéliser](modelisation.md#les-silos-dauthentification)).

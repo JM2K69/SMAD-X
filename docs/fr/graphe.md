@@ -10,7 +10,7 @@
 |---|---|
 | MemberOf | un compte est membre d'un groupe |
 | Groupe dans groupe | un groupe est imbriqué dans un autre |
-| GPO liée | une GPO est liée au domaine ou à une OU |
+| GPO liée | une GPO est liée au domaine ou à une OU ; « (Enforced) » si son lien l'est, une fois l'objet sélectionné |
 | GPO héritée | une OU, un compte ou un ordinateur reçoit une GPO d'une OU parente (voir plus bas) |
 | PSO Subject | une PSO s'applique à un compte ou à un groupe |
 | Délégation | un mandataire a des droits délégués sur un objet |

@@ -22,7 +22,7 @@
 !!! tip "Une correction peut faire apparaître un constat"
     Regardez toujours l'onglet **Nouveaux constats** : corriger un objet peut en déplacer le problème. Un compte retiré d'un groupe protégé garde par exemple `adminCount = 1`, et l'audit le signale comme **adminCount orphelin** : dans un vrai AD, SDProp ne remet pas cet attribut à zéro.
 
-**Changements** couvre toute la configuration du domaine : la structure, les appartenances, les délégations, les liens et les **paramètres des GPO** (refus d'ouverture de session, administrateurs locaux, filtre WMI), les réglages des PSO et de la politique de mot de passe, les **silos d'authentification**, les options des comptes. Trois choses n'y sont pas : la date de dernière connexion, qui change sans cesse, l'ordre des GPO liées à un même conteneur, et la topologie des sites. La vérification `NotModified` d'un exercice juge avec la même comparaison.
+**Changements** couvre toute la configuration du domaine : la structure, les appartenances, les délégations, les liens (et leur état « Enforced ») et les **paramètres des GPO** (refus d'ouverture de session, administrateurs locaux, filtre WMI), les réglages des PSO et de la politique de mot de passe, les **silos d'authentification**, les options des comptes. Trois choses n'y sont pas : la date de dernière connexion, qui change sans cesse, l'ordre des GPO liées à un même conteneur, et la topologie des sites. La vérification `NotModified` d'un exercice juge avec la même comparaison.
 
 **Actualiser** relance la comparaison après de nouvelles modifications, sans fermer la fenêtre.
 

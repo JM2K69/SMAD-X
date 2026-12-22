@@ -62,7 +62,7 @@ Voir [Travail à deux, sur deux ordinateurs](index.md#travail-a-deux-sur-deux-or
 
 ## Un sujet distribué par le formateur
 
-Le formateur crée ses exercices et ses examens dans [SMAD-X Studio](../exercices/studio.md#scenarios-smag-x), puis distribue le **sujet**, un fichier `.smagx-lab.json`. Dans le parcours, **Ouvrir un fichier d'exercice…** le charge : il rejoint la liste **Fichiers** et se joue comme les autres.
+Le formateur crée ses exercices et ses examens dans [SMAD-X Studio](../exercices/studio.md#scenarios-smag-x), puis distribue le **sujet**, un fichier `.smagx-lab.json`. Dans le parcours, **Ouvrir un exercice ou reprendre une copie…** le charge : il rejoint la liste **Fichiers** et se joue comme les autres.
 
 ![Un sujet ouvert depuis son fichier](../assets/screens/smagx-fichier.png)
 
@@ -92,6 +92,15 @@ La copie contient le scénario reçu, le travail des postes de ce SMAG-X (leurs 
 On peut enregistrer sa copie à tout moment, et de nouveau plus tard, sur le même fichier : ne rendez que la dernière. Deux copies d'une même session de travail sont signalées à la correction comme la copie l'une de l'autre. Chaque poste du scénario a aussi son identifiant de machine (`/etc/machine-id`), dérivé de la session : des postes repris de la copie d'un camarade se repèrent à la correction, même sous un autre nom. En exercice aussi, le bouton est là, pour un travail à rendre.
 
 En examen, après chaque enregistrement, le panneau du scénario affiche un **code de remise** de huit caractères (`ABCD-EFGH`). Il change à chaque enregistrement : recopiez le dernier sur la feuille d'émargement avant de partir. Votre formateur le compare à celui de la copie qu'il reçoit. La copie garde aussi l'heure de l'ouverture et de chaque enregistrement, la durée mesurée, et les autres fenêtres de SMAD-X, SMAR-X ou SMAG-X ouvertes pendant l'examen : votre formateur les voit.
+
+### Reprendre son travail
+
+Chaque minute, et à la fermeture, SMAG-X garde une **copie de secours** de votre scénario sur ce poste. Si le programme s'est arrêté, il propose de la **reprendre** à la prochaine ouverture du même scénario. Elle disparaît quand vous enregistrez votre copie, ou au bout de 14 jours. Pour continuer plus tard ou sur un autre poste, **Ouvrir un exercice ou reprendre une copie…** rouvre une copie enregistrée.
+
+- La session, le temps passé et les indices consultés sont repris. Une copie modifiée hors de SMAG-X est refusée.
+- La phrase secrète d'une clé SSH n'est pas écrite dans la copie : après une reprise, SMAG-X ne la demande plus.
+- Un scénario joué **sur deux ordinateurs** n'a ni copie de secours ni reprise : la forge est partagée. Enregistrez votre copie avant de fermer.
+- Le travail libre, hors scénario, ne s'enregistre pas : SMAG-X prévient avant de l'effacer.
 
 !!! note "À deux, sur deux ordinateurs"
     Chaque élève enregistre sa copie sur son SMAG-X : elle contient son poste et la forge commune. Studio corrige chaque copie sur les objectifs de son rôle et ceux de la forge ; les objectifs du poste de l'autre, absent de la copie, ne sont pas comptés, et Studio le signale.

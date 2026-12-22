@@ -86,11 +86,11 @@ Le fichier reste du JSON lisible (voir § 3). Ne modifiez pas `Start` à la main
 |---|---|
 | `Format`, `FormatVersion` | `"smadx-lab"` et `3` (v2 : gardes marquées, réglages d'examen ; v3 : questions et crédit partiel). Un fichier v1 est lu et ses gardes reconnues ; un fichier d'une version plus récente est refusé avec un message clair. |
 | `EngineVersion` | Version de SMAD-X qui a écrit l'exercice ; la correction dépend de ses règles d'audit. |
-| `Exam`, `ExamCheck`, `ExamClosedTools` | Facultatifs. Mode examen, « Vérifier » permis en examen, outils fermés (`Audit`, `FixGuidance`, `AttackPaths`, `Comparison`). |
+| `Exam`, `ExamCheck`, `ExamClosedTools` | Facultatifs. Mode examen, « Vérifier » permis en examen, outils fermés (`Audit`, `FixGuidance`, `AttackPaths`, `Comparison`, `ResultantPolicy`, `PowerShell`). |
 | `Id` | Identifiant stable : lettres, chiffres, `.`, `_` ou `-`, sans espace ni `..`, 64 caractères au plus. Il sert de nom de dossier dans Studio et de début du nom des copies et du compte rendu. Un exercice dont l'identifiant est un chemin (`..\..\Bureau`, `C:\Users\…`) est refusé à l'ouverture. |
 | `Title`, `Statement` | Textes par langue (`fr-FR`, `en-US`). Si la langue de l'interface manque, SMAD-X prend le français, puis le premier texte. |
 | `Language` | Facultatif. À renseigner quand le **domaine** est écrit dans une seule langue (noms d'OU, de comptes…) : le menu ne propose alors l'exercice que dans cette langue. Laisser vide pour un exercice bilingue. |
-| `Category` | Facultatif. `"attack-paths"` range l'exercice dans **Exercices > Chemins d'attaque**, `"discovery"` dans **Exercices > Découverte d'AD** ; vide, il va dans **Exercices fournis**. |
+| `Category` | Facultatif. `"attack-paths"` range l'exercice dans **Exercices > Chemins d'attaque**, `"discovery"` dans **Exercices > Découverte d'AD**, `"group-policy"` dans **Exercices > Stratégies de groupe (GPO)** ; vide, il va dans **Exercices fournis**. |
 | `Level` | `Beginner`, `Intermediate` ou `Advanced`. |
 | `DurationMinutes` | Durée indicative. |
 | `ReferenceDate` | Date à laquelle les dates du domaine ont été figées. À l'ouverture, toutes les dates sont décalées de « aujourd'hui − ReferenceDate » : un compte connecté « hier » le restera, quel que soit le jour où l'exercice est fait. |
@@ -153,6 +153,8 @@ Chaque objectif a un `Id` unique (`o1`, `o2`…), des `Points`, un `Title`, un `
 | `GroupScopeIs` | `Object`, `Scope` (`DomainLocal`, `Global`, `Universal`) | le groupe a cette étendue |
 | `GroupCategoryIs` | `Object`, `Category` (`Security`, `Distribution`) | le groupe est de ce type (sécurité ou distribution) |
 | `GpoLinked` | `Object`, `Container` | la GPO est liée à cette OU ou au domaine |
+| `GpoApplies` / `GpoNotApplies` | `Object`, `Target`, `Computer` | la GPO s'applique / ne s'applique pas à l'ordinateur `Target`, ou à l'utilisateur `Target` sur l'ordinateur `Computer` |
+| `ResultantSetting` | `Setting`, `Value`, `Target`, `Computer` | le paramètre de GPO vaut `Value` pour cette cible, quelle que soit la GPO qui l'emporte ; sans `Value`, il n'est pas configuré |
 | `PsoAppliesTo` | `Object`, `Target` | la PSO s'applique directement à cet utilisateur ou à ce groupe |
 
 Les identifiants de règles d'audit (`KRB-01`, `DLG-01`, `PRIV-04`…) sont ceux de la fenêtre Audit ; chaque fiche y donne ses références ANSSI, NIST et MITRE. `Object` désigne un objet par son nom, qui doit être unique dans le domaine de l'exercice.
@@ -189,6 +191,18 @@ Pour découvrir Active Directory, les vérifications `InContainer`, `GroupScopeI
 - **Gardes** : ces vérifications peuvent servir de garde, par exemple pour qu'un utilisateur reste dans son OU pendant qu'on l'ajoute à un groupe.
 - **Format** : un exercice qui emploie l'une de ces vérifications est écrit au format v4. Les versions de SMAD-X antérieures à ces vérifications ne savent pas le lire et demandent d'être mises à jour. Les autres exercices restent au format v3, lisible par ces versions.
 
+### 5.5 Les exercices sur les GPO
+
+`GpoLinked` regarde un lien ; `GpoApplies`, `GpoNotApplies` et `ResultantSetting` regardent **ce que la cible reçoit vraiment**, une fois comptés l'ordre des liens, l'héritage bloqué, les liens appliqués, le filtrage et le traitement en boucle (voir [Stratégie résultante des GPO](../strategie-resultante.md)). L'apprenant choisit donc sa méthode : seul le résultat compte.
+
+```json
+{ "Type": "ResultantSetting", "Setting": "ScreenSaverTimeout", "Value": "600", "Target": "alice", "Computer": "PC-01" }
+```
+
+- `Target` seul désigne un ordinateur. Pour un utilisateur, donnez aussi `Computer`, l'ordinateur où il ouvre sa session.
+- Protégez ce qui doit rester : par exemple, une garde `GpoApplies` sur un autre service évite qu'on délie simplement la GPO.
+- **Format** : un exercice qui utilise l'une de ces vérifications, ferme l'un des deux nouveaux outils ou décrit des GPO en détail s'écrit au format v5. Les versions plus anciennes de SMAD-X demandent à être mises à jour.
+
 ---
 
 ## 6. Méthode B : un exercice fourni avec l'application
@@ -199,6 +213,7 @@ Les exercices fournis sont dans `SMAD-X.Core/Labs/`, embarqués dans l'exe (voir
 |---|---|---|
 | `tools/LabGenerator` | exercices généraux bilingues (`01-premier-audit`…) | `dotnet run --project tools/LabGenerator -- SMAD-X.Core/Labs` |
 | `tools/DiscoveryGenerator` | série « Découverte d'AD », un fichier par langue (`decouverte-*`, `discovery-*`) | `dotnet run --project tools/DiscoveryGenerator -- SMAD-X.Core/Labs` |
+| `tools/PolicyGenerator` | la série « Stratégies de groupe (GPO) », un fichier par langue (`gpo-*`, `policy-*`) | `dotnet run --project tools/PolicyGenerator -- SMAD-X.Core/Labs` |
 | `tools/SampleGenerator` | série « Chemins d'attaque », un fichier par langue (`chemin-*`, `path-*`), plus les exemples de `Samples/AttackPaths` | `dotnet run --project tools/SampleGenerator -- Samples/AttackPaths SMAD-X.Core/Labs` |
 
 Pour ajouter un scénario de chemin d'attaque dans `tools/SampleGenerator/Program.cs` :

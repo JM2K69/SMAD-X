@@ -21,6 +21,7 @@ Il écrit l'**instantané** `<MACHINE>-<date>.smae-x.json` dans le dossier coura
 | `-Sortie` | Le fichier à écrire, à la place du nom par défaut |
 | `-Dossiers` | D'autres dossiers à relever (fichiers et droits NTFS), sur chaque machine où ils existent |
 | `-Ordinateurs` | D'autres machines dont relever les partages, les fichiers et les droits NTFS, à distance (PowerShell Remoting, activé par défaut sur Windows Server) |
+| `-Apprenant` | Le nom de l'apprenant, écrit dans l'instantané et dans le nom du fichier (voir [Corriger toute une classe](#5-corriger-toute-une-classe)) |
 | `-SansAd`, `-SansGpo`, `-SansPartages`, `-SansFichiers` | Ne pas relever ce domaine |
 | `-MaxElements` | Le nombre maximal d'éléments relevés sous chaque dossier (5000 par défaut) |
 
@@ -61,6 +62,16 @@ L'option « Mot de passe non requis » d'un compte créé reste décochée : ell
 
 ![Les partages : autorisations ajoutées et retirées](../assets/screens/smaex-shares.png)
 
+### Un barème par question
+
+Sans autre réglage, chaque vérification rapporte ses points. Le **Barème par question**, facultatif, regroupe les vérifications comme sur votre sujet : « Q1 : l'arborescence, 4 points ». Ajoutez une question, choisissez-la, puis cliquez sur **+ question** en face des vérifications, ou sur **Y ranger ce qui est coché et affiché** après avoir filtré la liste.
+
+- Une question partage ses points entre ses vérifications ; les points de chacune deviennent son **poids**.
+- **Tout ou rien** : la question ne rapporte ses points que si toutes ses vérifications sont justes.
+- Les vérifications laissées hors question comptent chacune pour leurs points.
+
+![Un barème par question](../assets/screens/smaex-questions.png)
+
 **Enregistrer l'évaluation...** écrit un fichier `.smae-x-eval.json` : les deux instantanés et les cases cochées avec leurs points. **Ouvrir une évaluation...** le rouvre, sur ce poste ou sur un autre.
 
 ## 4. Générer la correction
@@ -89,11 +100,31 @@ Le résultat donne chaque vérification et ses points, puis le total et la note 
 
 Pester 5 est nécessaire ; Windows n'est livré qu'avec Pester 3.4. Avec un accès à Internet, `Evaluer.ps1 -InstallerPester` l'installe. Sans Internet : sur un poste connecté, `Save-Module Pester -Path C:\Temp`, puis copiez `C:\Temp\Pester` dans `C:\Program Files\WindowsPowerShell\Modules` de la machine virtuelle. Le mieux : l'installer dans la machine virtuelle de base, avant son point de contrôle.
 
+## 5. Corriger toute une classe
+
+La correction Pester se lance machine par machine. Pour une classe, un autre chemin évite d'installer Pester et de copier les réponses sur les machines : chaque apprenant rend l'**instantané** de sa machine, et SMAE-X les corrige ensemble.
+
+1. **Script de collecte...**, une fois l'évaluation ouverte, écrit un `Collecter.ps1` qui relève d'office les dossiers et les machines de cette évaluation. Il ne contient pas les réponses.
+2. Sur chaque machine virtuelle : `.\Collecter.ps1 -Apprenant "Nom Prénom"`. Le script affiche une courte **empreinte** du fichier.
+3. **Corriger une classe...** ajoute les instantanés : des fichiers, un dossier, ou le ZIP des travaux remis d'un devoir Moodle.
+
+![La correction d'une classe](../assets/screens/smaex-class.png)
+
+*Capture : apprenants fictifs.*
+
+- **Non lu** : une machine injoignable ou un dossier interdit ne prouve pas que le travail manque. La vérification ne rapporte aucun point et s'affiche à part ; **Compter juste** ou **Compter faux** tranche. La décision est gardée dans l'évaluation : enregistrez-la.
+- **Un autre nom de domaine** : un apprenant qui a créé `LAB` au lieu de `ATELIER` n'est pas pénalisé, les noms de son domaine sont remplacés par les vôtres. C'est vrai aussi pour le nom de la machine, chemins réseau (`\\SRV\Partage`) compris, s'il n'y en a qu'une de chaque côté.
+- **Réussite par vérification** montre ce que la classe a réussi, et ce qu'il faut reprendre.
+- **Tableau CSV...** et **Comptes rendus PDF...** écrivent les notes et un compte rendu par apprenant. **Pour Moodle** remplit la feuille d'évaluation de votre devoir et prépare le ZIP des comptes rendus, comme dans [Studio](studio.md#aller-retour-avec-moodle).
+
+!!! warning "Un instantané n'est pas une preuve"
+    C'est un fichier texte que l'apprenant peut modifier. Pour une évaluation notée, lancez la collecte vous-même, ou relevez l'empreinte affichée sur la feuille d'émargement : SMAE-X affiche celle du fichier reçu. Pour un examen, la correction Pester sur la machine reste la plus sûre.
+
 ## Comment une vérification juge
 
 Le script de collecte et les tests embarquent **les mêmes fonctions de relevé** : un test relit sur la machine virtuelle de l'apprenant exactement ce que l'instantané avait relevé, et compare.
 
-- **Les sujets se reconnaissent à leur nom** : un compte à son nom d'ouverture de session (sAMAccountName), une OU à son chemin, une GPO et un partage à leur nom, un fichier à son chemin complet. Un apprenant doit utiliser les mêmes noms, et ses machines porter les mêmes noms que celles de l'enseignant.
+- **Les sujets se reconnaissent à leur nom** : un compte à son nom d'ouverture de session (sAMAccountName), une OU à son chemin, une GPO et un partage à leur nom, un fichier à son chemin complet. Un apprenant doit utiliser les mêmes noms, et ses machines porter les mêmes noms que celles de l'enseignant. La [correction d'une classe](#5-corriger-toute-une-classe) accepte un autre nom de domaine ; la correction Pester, non.
 - **Les valeurs se comparent sans tenir compte de la casse.** Une vérification « n'existe plus » réussit si le sujet a disparu. Une option fausse n'est pas relevée : elle se dit « non ».
 - **Les droits NTFS et les délégations** comparent les droits explicites d'un compte : les mêmes droits avec le même héritage. SMAE-X les affiche comme `icacls` : `(OI)(CI)(M)`.
 - **Les délégations de l'AD** ne retiennent que les droits donnés aux comptes et groupes créés : les droits que Windows pose par défaut (comptes intégrés, Admins du domaine...) sont laissés de côté. La protection contre la suppression accidentelle est une propriété à part.
@@ -104,4 +135,4 @@ Le script de collecte et les tests embarquent **les mêmes fonctions de relevé*
 
 - Les tests se lancent sur le contrôleur de domaine (ou sur un serveur qui a les outils RSAT Active Directory et Gestion des stratégies de groupe). Les autres machines sont lues à distance.
 - Sous chaque dossier, 5000 éléments au plus sont relevés (`-MaxElements` pour changer ce nombre).
-- Le DNS, les rôles et fonctionnalités, les services et les comptes locaux des serveurs membres ne sont pas relevés.
+- Le DNS, les rôles et fonctionnalités, les services et les comptes locaux des serveurs membres ne sont pas relevés. Seules les [pannes](pannes.md) ont des vérifications pour le DNS du poste et un service.

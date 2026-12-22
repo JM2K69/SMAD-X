@@ -71,6 +71,12 @@ Options use the real `userAccountControl` bits: the PowerShell import carries th
 | GPO → OU | GPO links to OUs and the domain |
 | PSO | accounts and groups a PSO applies to |
 
+**A GPO link can be enforced.** Tick the **Enforced** box when adding the link, or later in the list. A GPO linked this way comes before every GPO whose link is ordinary, and an OU below can no longer override it: this is how a domain rule is imposed everywhere. SMAD-X writes "(Enforced)" after its name in the OU's details, the graph, the sites window and the reports (see [The order of GPOs](tiering.md#the-order-of-gpos)).
+
+![GPO links](assets/screens/gpo-links.png)
+
+*Screenshot: the first GPO of the sample domain is linked as enforced.*
+
 The audit and attack paths compute **effective membership**: an account that belongs to a group which is itself a member of Domain Admins is a domain administrator.
 
 Nesting follows AD scopes (AGDLP model): a **global** group only holds accounts and global groups, a **universal** group also accepts universal groups but not domain local ones, a **domain local** group accepts all three. An impossible nesting is refused with its explanation. A gMSA can be a group member, like an account.

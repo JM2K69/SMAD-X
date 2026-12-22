@@ -92,14 +92,14 @@ The sheets come from the retrieval shipped with Studio, whose date shows under t
 
 ![Lab tab](../assets/screens/studio-lab.png)
 
-Title, identifier (the file name), language, menu series (general labs, AD discovery or attack paths), level and duration. The starting domain summary gives the Windows Server version that promoted it, the number of objects, the attack paths outside Tier 0 and the audit score.
+Title, identifier (the file name), language, menu series (general labs, AD discovery, Group Policy or attack paths), level and duration. The starting domain summary gives the Windows Server version that promoted it, the number of objects, the attack paths outside Tier 0 and the audit score.
 
 A lab is either **bilingual** or exists in **one language** only. The *Language of the texts being edited* list, at the top of the window, chooses which texts you edit.
 
 **Exam mode**: in SMAD-X, the lab has no hints, no score and no "Start over", and no other domain can be opened; the time spent is measured. The learner saves a submission and hands it in. Two settings complete exam mode:
 
 - **Allow "Check"**: the learner sees which objectives are met, with no score and no explanation. The subject handed out then holds the objective checks, readable in a text editor: the learner can read the target of each objective there (the object, attribute or group checked). The trainer sheet says so;
-- **Tools closed during the exam**: security audit, the "How to fix" section of the sheets, attack paths, before / after comparison. All are open by default: they help analyse, but they also show what grading checks. With a closed tool, **Save** and **Export** of the domain are disabled: reopened in a second SMAD-X in free mode, the file would give back the audit and attack paths. The submission is saved with **Save my submission**. Closing a tool is an instruction, not a guarantee: the learner controls their computer. A second SMAD-X, SMAR-X or SMAG-X open during the exam is written into the submission, and Studio reports it (see [The exam trail](#the-exam-trail)).
+- **Tools closed during the exam**: security audit, the "How to fix" section of the sheets, attack paths, before / after comparison, resultant policy of the GPOs, "In PowerShell". All are open by default: they help analyse, but they also show what grading checks. With a closed tool, **Save** and **Export** of the domain are disabled: reopened in a second SMAD-X in free mode, the file would give back the audit and attack paths. The submission is saved with **Save my submission**. Closing a tool is an instruction, not a guarantee: the learner controls their computer. A second SMAD-X, SMAR-X or SMAG-X open during the exam is written into the submission, and Studio reports it (see [The exam trail](#the-exam-trail)).
 
 **An exam taken from a built-in lab**: learners have the built-in SMAD-X labs for practice, with the hints, **Check** and **Start over**. An exam that repeats one as it is can therefore be rehearsed before the test. Ticking **Exam mode** on such a lab says so in the status bar, and **Validate the lab** gives this warning: "This exam repeats the built-in lab "*title* (*identifier*)": learners have it for practice in SMAD-X, with hints and Check. Change the start or the objectives." Studio compares the starting domain and the objectives' checks. The title, the texts, the hints, the points, the duration and the order of the objectives do not count: changing them is not enough. The warning goes away as soon as the starting domain or a check differs. It blocks nothing, and a practice lab never gets it.
 
@@ -126,7 +126,7 @@ The statement is written in Markdown, with a preview as the learner will see it.
 
 ![Objectives tab](../assets/screens/studio-objectives.png)
 
-On the left, the objectives and the total points; on the right, the selected objective: title, hint, points and check. Only the fields the chosen check needs are shown, and object names autocomplete from the starting domain. A name missing from the starting domain is an object the learner must create, with this exact name: validation flags it with a warning. The available checks are described in the [how-to](create.md), including those for [discovery labs](create.md#54-discovery-labs): an object in an OU, a group's scope or type, a linked GPO, an applied PSO.
+On the left, the objectives and the total points; on the right, the selected objective: title, hint, points and check. Only the fields the chosen check needs are shown, and object names autocomplete from the starting domain. A name missing from the starting domain is an object the learner must create, with this exact name: validation flags it with a warning. The available checks are described in the [how-to](create.md), including those for [discovery labs](create.md#54-discovery-labs): an object in an OU, a group's scope or type, a linked GPO, an applied PSO, and those for [labs about GPOs](create.md#55-labs-about-gpos): the GPO that applies, the value of a setting.
 
 **Suggest objectives** analyses the starting domain and suggests what the lab does not contain yet:
 
@@ -309,6 +309,22 @@ In SMAD-X, the learner can enter an **ID** (their number or address) beside thei
 
 Names taken from submissions lose their invisible characters (zero-width space, reversed writing direction): a name shows as it is written, and two names that differ only by such characters are the same name. In the Markdown class results, an address written by a learner (`https://…`, `www.…`, an email) stays text, never a clickable link.
 
+### Round trip with Moodle
+
+The **Moodle** menu of the submissions tab works with a Moodle **assignment**, for the three kinds of labs. Everything goes through **files**: Studio does not connect to Moodle and writes nothing there.
+
+1. In Moodle, download all submissions. In Studio, **Add the ZIP of submissions...** files the copies with the others and grades them. The other files of the ZIP are left out, and the status bar counts them.
+2. Read them, and grade by hand what needs it.
+3. In Moodle, download the assignment's **grading worksheet**. **Fill in Moodle's grading worksheet...** writes the grades in it, on the assignment's scale, and the comments. Then import it into Moodle.
+4. **ZIP of reports to upload to Moodle...** prepares the PDFs with the names that the upload of multiple feedback files expects.
+
+Each learner is recognised by the **participant number** that Moodle puts in the file names, not by their name: keep those names. Studio says who has no graded submission, and who is missing from the worksheet.
+
+**Create a grading worksheet...** helps out when the assignment offers none. In Moodle, the worksheet and the grouped upload are turned on in the assignment settings: *Offline grading worksheet* and *Feedback files*.
+
+!!! info "Try it first with a test assignment"
+    This exchange follows Moodle's documented format, but has not yet been tried on a real assignment. Keep the original worksheet: Studio writes a new one.
+
 ---
 
 ## SMAR-X labs
@@ -376,6 +392,7 @@ The **Lab**, **Statement** and **Questions** tabs are those of a SMAD-X lab, wit
 | Access allowed, access denied | account, operation, path, and the share the access goes through (or locally) |
 | Exactly the accesses needed | the accounts, paths and operations checked, one per line; the accesses needed, one per line (`account operation path`); the share |
 | What a new file gets | the account that creates, the folder, the other account and the operation it must be able to perform |
+| A new file: access denied to another account | the same fields: the other account must not be able to perform the operation. An older SMAR-X cannot read a lab that uses it |
 | Hygiene rule | the rule, and the path or the share concerned |
 | The account does not change | the account, or `*` for all |
 | The path's permissions do not change | the path |
@@ -384,6 +401,8 @@ The lists offer the starting servers' accounts, paths and shares.
 
 - **"Exactly the accesses needed"**: each cell (account, path, operation) is right when the access is allowed exactly when it is needed. Without **partial credit**, the objective is met when every cell is right. With it, each right cell earns its share of the points, including the denials already right at the start.
 - **A guard** is met at the start and earns nothing. Broken, it cancels the objectives about the same account or path. An unchanged account and a path's unchanged permissions are guards.
+
+**Equivalent commands in an exam**: SMAR-X writes the command (`chmod`, `icacls`, PowerShell...) that matches the ticked boxes. In an exam it is hidden, because it would answer in the learner's place. **Show the equivalent commands** brings it back.
 
 ### Validating
 
@@ -598,6 +617,47 @@ A lab saved on its own by an earlier version still opens, with its notes beside 
 
 ---
 
+## A PowerShell script exercise
+
+**File > PowerShell script exercise...**, or the **PowerShell script** tile of the start screen, creates an exercise in which learners write a script on a [simulated domain](../in-powershell.md#practising-on-a-simulated-domain). An answer is right when it does the same as your solution on a **second domain**, which learners do not see.
+
+The window has three steps. The first one builds the domain learners receive:
+
+![The domain of the exercise: its name and its objects](../assets/screens/studio-script-domain.png)
+
+1. **Name the domain.** The name changes everywhere at once, down to the name of the file you hand out.
+2. **Adjust the objects already present.** The domain opens with the OUs, accounts, groups and computers of a small company, besides the Windows objects. Change a name, a location, a description, the groups or the enabled state right in the list; `✕` deletes. Add your objects one by one, or several accounts at once, with invented names, some of them disabled or without a description. **Clear** leaves only the Windows objects. **File...** starts from one of your domains, and **Open lab** from the start of the lab open in Studio. An export of a real Active Directory is pseudonymized first.
+3. **Write the statement and the solution**, second tab. Say what the script must **change** and what it must **return**: anything else counts as a difference. The solution loads neither the module nor the domain. Four models are provided if you want to start from an example; they only replace the statement and the solution, never your domain.
+4. **Keep Studio's hidden domain**, third tab, or choose your own file. Studio takes your domain, changes the names and adds accounts. Names mentioned in the statement stay, and the window lists them. Those found only in the solution change: a hard-coded solution therefore fails when tried.
+5. **Try the solution** runs it in PowerShell on both domains and shows what it returns and what it changes: `+` added, `-` removed, `~` modified. Studio points out a solution that stops, does nothing, does not give the same result twice, or returns the same on both domains.
+6. **Write the exercise...** creates a folder named after the exercise.
+
+![Trying the solution on both domains](../assets/screens/studio-script-lab.png)
+
+```
+the-welcome-group/
+├── learners/                to hand out
+│   ├── STATEMENT.md
+│   ├── First-steps.txt
+│   ├── SmadxSimulation.psm1
+│   └── script-lab.smad-x.json
+└── teacher-solution/        to keep
+    ├── solution.ps1
+    ├── grade.ps1            grades the whole class
+    ├── hidden-domain.smad-x.json
+    ├── SmadxSimulation.psm1
+    └── handed-in/           where learners' scripts go
+```
+
+**Reopen an exercise...** opens that folder again. **Update the exercise** then rewrites it in place, leaving the scripts handed in alone.
+
+Grading runs in PowerShell with `grade.ps1`: see [Grading a whole class](../in-powershell.md#grading-a-whole-class). Studio only runs your solution, never the learners' scripts.
+
+!!! info "Trying needs a computer without the RSAT tools"
+    If the real ActiveDirectory module is installed, the simulated module will not load: the window says so, and the exercise can still be written. The trial stops after one minute, for instance if the solution waits for input. Only the domain is simulated: the solution really runs, with your rights.
+
+---
+
 ## A real AD domain
 
 **File > Prepare a real AD domain...** merges the open lab and built-in labs into a real Active Directory domain, for a practical or an exam on one virtual machine: setup script, Pester grading and HV-LAB blueprint. See [Labs on a real AD domain](real-ad.md).
@@ -671,7 +731,7 @@ SMAD-X.Studio recipe SMX-ARBO SMX-GROUPE --company "Martin Works" --services "Ac
 | `--combine` | `recipe`: a single lab with every misconfiguration in the same domain |
 | `--exam` | `recipe`, `convert`: lab in exam mode |
 | `--exam-check` | with `--exam`: "Check" allowed (objectives met, no score) |
-| `--exam-close audit,fixes,paths,comparison` | with `--exam`: tools closed during the exam |
+| `--exam-close audit,fixes,paths,comparison,rsop,powershell` | with `--exam`: tools closed during the exam |
 | `--csv <file>` | `grade`: grade spreadsheet for Excel |
 | `--moodle <file>` | `grade`: Moodle grade import file |
 | `--reports <folder>` | `grade`: one PDF report per learner |

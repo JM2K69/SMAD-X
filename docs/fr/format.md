@@ -6,7 +6,7 @@ Un fichier JSON lisible, qui se versionne bien dans Git :
 
 ```json
 {
-  "Version": 2,
+  "Version": 3,
   "Domain": {
     "Name": "contoso.com",
     "Type": "Domain",
@@ -20,10 +20,12 @@ Un fichier JSON lisible, qui se versionne bien dans Git :
 
 | Champ | Contenu |
 |---|---|
-| `Version` | version du format, actuellement **2** |
-| `Domain` | l'arbre des objets : nom, type, DN, tier, description Markdown, appartenances, GPO liées (la plus prioritaire d'abord), délégations, attributs de sécurité, enfants |
+| `Version` | version du format, actuellement **3** |
+| `Domain` | l'arbre des objets : nom, type, DN, tier, description Markdown, appartenances, GPO liées (`LinkedGPOs`, la plus prioritaire d'abord ; `EnforcedGPOs`, celles dont le lien est « Enforced », s'il y en a), délégations, attributs de sécurité, enfants |
 | `SitesTopology` | sites, sous-réseaux, contrôleurs de domaine et liens de réplication |
 | `TierConfigurations` | les tiers personnalisés (noms, niveaux, couleurs), s'il y en a |
+
+Les GPO et les OU ont des champs facultatifs, écrits seulement s'ils servent à la [stratégie résultante](strategie-resultante.md) : `BlockGpoInheritance` sur une OU ; `GpoAppliesTo` (filtrage de sécurité), `GpoReadableBy` (lecture seule) et `GpoSettings` (paramètres connus et leur valeur) sur une GPO.
 
 Trois champs de l'objet domaine disent d'où il vient. Ils n'apparaissent que s'ils sont posés :
 
@@ -39,6 +41,7 @@ Trois champs de l'objet domaine disent d'où il vient. Ils n'apparaissent que s'
 |---|---|
 | 1 | l'objet domaine directement à la racine du fichier, sans champ `Version` |
 | 2 | le document ci-dessus |
+| 3 | la même structure, avec de nouveaux champs (délégations fines, LAPS, sessions...) |
 
 À l'ouverture, un fichier de version 1 est **converti** automatiquement, et la barre d'état le signale. Un fichier écrit par une version **plus récente** de SMAD-X est refusé avec un message qui donne les deux versions, plutôt que d'être lu à moitié.
 
@@ -51,6 +54,8 @@ Le format v3 (SMAD-X 0.10) ajoute :
 - `Questions`, les questions de compréhension : `Id`, `Title`, `Hint`, `Kind` (`SingleChoice`, `MultipleChoice`, `TrueFalse`, `Matching`, `Text`), `Points`, `Choices` (`Id`, `Text`), `Prompts` pour une association (`Id`, `Text`), `Partial` ;
 - le corrigé des questions, qui n'existe que dans l'exemplaire du formateur : `Correct` sur les bons choix, `Match` sur chaque élément d'une association (l'`Id` de sa proposition), `AcceptedAnswers` pour une réponse écrite ;
 - `Partial` sur un objectif : le crédit partiel.
+
+Les formats v4 et v5 ajoutent des vérifications : la découverte d'AD (v4), puis les GPO qui s'appliquent et leurs paramètres (v5). Un exercice garde le format le plus ancien qui suffit à le lire.
 
 `QuestionChecks` (dans un exercice SMAD-X comme dans un exercice SMAR-X) donne le nombre de vérifications des réponses permises en entraînement : `0` pour aucune, `-1` pour sans limite. La clé n'est écrite que si elle diffère du défaut. Absente, elle vaut `2`.
 
@@ -83,4 +88,4 @@ Studio lit les copies strictement : une clé en double, ou `null` à la place de
 
 ## Le script PowerShell d'import
 
-**Fichier > Générer le script d'import depuis AD...** produit un script qui lit un AD et écrit un `.smad-x.json`. SMAD-X ne produit aucun script qui modifie un annuaire. Voir [Importer et exporter](export.md).
+**Fichier > Générer le script d'import depuis AD...** produit un script qui lit un AD et écrit un `.smad-x.json`. SMAD-X n'écrit jamais dans un annuaire. Voir [Importer et exporter](export.md).

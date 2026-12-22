@@ -6,7 +6,7 @@ A readable JSON file that versions well in Git:
 
 ```json
 {
-  "Version": 2,
+  "Version": 3,
   "Domain": {
     "Name": "contoso.com",
     "Type": "Domain",
@@ -20,10 +20,12 @@ A readable JSON file that versions well in Git:
 
 | Field | Content |
 |---|---|
-| `Version` | format version, currently **2** |
-| `Domain` | the object tree: name, type, DN, tier, Markdown description, memberships, linked GPOs (the highest precedence first), delegations, security attributes, children |
+| `Version` | format version, currently **3** |
+| `Domain` | the object tree: name, type, DN, tier, Markdown description, memberships, linked GPOs (`LinkedGPOs`, the highest precedence first; `EnforcedGPOs`, those whose link is enforced, if any), delegations, security attributes, children |
 | `SitesTopology` | sites, subnets, domain controllers and replication links |
 | `TierConfigurations` | custom tiers (names, levels, colors), if any |
+
+GPOs and OUs have optional fields, only written when the [resultant policy](resultant-policy.md) needs them: `BlockGpoInheritance` on an OU; `GpoAppliesTo` (security filtering), `GpoReadableBy` (read only) and `GpoSettings` (known settings and their value) on a GPO.
 
 Three fields of the domain object tell where it comes from. They only appear when set:
 
@@ -39,6 +41,7 @@ Three fields of the domain object tell where it comes from. They only appear whe
 |---|---|
 | 1 | the domain object directly at the root of the file, no `Version` field |
 | 2 | the document above |
+| 3 | the same structure, with new fields (fine-grained delegations, LAPS, sessions...) |
 
 On load, a version 1 file is **converted** automatically, and the status bar says so. A file written by a **newer** version of SMAD-X is refused with a message giving both versions, rather than being half-read.
 
@@ -51,6 +54,8 @@ Format v3 (SMAD-X 0.10) adds:
 - `Questions`, the comprehension questions: `Id`, `Title`, `Hint`, `Kind` (`SingleChoice`, `MultipleChoice`, `TrueFalse`, `Matching`, `Text`), `Points`, `Choices` (`Id`, `Text`), `Prompts` for a matching question (`Id`, `Text`), `Partial`;
 - the answer key, which only exists in the trainer's copy: `Correct` on the right choices, `Match` on each matching item (the `Id` of its proposal), `AcceptedAnswers` for a written answer;
 - `Partial` on an objective: partial credit.
+
+Formats v4 and v5 add checks: AD discovery (v4), then the GPOs that apply and their settings (v5). A lab keeps the oldest format that is enough to read it.
 
 `QuestionChecks` (in a SMAD-X lab as in a SMAR-X lab) gives the number of answer checks allowed in practice: `0` for none, `-1` for no limit. The key is written only when it differs from the default. When it is absent, the value is `2`.
 
@@ -83,4 +88,4 @@ Studio reads submissions strictly: a duplicate key, or `null` instead of the lab
 
 ## The PowerShell import script
 
-**File > Generate AD Import Script...** produces a script that reads an AD and writes a `.smad-x.json`. SMAD-X produces no script that changes a directory. See [Import and export](export.md).
+**File > Generate AD Import Script...** produces a script that reads an AD and writes a `.smad-x.json`. SMAD-X never writes to a directory. See [Import and export](export.md).

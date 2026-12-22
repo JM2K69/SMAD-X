@@ -11,14 +11,14 @@ Un exercice SMAR-X décrit un besoin : qui doit pouvoir faire quoi, sur quoi, et
 Le bouton **Exercices** de l'en-tête propose :
 
 - les exercices fournis avec SMAR-X ;
-- **Ouvrir un fichier d'exercice (.smarx-lab.json)…**, pour un exercice donné par le formateur ;
+- **Ouvrir un exercice ou reprendre une copie…**, pour un exercice donné par le formateur (`.smarx-lab.json`), ou pour continuer une copie enregistrée (`.smarx-submission.json`) ;
 - **Afficher l'exercice en cours** et **Quitter l'exercice**, pendant un exercice.
 
 L'exercice remplace les serveurs de l'espace qu'il utilise (Linux, Windows ou les deux) par ses serveurs de départ, et l'arbre s'ouvre sur l'objet du premier objectif. La fenêtre de l'exercice s'ouvre à côté : l'apprenant travaille dans la fenêtre principale, comme d'habitude.
 
 Pendant un exercice, **Serveur d'exemple** et **Ouvrir…** sont masqués : ils remplaceraient le travail de l'apprenant. **Quitter l'exercice** recharge les serveurs d'exemple.
 
-Pendant un examen, le menu ne propose que **Afficher l'exercice en cours** : ni **Quitter l'exercice**, ni un autre exercice. L'examen se termine en enregistrant sa copie, comme dans SMAD-X. Rouvrir le sujet commencerait une nouvelle session, et le temps repartirait de zéro.
+Pendant un examen, le menu ne propose que **Afficher l'exercice en cours** : ni **Quitter l'exercice**, ni un autre exercice. L'examen se termine en enregistrant sa copie, comme dans SMAD-X. Si SMAR-X s'est fermé, voir [Reprendre son travail](#reprendre-son-travail) : la session et le temps continuent.
 
 ## Les objectifs
 
@@ -28,6 +28,7 @@ Pendant un examen, le menu ne propose que **Afficher l'exercice en cours** : ni 
 | Accès refusé | un compte ne peut pas la faire |
 | Exactement les accès nécessaires | pour quelques comptes, objets et opérations : chaque accès est permis **si et seulement si** il est nécessaire. Sans crédit partiel, il faut que toutes les cases soient justes ; avec, chaque case juste rapporte sa part des points |
 | Ce que reçoit un nouveau fichier | ce qu'un compte créera dans un dossier, un autre compte pourra le lire ou le modifier |
+| Ce qu'un nouveau fichier ne donne pas | ce qu'un compte créera dans un dossier, un autre compte ne pourra pas le lire ou le modifier |
 | Règle d'hygiène | une bonne pratique, voir plus bas |
 | Garde | voir plus bas |
 
@@ -73,9 +74,20 @@ Avec son nom et, s'il le veut, son **identifiant** (son numéro ou son adresse, 
 
 Si l'emplacement choisi refuse l'écriture (dossier protégé, partage coupé, disque plein), SMAR-X le dit, avec la raison, et propose d'en choisir un autre : la copie n'est enregistrée que lorsque **Copie enregistrée** s'affiche.
 
+### Reprendre son travail
+
+Fermer SMAR-X, ouvrir un autre exercice ou recharger l'exemple alors que votre travail n'est pas enregistré demande d'abord quoi en faire.
+
+- **Copie de secours** : chaque minute, et à la fermeture, SMAR-X garde votre travail d'exercice sur ce poste. Si le programme s'est arrêté, il propose de le **reprendre** à la prochaine ouverture du même exercice. Elle disparaît quand vous enregistrez votre copie, ou au bout de 14 jours.
+- **Continuer plus tard** : **Exercices > Ouvrir un exercice ou reprendre une copie…** rouvre une copie enregistrée, sur ce poste ou un autre.
+
+La session, le temps passé, les indices consultés et les vérifications déjà faites sont repris. Une copie modifiée hors de SMAR-X est refusée.
+
+La copie de secours est dans le profil de l'utilisateur (`%LOCALAPPDATA%\SMAR-X\Recovery`) : sur un compte Windows partagé, le suivant pourrait la voir proposée, avec le nom de son auteur. Enregistrez votre copie avant de partir.
+
 ## Le mode examen
 
-En examen, il n'y a ni indice, ni score, ni **Recommencer**. **Vérifier** n'est disponible que si le formateur l'a permis : il montre alors seulement les objectifs atteints, sans explication. L'apprenant enregistre sa copie et la rend au formateur.
+En examen, il n'y a ni indice, ni score, ni **Recommencer**. **Vérifier** n'est disponible que si le formateur l'a permis : il montre alors seulement les objectifs atteints, sans explication. Les commandes équivalentes (`chmod`, `icacls`, PowerShell...) que SMAR-X écrit d'habitude sont cachées, sauf si le formateur les a laissées ; l'aide-mémoire reste ouvert. L'apprenant enregistre sa copie et la rend au formateur.
 
 Après chaque enregistrement d'une copie d'examen, SMAR-X affiche un **code de remise** de huit caractères (`ABCD-EFGH`). Il change à chaque enregistrement : l'apprenant recopie le dernier sur la feuille d'émargement avant de partir. Le formateur le compare à celui de la copie qu'il reçoit. La copie garde aussi l'heure de l'ouverture et de chaque enregistrement, la durée mesurée, et les autres fenêtres de SMAD-X, SMAR-X ou SMAG-X ouvertes pendant l'examen : le formateur les voit.
 
@@ -88,6 +100,10 @@ L'exemplaire du formateur d'un examen contient le corrigé des questions et, si 
 | Le dossier de l'équipe projet | débutant | Linux | un dossier partagé par une équipe, y compris pour les fichiers à venir |
 | Le partage du service RH | intermédiaire | Windows | un partage large pour un service, et ses autorisations NTFS selon AGDLP |
 | Pourquoi carol n'écrit-elle pas ? | intermédiaire | Linux et Samba | diagnostiquer un accès refusé par un partage, puis le corriger sans rien donner de plus |
+| Les droits des fichiers à venir | débutant | Linux | l'umask : ce que valent les fichiers qu'on créera |
+| Le dépôt où les fichiers disparaissent | débutant | Linux | qui peut supprimer quoi dans un dossier ouvert à plusieurs |
+| L'ACL qui ne donne plus rien | intermédiaire | Linux | lire ce qu'une ACL POSIX accorde vraiment |
+| Le dossier Paie que toute la comptabilité lit | intermédiaire | Windows | restreindre un sous-dossier sans toucher au reste |
 
 ## Comment c'est vérifié
 

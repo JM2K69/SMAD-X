@@ -41,6 +41,22 @@ No infrastructure needed: everything happens in the application, on Windows, Lin
 
     [:octicons-arrow-right-24: Attack paths](attack-paths.md)
 
+-   :material-layers-search: **Understand GPOs**
+
+    ---
+
+    Which GPOs this user gets on this computer, which one wins, and why the others are denied.
+
+    [:octicons-arrow-right-24: Resultant policy](resultant-policy.md)
+
+-   :material-powershell: **Move on to PowerShell**
+
+    ---
+
+    The command of each action, and a module to practise the ActiveDirectory commands on a simulated domain.
+
+    [:octicons-arrow-right-24: From SMAD-X to PowerShell](in-powershell.md)
+
 -   :material-school: **Practise**
 
     ---
@@ -69,4 +85,4 @@ No infrastructure needed: everything happens in the application, on Windows, Lin
 | **License** | Apache 2.0, including in paid training |
 
 !!! warning "A simulator, not an administration tool"
-    SMAD-X never connects to a real directory. Import goes through a PowerShell script you run yourself, which only reads; SMAD-X produces no script that changes a directory.
+    SMAD-X never connects to a real directory. Import goes through a PowerShell script you run yourself, which only reads. The commands of [In PowerShell](in-powershell.md) are text: SMAD-X does not run them.
