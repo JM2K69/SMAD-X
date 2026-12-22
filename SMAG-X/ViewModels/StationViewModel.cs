@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.Input;
 using SMAGX.Explain;
 using SMAGX.Forge;
 using SMAGX.Git;
+using SMAGX.Labs;
 using SMAGX.Machine;
 
 namespace SMAGX.ViewModels;
@@ -144,6 +145,15 @@ public partial class StationViewModel : ObservableObject
         OnPropertyChanged(nameof(Login));
         OnPropertyChanged(nameof(FullName));
         OnPropertyChanged(nameof(IdentityText));
+        Refresh();
+    }
+
+    /// <summary>Reprend le travail d'une copie : fichiers, dépôts et configuration remplacent ceux du poste neuf.</summary>
+    public void Load(StationSnapshot snapshot)
+    {
+        Workstation.Directories.Clear();
+        Workstation.Files.Clear();
+        snapshot.Fill(Workstation);
         Refresh();
     }
 

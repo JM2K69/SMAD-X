@@ -202,8 +202,8 @@
 
             <!-- Les commandes qui font la même chose sur un vrai serveur -->
             <StackPanel Grid.Row="2" Spacing="6" IsVisible="{Binding HasObject}">
-                <TextBlock Classes="label" Text="{DynamicResource Directory.Commands}"/>
-                <Border Classes="code" MaxHeight="150">
+                <TextBlock Classes="label" Text="{DynamicResource Directory.Commands}" IsVisible="{Binding Shown, Source={x:Static vm:CommandVisibility.Instance}}"/>
+                <Border Classes="code" MaxHeight="150" IsVisible="{Binding Shown, Source={x:Static vm:CommandVisibility.Instance}}">
                     <Grid ColumnDefinitions="*,Auto">
                         <ScrollViewer>
                             <SelectableTextBlock Classes="mono" Text="{Binding Commands}" FontSize="11" TextWrapping="Wrap"/>

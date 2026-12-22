@@ -71,8 +71,8 @@
                         </StackPanel>
                     </Border>
                     <StackPanel Grid.Row="5" Spacing="6" IsVisible="{Binding Commands, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                        <TextBlock Classes="label" Text="{DynamicResource Sec.Equivalent}"/>
-                        <Border Classes="code">
+                        <TextBlock Classes="label" Text="{DynamicResource Sec.Equivalent}" IsVisible="{Binding Shown, Source={x:Static vm:CommandVisibility.Instance}}"/>
+                        <Border Classes="code" IsVisible="{Binding Shown, Source={x:Static vm:CommandVisibility.Instance}}">
                             <Grid ColumnDefinitions="*,Auto">
                                 <SelectableTextBlock Classes="mono" Text="{Binding Commands}" FontSize="11" TextWrapping="Wrap"/>
                                 <ui:CopyButton Grid.Column="1" Text="{Binding Commands}"/>

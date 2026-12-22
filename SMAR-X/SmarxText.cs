@@ -44,7 +44,7 @@ namespace SMARX
             ["Button.Open"] = ("Ouvrir…", "Open…"),
             ["Button.Save"] = ("Enregistrer…", "Save…"),
             ["Button.Labs"] = ("Exercices", "Labs"),
-            ["Lab.OpenFile"] = ("Ouvrir un fichier d'exercice (.smarx-lab.json)…", "Open a lab file (.smarx-lab.json)…"),
+            ["Lab.OpenFile"] = ("Ouvrir un exercice ou reprendre une copie…", "Open a lab or resume a copy…"),
             ["Lab.Show"] = ("Afficher l'exercice en cours", "Show the current lab"),
             ["Lab.Leave"] = ("Quitter l'exercice", "Leave the lab"),
             ["Lab.ExamInProgress"] = ("Examen en cours : enregistrez votre copie pour le terminer", "Exam in progress: save your copy to finish it"),
@@ -131,6 +131,7 @@ namespace SMARX
             ["Default.Mask"] = ("Masque, recalculé à chaque modification : l'union de group:: et des entrées nommées. Il reste après le retrait de la dernière entrée nommée.",
                                 "Mask, recalculated on each change: the union of group:: and the named entries. It stays after the last named entry is removed."),
             ["Default.Remove"] = ("Supprimer l'ACL par défaut (setfacl -k)", "Remove the default ACL (setfacl -k)"),
+            ["Commands.Hidden"] = ("Cachées pendant l'examen.", "Hidden during the exam."),
             ["Rights.Commands"] = ("Commandes équivalentes", "Equivalent commands"),
 
             ["Create.Title"] = ("Ce que recevrait un nouvel élément", "What a new item would get"),

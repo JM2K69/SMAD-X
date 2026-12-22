@@ -176,7 +176,7 @@
                             IsVisible="{Binding CanCheck}" Margin="0,0,8,4"/>
                     <Button Classes="tool" Content="{DynamicResource Scenario.Restart}" Command="{ReflectionBinding DataContext.RestartScenarioCommand, ElementName=Root}"
                             IsVisible="{Binding ShowGrading}" Margin="0,0,8,4"/>
-                    <Button Classes="tool" Content="{DynamicResource Scenario.SaveCopy}" Command="{ReflectionBinding DataContext.SaveCopyCommand, ElementName=Root}"
+                    <Button Classes.tool="{Binding CanCheck}" Classes.accent="{Binding !CanCheck}" Content="{DynamicResource Scenario.SaveCopy}" Command="{ReflectionBinding DataContext.SaveCopyCommand, ElementName=Root}"
                             Margin="0,0,8,4"/>
                     <Button Classes="danger" Content="{DynamicResource Scenario.Quit}" Command="{ReflectionBinding DataContext.QuitScenarioCommand, ElementName=Root}"
                             IsVisible="{Binding !IsExam}" Margin="0,0,8,4"/>

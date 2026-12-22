@@ -64,13 +64,20 @@ public sealed partial class ScenarioViewModel : ObservableObject
     private readonly DispatcherTimer _clock = new() { Interval = TimeSpan.FromSeconds(20) };
 
     /// <param name="sessionId">La session de travail, dont dérivent les identifiants de machine des postes (<see cref="SmagxWorkSession"/>) ; tirée au hasard si absente.</param>
-    public ScenarioViewModel(SmagxLab lab, ScenarioMode mode, Guid? sessionId = null)
+    /// <param name="resumed">Copie reprise : son temps, ses indices et son nom.</param>
+    /// <param name="recoveredFrom">Nom de la copie de secours reprise, noté dans la trace d'examen.</param>
+    public ScenarioViewModel(SmagxLab lab, ScenarioMode mode, Guid? sessionId = null, SmagxSubmission? resumed = null, string? recoveredFrom = null)
     {
+        StartedOn = resumed?.StartedOn ?? _openedAt;
+        _elapsedBefore = Math.Max(0, resumed?.ElapsedMinutes ?? 0);
+        _resumedHints = resumed?.HintsUsed ?? [];
+        Student = resumed?.Student ?? "";
+        StudentId = resumed?.StudentId;
         Lab = lab;
         Mode = mode;
         SessionId = sessionId ?? Guid.NewGuid();
         // Examen : la trace (ouverture notée sur le poste, horloge monotone, autres fenêtres) part dans chaque copie
-        Trail = lab.Exam ? new ExamTrailRecorder(SmagxLabService.ExamKey(lab), SessionId, StartedOn) : null;
+        Trail = lab.Exam ? new ExamTrailRecorder(SmagxLabService.ExamKey(lab), SessionId, _openedAt, resumed?.Trail, recoveredFrom) : null;
         Build();
         _clock.Tick += (_, _) => OnPropertyChanged(nameof(ElapsedLabel));
         _clock.Start();
@@ -78,7 +85,16 @@ public sealed partial class ScenarioViewModel : ObservableObject
 
     public SmagxLab Lab { get; }
     public ScenarioMode Mode { get; }
-    public DateTime StartedOn { get; } = DateTime.Now;
+    public DateTime StartedOn { get; }
+
+    /// <summary>Ouverture de cette séance, et minutes déjà passées lors des précédentes (copie reprise).</summary>
+    private readonly DateTime _openedAt = DateTime.Now;
+    private readonly int _elapsedBefore;
+    private readonly List<string> _resumedHints;
+
+    /// <summary>Le nom et l'identifiant donnés au dernier enregistrement de la copie.</summary>
+    public string Student { get; private set; }
+    public string? StudentId { get; private set; }
 
     /// <summary>
     /// La session de travail, écrite dans la copie : deux copies de la même session se repèrent à la correction, et
@@ -95,7 +111,7 @@ public sealed partial class ScenarioViewModel : ObservableObject
     /// Temps passé, en minutes. En examen, il compte aussi à l'horloge monotone : reculer l'heure du poste ne le
     /// raccourcit pas.
     /// </summary>
-    public int Elapsed(DateTime now) => Trail?.SittingMinutes(now) ?? (int)Math.Round((now - StartedOn).TotalMinutes);
+    public int Elapsed(DateTime now) => _elapsedBefore + (Trail?.SittingMinutes(now) ?? (int)Math.Round((now - _openedAt).TotalMinutes));
 
     /// <summary>
     /// La copie à enregistrer au nom de l'élève : le scénario reçu, son travail, les indices consultés, le temps passé
@@ -124,6 +140,7 @@ public sealed partial class ScenarioViewModel : ObservableObject
     {
         CopyStatus = Text.T($"Copie enregistrée : {Path.GetFileName(path)}", $"Copy saved: {Path.GetFileName(path)}");
         Trail?.RecordSaved(submission.Trail);
+        (Student, StudentId) = (submission.Student, submission.StudentId);
         // Le code de remise change à chaque enregistrement : l'élève recopie le dernier sur la feuille d'émargement
         HandInCode = IsExam ? SMADX.Services.Labs.HandInCode.From(submission.Seal) ?? "" : "";
     }
@@ -186,7 +203,7 @@ public sealed partial class ScenarioViewModel : ObservableObject
     public bool HasRoleBrief => RoleBrief.Length > 0;
     partial void OnRoleBriefChanged(string value) => OnPropertyChanged(nameof(HasRoleBrief));
 
-    public List<string> HintsUsed => Objectives.Where(o => o.HintSeen).Select(o => o.Objective.Id).ToList();
+    public List<string> HintsUsed => Objectives.Where(o => o.HintSeen).Select(o => o.Objective.Id).Concat(_resumedHints).Distinct().ToList();
 
     private void Build()
     {

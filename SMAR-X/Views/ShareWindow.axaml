@@ -95,8 +95,8 @@
                         </StackPanel>
                     </Grid>
 
-                    <TextBlock Classes="label" Text="{DynamicResource Share.PowerShell}" Margin="0,6,0,0"/>
-                    <Border Classes="code">
+                    <TextBlock Classes="label" Text="{DynamicResource Share.PowerShell}" Margin="0,6,0,0" IsVisible="{Binding Shown, Source={x:Static vm:CommandVisibility.Instance}}"/>
+                    <Border Classes="code" IsVisible="{Binding Shown, Source={x:Static vm:CommandVisibility.Instance}}">
                         <Grid ColumnDefinitions="*,Auto">
                             <SelectableTextBlock Classes="mono" Text="{Binding Commands}" FontSize="11" TextWrapping="Wrap"/>
                             <ui:CopyButton Grid.Column="1" Text="{Binding Commands}"/>

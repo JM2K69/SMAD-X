@@ -462,7 +462,8 @@
                 <Border Classes="card">
                     <StackPanel Spacing="10">
                         <TextBlock Classes="h" Text="{DynamicResource Rights.Commands}"/>
-                        <Border Classes="code">
+                        <TextBlock Classes="muted" TextWrapping="Wrap" Text="{DynamicResource Commands.Hidden}" IsVisible="{Binding Hidden, Source={x:Static vm:CommandVisibility.Instance}}"/>
+                        <Border Classes="code" IsVisible="{Binding Shown, Source={x:Static vm:CommandVisibility.Instance}}">
                             <Grid ColumnDefinitions="*,Auto">
                                 <SelectableTextBlock Classes="mono" Text="{Binding Editor.Commands}" FontSize="12" TextWrapping="Wrap"/>
                                 <ui:CopyButton Grid.Column="1" Text="{Binding Editor.Commands}"/>
@@ -524,7 +525,7 @@
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
-                                <Grid ColumnDefinitions="*,Auto">
+                                <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding Shown, Source={x:Static vm:CommandVisibility.Instance}}">
                                     <SelectableTextBlock Classes="mono" Text="{Binding AccountCommands}" FontSize="12" TextWrapping="Wrap"/>
                                     <ui:CopyButton Grid.Column="1" Text="{Binding AccountCommands}"/>
                                 </Grid>

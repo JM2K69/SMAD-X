@@ -54,6 +54,37 @@ public class SmarxLabTests
                 host.Find(SmarxBuiltInLabs.SharedDoc)!.Acl!.Groups.Single(g => g.Name == "rh").Perm = "rw-";
                 break;
             }
+            case "linux-umask":
+                work.Linux[0].User("alice")!.Umask = "007";
+                work.Linux[0].User("bob")!.Umask = "027";
+                break;
+            case "linux-depot-commun":
+            {
+                var folder = work.Linux[0].Find(SmarxBuiltInLabs.DropFolder)!;
+                folder.Group = "projet";
+                folder.ModeBits = Convert.ToInt32("1770", 8);
+                break;
+            }
+            case "linux-masque-acl":
+            {
+                // Remonter le masque rend aussi son w au groupe compta : il faut le lui retirer
+                var closing = work.Linux[0].Find(SmarxBuiltInLabs.ClosingFolder + "/cloture.ods")!;
+                closing.ModeBits = Convert.ToInt32("0660", 8);
+                closing.Acl!.GroupObj = "r--";
+                work.Linux[0].Find(SmarxBuiltInLabs.ClosingFolder + "/bilan.ods")!.ModeBits = Convert.ToInt32("0640", 8);
+                break;
+            }
+            case "windows-heritage-paie":
+            {
+                var host = work.Windows[0];
+                var folder = host.Find(SmarxBuiltInLabs.PayrollFolder)!;
+                folder.InheritanceEnabled = false;
+                folder.Aces = [NtfsAce.Allow(WellKnown.Administrators, "F"), NtfsAce.Allow("DL_Paie_LM", "M")];
+                var last = host.Find(SmarxBuiltInLabs.PayrollFolder + @"\primes-2025.xlsx")!;
+                last.InheritanceEnabled = true;
+                last.Aces.Clear();
+                break;
+            }
             default:
                 throw new InvalidOperationException(lab.Id);
         }
@@ -103,6 +134,75 @@ public class SmarxLabTests
             Assert.False(string.IsNullOrWhiteSpace(text.GetValueOrDefault("fr-FR")));
             Assert.False(string.IsNullOrWhiteSpace(text.GetValueOrDefault("en-US")));
         }
+    }
+
+    /// <summary>Le raccourci tentant de chaque exercice d'une notion, et la garde qui le rattrape.</summary>
+    [Theory]
+    [InlineData("linux-umask", "g3", "default-acl")]
+    [InlineData("linux-umask", "g1", "bob-002")]
+    [InlineData("linux-umask", "g2", "bob-022")]
+    [InlineData("linux-depot-commun", "g2", "read-only")]
+    [InlineData("linux-depot-commun", "g3", "owner-only")]
+    [InlineData("linux-masque-acl", "g1", "mask-only")]
+    [InlineData("linux-masque-acl", "g7", "others")]
+    [InlineData("windows-heritage-paie", "g2", "deny")]
+    [InlineData("windows-heritage-paie", "g6", "nominative")]
+    [InlineData("windows-heritage-paie", "g4", "no-admins")]
+    [InlineData("windows-heritage-paie", "g7", "parent")]
+    public void Shortcut_IsCaughtByItsGuard(string id, string guard, string shortcut)
+    {
+        var lab = Lab(id);
+        var work = Work(lab);
+        switch (shortcut)
+        {
+            case "default-acl":
+                work.Linux[0].Find(SmarxBuiltInLabs.Workshop)!.DefaultAcl = new PosixDefaultAcl { UserObj = "rwx", GroupObj = "rwx", Other = "---" };
+                break;
+            case "bob-002": work.Linux[0].User("bob")!.Umask = "002"; break;
+            case "bob-022": work.Linux[0].User("bob")!.Umask = "022"; break;
+            case "read-only": work.Linux[0].Find(SmarxBuiltInLabs.DropFolder)!.ModeBits = Convert.ToInt32("0755", 8); break;
+            case "owner-only": work.Linux[0].Find(SmarxBuiltInLabs.DropFolder)!.ModeBits = Convert.ToInt32("0555", 8); break;
+            case "mask-only": work.Linux[0].Find(SmarxBuiltInLabs.ClosingFolder + "/cloture.ods")!.ModeBits = Convert.ToInt32("0660", 8); break;
+            case "others": work.Linux[0].Find(SmarxBuiltInLabs.ClosingFolder + "/cloture.ods")!.ModeBits = Convert.ToInt32("0666", 8); break;
+            case "deny": work.Windows[0].Find(SmarxBuiltInLabs.PayrollFolder)!.Aces.Add(NtfsAce.Deny("DL_Compta_LM", "F")); break;
+            case "nominative": work.Windows[0].Find(SmarxBuiltInLabs.PayrollFolder)!.Aces.Add(NtfsAce.Deny("alice", "F")); break;
+            case "no-admins":
+            {
+                var folder = work.Windows[0].Find(SmarxBuiltInLabs.PayrollFolder)!;
+                folder.InheritanceEnabled = false;
+                folder.Aces = [NtfsAce.Allow("DL_Paie_LM", "M")];
+                break;
+            }
+            case "parent": work.Windows[0].Find(@"D:\Partages\Compta")!.Aces.RemoveAll(a => a.Trustee == "DL_Compta_LM"); break;
+        }
+
+        var result = SmarxLabGrader.Grade(lab, work, null, Fr);
+
+        Assert.False(result.Objectives.Single(o => o.Objective.Id == guard).Passed);
+        Assert.False(result.Completed);
+    }
+
+    /// <summary>L'umask de bob mal réglé n'annule que ce qui porte sur les fichiers de bob, pas ce qu'alice a réussi.</summary>
+    [Fact]
+    public void Umask_AWrongUmaskForBob_KeepsThePointsForAlice()
+    {
+        var lab = SmarxBuiltInLabs.LinuxUmask();
+        var work = Solved(lab);
+        work.Linux[0].User("bob")!.Umask = "022";
+
+        var result = SmarxLabGrader.Grade(lab, work, null, Fr);
+
+        Assert.Equal(["o1", "o2"], result.Objectives.Where(o => o.Passed && !o.Objective.Guard && !o.Annulled).Select(o => o.Objective.Id));
+        Assert.True(result.Objectives.Single(o => o.Objective.Id == "o3").Annulled);
+    }
+
+    /// <summary>Le format v2 n'est écrit que si l'exercice s'en sert : les autres s'ouvrent encore dans un SMAR-X plus ancien.</summary>
+    [Fact]
+    public void FormatVersion_IsTheSmallestThatCanReadTheLab()
+    {
+        Assert.Contains("\"FormatVersion\": 2", SmarxLabService.Serialize(SmarxBuiltInLabs.LinuxUmask()));
+        Assert.Contains("\"FormatVersion\": 1", SmarxLabService.Serialize(SmarxBuiltInLabs.LinuxStickyFolder()));
+        Assert.Equal(SmarxCheckType.CreatedDenies, SmarxLabService.Parse(SmarxLabService.Serialize(SmarxBuiltInLabs.LinuxUmask())).Objectives[1].Check.Type);
     }
 
     /// <summary>Ouvrir le dossier à tous : tout est accessible, mais la garde d'hygiène annule tous les objectifs.</summary>

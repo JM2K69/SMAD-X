@@ -27,7 +27,7 @@ namespace SMARX.Services.Labs
 
         public static string Serialize(SmarxLab lab)
         {
-            lab.FormatVersion = SmarxLab.CurrentFormatVersion;
+            lab.FormatVersion = lab.RequiredFormatVersion;
             lab.EngineVersion = EngineVersion;
             return JsonSerializer.Serialize(lab, Options);
         }

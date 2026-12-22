@@ -65,14 +65,24 @@ public sealed class StationSnapshot
 
     public Workstation Restore(IEnumerable<IForge> forges)
     {
-        var ws = new Workstation(User, Host) { MachineId = MachineId, FullName = FullName, Email = Email, Interactive = false };
+        var ws = new Workstation(User, Host) { FullName = FullName, Email = Email, Interactive = false };
+        Fill(ws);
+        ws.Network.AddRange(forges);
+        return ws;
+    }
+
+    /// <summary>
+    /// Remet ce travail sur un poste neuf du même compte. Les phrases de passe des clés SSH ne sont pas dans la copie (un
+    /// élève peut y avoir mis un vrai mot de passe) : ses clés reviennent sans phrase.
+    /// </summary>
+    public void Fill(Workstation ws)
+    {
+        ws.MachineId = MachineId;
         foreach (var dir in Directories) ws.Directories.Add(dir);
         foreach (var (path, data) in Files) ws.Files[path] = Convert.FromBase64String(data);
         foreach (var (key, value) in GlobalConfig) ws.GlobalConfig[key] = value;
         foreach (var repo in Repositories) ws.Repositories[repo.Root] = repo.Restore();
-        ws.Network.AddRange(forges);
         ws.Cwd = Cwd.Length > 0 && ws.DirectoryExists(Cwd) ? Cwd : ws.Home;
-        return ws;
     }
 }
 

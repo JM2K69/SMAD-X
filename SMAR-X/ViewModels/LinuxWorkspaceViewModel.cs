@@ -38,7 +38,7 @@ namespace SMARX.ViewModels
         public ObservableCollection<string> GroupNames { get; } = new();
         public PermissionEditorViewModel Editor { get; } = new();
         public IRelayCommand<MatrixCell> SelectCellCommand { get; }
-        public IReadOnlyList<string> Umasks { get; } = ["022", "027", "077", "002"];
+        public IReadOnlyList<string> Umasks { get; } = ["022", "002", "027", "007", "077"];
 
         /// <summary>D'où vient l'accès testé : une session sur le serveur, ou un partage Samba qui contient l'objet.</summary>
         public ObservableCollection<SambaRouteItem> Routes { get; } = new();

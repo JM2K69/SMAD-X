@@ -32,14 +32,22 @@ public partial class ScenarioPickerWindow : Window
         var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
             AllowMultiple = false,
-            FileTypeFilter = [new FilePickerFileType(SmagxText.Instance["Scenario.FileType"]) { Patterns = ["*" + SmagxLab.FileExtension] }]
+            FileTypeFilter = [new FilePickerFileType(SmagxText.Instance["Scenario.FileType"]) { Patterns = ["*" + SmagxLab.FileExtension, "*" + SmagxSubmission.FileExtension] }]
         });
         if (files.Count == 0) return;
         try
         {
             await using var stream = await files[0].OpenReadAsync();
             using var reader = new StreamReader(stream);
-            if (Vm.AddFile(SmagxLabService.Parse(await reader.ReadToEndAsync())) is { } card)
+            var json = await reader.ReadToEndAsync();
+            // Une copie enregistrée : elle se reprend tout de suite
+            if (files[0].Name.EndsWith(SmagxSubmission.FileExtension, StringComparison.OrdinalIgnoreCase))
+            {
+                var copy = SmagxLabService.ParseSubmission(json);
+                Close(new ScenarioChoice(copy.Lab, ScenarioMode.Here, copy));
+                return;
+            }
+            if (Vm.AddFile(SmagxLabService.Parse(json)) is { } card)
                 FileList.SelectedItem = card;
         }
         catch (Exception ex) when (ex is InvalidDataException or IOException)
@@ -50,7 +58,7 @@ public partial class ScenarioPickerWindow : Window
 
     private void Choose(ScenarioMode mode)
     {
-        if (Vm?.Selected is { } card) Close(((SmagxLab Lab, ScenarioMode Mode)?)(card.Lab, mode));
+        if (Vm?.Selected is { } card) Close(new ScenarioChoice(card.Lab, mode));
     }
 
     private void OnHere(object? sender, RoutedEventArgs e) => Choose(ScenarioMode.Here);

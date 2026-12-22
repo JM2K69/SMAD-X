@@ -8,11 +8,13 @@ namespace SMARX.Labs
 {
     /// <summary>
     /// Exercices fournis avec SMAR-X, sur les serveurs d'exemple : un dossier d'équipe sous Linux, un partage de
-    /// service sous Windows, un diagnostic par un partage Samba. Leur solution n'est pas ici : les tests la vérifient.
+    /// service sous Windows, un diagnostic par un partage Samba ; et, dans SmarxBuiltInLabs.Notions.cs, quatre exercices
+    /// d'une seule notion chacun. Leur solution n'est pas ici : les tests la vérifient.
     /// </summary>
-    public static class SmarxBuiltInLabs
+    public static partial class SmarxBuiltInLabs
     {
-        public static IReadOnlyList<SmarxLab> All() => [LinuxTeamFolder(), WindowsDepartmentShare(), SambaDiagnosis()];
+        public static IReadOnlyList<SmarxLab> All() =>
+            [LinuxTeamFolder(), LinuxUmask(), LinuxStickyFolder(), LinuxAclMask(), SambaDiagnosis(), WindowsBrokenInheritance(), WindowsDepartmentShare()];
 
         private static LocalizedText L(string fr, string en) => LocalizedText.Of(fr, en);
 

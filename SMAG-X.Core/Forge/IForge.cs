@@ -12,7 +12,12 @@ public sealed record RefUpdate(string Ref, ObjectId? Old, ObjectId? New);
 public sealed record ProjectInfo(string Path, IReadOnlyList<(string Branch, string Short)> Branches);
 
 /// <summary>Une clé SSH enregistrée sur la forge : son titre, son type (« ED25519 »), son empreinte et le jour de son ajout.</summary>
-public sealed record ForgeKey(string Title, string Label, string Fingerprint, DateTimeOffset Added);
+public sealed record ForgeKey(string Title, string Label, string Fingerprint, DateTimeOffset Added)
+{
+    /// <summary>La ligne de la clé publique : elle part dans la copie, pour que le compte la retrouve à la reprise. Absente des copies plus anciennes.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? PublicKey { get; init; }
+}
 
 /// <summary>La forge ne répond pas (serveur arrêté, adresse fausse) : Git l'écrit comme une connexion SSH impossible.</summary>
 public class ForgeUnavailableException(string message, bool refused = false) : Exception(message)

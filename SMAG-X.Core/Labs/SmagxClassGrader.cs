@@ -343,6 +343,53 @@ public static class SmagxClassGrader
         return sb.ToString().ReplaceLineEndings("\n");
     }
 
+    /// <summary>
+    /// Compte rendu individuel, à remettre à l'élève : sa note, chaque objectif, ses réponses et l'appréciation du
+    /// formateur. Sans le corrigé des questions ni les remarques sur la copie (réservées au formateur).
+    /// </summary>
+    public static string StudentReport(SmagxLab lab, SmagxGradedSubmission row, string culture, int scale = DefaultScale)
+    {
+        var numbers = Numbers(culture);
+        string Cell(string text) => SafeText.Markdown(text).Replace("\n", " ");
+        var sb = new StringBuilder();
+        sb.Append($"# {Cell(lab.Title.Resolve(culture))}\n\n");
+        sb.Append($"- **{T(culture, "Élève", "Learner")}** : {Cell(row.Student)}{(row.StudentId.Length > 0 ? $" ({Cell(row.StudentId)})" : "")}\n");
+        if (row.Submission is { } s)
+            sb.Append($"- **{T(culture, "Copie enregistrée le", "Copy saved on")}** : {s.SavedAt.ToString("g", numbers)}\n");
+        if (lab.Exam && HandInCode.From(row.Submission?.Seal) is { } code)
+            sb.Append($"- **{T(culture, "Code de remise", "Hand-in code")}** : {code}\n");
+        if (row.Result is not { } result)
+            return sb.Append('\n').Append(T(culture, "Cette copie n'a pas pu être corrigée : voyez-le avec votre formateur.", "This copy could not be graded: see your trainer.")).Append("\n\n").ToString();
+        sb.Append($"- **{T(culture, "Note", "Grade")}** : {Format(result.Score, numbers)} / {result.MaxPoints}{(result.MaxPoints > 0 ? T(culture, $", soit {Format(row.Scaled(scale), numbers)} / {scale}", $", that is {Format(row.Scaled(scale), numbers)} / {scale}") : "")}\n");
+        if (row.ToReview > 0)
+            sb.Append($"- **{T(culture, "Note provisoire", "Provisional grade")}** : {T(culture, $"{row.ToReview} réponse(s) reste(nt) à noter par le formateur.", $"{row.ToReview} answer(s) still to be graded by the trainer.")}\n");
+        if (row.HintsUsed > 0 && !lab.Exam)
+            sb.Append($"- **{T(culture, "Indices consultés", "Hints viewed")}** : {row.HintsUsed}\n");
+
+        sb.Append($"\n## {T(culture, "Objectifs", "Objectives")}\n\n");
+        sb.Append($"| | {T(culture, "Objectif", "Objective")} | {T(culture, "Points", "Points")} | {T(culture, "Commentaire", "Comment")} |\n|---|---|---|---|\n");
+        foreach (var o in result.Objectives.Where(o => !o.Objective.Guard || o.Passed == false))
+        {
+            var mark = o.Passed switch { true => "✔", false => "✘", _ => "?" };
+            var points = o.Objective.Guard ? T(culture, "garde", "guard") : $"{(o.Passed == true ? o.Objective.Points : 0)} / {o.Objective.Points}";
+            sb.Append($"| {mark} | {Cell(o.Objective.Title.Resolve(culture))} | {points} | {Cell(o.Feedback)} |\n");
+        }
+        if (result.Questions.Count > 0)
+        {
+            sb.Append($"\n## Questions\n\n| | Question | {T(culture, "Votre réponse", "Your answer")} | Points |\n|---|---|---|---|\n");
+            foreach (var q in result.Questions)
+            {
+                var mark = q.NeedsReview ? "?" : q.Passed ? "✔" : q.EarnedPoints > 0 ? "◐" : "✘";
+                var points = q.NeedsReview ? T(culture, "à noter", "to grade") : $"{Format(q.EarnedPoints, numbers)} / {q.Question.Points}";
+                sb.Append($"| {mark} | {Cell(q.Question.Title.Resolve(culture))} | {Cell(LabQuestionGrader.AnswerText(q.Question, q.Answer, culture))} | {points} |\n");
+            }
+        }
+        if (!string.IsNullOrWhiteSpace(row.Marks?.Comment))
+            // L'espace avant les deux-points devient insécable : le moteur PDF lirait « mot : mot » comme un tableau
+            sb.Append($"\n## {T(culture, "Appréciation du formateur", "Trainer's comment")}\n\n").Append(SafeText.Markdown(row.Marks!.Comment!.Trim()).Replace(" :", "\u00A0:")).Append('\n');
+        return sb.Append('\n').ToString();
+    }
+
     public static string Format(double points, CultureInfo numbers) => points.ToString("0.##", numbers);
 
     private static CultureInfo Numbers(string culture) => CultureInfo.GetCultureInfo(culture.StartsWith("en", StringComparison.OrdinalIgnoreCase) ? "en-US" : "fr-FR");

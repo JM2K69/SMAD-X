@@ -189,7 +189,7 @@ namespace SMARX.Services.Labs
         }
 
         /// <summary>Réglages d'examen d'un exercice SMAR-X, pour le contrôle commun.</summary>
-        private static ExamSettings Settings(SmarxLab lab) => new(lab.Exam, lab.ExamCheck, lab.IsTrainerCopy, lab.ChecksExposed);
+        private static ExamSettings Settings(SmarxLab lab) => new(lab.Exam, lab.ExamCheck, lab.IsTrainerCopy, lab.ChecksExposed, lab.ExamCommands ? "commands" : null);
 
         /// <summary>
         /// Compte rendu individuel, à remettre à l'apprenant : sa note, chaque objectif avec son explication, ses réponses

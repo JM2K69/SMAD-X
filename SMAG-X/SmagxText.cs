@@ -56,7 +56,7 @@ public sealed class SmagxText : Localizer
         ["Scenario.Hint"] = ("Indice", "Hint"),
         ["Scenario.Guard"] = ("garde", "guard"),
         ["Scenario.Completed"] = ("Bravo, tous les objectifs sont atteints !", "Well done, every objective is reached!"),
-        ["Scenario.OpenFile"] = ("Ouvrir un fichier d'exercice…", "Open a lab file…"),
+        ["Scenario.OpenFile"] = ("Ouvrir un exercice ou reprendre une copie…", "Open a lab or resume a copy…"),
         ["Scenario.Files"] = ("Fichiers", "Files"),
         ["Scenario.FileType"] = ("Exercice SMAG-X", "SMAG-X lab"),
         ["Scenario.SaveCopy"] = ("Enregistrer ma copie…", "Save my copy…"),

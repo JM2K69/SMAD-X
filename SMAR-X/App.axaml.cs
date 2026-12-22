@@ -38,12 +38,14 @@ namespace SMARX
         public override void OnFrameworkInitializationCompleted()
         {
             InstallGlobalExceptionHandlers();
+            ScreenFit.Install();
             // Trace des examens : registre des ouvertures sur ce poste, autres fenêtres de SMAD-X, SMAR-X ou SMAG-X repérées
             SMADX.Services.Labs.ExamTrailRecorder.Configure("SMAR-X");
             if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
             {
                 var viewModel = new MainWindowViewModel();
                 var window = new MainWindow { DataContext = viewModel };
+                viewModel.Dialogs = window;
                 desktop.MainWindow = window;
                 ErrorReporter.ErrorRaised += error => Dispatcher.UIThread.Post(() => ShowError(window, error));
                 // Mise à jour de la suite : vérifiée une fois la fenêtre ouverte, jamais proposée pendant un examen

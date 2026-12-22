@@ -91,7 +91,7 @@ public class CopyMoveTests
         public Task<string?> EditAsync(string text) => Task.FromResult<string?>(text);
         public Task CollaborateAsync(MainWindowViewModel vm) => Task.CompletedTask;
         public Task ManageKeysAsync(KeysViewModel keys) => Task.CompletedTask;
-        public Task<(SmagxLab Lab, ScenarioMode Mode)?> ChooseScenarioAsync(bool joined) => Task.FromResult<(SmagxLab, ScenarioMode)?>(null);
+        public Task<ScenarioChoice?> ChooseScenarioAsync(bool joined) => Task.FromResult<ScenarioChoice?>(null);
         public Task<(string Name, string? Id)?> AskStudentAsync(string name) => Task.FromResult<(string, string?)?>(null);
         public Task<string?> SaveCopyFileAsync(string suggestedName) => Task.FromResult<string?>(null);
         public Task ShowProjectAsync(ForgeProjectViewModel project) => Task.CompletedTask;

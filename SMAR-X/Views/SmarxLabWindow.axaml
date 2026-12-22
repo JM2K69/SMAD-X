@@ -155,24 +155,28 @@
 
         <!-- ═══ L'apprenant et les actions ═══ -->
         <Border Grid.Row="2" Classes="card" Padding="16,12" Margin="0,12,0,0">
-            <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto,Auto">
-                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8">
-                    <TextBlock Classes="label" Text="{DynamicResource Lab.Student}" VerticalAlignment="Center"/>
-                    <TextBox Text="{Binding StudentName}" Width="200"/>
-                    <TextBlock Classes="label" Text="{DynamicResource Lab.StudentId}" VerticalAlignment="Center" Margin="8,0,0,0"/>
-                    <TextBox Text="{Binding StudentId}" Width="130"/>
-                </StackPanel>
-                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
-                    <Button Classes="tool" Content="{DynamicResource Lab.Restart}" Command="{Binding RestartCommand}" IsVisible="{Binding ShowGrading}"/>
-                    <Button Classes="tool" Content="{DynamicResource Lab.Save}" Click="OnSave" IsEnabled="{Binding HasStudentName}"/>
-                    <Button Classes="accent" Content="{Binding CheckLabel}" Command="{Binding CheckCommand}" FontWeight="SemiBold" IsVisible="{Binding CanCheck}"/>
-                </StackPanel>
-                <TextBlock Grid.Row="1" Grid.ColumnSpan="3" Margin="0,8,0,0" Classes="muted"
+            <StackPanel>
+                <!-- Le nom et les boutons sur une ligne ; les boutons passent dessous quand la fenêtre est trop étroite -->
+                <theme:SplitBar>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <TextBlock Classes="label" Text="{DynamicResource Lab.Student}" VerticalAlignment="Center"/>
+                        <TextBox Text="{Binding StudentName}" Width="200"/>
+                        <TextBlock Classes="label" Text="{DynamicResource Lab.StudentId}" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                        <TextBox Text="{Binding StudentId}" Width="130"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button Classes="tool" Content="{DynamicResource Lab.Restart}" Command="{Binding RestartCommand}" IsVisible="{Binding ShowGrading}"/>
+                        <!-- Sans « Vérifier » (examen), enregistrer sa copie est l'action principale -->
+                        <Button Classes.tool="{Binding CanCheck}" Classes.accent="{Binding !CanCheck}" Content="{DynamicResource Lab.Save}" Click="OnSave" IsEnabled="{Binding HasStudentName}"/>
+                        <Button Classes="accent" Content="{Binding CheckLabel}" Command="{Binding CheckCommand}" FontWeight="SemiBold" IsVisible="{Binding CanCheck}"/>
+                    </StackPanel>
+                </theme:SplitBar>
+                <TextBlock Margin="0,8,0,0" Classes="muted"
                            Text="{DynamicResource Lab.NeedName}" IsVisible="{Binding !HasStudentName}"/>
-                <TextBlock Grid.Row="1" Grid.ColumnSpan="3" Margin="0,8,0,0" FontSize="12" Foreground="{theme:Themed '#27AE60'}" TextWrapping="Wrap"
+                <TextBlock Margin="0,8,0,0" FontSize="12" Foreground="{theme:Themed '#27AE60'}" TextWrapping="Wrap"
                            Text="{Binding SubmissionStatus}" IsVisible="{Binding HasStudentName}"/>
                 <!-- Examen : le code de remise de la dernière copie enregistrée, à recopier sur la feuille d'émargement -->
-                <Border Grid.Row="2" Grid.ColumnSpan="3" Margin="0,8,0,0" Background="{DynamicResource AccentSoft}" CornerRadius="6" Padding="10,6"
+                <Border Margin="0,8,0,0" Background="{DynamicResource AccentSoft}" CornerRadius="6" Padding="10,6"
                         IsVisible="{Binding HasHandInCode}">
                     <StackPanel Spacing="2">
                         <TextBlock FontSize="12" TextWrapping="Wrap" Text="{DynamicResource Lab.HandInCode}"/>
@@ -180,7 +184,7 @@
                                              Foreground="{DynamicResource Accent}" Text="{Binding HandInCode}"/>
                     </StackPanel>
                 </Border>
-            </Grid>
+            </StackPanel>
         </Border>
     </Grid>
 </Window>

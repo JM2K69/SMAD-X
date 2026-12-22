@@ -14,7 +14,7 @@ namespace SMARX.Models
     public sealed class SmarxLab
     {
         public const string FileExtension = ".smarx-lab.json";
-        public const int CurrentFormatVersion = 1;
+        public const int CurrentFormatVersion = 2;
 
         public string Format { get; set; } = "smarx-lab";
         public int FormatVersion { get; set; } = CurrentFormatVersion;
@@ -29,6 +29,12 @@ namespace SMARX.Models
         /// <summary>En examen, « Vérifier » reste disponible, sans score ni explication.</summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         public bool ExamCheck { get; set; }
+        /// <summary>
+        /// En examen, les commandes équivalentes (chmod, icacls, PowerShell…) restent affichées. Absent : elles sont
+        /// cachées, car elles répondraient à la place de l'apprenant.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public bool ExamCommands { get; set; }
         /// <summary>
         /// Vérifications des questions permises en entraînement (voir <see cref="LabQuestionChecks"/>) : absent = 2,
         /// 0 = aucune, -1 = sans limite. Après la dernière, les réponses sont figées ; les objectifs, eux, se vérifient
@@ -48,6 +54,13 @@ namespace SMARX.Models
         public SmarxDocument Start { get; set; } = new();
         public List<SmarxObjective> Objectives { get; set; } = new();
         public List<LabQuestion> Questions { get; set; } = new();
+
+        /// <summary>
+        /// La version de format qu'il faut savoir lire : 2 avec <see cref="SmarxCheckType.CreatedDenies"/>, 1 sinon. Un
+        /// exercice qui n'utilise rien de nouveau s'ouvre donc encore dans un SMAR-X plus ancien.
+        /// </summary>
+        [JsonIgnore]
+        public int RequiredFormatVersion => Objectives.Any(o => o.Check.Type == SmarxCheckType.CreatedDenies) ? 2 : 1;
 
         /// <summary>Total des points, objectifs et questions ; une garde n'en rapporte pas.</summary>
         public int MaxPoints => Objectives.Where(o => !o.Guard).Sum(o => o.Points) + Questions.Sum(q => q.Points);
@@ -112,6 +125,8 @@ namespace SMARX.Models
         ExactAccess,
         /// <summary>Ce que crée Account dans le dossier Path, Other peut lui faire Operation (setgid, ACL par défaut, héritage).</summary>
         CreatedAllows,
+        /// <summary>Ce que crée Account dans le dossier Path, Other ne peut pas lui faire Operation (umask). Format v2.</summary>
+        CreatedDenies,
         /// <summary>Règle d'hygiène Rule respectée sous Path (ou pour le partage Share).</summary>
         Hygiene,
         /// <summary>Le compte Account (« * » : tous les comptes) et ses groupes n'ont pas changé.</summary>

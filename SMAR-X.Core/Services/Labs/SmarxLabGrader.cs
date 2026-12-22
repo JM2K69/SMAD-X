@@ -44,9 +44,12 @@ namespace SMARX.Services.Labs
             // Gardes violées : les comptes et les chemins qu'elles protégeaient
             var accounts = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var paths = new List<string>();
+            var creations = new HashSet<(string?, string?)>();
             foreach (var guard in raw.Where(r => r.Objective.Guard && !r.Passed))
             {
                 var check = guard.Objective.Check;
+                // Ce que crée un compte ne dit rien de ce que crée un autre dans le même dossier
+                if (IsCreation(check)) { creations.Add((check.Account, check.Path)); continue; }
                 if (check.Type == SmarxCheckType.AccountUnchanged)
                     accounts.UnionWith(ChangedAccounts(lab.Start, work, check));
                 else
@@ -59,7 +62,8 @@ namespace SMARX.Services.Labs
                 if (r.Objective.Guard) return r;
                 var check = r.Objective.Check;
                 var touched = check.AccountsInvolved.Any(accounts.Contains)
-                              || check.PathsInvolved.Any(p => paths.Any(g => Under(check.System, p, g)));
+                              || check.PathsInvolved.Any(p => paths.Any(g => Under(check.System, p, g)))
+                              || IsCreation(check) && creations.Contains((check.Account, check.Path));
                 if (!touched) return r;
                 // Annulé, même s'il n'était pas atteint : la garde violée est la première chose à corriger
                 var cancelled = T(culture, "Annulé : une garde n'est plus respectée (voir plus bas).", "Cancelled: a guard is no longer met (see below).");
@@ -69,6 +73,8 @@ namespace SMARX.Services.Labs
             var questions = lab.Questions.Select(q => LabQuestionGrader.Grade(q, answers?.GetValueOrDefault(q.Id))).ToList();
             return new SmarxLabResult(objectives, questions, lab.MaxPoints);
         }
+
+        private static bool IsCreation(SmarxCheck check) => check.Type is SmarxCheckType.CreatedAllows or SmarxCheckType.CreatedDenies;
 
         public static SmarxObjectiveResult Evaluate(SmarxLab lab, SmarxObjective objective, SmarxDocument work, string culture)
         {
@@ -80,7 +86,8 @@ namespace SMARX.Services.Labs
                     SmarxCheckType.AccessAllowed => Access(objective, work, culture, expected: true),
                     SmarxCheckType.AccessDenied => Access(objective, work, culture, expected: false),
                     SmarxCheckType.ExactAccess => Exact(objective, work, culture),
-                    SmarxCheckType.CreatedAllows => Created(objective, work, culture),
+                    SmarxCheckType.CreatedAllows => Created(objective, work, culture, expected: true),
+                    SmarxCheckType.CreatedDenies => Created(objective, work, culture, expected: false),
                     SmarxCheckType.Hygiene => Hygiene(objective, work, culture),
                     SmarxCheckType.AccountUnchanged => AccountUnchanged(lab, objective, work, culture),
                     SmarxCheckType.PathUnchanged => PathUnchanged(lab, objective, work, culture),
@@ -202,7 +209,7 @@ namespace SMARX.Services.Labs
 
         // ─── Création : ce que reçoit un nouveau fichier ─────────────────────────
 
-        private static SmarxObjectiveResult Created(SmarxObjective objective, SmarxDocument work, string culture)
+        private static SmarxObjectiveResult Created(SmarxObjective objective, SmarxDocument work, string culture, bool expected)
         {
             var c = objective.Check;
             var copy = Clone(work);
@@ -230,7 +237,7 @@ namespace SMARX.Services.Labs
             var allowed = Allowed(copy, c.System, c.Other!, c.Operation!, path, c.Share, culture, out _, out _) == true;
             var what = T(culture, $"un fichier créé par {c.Account} dans {c.Path}", $"a file created by {c.Account} in {c.Path}");
             var op = OperationLabel(c.System, c.Operation!, culture);
-            return new SmarxObjectiveResult(objective, allowed ? 1 : 0, allowed
+            return new SmarxObjectiveResult(objective, allowed == expected ? 1 : 0, allowed
                 ? T(culture, $"{c.Other} peut {op} {what}.", $"{c.Other} can {op} {what}.")
                 : T(culture, $"{c.Other} ne peut pas {op} {what}.", $"{c.Other} cannot {op} {what}."));
         }

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
+using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SMARX.Labs;
@@ -25,6 +26,7 @@ namespace SMARX.ViewModels
             Windows = new WindowsWorkspaceViewModel(WindowsSamples.FileServer());
             _current = Linux;
             Text.PropertyChanged += OnLanguageChanged;
+            MarkSaved();
         }
 
         public LinuxWorkspaceViewModel Linux { get; }
@@ -56,10 +58,16 @@ namespace SMARX.ViewModels
         private void ShowWindows() => Current = Windows;
 
         [RelayCommand]
-        private void LoadSample()
+        private async Task LoadSample()
+        {
+            if (await ConfirmDiscardAsync()) ShowSample();
+        }
+
+        private void ShowSample()
         {
             Linux.Load(LinuxSamples.FileServer());
             Windows.Load(WindowsSamples.FileServer());
+            MarkSaved();
         }
 
         [RelayCommand]
@@ -74,6 +82,9 @@ namespace SMARX.ViewModels
         [NotifyPropertyChangedFor(nameof(HasLab), nameof(IsFreeMode), nameof(IsExam), nameof(CanLeaveLab))]
         [NotifyCanExecuteChangedFor(nameof(LeaveLabCommand))]
         private SmarxLabViewModel? _lab;
+
+        partial void OnLabChanged(SmarxLabViewModel? value) =>
+            CommandVisibility.Instance.Shown = value is not { IsExam: true } || value.Lab.ExamCommands;
 
         public bool HasLab => Lab != null;
         /// <summary>Hors exercice : charger l'exemple ou ouvrir un fichier remplacerait les serveurs de l'apprenant.</summary>
@@ -91,11 +102,28 @@ namespace SMARX.ViewModels
         public bool OpenLab(SmarxLab lab)
         {
             if (IsExam) return false;
-            SmarxLabViewModel? session = null;
-            session = new SmarxLabViewModel(lab, () => LabWork(lab), () => LoadStart(lab, session!.SessionId));
-            Lab = session;
-            LoadStart(lab, session.SessionId);
+            Start(lab, null, null);
             return true;
+        }
+
+        /// <summary>
+        /// Commence l'exercice, ou reprend une copie (<paramref name="resumed"/>) avec ses serveurs, ses réponses et son temps.
+        /// </summary>
+        /// <param name="recoveredFrom">Nom de la copie de secours reprise : la trace d'examen le note.</param>
+        private void Start(SmarxLab lab, SmarxSubmission? resumed, string? recoveredFrom)
+        {
+            SmarxLabViewModel? session = null;
+            session = new SmarxLabViewModel(lab, () => LabWork(lab), () => LoadStart(lab, session!.SessionId), resumed, recoveredFrom)
+            {
+                ConfirmRestart = async () => Dialogs == null || !HasUnsavedWork || await Dialogs.ConfirmAsync(Text["Lab.Restart"],
+                    Text.T("Recommencer remet les serveurs de départ : vos modifications sont perdues.", "Restarting puts the starting servers back: your changes are lost."),
+                    Text["Lab.Restart"], Text.T("Annuler", "Cancel"))
+            };
+            session.CopySaved += () => OnCopySaved(session);
+            Lab = session;
+            if (resumed == null) LoadStart(lab, session.SessionId);
+            else Show(SmarxLabGrader.Clone(resumed.Work), lab);
+            MarkSaved();
         }
 
         /// <summary>
@@ -107,6 +135,12 @@ namespace SMARX.ViewModels
         {
             var work = SmarxLabGrader.Clone(lab.Start);
             SmarxWorkSession.Mark(work, sessionId);
+            Show(work, lab);
+            if (Lab != null) MarkSaved();
+        }
+
+        private void Show(SmarxDocument work, SmarxLab lab)
+        {
             if (work.Linux.Count > 0) Linux.Load(work.Linux[0]);
             if (work.Windows.Count > 0) Windows.Load(work.Windows[0]);
             Current = work.Linux.Count == 0 && work.Windows.Count > 0 ? Windows : Linux;
@@ -127,10 +161,11 @@ namespace SMARX.ViewModels
 
         /// <summary>Quitte l'exercice : retour aux serveurs d'exemple. Pas pendant un examen.</summary>
         [RelayCommand(CanExecute = nameof(CanLeaveLab))]
-        private void LeaveLab()
+        private async Task LeaveLab()
         {
+            if (!await ConfirmDiscardAsync()) return;
             Lab = null;
-            LoadSample();
+            ShowSample();
         }
 
         /// <summary>Ouvre un fichier : son premier serveur Linux et son premier serveur Windows ; l'exemple pour ce qui manque.</summary>
@@ -139,6 +174,7 @@ namespace SMARX.ViewModels
             Linux.Load(document.Linux.FirstOrDefault() ?? LinuxSamples.FileServer());
             Windows.Load(document.Windows.FirstOrDefault() ?? WindowsSamples.FileServer());
             Current = document.Linux.Count == 0 && document.Windows.Count > 0 ? Windows : Linux;
+            MarkSaved();
         }
 
         public SmarxDocument ToDocument() => new() { Linux = [Linux.Host], Windows = [Windows.Host] };

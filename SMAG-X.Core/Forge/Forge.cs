@@ -89,7 +89,7 @@ public sealed class Forge(string host = "gitlab.example", ForgeKind kind = Forge
     {
         lock (_sync)
             return _keys.TryGetValue(account, out var keys)
-                ? keys.Select(k => new ForgeKey(k.Title, k.Key.Label, k.Key.Fingerprint, k.Added)).ToList()
+                ? keys.Select(k => new ForgeKey(k.Title, k.Key.Label, k.Key.Fingerprint, k.Added) { PublicKey = k.Key.Line }).ToList()
                 : [];
     }
 
@@ -111,6 +111,33 @@ public sealed class Forge(string host = "gitlab.example", ForgeKind kind = Forge
     {
         lock (_sync)
             if (_keys.TryGetValue(account, out var keys)) keys.RemoveAll(k => k.Key.Fingerprint == fingerprint);
+        Changed?.Invoke();
+    }
+
+    /// <summary>
+    /// Reprend l'état d'une forge enregistré dans une copie : ses projets et les clés de ses comptes. Une clé dont la copie
+    /// n'a que l'empreinte (copie plus ancienne) est retrouvée parmi <paramref name="publicKeys"/>, les fichiers .pub des postes.
+    /// </summary>
+    public void Load(SMAGX.Labs.ForgeSnapshot snapshot, IEnumerable<string> publicKeys)
+    {
+        var known = publicKeys.Select(SshPublicKey.Parse).OfType<SshPublicKey>().ToList();
+        lock (_sync)
+        {
+            _repositories.Clear();
+            _keys.Clear();
+            foreach (var project in snapshot.Projects)
+            {
+                var saved = project.Restore();
+                var repo = new Repository("/" + project.Root + ".git", bare: true) { HeadRef = saved.HeadRef };
+                repo.Objects.CopyFrom(saved.Objects);
+                foreach (var (name, id) in saved.Refs) repo.Refs[name] = id;
+                _repositories[project.Root] = repo;
+            }
+            foreach (var (account, keys) in snapshot.Keys)
+                _keys[account] = keys
+                    .Select(k => (k.Title, Key: k.PublicKey is { } line ? SshPublicKey.Parse(line) : known.FirstOrDefault(p => p.Fingerprint == k.Fingerprint), k.Added))
+                    .Where(k => k.Key is not null).Select(k => (k.Title, k.Key!, k.Added)).ToList();
+        }
         Changed?.Invoke();
     }
 

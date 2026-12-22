@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Platform.Storage;
+using SMADX.Services;
 using SMAGX.Labs;
 using SMAGX.ViewModels;
 
@@ -30,12 +31,24 @@ public sealed class WindowDialogs(Window owner) : IDialogs
         return closed.Task;
     }
 
-    public Task<(SmagxLab Lab, ScenarioMode Mode)?> ChooseScenarioAsync(bool joined)
+    public Task<ScenarioChoice?> ChooseScenarioAsync(bool joined)
     {
         var picker = new ScenarioPickerWindow { DataContext = new ScenarioPickerViewModel(SmagxBuiltInLabs.All(), joined) };
         picker.Opened += (_, _) => picker.Select(pair: false, 0);
-        return picker.ShowDialog<(SmagxLab Lab, ScenarioMode Mode)?>(owner);
+        return picker.ShowDialog<ScenarioChoice?>(owner);
     }
+
+    public Task<UnsavedChoice> AskUnsavedAsync(string message)
+    {
+        var text = SmagxText.Instance;
+        return ChoiceDialog.AskUnsavedAsync(owner, text.T("Travail non enregistré", "Unsaved work"), message,
+            text.T("Enregistrer ma copie…", "Save my copy…"), text.T("Ne pas enregistrer", "Do not save"), text.T("Annuler", "Cancel"));
+    }
+
+    public async Task<bool> ConfirmAsync(string title, string message, string yes, string no) =>
+        await ChoiceDialog.ShowAsync(owner, title, message, yes, no) == 0;
+
+    public Task ShowMessageAsync(string title, string message) => ChoiceDialog.ShowAsync(owner, title, message, "OK");
 
     public Task<(string Name, string? Id)?> AskStudentAsync(string name) =>
         new CopyWindow(name).ShowDialog<(string Name, string? Id)?>(owner);

@@ -1,3 +1,4 @@
+using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
@@ -34,15 +35,20 @@ namespace SMARX.Views
         }
 
         /// <summary>Enregistre la copie scellée, à rendre au formateur.</summary>
-        private async void OnSave(object? sender, RoutedEventArgs e)
+        private async void OnSave(object? sender, RoutedEventArgs e) => await SaveCopyAsync();
+
+        /// <summary>Faux si l'apprenant renonce, ou n'a pas donné son nom.</summary>
+        public async Task<bool> SaveCopyAsync()
         {
-            if (ViewModel is not { HasStudentName: true } vm) return;
+            if (ViewModel is not { HasStudentName: true } vm) return false;
             SmarxSubmission? submission = null;
             var name = await DocumentWriter.SaveAsync(this,
                 new FilePickerSaveOptions { FileTypeChoices = [SubmissionFiles], SuggestedFileName = vm.SuggestedFileName },
                 () => SmarxLabService.SerializeSubmission(submission = vm.Submission()),
                 SmarxText.Instance.T("Votre copie n'est pas enregistrée.", "Your copy is not saved."));
-            if (name != null && submission != null) vm.Saved(name, submission);
+            if (name == null || submission == null) return false;
+            vm.Saved(name, submission);
+            return true;
         }
     }
 }

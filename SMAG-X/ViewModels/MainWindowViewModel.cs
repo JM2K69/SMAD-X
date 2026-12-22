@@ -3,6 +3,7 @@ using System.Net.Sockets;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using SMADX.Services;
 using SMAGX.Forge;
 using SMAGX.Labs;
 
@@ -33,7 +34,7 @@ public interface IDialogs
     Task ManageKeysAsync(KeysViewModel keys);
 
     /// <summary>Le parcours des scénarios : celui choisi et où il se joue, ou null.</summary>
-    Task<(SmagxLab Lab, ScenarioMode Mode)?> ChooseScenarioAsync(bool joined);
+    Task<ScenarioChoice?> ChooseScenarioAsync(bool joined);
 
     /// <summary>Le nom (et l'identifiant, s'il le donne) de l'élève qui enregistre sa copie, ou null.</summary>
     Task<(string Name, string? Id)?> AskStudentAsync(string name);
@@ -43,7 +44,15 @@ public interface IDialogs
 
     /// <summary>« Voir le dépôt… » : le projet de la forge, dans une fenêtre à côté ; la tâche finit quand on la ferme.</summary>
     Task ShowProjectAsync(ForgeProjectViewModel project);
+
+    // Avant d'effacer ou de fermer. Sans fenêtre (tests), rien n'est demandé.
+    Task<UnsavedChoice> AskUnsavedAsync(string message) => Task.FromResult(UnsavedChoice.Discard);
+    Task<bool> ConfirmAsync(string title, string message, string yes, string no) => Task.FromResult(true);
+    Task ShowMessageAsync(string title, string message) => Task.CompletedTask;
 }
+
+/// <summary>Le scénario choisi et où il se joue, ou la copie à reprendre (<paramref name="Copy"/>).</summary>
+public sealed record ScenarioChoice(SmagxLab Lab, ScenarioMode Mode, SmagxSubmission? Copy = null);
 
 /// <summary>
 /// La fenêtre de SMAG-X : les postes de la salle (un par élève, ou deux rôles pour un même élève) et les forges qu'ils
@@ -68,6 +77,7 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
         var first = new StationViewModel(Primary(), ActiveForges, dialogs);
         Add(first);
         Current = first;
+        MarkSaved();
     }
 
     public ObservableCollection<StationViewModel> Stations { get; } = [];
@@ -112,6 +122,7 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
         SaveIdentity(chosen);
         station.Reset(ActiveForges, chosen);
         Current = station;
+        MarkSaved();
         OnPropertyChanged(nameof(HasIdentity));
         await RefreshForgeAsync();
     }
@@ -173,8 +184,10 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
             await QuitScenario();
             return;
         }
+        if (!await ConfirmDiscardAsync()) return;
         if (_server is null) NewForges();
         foreach (var station in Stations) station.Reset(ActiveForges);
+        MarkSaved();
         _ = RefreshForgeAsync();
     }
 
@@ -235,10 +248,15 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private void ShowGitHub() => GitHubShown = true;
 
-    private void NewForges()
+    private static List<SMAGX.Forge.Forge> EmptyForges() =>
+        [new SMAGX.Forge.Forge("gitlab.example"), new SMAGX.Forge.Forge("github.example", ForgeKind.GitHub)];
+
+    private void NewForges() => UseForges(EmptyForges());
+
+    private void UseForges(List<SMAGX.Forge.Forge> forges)
     {
         foreach (var forge in _forges) forge.Changed -= OnForgeChanged;
-        _forges = [new SMAGX.Forge.Forge("gitlab.example"), new SMAGX.Forge.Forge("github.example", ForgeKind.GitHub)];
+        _forges = forges;
         foreach (var forge in _forges) forge.Changed += OnForgeChanged;
     }
 
@@ -269,7 +287,11 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
     }
 
     // Un poste, ou le camarade par le réseau, a changé une forge : depuis un autre fil
-    private void OnForgeChanged() => Dispatcher.UIThread.Post(() => _ = RefreshForgeAsync());
+    private void OnForgeChanged()
+    {
+        Interlocked.Increment(ref _forgeChanges);
+        Dispatcher.UIThread.Post(() => _ = RefreshForgeAsync());
+    }
 
     /// <summary>Relit les projets et les clés de la forge montrée (par le réseau si elle est chez un camarade), sans bloquer l'interface.</summary>
     public async Task RefreshForgeAsync()
@@ -602,7 +624,7 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
     private async Task SaveCopy()
     {
         if (Scenario is not { } scenario) return;
-        var suggested = Current.RoleId == "moi" ? Current.FullName : _settings.Name ?? "";
+        var suggested = scenario.Student.Length > 0 ? scenario.Student : Current.RoleId == "moi" ? Current.FullName : _settings.Name ?? "";
         if (await _dialogs.AskStudentAsync(suggested) is not { } student) return;
         if (await _dialogs.SaveCopyFileAsync(SmagxLabService.SubmissionFileName(scenario.Lab.Id, student.Name)) is not { } path) return;
         var stations = Stations.Where(s => s.RoleId is not null).ToDictionary(s => s.RoleId!, s => s.Workstation);
@@ -614,6 +636,8 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
             await File.WriteAllTextAsync(path, SmagxLabService.SerializeSubmission(copy));
             // En examen, le code de remise de la copie s'affiche, à recopier sur la feuille d'émargement
             scenario.Saved(path, copy);
+            MarkSaved();
+            Recovery.Delete(scenario.Lab.Id, scenario.SessionId);
         }
         catch (ForgeUnavailableException)
         {
@@ -632,7 +656,8 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
     {
         if (InExam) return;
         if (await _dialogs.ChooseScenarioAsync(Joined) is not { } choice) return;
-        await StartScenarioAsync(choice.Lab, choice.Mode);
+        if (choice.Copy is { } copy) await ResumeAsync(copy);
+        else await OpenScenarioAsync(choice.Lab, choice.Mode);
     }
 
     /// <summary>
@@ -669,27 +694,41 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
         var forges = mode == ScenarioMode.Join ? null : _forges;
         await Task.Run(() => SmagxLabSetup.Apply(lab, stations, forges, DateTimeOffset.Now.AddHours(-2)));
         foreach (var station in Stations) station.Refresh();
+        ShowScenario(lab, new ScenarioViewModel(lab, mode, sessionId));
+        await RefreshForgeAsync();
+        MarkSaved();
+    }
+
+    private void ShowScenario(SmagxLab lab, ScenarioViewModel scenario)
+    {
         // La carte Forge montre celle du scénario
         GitHubShown = lab.Setup.Contains("github.example") || lab.Objectives.Any(o => o.Check.Host == "github.example");
-        Scenario = new ScenarioViewModel(lab, mode, sessionId);
+        Scenario = scenario;
         Current = Stations[0];
         Scenario.ShowRole(Current.RoleId);
-        await RefreshForgeAsync();
     }
 
     [RelayCommand]
-    private Task RestartScenario() => Scenario is { IsExam: false } s ? StartScenarioAsync(s.Lab, s.Mode) : Task.CompletedTask;
+    private async Task RestartScenario()
+    {
+        if (Scenario is not { IsExam: false } scenario) return;
+        if (HasUnsavedWork && !await _dialogs.ConfirmAsync(Text["Scenario.Restart"],
+                Text.T("Recommencer remet le départ du scénario : votre travail est effacé.", "Restarting puts the scenario back to its start: your work is erased."),
+                Text["Scenario.Restart"], Text.T("Annuler", "Cancel"))) return;
+        await StartScenarioAsync(scenario.Lab, scenario.Mode);
+    }
 
     /// <summary>Quitte le scénario : retour au poste de l'élève, en travail libre (le travail à deux continue).</summary>
     [RelayCommand]
     private async Task QuitScenario()
     {
-        if (Scenario is null || InExam) return;
+        if (Scenario is null || InExam || !await ConfirmDiscardAsync()) return;
         Scenario = null;
         Stations.Clear();
         var first = new StationViewModel(Primary(), ActiveForges, _dialogs);
         Add(first);
         Current = first;
+        MarkSaved();
         await RefreshForgeAsync();
     }
 

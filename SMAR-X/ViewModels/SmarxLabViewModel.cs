@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SMADX.Models;
@@ -78,19 +79,47 @@ namespace SMARX.ViewModels
         /// <summary>Réponses figées par la dernière vérification permise ; null tant qu'elles se modifient.</summary>
         private Dictionary<string, LabAnswer>? _frozenAnswers;
 
-        public SmarxLabViewModel(SmarxLab lab, Func<SmarxDocument> work, Action restart)
+        /// <summary>Minutes déjà passées lors des séances précédentes (copie reprise).</summary>
+        private int _elapsedBefore;
+
+        /// <summary>Ouverture de cette séance : le temps passé se compte à partir d'elle.</summary>
+        private DateTime _openedAt = DateTime.Now;
+
+        /// <summary>Indices consultés dans la copie reprise.</summary>
+        private readonly IReadOnlyList<string> _resumedHints;
+
+        /// <param name="resumed">Copie reprise : sa session, son temps, ses réponses, ses indices et ses vérifications.</param>
+        /// <param name="recoveredFrom">Nom de la copie de secours reprise, noté dans la trace d'examen.</param>
+        public SmarxLabViewModel(SmarxLab lab, Func<SmarxDocument> work, Action restart, SmarxSubmission? resumed = null, string? recoveredFrom = null)
         {
             Lab = lab;
             _work = work;
             _restart = restart;
+            _resumedHints = resumed?.HintsUsed ?? [];
+            StartedOn = _openedAt;
+            if (resumed != null)
+            {
+                SessionId = resumed.SessionId;
+                StartedOn = resumed.StartedOn;
+                _elapsedBefore = Math.Max(0, resumed.ElapsedMinutes ?? 0);
+                _studentName = resumed.Student;
+                _studentId = resumed.StudentId ?? string.Empty;
+                _questionChecksUsed = Math.Max(0, resumed.QuestionChecksUsed);
+                // Vérifications épuisées : les réponses de la copie restent figées, avec leur résultat
+                if (AnswersLocked)
+                {
+                    _frozenAnswers = new(resumed.Answers);
+                    _questionResults = Lab.Questions.Select(q => LabQuestionGrader.Grade(q, _frozenAnswers.GetValueOrDefault(q.Id))).ToList();
+                }
+            }
             // Examen : la trace (ouverture notée sur le poste, horloge monotone, autres fenêtres) part dans chaque copie
-            Trail = lab.Exam ? new ExamTrailRecorder(SmarxLabService.ExamKey(lab), SessionId, StartedOn) : null;
-            Build(null);
+            Trail = lab.Exam ? new ExamTrailRecorder(SmarxLabService.ExamKey(lab), SessionId, _openedAt, resumed?.Trail, recoveredFrom) : null;
+            Build(resumed?.Answers);
         }
 
         public SmarxLab Lab { get; }
         public Guid SessionId { get; } = Guid.NewGuid();
-        public DateTime StartedOn { get; private set; } = DateTime.Now;
+        public DateTime StartedOn { get; private set; }
 
         /// <summary>Trace d'examen de cette séance ; null en entraînement.</summary>
         public ExamTrailRecorder? Trail { get; }
@@ -99,7 +128,7 @@ namespace SMARX.ViewModels
         /// Temps passé, en minutes. En examen, il compte aussi à l'horloge monotone : reculer l'heure du poste ne le
         /// raccourcit pas.
         /// </summary>
-        public int ElapsedMinutes(DateTime now) => Trail?.SittingMinutes(now) ?? (int)Math.Round((now - StartedOn).TotalMinutes);
+        public int ElapsedMinutes(DateTime now) => _elapsedBefore + (Trail?.SittingMinutes(now) ?? (int)Math.Round((now - _openedAt).TotalMinutes));
 
         public bool IsExam => Lab.Exam;
 
@@ -115,11 +144,13 @@ namespace SMARX.ViewModels
 
         public string Title => Lab.Title.Resolve(Text.Culture);
         public string Statement => Lab.Statement.Resolve(Text.Culture);
-        public string LevelLabel => Lab.Level switch
+        public string LevelLabel => Level(Lab);
+        /// <summary>Le niveau d'un exercice, dans la langue de l'interface.</summary>
+        public static string Level(SmarxLab lab) => lab.Level switch
         {
-            LabLevel.Beginner => Text.T("Débutant", "Beginner"),
-            LabLevel.Intermediate => Text.T("Intermédiaire", "Intermediate"),
-            _ => Text.T("Avancé", "Advanced")
+            LabLevel.Beginner => SmarxText.Instance.T("Débutant", "Beginner"),
+            LabLevel.Intermediate => SmarxText.Instance.T("Intermédiaire", "Intermediate"),
+            _ => SmarxText.Instance.T("Avancé", "Advanced")
         };
         public string DurationLabel => Text.T($"Durée indicative : {Lab.DurationMinutes} min", $"Suggested time: {Lab.DurationMinutes} min");
         public string ExamNotice => Text.T("Mode examen : pas d'indice ni de score. Enregistrez votre copie, puis rendez le fichier à votre formateur.",
@@ -142,7 +173,8 @@ namespace SMARX.ViewModels
         public Dictionary<string, LabAnswer> Answers => _frozenAnswers != null ? new(_frozenAnswers) : Questions.ToDictionary(q => q.Id, q => q.Answer);
 
         public List<string> HintsUsed =>
-            Objectives.Where(o => o.HintSeen).Select(o => o.Id).Concat(Questions.Where(q => q.HintSeen).Select(q => q.Id)).ToList();
+            Objectives.Where(o => o.HintSeen).Select(o => o.Id).Concat(Questions.Where(q => q.HintSeen).Select(q => q.Id))
+                      .Concat(_resumedHints).Distinct().ToList();
 
         // ─── Vérifications des questions ─────────────────────────────────────────
 
@@ -281,16 +313,23 @@ namespace SMARX.ViewModels
                           && (!CanCheckQuestions || _questionResults?.All(q => q.Passed) == true);
         }
 
+        /// <summary>Demande confirmation avant « Recommencer » quand le travail a changé ; null : rien n'est demandé.</summary>
+        public Func<Task<bool>>? ConfirmRestart { get; init; }
+
+        /// <summary>La copie vient d'être enregistrée.</summary>
+        public event Action? CopySaved;
+
         /// <summary>
         /// Remet les serveurs de départ. Les réponses et leur dernière vérification restent : recommencer ne rend pas
         /// de vérification.
         /// </summary>
         [RelayCommand]
-        private void Restart()
+        private async Task Restart()
         {
-            if (Lab.Exam) return;
+            if (Lab.Exam || ConfirmRestart != null && !await ConfirmRestart()) return;
             _restart();
-            StartedOn = DateTime.Now;
+            StartedOn = _openedAt = DateTime.Now;
+            _elapsedBefore = 0;
             _objectiveResults = null;
             Build(Answers);
         }
@@ -328,6 +367,7 @@ namespace SMARX.ViewModels
         {
             SubmissionStatus = Text.T($"Copie enregistrée : {fileName}", $"Copy saved: {fileName}");
             Trail?.RecordSaved(submission.Trail);
+            CopySaved?.Invoke();
             // Le code de remise change à chaque enregistrement : l'apprenant recopie le dernier sur la feuille d'émargement
             HandInCode = IsExam ? SMADX.Services.Labs.HandInCode.From(submission.Seal) ?? string.Empty : string.Empty;
         }
