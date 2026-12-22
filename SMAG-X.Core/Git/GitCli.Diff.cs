@@ -46,8 +46,7 @@ public static partial class GitCli
         }
         else if (revs.Count > 2)
         {
-            c.Out.Error("SMAG-X : « git diff » avec plus de deux révisions n'est pas reproduite par le simulateur.\n");
-            return 1;
+            return NotSimulated(c, c.Ws.T("git diff (plus de deux révisions)", "git diff (more than two revisions)"));
         }
         else if (staged)
         {

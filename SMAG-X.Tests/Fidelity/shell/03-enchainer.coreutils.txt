@@ -1,0 +1,56 @@
+$ cd site && ls
+1 a.txt
+= 0
+$ cat absent.txt && echo jamais
+2 cat: absent.txt: No such file or directory
+= 1
+$ cat absent.txt || echo secours
+1 secours
+2 cat: absent.txt: No such file or directory
+= 0
+$ cat absent.txt ; echo toujours
+1 toujours
+2 cat: absent.txt: No such file or directory
+= 0
+$ echo un && echo deux || echo trois
+1 un
+1 deux
+= 0
+$ cat absent.txt && echo un || echo deux
+1 deux
+2 cat: absent.txt: No such file or directory
+= 0
+$ echo un || echo deux && echo trois
+1 un
+1 trois
+= 0
+$ cat absent.txt || cat rien.txt
+2 cat: absent.txt: No such file or directory
+2 cat: rien.txt: No such file or directory
+= 1
+$ echo un; echo deux;
+1 un
+1 deux
+= 0
+$ echo "a && b ; c | d"
+1 a && b ; c | d
+= 0
+$ echo 'a || b' && echo c\&\&d
+1 a || b
+1 c&&d
+= 0
+$ echo un&&echo deux
+1 un
+1 deux
+= 0
+$ mkdir css && echo "body {}" > css/style.css && cat css/style.css
+1 body {}
+= 0
+$ echo un > b.txt ; echo deux >> b.txt ; cat b.txt
+1 un
+1 deux
+= 0
+$ cat a.txt && cat absent.txt
+1 un
+2 cat: absent.txt: No such file or directory
+= 1

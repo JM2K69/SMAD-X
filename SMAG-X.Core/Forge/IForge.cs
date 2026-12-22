@@ -2,8 +2,11 @@ using SMAGX.Git;
 
 namespace SMAGX.Forge;
 
-/// <summary>Une mise à jour de branche envoyée par « git push » : la valeur attendue sur la forge (null si nouvelle) et la nouvelle.</summary>
-public sealed record RefUpdate(string Ref, ObjectId? Old, ObjectId New);
+/// <summary>
+/// Une mise à jour de branche envoyée par « git push » : la valeur attendue sur la forge (null si nouvelle) et la nouvelle
+/// (null pour supprimer la branche).
+/// </summary>
+public sealed record RefUpdate(string Ref, ObjectId? Old, ObjectId? New);
 
 /// <summary>Un projet de la forge, tel que l'affiche la carte Forge : son chemin et ses branches (nom, commit abrégé).</summary>
 public sealed record ProjectInfo(string Path, IReadOnlyList<(string Branch, string Short)> Branches);

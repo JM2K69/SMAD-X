@@ -162,8 +162,16 @@ public sealed class Forge(string host = "gitlab.example", ForgeKind kind = Forge
             {
                 var current = repo.Refs.TryGetValue(update.Ref, out var id) ? id : (ObjectId?)null;
                 // Comme receive-pack : une branche bien nommée, et un commit dont tout l'historique est arrivé
-                if (!IsPushableRef(update.Ref) || !Equals(current, update.Old) || !IsComplete(repo.Objects, update.New)) { rejected.Add(update.Ref); continue; }
-                repo.Refs[update.Ref] = update.New;
+                if (!IsPushableRef(update.Ref) || !Equals(current, update.Old)) { rejected.Add(update.Ref); continue; }
+                if (update.New is not { } target)
+                {
+                    // La branche par défaut du projet ne se supprime pas
+                    if (current is null || update.Ref == repo.HeadRef) rejected.Add(update.Ref);
+                    else { repo.Refs.Remove(update.Ref); repo.Reflogs.Remove(update.Ref); }
+                    continue;
+                }
+                if (!IsComplete(repo.Objects, target)) { rejected.Add(update.Ref); continue; }
+                repo.Refs[update.Ref] = target;
             }
         }
         Changed?.Invoke();

@@ -164,21 +164,31 @@ public static partial class GitCli
     {
         var args = SplitFlags(c.Args, "m");
         var messages = new List<string>();
-        bool all = false, amend = false, allowEmpty = false;
+        var paths = new List<string>();
+        bool all = false, amend = false, allowEmpty = false, options = true, quiet = false;
         for (var i = 0; i < args.Count; i++)
         {
+            if (!options || args[i] is "-" || !args[i].StartsWith('-')) { paths.Add(args[i]); continue; }
             switch (args[i])
             {
+                case "--": options = false; break;
                 case "-m" or "--message" when i + 1 < args.Count: messages.Add(args[++i]); break;
+                case "-m": c.Out.Error("error: switch `m' requires a value\n"); return 129;
+                case "--message": c.Out.Error("error: option `message' requires a value\n"); return 129;
                 case "-a" or "--all": all = true; break;
                 case "--amend": amend = true; break;
                 case "--allow-empty": allowEmpty = true; break;
+                case "-q" or "--quiet": quiet = true; break;
+                // Sans effet ici : le message d'un --amend est gardé, et il n'y a pas de hook
+                case "--no-edit" or "--no-verify" or "-n": break;
                 default:
-                    if (args[i].StartsWith("--message=")) messages.Add(args[i]["--message=".Length..]);
+                    if (!args[i].StartsWith("--message=")) return NotSimulated(c, "git commit " + args[i]);
+                    messages.Add(args[i]["--message=".Length..]);
                     break;
             }
         }
         var repo = c.Repo;
+        if (all && paths.Count > 0) return c.Out.Fatal($"paths '{paths[0]} ...' with -a does not make sense");
         if (repo.Index.HasConflicts)
         {
             c.Out.Write(string.Concat(repo.Index.Conflicts.Keys.Select(p => "U\t" + p + "\n")));
@@ -187,6 +197,16 @@ public static partial class GitCli
             return c.Out.Fatal("Exiting because of an unresolved conflict.");
         }
         if (amend && repo.Head is null) return c.Out.Fatal("You have nothing to amend.");
+        // Des mots en plus sont des fichiers à valider seuls ; le plus souvent, un message tapé sans guillemets
+        if (paths.Count > 0)
+        {
+            var unknown = paths.Where(typed => !c.InsideRepository(typed) || c.RepoPath(typed) is var path && path.Length > 0
+                && !repo.Index.Entries.Any(e => e.Path == path || e.Path.StartsWith(path + "/", StringComparison.Ordinal))).ToList();
+            if (unknown.Count == 0)
+                return NotSimulated(c, c.Ws.T($"git commit {paths[0]} (un fichier donné à commit)", $"git commit {paths[0]} (a file given to commit)"));
+            foreach (var typed in unknown) c.Out.Error($"error: pathspec '{typed}' did not match any file(s) known to git\n");
+            return 1;
+        }
 
         if (all)
         {
@@ -259,8 +279,9 @@ public static partial class GitCli
             if (picking.Kind != SequencerKind.Rebase && picking.Todo.Count == 0) repo.Sequencer = null;
         }
 
+        if (quiet) return 0;
         var branch = repo.CurrentBranch ?? "detached HEAD";
-        c.Out.Write($"[{branch}{(root ? " (root-commit)" : "")} {id.Short}] {commit.Subject}\n");
+        c.Out.Write($"[{branch}{(root && !amend ? " (root-commit)" : "")} {id.Short}] {commit.Subject}\n");
         if (amend || picking is { Kind: SequencerKind.CherryPick }) c.Out.Write($" Date: {commitAuthor.LogDate}\n");
         if (parents.Count < 2) c.Out.Write(Summary(repo, parentFiles, repo.Files(id), modes: true));
         return 0;

@@ -223,15 +223,18 @@ public static partial class GitCli
     private static int Fetch(GitContext c)
     {
         var repo = c.Repo;
-        var name = c.Args.FirstOrDefault(a => !a.StartsWith('-'))
+        var args = c.Args.ToList();
+        var prune = args.Remove("--prune") | args.Remove("-p");
+        if (UnknownOption(c, "fetch", args, "--all", "--tags") is { } refused) return refused;
+        var name = args.FirstOrDefault(a => !a.StartsWith('-'))
                    ?? (repo.CurrentBranch is { } b && Upstream(repo, b) is { } up ? up.Remote : "origin");
-        return FetchRemote(c, name, out _);
+        return FetchRemote(c, name, prune, out _);
     }
 
     /// <summary>Récupère les objets et les branches d'un dépôt distant, met à jour les branches de suivi et écrit les lignes de Git.</summary>
-    private static int FetchRemote(GitContext c, string name, out RemoteUrl? url)
+    private static int FetchRemote(GitContext c, string name, bool prune, out (RemoteUrl Url, Repository Repository)? fetched)
     {
-        url = null;
+        fetched = null;
         var repo = c.Repo;
         if (!repo.Config.TryGetValue($"remote.{name}.url", out var address))
         {
@@ -243,10 +246,19 @@ public static partial class GitCli
             c.Out.Error(error!);
             return 128;
         }
-        url = remote.Url;
+        fetched = (remote.Url, remote.Remote);
         repo.Objects.CopyFrom(remote.Remote.Objects);
         var who = c.Identity() ?? Fallback(c);
         var lines = new List<(char Code, string Summary, string Branch, string Local, string Suffix)>();
+        // « --prune » : les branches de suivi dont la branche n'est plus sur la forge disparaissent
+        if (prune)
+            foreach (var tracking in repo.Refs.Keys.Where(k => k.StartsWith($"refs/remotes/{name}/") && k != $"refs/remotes/{name}/HEAD").ToList())
+            {
+                var branch = tracking[$"refs/remotes/{name}/".Length..];
+                if (remote.Remote.Refs.ContainsKey("refs/heads/" + branch)) continue;
+                RemoveTracking(repo, name, branch);
+                lines.Add(('-', "[deleted]", "(none)", $"{name}/{branch}", ""));
+            }
         foreach (var (refName, id) in remote.Remote.Refs.Where(r => r.Key.StartsWith("refs/heads/")))
         {
             var branch = refName["refs/heads/".Length..];
@@ -283,19 +295,36 @@ public static partial class GitCli
         return 0;
     }
 
+    /// <summary>La branche de suivi et son reflog disparaissent, avec refs/remotes/origin/HEAD si elle la désignait.</summary>
+    private static void RemoveTracking(Repository repo, string remote, string branch)
+    {
+        repo.Refs.Remove($"refs/remotes/{remote}/{branch}");
+        repo.Reflogs.Remove($"refs/remotes/{remote}/{branch}");
+        if (!repo.RemoteHeads.TryGetValue(remote, out var head) || head != branch) return;
+        repo.RemoteHeads.Remove(remote);
+        repo.Refs.Remove($"refs/remotes/{remote}/HEAD");
+    }
+
     // ── git push ────────────────────────────────────────────────────────────
 
     private static int Push(GitContext c)
     {
         var repo = c.Repo;
-        var args = c.Args.ToList();
+        var args = SplitFlags(c.Args, "o");
         var setUpstream = args.Remove("-u") | args.Remove("--set-upstream");
-        var force = args.Remove("-f") | args.Remove("--force") | args.Remove("--force-with-lease");
+        var force = args.Remove("-f") | args.Remove("--force");
+        var lease = args.Remove("--force-with-lease");
         var tags = args.Remove("--tags");
+        var delete = args.Remove("-d") | args.Remove("--delete");
+        if (UnknownOption(c, "push", args, "--no-verify") is { } unknown) return unknown;
         var positional = args.Where(a => !a.StartsWith('-')).ToList();
+        if (delete && positional.Count < 2) return c.Out.Fatal("--delete doesn't make sense without any refs");
+        if (delete && positional.Skip(1).Any(p => p.Contains(':') || p.StartsWith('+'))) return c.Out.Fatal("--delete only accepts plain target ref names");
 
         string remoteName;
         List<(string Local, string Remote)> updates = [];
+        var deletions = new List<string>();   // « --delete branche » ou « :branche »
+        var forced = new HashSet<string>();   // « +branche » : celle-là seulement
         if (positional.Count == 0)
         {
             if (repo.CurrentBranch is not { } branch)
@@ -321,11 +350,14 @@ public static partial class GitCli
                     return c.Out.Fatal("You are not currently on a branch.\nTo push the history leading to the current (detached HEAD)\nstate now, use\n\n    git push origin HEAD:<name-of-remote-branch>\n");
                 specs.Add(branch);
             }
-            foreach (var spec in specs)
+            foreach (var typed in specs)
             {
+                var spec = typed.TrimStart('+');
+                if (delete || spec.StartsWith(':') && spec.Length > 1) { deletions.Add(spec.TrimStart(':')); continue; }
                 var parts = spec.Split(':');
                 var local = parts[0] == "HEAD" ? repo.CurrentBranch ?? "HEAD" : parts[0];
                 updates.Add((local, parts.Length > 1 ? parts[1] : local));
+                if (typed.StartsWith('+')) forced.Add(updates[^1].Remote);
             }
         }
 
@@ -361,18 +393,55 @@ public static partial class GitCli
         if (tags)
             foreach (var (full, id) in repo.Refs.Where(r => r.Key.StartsWith("refs/tags/")))
                 if (!refUpdates.Any(u => u.Ref == full)) refUpdates.Add((Short(full), Short(full), full, id));
-        var planned = new List<(string Local, string Target, string Ref, ObjectId? Old, ObjectId New)>();
+        var planned = new List<(string Local, string Target, string Ref, ObjectId? Old, ObjectId? New)>();
         var refused = new List<(string Local, string Target, string Reason)>();
+        // Les suppressions : une seule référence absente de la forge, et rien n'est envoyé (mesuré)
+        var missing = false;
+        foreach (var name in deletions)
+        {
+            var refName = new[] { name, "refs/heads/" + name, "refs/tags/" + name }.FirstOrDefault(n => n.StartsWith("refs/") && remote.Remote.Refs.ContainsKey(n));
+            if (refName is null)
+            {
+                c.Out.Error($"error: unable to delete '{name}': remote ref does not exist\n");
+                missing = true;
+            }
+            else planned.Add(("", Short(refName), refName, remote.Remote.Refs[refName], null));
+        }
+        if (missing)
+        {
+            c.Out.Error($"error: failed to push some refs to '{url.Anonymized}'\n");
+            return 1;
+        }
+        // « --force-with-lease » : forcer, mais seulement si la forge en est là où origin/… la montre. Sinon quelqu'un a
+        // poussé depuis le dernier fetch, et son travail serait effacé (« stale info »)
+        bool Stale(string refName, ObjectId? old)
+        {
+            var seen = refName.StartsWith("refs/heads/") && repo.Refs.TryGetValue($"refs/remotes/{remoteName}/{Short(refName)}", out var s) ? s : (ObjectId?)null;
+            return !Equals(seen, old);
+        }
+        if (lease && !force)
+            foreach (var p in planned.Where(p => Stale(p.Ref, p.Old)).ToList())
+            {
+                planned.Remove(p);
+                refused.Add((p.Local, p.Target, "stale info"));
+            }
         foreach (var (local, target, refName, id) in refUpdates)
         {
             var old = remote.Remote.Refs.TryGetValue(refName, out var o) ? o : (ObjectId?)null;
             if (old is { } same && same.Equals(id)) continue;
-            if (old is not null && !force && refName.StartsWith("refs/tags/"))
+            var mayForce = force || forced.Contains(target);
+            if (lease && !mayForce)
+            {
+                if (Stale(refName, old)) refused.Add((local, target, "stale info"));
+                else planned.Add((local, target, refName, old, id));
+                continue;
+            }
+            if (old is not null && !mayForce && refName.StartsWith("refs/tags/"))
             {
                 refused.Add((local, target, "already exists"));
                 continue;
             }
-            if (old is { } previous && !force && (!repo.Objects.Contains(previous) || !repo.IsAncestor(previous, id)))
+            if (old is { } previous && !mayForce && (!repo.Objects.Contains(previous) || !repo.IsAncestor(previous, id)))
             {
                 refused.Add((local, target, repo.Objects.Contains(previous) ? "non-fast-forward" : "fetch first"));
                 continue;
@@ -386,6 +455,9 @@ public static partial class GitCli
             return 0;
         }
 
+        // Comme receive-pack (receive.denyDeleteCurrent) : la branche par défaut d'un projet ne se supprime pas
+        var current = planned.Where(p => p.New is null && p.Ref == remote.Remote.HeadRef).ToList();
+        planned.RemoveAll(current.Contains);
         // La forge n'applique une mise à jour que si la branche n'a pas bougé depuis la copie : sinon, « fetch first »
         IReadOnlyList<string> raced;
         try
@@ -400,11 +472,32 @@ public static partial class GitCli
         }
         var lines = new StringBuilder();
         var serverMessages = new StringBuilder();
-        var fetchFirst = refused.Any(r => r.Reason == "fetch first");
-        foreach (var (local, target, refName, old, id) in planned)
+        foreach (var p in current)
         {
+            serverMessages.Append(DeleteCurrentRefused(p.Ref));
+            lines.Append($" ! {"[remote rejected]",-17} {p.Target} (deletion of the current branch prohibited)\n");
+        }
+        var fetchFirst = refused.Any(r => r.Reason == "fetch first");
+        foreach (var (local, target, refName, old, sent) in planned)
+        {
+            if (sent is not { } id)
+            {
+                if (raced.Contains(refName))
+                {
+                    lines.Append($" ! {"[remote rejected]",-17} {target} (failed to update ref)\n");
+                    continue;
+                }
+                if (refName.StartsWith("refs/heads/")) RemoveTracking(repo, remoteName, target);
+                lines.Append($" - {"[deleted]",-17} {target}\n");
+                continue;
+            }
             if (raced.Contains(refName))
             {
+                if (lease && !force)
+                {
+                    lines.Append($" ! {"[rejected]",-17} {local} -> {target} (stale info)\n");
+                    continue;
+                }
                 lines.Append($" ! {"[rejected]",-17} {local} -> {target} (fetch first)\n");
                 fetchFirst = true;
                 continue;
@@ -415,6 +508,7 @@ public static partial class GitCli
                 continue;
             }
             repo.UpdateRef($"refs/remotes/{remoteName}/{target}", id, who, "update by push");
+            if (repo.RemoteHeads.TryGetValue(remoteName, out var head) && head == target) repo.Refs[$"refs/remotes/{remoteName}/HEAD"] = id;
             if (old is null)
             {
                 lines.Append($" * {"[new branch]",-17} {local} -> {target}\n");
@@ -425,12 +519,14 @@ public static partial class GitCli
             else lines.Append($" + {$"{old.Value.Short}...{id.Short}",-17} {local} -> {target} (forced update)\n");
         }
         foreach (var (local, target, reason) in refused)
-            lines.Append($" ! {"[rejected]",-17} {local} -> {target} ({reason})\n");
+            lines.Append($" ! {"[rejected]",-17} {(local.Length == 0 ? "" : local + " -> ")}{target} ({reason})\n");
 
         c.Out.Error(serverMessages + $"To {url.Anonymized}\n" + lines);
-        if (refused.Count > 0 || raced.Count > 0)
+        if (refused.Count > 0 || raced.Count > 0 || current.Count > 0)
         {
             c.Out.Error($"error: failed to push some refs to '{url.Anonymized}'\n");
+            // Un bail périmé ou une suppression refusée n'ont pas d'aide de Git (mesuré)
+            if (!fetchFirst && refused.All(r => r.Reason == "stale info")) return 1;
             c.Hint(refused.All(r => r.Reason == "already exists") && raced.Count == 0
                 ? "Updates were rejected because the tag already exists in the remote."
                 : fetchFirst
@@ -440,6 +536,17 @@ public static partial class GitCli
         }
         if (setUpstream) SetUpstreams(c, remoteName, updates);
         return 0;
+    }
+
+    /// <summary>Ce que répond le serveur Git à la suppression de la branche par défaut (mesuré sur un dépôt nu).</summary>
+    private static string DeleteCurrentRefused(string refName)
+    {
+        const string end = "        \n";
+        var error = Ansi.Paint(Ansi.BoldRed, "error");
+        return $"remote: {error}: By default, deleting the current branch is denied, because the next{end}remote: 'git clone' won't result in any file checked out, causing confusion.{end}" +
+               $"remote: \nremote: You can set 'receive.denyDeleteCurrent' configuration variable to{end}remote: 'warn' or 'ignore' in the remote repository to allow deleting the{end}" +
+               $"remote: current branch, with or without a warning message.{end}remote: \nremote: To squelch this message, you can set it to 'refuse'.{end}" +
+               $"remote: {error}: refusing to delete the current branch: {refName}{end}";
     }
 
     private static void SetUpstreams(GitContext c, string remote, List<(string Local, string Remote)> updates)
@@ -462,9 +569,10 @@ public static partial class GitCli
         var ffOnly = args.Remove("--ff-only");
         if (args.Remove("--rebase") || args.Remove("-r"))
         {
-            c.Out.Error("SMAG-X : « git pull --rebase » n'est pas encore reproduite par le simulateur.\n");
-            return 1;
+            return NotSimulated(c, "git pull --rebase");
         }
+        var prune = args.Remove("--prune") | args.Remove("-p");
+        if (UnknownOption(c, "pull", args, "--no-edit", "--ff") is { } unknown) return unknown;
         if (repo.CurrentBranch is not { } branch)
             return c.Out.Fatal("You are not currently on a branch.\nPlease specify which branch you want to merge with.\nSee git-pull(1) for details.\n\n    git pull <remote> <branch>\n");
         var positional = args.Where(a => !a.StartsWith('-')).ToList();
@@ -486,10 +594,21 @@ public static partial class GitCli
             return 1;
         }
 
-        var fetched = FetchRemote(c, remoteName, out var url);
-        if (fetched != 0) return fetched;
-        if (!repo.Refs.TryGetValue(trackingRef, out var theirs))
-            return c.Out.Fatal($"couldn't find remote ref {trackingRef["refs/remotes/".Length..][(remoteName.Length + 1)..]}");
+        var code = FetchRemote(c, remoteName, prune, out var fetched);
+        if (code != 0) return code;
+        var url = fetched?.Url;
+        var remoteBranch = trackingRef["refs/remotes/".Length..][(remoteName.Length + 1)..];
+        // La branche n'est plus sur la forge (supprimée) : origin/… peut la montrer encore, mais il n'y a rien à fusionner
+        if (fetched is { } from && !from.Repository.Refs.ContainsKey("refs/heads/" + remoteBranch) && positional.Count < 2)
+        {
+            c.Out.Error($"Your configuration specifies to merge with the ref 'refs/heads/{remoteBranch}'\nfrom the remote, but no such ref was fetched.\n");
+            return 1;
+        }
+        if (fetched?.Repository.Refs.ContainsKey("refs/heads/" + remoteBranch) != true || !repo.Refs.TryGetValue(trackingRef, out var theirs))
+        {
+            c.Out.Error($"fatal: couldn't find remote ref {remoteBranch}\n");
+            return 1;
+        }
         var head = repo.Head;
         if (head is { } h && repo.IsAncestor(theirs, h))
         {
@@ -511,7 +630,8 @@ public static partial class GitCli
         }
         if (diverged && mode is "true")
         {
-            c.Out.Error("SMAG-X : « git pull » avec rebase n'est pas encore reproduite par le simulateur.\n");
+            c.Out.Error(c.Ws.T("SMAG-X : « git pull » avec rebase (pull.rebase true) n'est pas reproduite par le simulateur : les commits de la forge sont récupérés, votre branche n'a pas bougé.\n",
+                "SMAG-X: \"git pull\" with rebase (pull.rebase true) is not reproduced by the simulator: the forge's commits are fetched, your branch did not move.\n"));
             return 1;
         }
         // Comme « git merge FETCH_HEAD » : le marqueur de conflit porte l'identifiant du commit récupéré

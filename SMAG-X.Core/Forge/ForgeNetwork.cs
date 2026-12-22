@@ -13,7 +13,8 @@ namespace SMAGX.Forge;
 /// <summary>Un objet Git en transit : identifiant, type et contenu brut (base64).</summary>
 public sealed record WireObject(string Id, string Type, string Data);
 
-public sealed record WireUpdate(string Ref, string? Old, string New);
+/// <summary>New absent : la branche est à supprimer.</summary>
+public sealed record WireUpdate(string Ref, string? Old, string? New);
 
 public sealed record WireBranch(string Name, string Short);
 
@@ -354,7 +355,7 @@ public sealed class ForgeServer(IReadOnlyList<Forge> forges, string code) : IDis
             case "push":
                 var objects = new ObjectStore();
                 Wire.Load(objects, request.Objects ?? []);
-                var updates = (request.Updates ?? []).Select(u => new RefUpdate(u.Ref, u.Old is null ? null : ObjectId.Parse(u.Old), ObjectId.Parse(u.New))).ToList();
+                var updates = (request.Updates ?? []).Select(u => new RefUpdate(u.Ref, u.Old is null ? null : ObjectId.Parse(u.Old), u.New is null ? null : ObjectId.Parse(u.New))).ToList();
                 return new ForgeResponse { Ok = true, Rejected = forge.Push(request.Project ?? "", objects, updates).ToList() };
             default:
                 return new ForgeResponse { Error = "op" };
@@ -469,7 +470,7 @@ public sealed class RemoteForge(string address, int port, string code, string ho
         Call(new ForgeRequest
         {
             Op = "push", Project = project, Objects = Wire.Objects(objects),
-            Updates = updates.Select(u => new WireUpdate(u.Ref, u.Old?.Hex, u.New.Hex)).ToList()
+            Updates = updates.Select(u => new WireUpdate(u.Ref, u.Old?.Hex, u.New?.Hex)).ToList()
         }).Rejected ?? [];
 
     public IReadOnlyList<ProjectInfo> Projects() =>

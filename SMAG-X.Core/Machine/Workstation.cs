@@ -32,6 +32,11 @@ public sealed class Workstation
 
     /// <summary>Le nom complet et l'adresse du compte de l'élève (pas ceux de Git : il les lui donne avec git config).</summary>
     public string? FullName { get; init; }
+
+    /// <summary>L'interface est-elle en français ? Les messages de SMAG-X lui-même (jamais ceux de Git) suivent cette langue.</summary>
+    public Func<bool> French { get; set; } = () => true;
+
+    public string T(string fr, string en) => French() ? fr : en;
     public string? Email { get; init; }
 
     /// <summary>Le dossier courant, en chemin absolu (« /home/alice/projet »).</summary>

@@ -1,0 +1,82 @@
+# Supprimer une branche de la forge, forcer un push avec bail, commit d'un seul fichier, message sans guillemets
+forge classe/projet
+$ git config --global user.name "Alice Martin"
+$ git config --global user.email alice@lycee.example
+$ git init -b main
+$ git remote add origin git@gitlab.example:classe/projet.git
+write index.html <h1>Accueil</h1>\n
+$ git add index.html
+$ git commit -m "Accueil"
+$ git push -u origin main
+$ git branch essai
+$ git branch tarifs
+$ git branch menu
+$ git tag v1
+$ git push origin essai tarifs menu
+$ git push origin v1
+$ git branch -a
+$ git push origin --delete essai
+$ git branch -a
+$ git push origin --delete essai
+$ git push --delete origin tarifs v1
+$ git push origin :menu
+$ git push origin :absente
+$ git push --delete
+$ git push --delete origin
+$ git push --delete origin main:main
+$ git push origin --delete tarifs main
+$ git branch -a
+$ git push -d origin main
+# Bob pousse pendant qu'Alice réécrit son dernier commit
+@bob
+$ git config --global user.name "Bob Durand"
+$ git config --global user.email bob@lycee.example
+$ cd ..
+$ git clone git@gitlab.example:classe/projet.git
+$ cd projet
+write contact.html <p>Contact</p>\n
+$ git add contact.html
+$ git commit -m "Contact"
+$ git push
+@alice
+$ git commit --amend -m "Page d'accueil"
+$ git push
+$ git push --force-with-lease
+$ git push --force-with-lease origin main
+$ git fetch
+$ git push --force-with-lease
+$ git push --force-with-lease
+$ git commit --amend -m "Accueil du site"
+$ git push origin +main
+$ git push --force-with-lease origin main:neuve
+# Un message sans guillemets : les mots suivants sont pris pour des fichiers
+append index.html <p>Suite</p>\n
+$ git commit -m Suite de la page
+$ git commit -m
+$ git commit -am "Suite"
+$ git commit --amend --no-edit
+$ git log --oneline
+append index.html <p>Fin</p>\n
+$ git commit -am La fin
+$ git commit index.html absent.html -m "Fin"
+$ git commit --amend -m
+$ git commit --message
+# Une branche supprimée sur la forge reste chez Bob tant qu'il n'élague pas
+@bob
+$ git fetch
+$ git switch neuve
+$ git branch -vv
+@alice
+$ git push origin --delete neuve
+@bob
+$ git fetch
+$ git status
+$ git branch -a
+$ git pull
+$ git pull origin neuve
+$ git fetch --prune
+$ git status
+$ git branch -vv
+$ git branch -a
+$ git fetch -p
+$ git push

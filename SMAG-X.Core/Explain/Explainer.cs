@@ -13,6 +13,11 @@ public static partial class Explainer
     public static string? Explain(Workstation ws, string line, CommandResult result, string culture)
     {
         string T(string fr, string en) => culture.StartsWith("fr") ? fr : en;
+        // « a && b » : ce que vient de faire la dernière commande lancée
+        if (result.Last is { } last) return Explain(ws, last.Line, last.Result, culture);
+        if (result.Err.StartsWith("SMAG-X"))
+            return T("SMAG-X ne sait pas faire cela : il le dit plutôt que de faire autre chose. Sur un vrai poste, cette commande marcherait.",
+                "SMAG-X cannot do this: it says so rather than doing something else. On a real workstation, this command would work.");
         List<string> words;
         try { words = Shell.Tokenize(line); }
         catch (FormatException) { return T("Un guillemet n'est pas refermé : la commande n'a pas été lancée.", "A quote is not closed: the command did not run."); }
@@ -50,6 +55,9 @@ public static partial class Explainer
         if (ConnectionProblem(err, T) is { } connection) return connection;
         if (command is "diff" or "show" or "tag" or "reflog" or "revert" or "cherry-pick" or "rebase" or "stash")
             return ExplainHistory(command, args, result, T);
+        if (command == "commit" && (err.Contains("did not match any file") || err.Contains("with -a does not make sense")))
+            return T("Git prend les mots en trop pour des noms de fichiers. Un message de plusieurs mots se met entre guillemets : git commit -m \"Mon message\". Rien n'a été validé.",
+                "Git takes the extra words for file names. A message of several words goes in quotes: git commit -m \"My message\". Nothing was committed.");
         if (err.Contains("did not match any file"))
             return T("Aucun fichier ne correspond à ce nom : vérifiez-le avec « ls » ou « git status ».",
                 "No file matches this name: check it with \"ls\" or \"git status\".");
@@ -186,6 +194,15 @@ public static partial class Explainer
                     : T("Le projet de la forge est copié sur le poste, avec tout son historique. « origin » désigne la forge, et votre branche suit la sienne (origin/…).",
                         "The forge project is copied to the workstation, with its whole history. \"origin\" points to the forge, and your branch follows its own (origin/…)."));
             case "push":
+                if (err.Contains("(stale info)"))
+                    return T("Refusé, et c'est le but de --force-with-lease : la forge a changé depuis votre dernier « git fetch ». Forcer effacerait le travail d'un camarade. Faites « git fetch », regardez ce qui est arrivé (git log origin/…), puis décidez.",
+                        "Rejected, and that is the point of --force-with-lease: the forge changed since your last \"git fetch\". Forcing would erase a classmate's work. Run \"git fetch\", look at what arrived (git log origin/…), then decide.");
+                if (err.Contains("deletion of the current branch prohibited"))
+                    return T("Refusé : c'est la branche par défaut du projet, celle que reçoit un « git clone ». La forge la protège.",
+                        "Rejected: this is the project's default branch, the one a \"git clone\" gets. The forge protects it.");
+                if (err.Contains("remote ref does not exist"))
+                    return T("Cette branche n'est pas sur la forge : elle n'a jamais été poussée, ou elle est déjà supprimée. « git fetch --prune » retire les origin/… qui n'existent plus.",
+                        "This branch is not on the forge: it was never pushed, or it is already deleted. \"git fetch --prune\" removes the origin/… that no longer exist.");
                 if (err.Contains("(fetch first)"))
                     return T("Refusé : la forge a des commits que vous n'avez pas (un camarade a poussé avant vous). Récupérez-les avec « git pull », puis poussez de nouveau.",
                         "Rejected: the forge has commits you do not have (a classmate pushed before you). Get them with \"git pull\", then push again.");
@@ -198,6 +215,12 @@ public static partial class Explainer
                         "Rejected: this tag already exists on the forge and points to another commit. A published tag must not move: choose another name.");
                 return FirstVisit(err, T) + (err.Contains("Everything up-to-date")
                     ? T("Rien à envoyer : la forge a déjà tous vos commits.", "Nothing to send: the forge already has all your commits.")
+                    : err.Contains("[deleted]")
+                        ? T("La branche (ou l'étiquette) est supprimée de la forge. Votre branche locale reste (« git branch -d » la supprime), et vos camarades gardent leur origin/… jusqu'à « git fetch --prune ».",
+                            "The branch (or tag) is deleted from the forge. Your local branch stays (\"git branch -d\" deletes it), and your classmates keep their origin/… until \"git fetch --prune\".")
+                    : err.Contains("(forced update)")
+                        ? T("La branche de la forge est remplacée par la vôtre : les commits qu'elle seule avait n'y sont plus. Prévenez vos camarades. « --force-with-lease » est plus sûr que « --force » : il refuse si quelqu'un a poussé entre-temps.",
+                            "The forge's branch is replaced with yours: the commits only it had are gone from it. Tell your classmates. \"--force-with-lease\" is safer than \"--force\": it refuses if someone pushed in the meantime.")
                     : err.Contains("[new tag]") && !err.Contains("[new branch]")
                         ? T("L'étiquette est publiée sur la forge : vos camarades la reçoivent avec « git fetch » (ou en clonant).",
                             "The tag is published on the forge: your classmates get it with \"git fetch\" (or by cloning).")
@@ -207,9 +230,15 @@ public static partial class Explainer
                         : T("Vos nouveaux commits sont sur la forge ; origin/… a avancé avec eux.", "Your new commits are on the forge; origin/… moved forward with them."));
             case "fetch":
                 if (result.ExitCode != 0) return null;
+                if (err.Contains("[deleted]"))
+                    return T("Les origin/… dont la branche n'existe plus sur la forge sont retirées. Vos branches locales restent : « git branch -d » les supprime.",
+                        "The origin/… whose branch no longer exists on the forge are removed. Your local branches stay: \"git branch -d\" deletes them.");
                 return FirstVisit(err, T) + T("Les commits de la forge sont téléchargés dans origin/… ; vos branches et vos fichiers ne changent pas. « git merge » ou « git pull » les réunira.",
                     "The forge's commits are downloaded into origin/…; your branches and files do not change. \"git merge\" or \"git pull\" will join them.");
             case "pull":
+                if (err.Contains("no such ref was fetched") || err.Contains("couldn't find remote ref"))
+                    return T("La branche à récupérer n'est plus sur la forge : elle a sans doute été supprimée après sa fusion. Revenez sur main (git switch main), puis « git pull ».",
+                        "The branch to get is no longer on the forge: it was probably deleted after being merged. Go back to main (git switch main), then \"git pull\".");
                 if (err.Contains("divergent branches"))
                     return T("Votre branche et celle de la forge ont chacune des commits que l'autre n'a pas : Git demande comment les réunir. « git pull --no-rebase » les fusionne (avec un commit de fusion) ; « git config --global pull.rebase false » en fait le choix par défaut.",
                         "Your branch and the forge's each have commits the other lacks: Git asks how to join them. \"git pull --no-rebase\" merges them (with a merge commit); \"git config --global pull.rebase false\" makes it the default choice.");

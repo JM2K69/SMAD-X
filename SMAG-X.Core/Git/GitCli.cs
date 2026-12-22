@@ -118,17 +118,26 @@ public static partial class GitCli
             "push" => Push(ctx),
             "pull" => Pull(ctx),
             "version" => Version(r),
-            _ => NotSimulated(command, r)
+            _ => NotSimulated(ctx, "git " + command)
         };
         return r.ExitCode;
     }
 
-    /// <summary>Une vraie commande de Git que le simulateur ne reproduit pas (encore) : il le dit, en français.</summary>
-    private static int NotSimulated(string command, CommandResult r)
+    /// <summary>Une vraie commande de Git que le simulateur ne reproduit pas (encore) : il le dit, dans la langue de l'élève.</summary>
+    private static int NotSimulated(GitContext c, string command)
     {
-        r.Error($"SMAG-X : « git {command} » n'est pas reproduite par le simulateur.\n");
+        c.Out.Error(c.Ws.T($"SMAG-X : « {command} » n'est pas reproduite par le simulateur. Rien n'a changé.\n",
+                           $"SMAG-X: \"{command}\" is not reproduced by the simulator. Nothing changed.\n"));
         return 1;
     }
+
+    /// <summary>
+    /// Une option que la commande simulée ne connaît pas : la passer sous silence ferait autre chose que ce que l'élève a
+    /// demandé, sans le dire. Rend le code de retour, ou null si toutes sont connues (<paramref name="accepted"/>).
+    /// </summary>
+    private static int? UnknownOption(GitContext c, string command, List<string> args, params string[] accepted) =>
+        args.TakeWhile(a => a != "--").FirstOrDefault(a => a.Length > 1 && a.StartsWith('-') && !accepted.Contains(a)) is { } option
+            ? NotSimulated(c, $"git {command} {option}") : null;
 
     private const string Usage = "usage: git [-v | --version] [-h | --help] [-C <path>] [-c <name>=<value>]\n           <command> [<args>]\n";
 

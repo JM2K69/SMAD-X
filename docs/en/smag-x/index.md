@@ -31,9 +31,12 @@ The **terminal** fills the bottom of the window, across the whole width of the w
 
 | Family | Commands |
 |---|---|
-| Git | `init`, `config`, `status`, `add`, `commit` (`-m`, `-a`, `--amend`), `log` (`--oneline`, `--graph`, `--all`, `-p`, `--stat`, `v1.0..main`), `diff` (`--staged`, `--stat`, `--name-only`, `--name-status`, two versions, `a..b`, `a...b`), `show` (a commit, a tag, `commit:file`, `--stat`), `branch`, `switch`, `checkout`, `merge` (fast-forward, three-way merge, conflicts, `--abort`), `restore`, `reset`, `rm`, `tag` (lightweight, annotated with `-a -m`, `-l`, `-n`, `-d`, `-f`), `stash` (`push`, `-m`, `-u`, `list`, `show -p`, `pop`, `apply`, `drop`, `clear`), `revert`, `cherry-pick`, `rebase` (`--continue`, `--skip`, `--abort`), `reflog`, `remote`, `clone`, `fetch`, `pull`, `push` (`--tags`) |
+| Git | `init`, `config`, `status`, `add`, `commit` (`-m`, `-a`, `--amend`, `--no-edit`), `log` (`--oneline`, `--graph`, `--all`, `-p`, `--stat`, `v1.0..main`), `diff` (`--staged`, `--stat`, `--name-only`, `--name-status`, two versions, `a..b`, `a...b`), `show` (a commit, a tag, `commit:file`, `--stat`), `branch`, `switch`, `checkout`, `merge` (fast-forward, three-way merge, conflicts, `--abort`), `restore`, `reset`, `rm`, `tag` (lightweight, annotated with `-a -m`, `-l`, `-n`, `-d`, `-f`), `stash` (`push`, `-m`, `-u`, `list`, `show -p`, `pop`, `apply`, `drop`, `clear`), `revert`, `cherry-pick`, `rebase` (`--continue`, `--skip`, `--abort`), `reflog`, `remote`, `clone`, `fetch` (`--prune`), `pull`, `push` (`-u`, `--tags`, `--delete`, `--force`, `--force-with-lease`) |
 | SSH | `ssh-keygen`, `ssh -T` |
 | Workstation | `cd`, `pwd`, `ls`, `cat`, `mkdir`, `touch`, `rm`, `cp` (`-r` for a folder), `mv`, `echo` (and `>`, `>>`), `clear` |
+| Chaining | `a && b` (b only if a succeeds), `a \|\| b` (b only if a fails), `a ; b` (b in every case), like bash; the explanation is about the last command run |
+
+**What SMAG-X does not reproduce, it says.** An option of `git commit`, `push`, `pull`, `fetch` or `rebase` it does not know (`git rebase -i`, `git rebase --onto`, `git commit file`…), a pipe `|` or an `&` is never silently ignored: the command does not run, and the terminal answers "SMAG-X: "git rebase -i" is not reproduced by the simulator". The other messages are those of Git; that one, starting with SMAG-X, comes from the simulator.
 
 A typo gets the real Git's answer ("*The most similar command is* …"). An unknown command answers like bash (`ll: command not found`, as on Debian, where this alias is not active).
 
@@ -109,6 +112,12 @@ The window stays open alongside and is read again after each command. It shows w
 
 *Screenshot: the recipe book on the forge, with the branch Bob just sent.*
 
+**Deleting a branch of the forge.** `git push origin --delete menu` (or `git push origin :menu`) deletes it on the forge, with its tracking branch `origin/menu`; the local branch stays. At the classmates' stations, `origin/menu` is still shown until `git fetch --prune`; a local branch that followed it is then marked `gone` by `git branch -vv`. The project's default branch cannot be deleted (`remote rejected`).
+
+**Forcing a push.** `git push --force` replaces the forge's branch with yours, even if a classmate pushed in the meantime: their work disappears from the branch. `git push --force-with-lease` only forces if the forge is still where `origin/…` shows it; otherwise it refuses (`stale info`), and you must first `git fetch` to see what arrived.
+
+**A message without quotes.** In `git commit -m Contact page draft`, the message is `Contact`; Git takes `page` and `draft` for files and refuses (`pathspec 'page' did not match any file(s) known to git`). A message of several words goes in quotes.
+
 **Deleting a tracked branch.** `git branch -d` refuses to delete a branch whose commits would be lost (`error: the branch '…' is not fully merged`); `git branch -D` deletes it anyway. A tracked branch, sent with `git push -u`, is not compared with HEAD but with its remote branch (`origin/…`), as in the real Git:
 
 - a branch sent to the forge but not merged is deleted, with a warning (`deleting branch '…' that has been merged to 'refs/remotes/origin/…', but not yet merged to HEAD`): its commits stay on the forge;
@@ -158,7 +167,7 @@ SMAG-X's engine is not written "from memory": command scenarios are replayed on 
 
 | Real system | What is compared | Tool |
 |---|---|---|
-| Git 2.56.1 | 15 scenarios, 729 commands: repository, branches, undoing, errors and typos, detached HEAD, merges and conflicts, folders, pair work on a remote repository, renames, differences (`diff`, `show`, `log -p`), tags, `revert` and `reflog`, `stash`, `rebase` and `cherry-pick`, the `log --graph` graph and deleting tracked branches | `tools/SmagxGitCheck` |
+| Git 2.56.1 | 16 scenarios, 797 commands: repository, branches, branches deleted from the forge and forced pushes, undoing, errors and typos, detached HEAD, merges and conflicts, folders, pair work on a remote repository, renames, differences (`diff`, `show`, `log -p`), tags, `revert` and `reflog`, `stash`, `rebase` and `cherry-pick`, the `log --graph` graph and deleting tracked branches | `tools/SmagxGitCheck` |
 | OpenSSH 10.3 (`ssh-keygen`, `ssh`) | the questions and messages, a key's fingerprint and drawing, reading real OpenSSH private keys | measurements frozen in `SMAG-X.Tests/Fidelity/ssh` |
 | bash and GNU coreutils 9.7 | 98 workstation commands, 47 of them `cp` and `mv`, and the `echo` redirections: messages, options, exit codes and resulting files | `tools/SmagxShellCheck` |
 

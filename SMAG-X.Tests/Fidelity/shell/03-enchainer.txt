@@ -1,0 +1,18 @@
+# Plusieurs commandes sur une ligne : && (si la première réussit), || (si elle échoue), ; (toujours)
+mkdir site
+write site/a.txt un\n
+$ cd site && ls
+$ cat absent.txt && echo jamais
+$ cat absent.txt || echo secours
+$ cat absent.txt ; echo toujours
+$ echo un && echo deux || echo trois
+$ cat absent.txt && echo un || echo deux
+$ echo un || echo deux && echo trois
+$ cat absent.txt || cat rien.txt
+$ echo un; echo deux;
+$ echo "a && b ; c | d"
+$ echo 'a || b' && echo c\&\&d
+$ echo un&&echo deux
+$ mkdir css && echo "body {}" > css/style.css && cat css/style.css
+$ echo un > b.txt ; echo deux >> b.txt ; cat b.txt
+$ cat a.txt && cat absent.txt

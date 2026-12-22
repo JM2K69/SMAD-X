@@ -17,8 +17,7 @@ public static partial class GitCli
         if (args.FirstOrDefault() == "show") args.RemoveAt(0);
         else if (args.FirstOrDefault() is { } sub && !sub.StartsWith('-') && sub is "expire" or "delete" or "exists" or "list" or "drop")
         {
-            c.Out.Error($"SMAG-X : « git reflog {sub} » n'est pas reproduite par le simulateur.\n");
-            return 1;
+            return NotSimulated(c, $"git reflog {sub}");
         }
         int? limit = null;
         var names = new List<string>();

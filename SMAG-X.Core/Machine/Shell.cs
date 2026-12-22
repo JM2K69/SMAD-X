@@ -10,6 +10,17 @@ public sealed class CommandResult
 
     public int ExitCode { get; set; }
 
+    /// <summary>Pour une ligne à plusieurs commandes (« a && b », « a ; b ») : la dernière lancée et son résultat.</summary>
+    public (string Line, CommandResult Result)? Last { get; private set; }
+
+    /// <summary>La suite d'une ligne à plusieurs commandes : sa sortie s'ajoute, son code devient celui de la ligne.</summary>
+    public void Append(string line, CommandResult next)
+    {
+        _chunks.AddRange(next._chunks);
+        ExitCode = next.ExitCode;
+        Last = (line, next);
+    }
+
     public IReadOnlyList<(bool Error, string Text)> Chunks => _chunks;
 
     public string Out => string.Concat(_chunks.Where(c => !c.Error).Select(c => c.Text));
@@ -46,7 +57,91 @@ public sealed class Shell(Workstation ws)
         return $"{Workstation.User}@{Workstation.Host}:{dir}{branch}$ ";
     }
 
+    /// <summary>
+    /// Lance la ligne : une commande, ou plusieurs séparées par « && » (la suite si la commande a réussi), « || » (si elle a
+    /// échoué) ou « ; » (dans tous les cas), comme bash. Le tube « | » et l'arrière-plan « & » ne sont pas simulés : la ligne
+    /// n'est pas lancée, et le terminal le dit.
+    /// </summary>
     public CommandResult Run(string line)
+    {
+        var result = new CommandResult();
+        try
+        {
+            Tokenize(line);   // un guillemet non refermé : rien n'est lancé
+        }
+        catch (FormatException e)
+        {
+            result.Error($"bash: {e.Message}\n");
+            result.ExitCode = 2;
+            return result;
+        }
+        var commands = SplitCommands(line);
+        if (commands.FirstOrDefault(c => c.Operator is "|" or "&").Operator is { } notSimulated)
+        {
+            result.Error(Workstation.T($"SMAG-X : « {notSimulated} » n'est pas reproduit par ce terminal. Rien n'a été lancé : tapez une commande à la fois, ou séparez-les par « && ».\n",
+                                       $"SMAG-X: \"{notSimulated}\" is not reproduced by this terminal. Nothing ran: type one command at a time, or separate them with \"&&\".\n"));
+            result.ExitCode = 1;
+            return result;
+        }
+        // Une commande vide : seule la dernière peut l'être, et seulement après « ; »
+        for (var i = 0; i < commands.Count && commands.Count > 1; i++)
+        {
+            if (commands[i].Operator != ";;" && !string.IsNullOrWhiteSpace(commands[i].Text) || i == commands.Count - 1 && commands[i - 1].Operator == ";") continue;
+            result.Error(i == commands.Count - 1 ? "bash: syntax error: unexpected end of file\n" : $"bash: syntax error near unexpected token `{commands[i].Operator}'\n");
+            result.ExitCode = 2;
+            return result;
+        }
+        if (commands.Count == 1) return RunOne(line);
+
+        var ask = Workstation.Ask;
+        try
+        {
+            // Une question (known_hosts, phrase secrète, écraser…) s'affiche sous ce que la ligne a déjà écrit
+            if (ask is not null) Workstation.Ask = (display, secret) => ask(result.Display + display, secret);
+            string? before = null;
+            foreach (var (text, op) in commands)
+            {
+                var skip = before == "&&" && result.ExitCode != 0 || before == "||" && result.ExitCode == 0;
+                if (!skip && !string.IsNullOrWhiteSpace(text)) result.Append(text.Trim(), RunOne(text.Trim()));
+                before = op;
+            }
+        }
+        finally
+        {
+            Workstation.Ask = ask;
+        }
+        return result;
+    }
+
+    /// <summary>
+    /// Les commandes de la ligne, chacune avec l'opérateur qui la suit (« && », « || », « ; », « | », « & », ou null à la
+    /// fin) ; entre guillemets ou après « \ », ces caractères font partie du texte.
+    /// </summary>
+    internal static List<(string Text, string? Operator)> SplitCommands(string line)
+    {
+        var commands = new List<(string, string?)>();
+        var start = 0;
+        var quote = '\0';
+        for (var i = 0; i < line.Length; i++)
+        {
+            var c = line[i];
+            if (quote == '\'') { if (c == '\'') quote = '\0'; continue; }
+            if (c == '\\') { i++; continue; }
+            if (quote == '"') { if (c == '"') quote = '\0'; continue; }
+            if (c is '"' or '\'') { quote = c; continue; }
+            if (c is not ('&' or '|' or ';')) continue;
+            // « 2>&1 », « &> » : une redirection, pas un opérateur
+            if (c == '&' && (i > 0 && line[i - 1] == '>' || i + 1 < line.Length && line[i + 1] == '>')) continue;
+            var op = i + 1 < line.Length && line[i + 1] == c ? new string(c, 2) : c.ToString();
+            commands.Add((line[start..i], op));
+            i += op.Length - 1;
+            start = i + 1;
+        }
+        commands.Add((line[start..], null));
+        return commands;
+    }
+
+    private CommandResult RunOne(string line)
     {
         var result = new CommandResult();
         List<string> args;

@@ -76,7 +76,7 @@ Chaque moteur a été confronté à la réalité : on reproduit la situation sur
 | SMAR-X | l'**Explorateur de Windows 11** | l'onglet Sécurité : 96 vues de comptes, 103 entrées de la fenêtre Avancé, 8 séquences de cases cochées |
 | SMAR-X | l'**icacls** de Windows 11 | l'affichage des droits, pour les 16 383 combinaisons des droits spéciaux et les drapeaux d'héritage (voir [Comment icacls écrit les droits](smar-x/regles-windows.md#comment-icacls-ecrit-les-droits)) |
 | SMAR-X | **Windows 11** (Windows PowerShell 5.1 et PowerShell 7, module WindowsAccessControl) et **Debian 13** | les 50 commandes de l'[aide-mémoire](smar-x/index.md#laide-memoire), rejouées telles qu'elles sont écrites ; chaque commande WindowsAccessControl laisse les mêmes ACE que son équivalent `icacls` |
-| SMAG-X | **Git** 2.56.1 | 729 commandes de 15 scénarios : même sortie au caractère près, couleurs comprises, mêmes codes de retour, mêmes identifiants de commit (voir [Fidèle au vrai Git](smag-x/index.md#fidele-au-vrai-git)) |
+| SMAG-X | **Git** 2.56.1 | 797 commandes de 16 scénarios : même sortie au caractère près, couleurs comprises, mêmes codes de retour, mêmes identifiants de commit (voir [Fidèle au vrai Git](smag-x/index.md#fidele-au-vrai-git)) |
 | SMAG-X | **OpenSSH** 10.3 | les messages de `ssh` et `ssh-keygen`, l'empreinte et le dessin d'une clé |
 | SMAG-X | **GNU coreutils** 9.7 | 98 commandes du poste, dont 47 `cp` et `mv` |
 

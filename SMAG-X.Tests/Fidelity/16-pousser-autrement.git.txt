@@ -1,0 +1,285 @@
+$ git config --global user.name "Alice Martin"
+= 0
+$ git config --global user.email alice@lycee.example
+= 0
+$ git init -b main
+1 Initialized empty Git repository in /home/alice/projet/.git/
+= 0
+$ git remote add origin git@gitlab.example:classe/projet.git
+= 0
+$ git add index.html
+= 0
+$ git commit -m "Accueil"
+1 [main (root-commit) 60fd87e] Accueil
+1  1 file changed, 1 insertion(+)
+1  create mode 100644 index.html
+= 0
+$ git push -u origin main
+1 branch 'main' set up to track 'origin/main'.
+2 To gitlab.example:classe/projet.git
+2  * [new branch]      main -> main
+= 0
+$ git branch essai
+= 0
+$ git branch tarifs
+= 0
+$ git branch menu
+= 0
+$ git tag v1
+= 0
+$ git push origin essai tarifs menu
+2 To gitlab.example:classe/projet.git
+2  * [new branch]      essai -> essai
+2  * [new branch]      tarifs -> tarifs
+2  * [new branch]      menu -> menu
+= 0
+$ git push origin v1
+2 To gitlab.example:classe/projet.git
+2  * [new tag]         v1 -> v1
+= 0
+$ git branch -a
+1   essai\e[m
+1 * \e[32mmain\e[m
+1   menu\e[m
+1   tarifs\e[m
+1   \e[31mremotes/origin/essai\e[m
+1   \e[31mremotes/origin/main\e[m
+1   \e[31mremotes/origin/menu\e[m
+1   \e[31mremotes/origin/tarifs\e[m
+= 0
+$ git push origin --delete essai
+2 To gitlab.example:classe/projet.git
+2  - [deleted]         essai
+= 0
+$ git branch -a
+1   essai\e[m
+1 * \e[32mmain\e[m
+1   menu\e[m
+1   tarifs\e[m
+1   \e[31mremotes/origin/main\e[m
+1   \e[31mremotes/origin/menu\e[m
+1   \e[31mremotes/origin/tarifs\e[m
+= 0
+$ git push origin --delete essai
+2 error: unable to delete 'essai': remote ref does not exist
+2 error: failed to push some refs to 'gitlab.example:classe/projet.git'
+= 1
+$ git push --delete origin tarifs v1
+2 To gitlab.example:classe/projet.git
+2  - [deleted]         tarifs
+2  - [deleted]         v1
+= 0
+$ git push origin :menu
+2 To gitlab.example:classe/projet.git
+2  - [deleted]         menu
+= 0
+$ git push origin :absente
+2 error: unable to delete 'absente': remote ref does not exist
+2 error: failed to push some refs to 'gitlab.example:classe/projet.git'
+= 1
+$ git push --delete
+2 fatal: --delete doesn't make sense without any refs
+= 128
+$ git push --delete origin
+2 fatal: --delete doesn't make sense without any refs
+= 128
+$ git push --delete origin main:main
+2 fatal: --delete only accepts plain target ref names
+= 128
+$ git push origin --delete tarifs main
+2 error: unable to delete 'tarifs': remote ref does not exist
+2 error: failed to push some refs to 'gitlab.example:classe/projet.git'
+= 1
+$ git branch -a
+1   essai\e[m
+1 * \e[32mmain\e[m
+1   menu\e[m
+1   tarifs\e[m
+1   \e[31mremotes/origin/main\e[m
+= 0
+$ git push -d origin main
+2 remote: \e[1;31merror\e[m: By default, deleting the current branch is denied, because the next        
+2 remote: 'git clone' won't result in any file checked out, causing confusion.        
+2 remote: 
+2 remote: You can set 'receive.denyDeleteCurrent' configuration variable to        
+2 remote: 'warn' or 'ignore' in the remote repository to allow deleting the        
+2 remote: current branch, with or without a warning message.        
+2 remote: 
+2 remote: To squelch this message, you can set it to 'refuse'.        
+2 remote: \e[1;31merror\e[m: refusing to delete the current branch: refs/heads/main        
+2 To gitlab.example:classe/projet.git
+2  ! [remote rejected] main (deletion of the current branch prohibited)
+2 error: failed to push some refs to 'gitlab.example:classe/projet.git'
+= 1
+$ git config --global user.name "Bob Durand"
+= 0
+$ git config --global user.email bob@lycee.example
+= 0
+$ cd ..
+= 0
+$ git clone git@gitlab.example:classe/projet.git
+2 Cloning into 'projet'...
+= 0
+$ cd projet
+= 0
+$ git add contact.html
+= 0
+$ git commit -m "Contact"
+1 [main 8e341b8] Contact
+1  1 file changed, 1 insertion(+)
+1  create mode 100644 contact.html
+= 0
+$ git push
+2 To gitlab.example:classe/projet.git
+2    60fd87e..8e341b8  main -> main
+= 0
+$ git commit --amend -m "Page d'accueil"
+1 [main 0e694a4] Page d'accueil
+1  Date: Fri Nov 27 10:05:00 2026 +0100
+1  1 file changed, 1 insertion(+)
+1  create mode 100644 index.html
+= 0
+$ git push
+2 To gitlab.example:classe/projet.git
+2  ! [rejected]        main -> main (fetch first)
+2 error: failed to push some refs to 'gitlab.example:classe/projet.git'
+2 hint: Updates were rejected because the remote contains work that you do not
+2 hint: have locally. This is usually caused by another repository pushing to
+2 hint: the same ref. If you want to integrate the remote changes, use
+2 hint: 'git pull' before pushing again.
+2 hint: See the 'Note about fast-forwards' in 'git push --help' for details.
+= 1
+$ git push --force-with-lease
+2 To gitlab.example:classe/projet.git
+2  ! [rejected]        main -> main (stale info)
+2 error: failed to push some refs to 'gitlab.example:classe/projet.git'
+= 1
+$ git push --force-with-lease origin main
+2 To gitlab.example:classe/projet.git
+2  ! [rejected]        main -> main (stale info)
+2 error: failed to push some refs to 'gitlab.example:classe/projet.git'
+= 1
+$ git fetch
+2 From gitlab.example:classe/projet
+2    60fd87e..8e341b8  main       -> origin/main
+= 0
+$ git push --force-with-lease
+2 To gitlab.example:classe/projet.git
+2  + 8e341b8...0e694a4 main -> main (forced update)
+= 0
+$ git push --force-with-lease
+2 Everything up-to-date
+= 0
+$ git commit --amend -m "Accueil du site"
+1 [main d8c9d44] Accueil du site
+1  Date: Fri Nov 27 10:05:00 2026 +0100
+1  1 file changed, 1 insertion(+)
+1  create mode 100644 index.html
+= 0
+$ git push origin +main
+2 To gitlab.example:classe/projet.git
+2  + 0e694a4...d8c9d44 main -> main (forced update)
+= 0
+$ git push --force-with-lease origin main:neuve
+2 To gitlab.example:classe/projet.git
+2  * [new branch]      main -> neuve
+= 0
+$ git commit -m Suite de la page
+2 error: pathspec 'de' did not match any file(s) known to git
+2 error: pathspec 'la' did not match any file(s) known to git
+2 error: pathspec 'page' did not match any file(s) known to git
+= 1
+$ git commit -m
+2 error: switch `m' requires a value
+= 129
+$ git commit -am "Suite"
+1 [main 19db1f0] Suite
+1  1 file changed, 1 insertion(+)
+= 0
+$ git commit --amend --no-edit
+1 [main 9013fc2] Suite
+1  Date: Fri Nov 27 10:46:00 2026 +0100
+1  1 file changed, 1 insertion(+)
+= 0
+$ git log --oneline
+1 \e[33m9013fc2\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m Suite
+1 \e[33md8c9d44\e[m\e[33m (\e[m\e[1;31morigin/neuve\e[m\e[33m, \e[m\e[1;31morigin/main\e[m\e[33m, \e[m\e[1;31morigin/HEAD\e[m\e[33m)\e[m Accueil du site
+= 0
+$ git commit -am La fin
+2 fatal: paths 'fin ...' with -a does not make sense
+= 128
+$ git commit index.html absent.html -m "Fin"
+2 error: pathspec 'absent.html' did not match any file(s) known to git
+= 1
+$ git commit --amend -m
+2 error: switch `m' requires a value
+= 129
+$ git commit --message
+2 error: option `message' requires a value
+= 129
+$ git fetch
+2 From gitlab.example:classe/projet
+2  + 8e341b8...d8c9d44 main       -> origin/main  (forced update)
+2  * [new branch]      neuve      -> origin/neuve
+= 0
+$ git switch neuve
+1 branch 'neuve' set up to track 'origin/neuve'.
+2 Switched to a new branch 'neuve'
+= 0
+$ git branch -vv
+1   main \e[m 8e341b8 [\e[34morigin/main\e[m: ahead 2, behind 1] Contact
+1 * \e[32mneuve\e[m d8c9d44 [\e[34morigin/neuve\e[m] Accueil du site
+= 0
+$ git push origin --delete neuve
+2 To gitlab.example:classe/projet.git
+2  - [deleted]         neuve
+= 0
+$ git fetch
+= 0
+$ git status
+1 On branch neuve
+1 Your branch is up to date with 'origin/neuve'.
+1 
+1 nothing to commit, working tree clean
+= 0
+$ git branch -a
+1   main\e[m
+1 * \e[32mneuve\e[m
+1   \e[31mremotes/origin/HEAD\e[m -> origin/main
+1   \e[31mremotes/origin/main\e[m
+1   \e[31mremotes/origin/neuve\e[m
+= 0
+$ git pull
+2 Your configuration specifies to merge with the ref 'refs/heads/neuve'
+2 from the remote, but no such ref was fetched.
+= 1
+$ git pull origin neuve
+2 fatal: couldn't find remote ref neuve
+= 1
+$ git fetch --prune
+2 From gitlab.example:classe/projet
+2  - [deleted]         (none)     -> origin/neuve
+= 0
+$ git status
+1 On branch neuve
+1 Your branch is based on 'origin/neuve', but the upstream is gone.
+1   (use "git branch --unset-upstream" to fixup)
+1 
+1 nothing to commit, working tree clean
+= 0
+$ git branch -vv
+1   main \e[m 8e341b8 [\e[34morigin/main\e[m: ahead 2, behind 1] Contact
+1 * \e[32mneuve\e[m d8c9d44 [\e[34morigin/neuve\e[m: gone] Accueil du site
+= 0
+$ git branch -a
+1   main\e[m
+1 * \e[32mneuve\e[m
+1   \e[31mremotes/origin/HEAD\e[m -> origin/main
+1   \e[31mremotes/origin/main\e[m
+= 0
+$ git fetch -p
+= 0
+$ git push
+2 To gitlab.example:classe/projet.git
+2  * [new branch]      neuve -> neuve
+= 0

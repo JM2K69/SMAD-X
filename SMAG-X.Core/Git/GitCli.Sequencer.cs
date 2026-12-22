@@ -287,7 +287,9 @@ public static partial class GitCli
                         "and run me again.  I am stopping in case you still have something\nvaluable there.\n\n");
             return 128;
         }
+        if (UnknownOption(c, "rebase", args) is { } unknown) return unknown;
         var positional = args.Where(a => !a.StartsWith('-')).ToList();
+        if (positional.Count > 1) return NotSimulated(c, "git rebase " + string.Join(' ', positional));
         string upstreamSpec;
         if (positional.Count > 0) upstreamSpec = positional[0];
         else if (repo.CurrentBranch is { } current && Upstream(repo, current) is { } up) upstreamSpec = Short(up.TrackingRef);

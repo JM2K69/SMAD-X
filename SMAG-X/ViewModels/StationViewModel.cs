@@ -131,7 +131,7 @@ public partial class StationViewModel : ObservableObject
     public void Reset(IReadOnlyList<IForge> forges, SmagxSettings? identity = null)
     {
         if (identity is not null) Identity = identity;
-        Workstation = new Workstation(Login, "poste") { Editor = Edit, Ask = AskInTerminal, FullName = Identity.Name, Email = Identity.Email };
+        Workstation = new Workstation(Login, "poste") { Editor = Edit, Ask = AskInTerminal, French = () => Text.French, FullName = Identity.Name, Email = Identity.Email };
         Workstation.Network.AddRange(forges);
         Workstation.EnsureDirectory(Workstation.Home + "/projet");
         Workstation.Cwd = Workstation.Home + "/projet";

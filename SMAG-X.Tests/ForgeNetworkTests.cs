@@ -84,6 +84,12 @@ public class ForgeNetworkTests
         Assert.Equal(alice.FindRepository("/home/alice/agence")!.Head, bob.FindRepository("/home/bob/agence")!.Head);
         Assert.Contains(forge.Projects(), p => p.Path == "classe/agence" && p.Branches.Any(x => x.Branch == "main"));
         Assert.Equal("Welcome to GitLab, @bob!\n", Run(b, "ssh -T git@gitlab.example"));
+
+        // Une branche se supprime aussi par le réseau
+        Run(b, "git push origin main:essai");
+        Assert.True(forge.Open("classe/agence")!.Refs.ContainsKey("refs/heads/essai"));
+        Assert.Contains("[deleted]", Run(b, "git push origin --delete essai"));
+        Assert.False(forge.Open("classe/agence")!.Refs.ContainsKey("refs/heads/essai"));
     }
 
     [Fact]
