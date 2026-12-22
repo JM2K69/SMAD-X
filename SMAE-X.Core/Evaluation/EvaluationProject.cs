@@ -18,13 +18,38 @@ public sealed class EvalCheck
     [JsonPropertyName("expected")] public string? Expected { get; set; }
     /// <summary>La valeur de l'état initial, pour l'affichage (null : absente au départ).</summary>
     [JsonPropertyName("initial")] public string? Initial { get; set; }
+    /// <summary>Les points de la vérification ; dans une question, sa part des points de la question.</summary>
     [JsonPropertyName("points")] public double Points { get; set; } = 1;
+    /// <summary>La question du barème où elle est rangée (<see cref="EvalQuestion.Id"/>) ; null : elle compte pour elle-même.</summary>
+    [JsonPropertyName("question")] public string? Question { get; set; }
 
     [JsonIgnore]
     public string Key => KeyOf(Area, Machine, Subject, Property);
 
     public static string KeyOf(string area, string machine, string subject, string property) =>
         $"{area}|{machine}|{subject}|{property}".ToLowerInvariant();
+}
+
+/// <summary>Une question du barème (« 3. Partage RH », 4 points), où se rangent des vérifications.</summary>
+public sealed class EvalQuestion
+{
+    [JsonPropertyName("id")] public string Id { get; set; } = "";
+    [JsonPropertyName("title")] public string Title { get; set; } = "";
+    [JsonPropertyName("points")] public double Points { get; set; } = 1;
+    /// <summary>Tout ou rien : les points seulement si toutes ses vérifications sont justes. Sinon, au prorata.</summary>
+    [JsonPropertyName("allOrNothing")] public bool AllOrNothing { get; set; }
+
+    /// <summary>Les points obtenus, pour une part juste (0 à 1) des vérifications de la question.</summary>
+    public double Earn(double share) => AllOrNothing ? share >= 1 - 1e-9 ? Points : 0 : Points * share;
+}
+
+/// <summary>Une décision de l'enseignant sur une vérification d'un apprenant : elle l'emporte sur le relevé.</summary>
+public sealed class EvalDecision
+{
+    [JsonPropertyName("learner")] public string Learner { get; set; } = "";
+    /// <summary>La vérification (<see cref="EvalCheck.Key"/>).</summary>
+    [JsonPropertyName("check")] public string Check { get; set; } = "";
+    [JsonPropertyName("accepted")] public bool Accepted { get; set; }
 }
 
 /// <summary>
@@ -34,7 +59,8 @@ public sealed class EvalCheck
 public sealed class EvaluationProject
 {
     public const string FormatName = "smae-x-evaluation";
-    public const int CurrentVersion = 1;
+    /// <summary>2 : le barème par question et les décisions de l'enseignant.</summary>
+    public const int CurrentVersion = 2;
     public const string Extension = ".smae-x-eval.json";
 
     [JsonPropertyName("format")] public string Format { get; set; } = FormatName;
@@ -45,12 +71,26 @@ public sealed class EvaluationProject
     [JsonPropertyName("initial")] public Snapshot Initial { get; set; } = new();
     [JsonPropertyName("final")] public Snapshot Final { get; set; } = new();
     [JsonPropertyName("checks")] public List<EvalCheck> Checks { get; set; } = [];
+    [JsonPropertyName("questions")] public List<EvalQuestion> Questions { get; set; } = [];
+    [JsonPropertyName("decisions")] public List<EvalDecision> Decisions { get; set; } = [];
 
     [JsonIgnore] public bool French => Language != "en";
 
-    [JsonIgnore] public double TotalPoints => Checks.Sum(c => c.Points);
+    /// <summary>La question d'une vérification, si elle existe toujours.</summary>
+    public EvalQuestion? QuestionOf(EvalCheck check) => check.Question is null ? null : Questions.FirstOrDefault(q => q.Id == check.Question);
 
-    public string Serialize() => JsonSerializer.Serialize(this, Snapshot.JsonOptions);
+    /// <summary>Les questions qui ont au moins une vérification : les autres ne comptent pas dans le total.</summary>
+    [JsonIgnore] public IReadOnlyList<EvalQuestion> UsedQuestions => Questions.Where(q => Checks.Any(c => c.Question == q.Id)).ToList();
+
+    /// <summary>Les points des questions, et ceux des vérifications qui ne sont dans aucune.</summary>
+    [JsonIgnore] public double TotalPoints => UsedQuestions.Sum(q => q.Points) + Checks.Where(c => QuestionOf(c) is null).Sum(c => c.Points);
+
+    /// <summary>Un fichier sans question ni décision reste en version 1, lisible par un SMAE-X plus ancien.</summary>
+    public string Serialize()
+    {
+        Version = Questions.Count > 0 || Decisions.Count > 0 ? 2 : 1;
+        return JsonSerializer.Serialize(this, Snapshot.JsonOptions);
+    }
 
     /// <exception cref="InvalidDataException">Ce n'est pas une évaluation de SMAE-X, ou elle vient d'une version plus récente.</exception>
     public static EvaluationProject Parse(string json)
@@ -68,6 +108,8 @@ public sealed class EvaluationProject
             throw new InvalidDataException("not a SMAE-X evaluation");
         if (project.Version > CurrentVersion)
             throw new InvalidDataException($"evaluation version {project.Version} is newer than this SMAE-X ({CurrentVersion})");
+        project.Questions ??= [];
+        project.Decisions ??= [];
         // Les instantanés passent par la même lecture qu'un fichier .smae-x.json
         project.Initial = Snapshot.Parse(project.Initial.Serialize());
         project.Final = Snapshot.Parse(project.Final.Serialize());

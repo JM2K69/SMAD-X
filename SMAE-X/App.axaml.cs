@@ -30,6 +30,7 @@ public partial class App : Application
 
     public override void OnFrameworkInitializationCompleted()
     {
+        ScreenFit.Install();
         // Une erreur imprévue est écrite dans le journal au lieu de fermer SMAE-X avec les cases cochées
         Dispatcher.UIThread.UnhandledException += (_, e) =>
         {

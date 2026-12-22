@@ -11,6 +11,9 @@ internal sealed class FakeDialogs : IDialogs
     public Queue<string?> Files { get; } = new();
     public string? Folder { get; set; }
     public Task<string?> OpenFileAsync(string title, string typeName, string[] patterns) => Task.FromResult(Files.Count > 0 ? Files.Dequeue() : null);
+    public Task<IReadOnlyList<string>> OpenFilesAsync(string title, string typeName, string[] patterns) => Task.FromResult<IReadOnlyList<string>>([]);
+    public Task ShowClassAsync(SMAEX.Evaluation.EvaluationProject project) => Task.CompletedTask;
+    public Task ShowFaultsAsync() => Task.CompletedTask;
     public Task<string?> SaveFileAsync(string title, string suggestedName, string typeName, string[] patterns) => Task.FromResult(Files.Count > 0 ? Files.Dequeue() : null);
     public Task<string?> PickFolderAsync(string title) => Task.FromResult(Folder);
 }
@@ -126,6 +129,99 @@ public class WindowTests
         Assert.Null(vm.Initial);
         Assert.Contains("n'est pas un instantané SMAE-X lisible", vm.Status);
     }
+
+    [Fact]
+    public void Checks_are_put_in_questions_and_come_back_with_the_evaluation()
+    {
+        var path = Path.Combine(Path.GetDirectoryName(Shell.Temp("x"))!, "bareme" + EvaluationProject.Extension);
+        var dialogs = new FakeDialogs();
+        var vm = Loaded(dialogs);
+        var checks = vm.Rows.OfType<PropertyRow>().Where(p => p.IsChecked).ToList();
+        vm.AssignQuestionCommand.Execute(checks[0]); // sans question, il s'en crée une
+        vm.AssignQuestionCommand.Execute(checks[1]);
+        var first = Assert.Single(vm.Questions);
+        first.Points = 6;
+        first.AllOrNothing = true;
+        first.Title = "Comptes";
+        Assert.Equal("Comptes", checks[0].QuestionText);
+        Assert.Equal(8, vm.TotalPoints); // 6 + les deux vérifications hors question
+        vm.AssignQuestionCommand.Execute(checks[1]);
+        Assert.Null(checks[1].Question);
+        Assert.Equal(9, vm.TotalPoints);
+
+        dialogs.Files.Enqueue(path);
+        vm.SaveEvaluationCommand.Execute(null);
+        var again = new MainWindowViewModel(dialogs);
+        dialogs.Files.Enqueue(path);
+        again.OpenEvaluationCommand.Execute(null);
+        Assert.Equal(("Comptes", true, 9.0), (again.Questions[0].Title, again.Questions[0].AllOrNothing, again.TotalPoints));
+        again.RemoveQuestionCommand.Execute(again.Questions[0]);
+        Assert.Equal(4, again.TotalPoints);
+    }
+
+    [Fact]
+    public async Task A_class_is_graded_settled_and_sent_back_to_moodle()
+    {
+        var work = Path.GetDirectoryName(Shell.Temp("x"))!;
+        var project = Loaded().BuildProject();
+        var bob = Make.Snap([.. Initial.Facts]);
+        bob.Warnings.Add(@"list|DC01|C:\Partages");
+        var zip = Path.Combine(work, "travaux.zip");
+        using (var archive = System.IO.Compression.ZipFile.Open(zip, System.IO.Compression.ZipArchiveMode.Create))
+            foreach (var (name, snapshot) in new[] { ("Ada Lovelace_11", Final), ("Bob Morane_12", bob) })
+            {
+                snapshot.Folders = new(StringComparer.OrdinalIgnoreCase) { ["DC01"] = [@"C:\Partages"] };
+                snapshot.AreasCollected = [.. Areas.All];
+                using var w = new StreamWriter(archive.CreateEntry(name + "_assignsubmission_file_/vm.smae-x.json").Open());
+                w.Write(snapshot.Serialize());
+            }
+        var dialogs = new FakeDialogs();
+        var vm = new ClassViewModel(project, dialogs);
+        dialogs.Files.Enqueue(zip);
+        await vm.AddMoodleZipCommand.ExecuteAsync(null);
+        Assert.Equal(["Ada Lovelace", "Bob Morane"], vm.Learners.Select(l => l.Name));
+        Assert.Equal("20 / 20", vm.Learners[0].GradeText);
+        Assert.Equal("0 / 20", vm.Learners[1].GradeText);
+
+        vm.SelectedLearner = vm.Learners[1];
+        vm.AcceptCommand.Execute(vm.Details.OfType<CheckLine>().First());
+        Assert.Equal("5 / 20", vm.Learners[1].GradeText);
+        Assert.Equal("Bob Morane", Assert.Single(project.Decisions).Learner);
+
+        var sheet = Path.Combine(work, "Notes.csv");
+        File.WriteAllText(sheet, "Identifiant,\"Nom complet\",Note,\"Note maximale\"\n\"Participant 12\",\"Bob Morane\",,\"10,00\"\n\"Participant 13\",\"Cléo Caine\",,\"10,00\"\n");
+        var filled = Path.Combine(work, "Notes-notes.csv");
+        dialogs.Files.Enqueue(sheet);
+        dialogs.Files.Enqueue(filled);
+        await vm.FillWorksheetCommand.ExecuteAsync(null);
+        Assert.Contains("\"Participant 12\",\"Bob Morane\",2.50,", File.ReadAllText(filled));
+        Assert.Contains("absents de la feuille : Ada Lovelace", vm.Status);
+
+        var feedback = Path.Combine(work, "retours.zip");
+        dialogs.Files.Enqueue(feedback);
+        await vm.ExportFeedbackCommand.ExecuteAsync(null);
+        using var written = System.IO.Compression.ZipFile.OpenRead(feedback);
+        Assert.Equal(["Ada Lovelace_11_assignfeedback_file_Ada Lovelace - evaluation.pdf", "Bob Morane_12_assignfeedback_file_Bob Morane - evaluation.pdf"],
+            written.Entries.Select(e => e.FullName));
+    }
+
+#if SMAX_PRIVATE
+    [Fact]
+    public async Task Faults_are_drawn_for_the_class_and_written()
+    {
+        var folder = Path.GetDirectoryName(Shell.Temp("x"))!;
+        var vm = new FaultsViewModel(new FakeDialogs { Folder = folder }, () => new DateTime(2026, 12, 22, 9, 0, 0), seed: 42);
+        Assert.False(vm.CanWrite);
+        vm.Learners = "Ada Lovelace\r\n\n  Bob Morane \n";
+        Assert.Equal(["Ada Lovelace", "Bob Morane"], vm.Draw.Select(d => d.Learner));
+        Assert.NotEqual(vm.Draw[0].Faults, vm.Draw[1].Faults);
+        await vm.WriteCommand.ExecuteAsync(null);
+        Assert.True(File.Exists(Path.Combine(vm.OutputFolder!, "Tickets a distribuer", "Bob Morane.md")), vm.Status);
+        foreach (var row in vm.Rows) row.IsChecked = false;
+        Assert.False(vm.CanWrite);
+        Assert.Equal(vm.Text["Faults.NoFault"], vm.Summary);
+    }
+#endif
 
     [Fact]
     public void Self_test_passes() => Assert.Equal(0, Program.SelfTest(TextWriter.Null));

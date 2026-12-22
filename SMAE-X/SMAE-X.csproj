@@ -31,6 +31,12 @@
     <AvaloniaResource Include="Assets\**" />
   </ItemGroup>
 
+  <!-- Sans le dépôt privé (voir Directory.Build.props), pas de pannes : ni leur fenêtre ni leur bouton -->
+  <ItemGroup Condition="'$(HasPrivateSource)' != 'true'">
+    <Compile Remove="ViewModels\FaultsViewModel.cs;Views\FaultsWindow.axaml.cs" />
+    <AvaloniaXaml Remove="Views\FaultsWindow.axaml" />
+  </ItemGroup>
+
   <ItemGroup>
     <PackageReference Include="Avalonia" Version="12.2.1" />
     <PackageReference Include="Avalonia.Desktop" Version="12.2.1" />

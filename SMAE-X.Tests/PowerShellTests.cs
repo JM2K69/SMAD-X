@@ -105,6 +105,7 @@ internal static class Shell
             try { & $Test; $global:SmaexResults.Add("PASS|$Name") }
             catch { $global:SmaexResults.Add("FAIL|$Name|$($_.Exception.Message)") }
         }
+        function Set-ItResult { param([switch]$Inconclusive, [string]$Because) throw "inconclusive: $Because" }
         function Should {
             param([Parameter(ValueFromPipeline = $true)]$ActualValue, $Be, [switch]$BeNullOrEmpty)
             begin { $items = New-Object System.Collections.Generic.List[object] }
@@ -190,6 +191,11 @@ public class PowerShellTests
         foreach (var c in changes)
             foreach (var p in c.Properties.Where(p => EvalDefaults.IsChecked(c, p)))
                 project.Checks.Add(EvalDefaults.CheckFor(c, p));
+        // Un barème : les droits au prorata, les fichiers en tout ou rien, le dossier Direction hors question
+        project.Questions.Add(new EvalQuestion { Id = "q1", Title = "1. Droits l'équipe", Points = 5 });
+        project.Questions.Add(new EvalQuestion { Id = "q2", Title = "2. Fichiers", Points = 3, AllOrNothing = true });
+        foreach (var c in project.Checks)
+            c.Question = c.Area == "ntfs" ? "q1" : c.Subject.EndsWith(".txt") ? "q2" : null;
         var package = EvaluationPackage.Write(project, Path.Combine(work, "evaluation"), DateTime.Now);
         var tests = package.Single(p => p.EndsWith("Evaluation.Tests.ps1"));
         var runner = Path.Combine(work, "mini-pester.ps1");
@@ -213,6 +219,24 @@ public class PowerShellTests
             return (File.ReadAllLines(report)[1..], output);
         }
 
+        // La correction d'une classe, sur un instantané de la même VM, donne la même note que Pester
+        async Task<LearnerResult> SameGrade(string name, string output, params string[] options)
+        {
+            var path = Path.Combine(work, name);
+            var (code, said, error) = await Shell.RunAsync(shell, ["-File", collector, "-SansAd", "-SansGpo", "-SansPartages",
+                "-Dossiers", root, "-Sortie", path, "-Apprenant", "Camille", .. options]);
+            Assert.True(code == 0, error);
+            var result = ClassGrader.Grade(project, path);
+            Assert.Null(result.Error);
+            Assert.Equal("Camille", result.Learner);
+            Assert.Contains(result.Fingerprint, said);
+            var note = System.Text.RegularExpressions.Regex.Match(output, @"Points : (\S+) / (\S+)   Note : (\S+) / 20");
+            Assert.True(note.Success, output);
+            double N(int i) => double.Parse(note.Groups[i].Value.Replace(',', '.'), System.Globalization.CultureInfo.InvariantCulture);
+            Assert.Equal((result.Earned, result.Max, result.Grade(20)), (N(1), N(2), N(3)));
+            return result;
+        }
+
         var results = await Grade();
         Assert.Equal(project.Checks.Count, results.Length);
         Assert.All(results, r => Assert.StartsWith("PASS|", r));
@@ -222,6 +246,7 @@ public class PowerShellTests
         // Chaque ligne nomme sa zone : c'est elle qui manquait
         Assert.All(evaluated.Rows, r => Assert.Matches("^\"Camille\";\"[^\"]+\";", r));
         Assert.Contains("Note : 20 / 20", evaluated.Out);
+        await SameGrade("camille-complet.smae-x.json", evaluated.Out);
 
         // Une copie où le travail n'est pas fait : le dossier Direction manque, le vieux fichier est encore là
         Directory.Delete(direction);
@@ -234,6 +259,18 @@ public class PowerShellTests
         Assert.Equal(results.Count(r => r.StartsWith("FAIL|")), evaluated.Rows.Count(r => r.EndsWith("\"Failed\"")));
         Assert.Contains("Note : ", evaluated.Out);
         Assert.DoesNotContain("Note : 20 / 20", evaluated.Out);
+        var incomplete = await SameGrade("camille-incomplet.smae-x.json", evaluated.Out);
+        Assert.Equal(0, incomplete.Unread);
+        Assert.Equal(0, incomplete.Questions.Single(q => q.Question?.Id == "q2").Earned);
+
+        // Un relevé tronqué ne dit rien de ce qu'il n'a pas vu : « non lu » des deux côtés, pas « faux » ni « supprimé »
+        project.Final.MaxItems = 1;
+        package = EvaluationPackage.Write(project, Path.Combine(work, "tronquee"), DateTime.Now);
+        launcher = package.Single(p => p.EndsWith("Evaluer.ps1"));
+        evaluated = await Evaluate("tronque.csv");
+        var truncated = await SameGrade("camille-tronque.smae-x.json", evaluated.Out, "-MaxElements", "1");
+        Assert.True(truncated.Unread > 0);
+        Assert.Equal(truncated.Unread, evaluated.Rows.Count(r => r.EndsWith("\"Non lu\"")));
     }
 
     [System.Runtime.Versioning.SupportedOSPlatform("windows")]

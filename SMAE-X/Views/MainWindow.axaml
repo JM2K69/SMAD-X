@@ -3,6 +3,7 @@
         xmlns:vm="using:SMAEX.App.ViewModels"
         xmlns:theme="using:SMADX.Controls"
         x:Class="SMAEX.App.Views.MainWindow"
+        x:Name="Root"
         x:DataType="vm:MainWindowViewModel"
         Title="{DynamicResource App.Title}"
         Icon="/Assets/icone.ico"
@@ -82,6 +83,7 @@
                 </StackPanel>
                 <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                     <Button Classes="header" Content="{DynamicResource Button.Collector}" Command="{Binding SaveCollectorCommand}"/>
+                    <Button Classes="header" Content="{DynamicResource Button.Faults}" Command="{Binding OpenFaultsCommand}" IsVisible="{Binding HasFaults}"/>
                     <Button Classes="header" Content="{DynamicResource Button.OpenEval}" Command="{Binding OpenEvaluationCommand}"/>
                     <Button Classes="header" Content="{DynamicResource Button.SaveEval}" Command="{Binding SaveEvaluationCommand}"
                             IsEnabled="{Binding HasComparison}"/>
@@ -107,13 +109,15 @@
 
         <!-- ═══ Pied : le total, ce qui vient d'être fait, la génération ═══ -->
         <Border DockPanel.Dock="Bottom" Classes="footer" Padding="16,10">
-            <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+            <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto">
                 <TextBlock Text="{Binding Summary}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,20,0"/>
                 <TextBlock Grid.Column="1" Classes="muted" Text="{Binding Status}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                            ToolTip.Tip="{Binding Status}"/>
                 <Button Grid.Column="2" Classes="tool" Content="{DynamicResource Button.OpenFolder}" Command="{Binding OpenOutputFolderCommand}"
                         IsVisible="{Binding HasOutputFolder}" Margin="8,0"/>
-                <Button Grid.Column="3" Classes="accent" Content="{DynamicResource Button.Generate}" Command="{Binding GenerateCommand}"
+                <Button Grid.Column="3" Classes="tool" Content="{DynamicResource Button.Class}" Command="{Binding GradeClassCommand}"
+                        IsEnabled="{Binding CanGenerate}" Margin="0,0,8,0"/>
+                <Button Grid.Column="4" Classes="accent" Content="{DynamicResource Button.Generate}" Command="{Binding GenerateCommand}"
                         IsEnabled="{Binding CanGenerate}"/>
             </Grid>
         </Border>
@@ -128,6 +132,32 @@
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
+        </Expander>
+
+        <!-- ═══ Le barème par question ═══ -->
+        <Expander DockPanel.Dock="Top" Margin="16,10,16,0" IsVisible="{Binding HasComparison}" HorizontalAlignment="Stretch"
+                  Header="{DynamicResource Scheme.Title}">
+            <StackPanel Spacing="8">
+                <TextBlock Classes="muted" Text="{DynamicResource Scheme.Hint}" TextWrapping="Wrap"/>
+                <ListBox Classes="plain" ItemsSource="{Binding Questions}" SelectedItem="{Binding CurrentQuestion}" GotFocus="OnQuestionFocus" MaxHeight="190">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:QuestionRow">
+                            <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto" Margin="4,2">
+                                <TextBox Text="{Binding Title}" MinWidth="200"/>
+                                <NumericUpDown Grid.Column="1" Value="{Binding Points}" Minimum="0" Maximum="100" Increment="0.5" FormatString="0.##" Width="120" Margin="8,0"/>
+                                <CheckBox Grid.Column="2" Content="{DynamicResource Scheme.AllOrNothing}" IsChecked="{Binding AllOrNothing}"/>
+                                <TextBlock Grid.Column="3" Classes="muted" Text="{Binding CountText}" VerticalAlignment="Center" Margin="12,0" Width="110"/>
+                                <Button Grid.Column="4" Classes="tool" Content="{DynamicResource Scheme.Remove}"
+                                        Command="{Binding #Root.DataContext.RemoveQuestionCommand}" CommandParameter="{Binding}"/>
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button Classes="tool" Content="{DynamicResource Scheme.Add}" Command="{Binding AddQuestionCommand}"/>
+                    <Button Classes="tool" Content="{DynamicResource Scheme.AssignShown}" Command="{Binding AssignShownCommand}" IsEnabled="{Binding HasCurrentQuestion}"/>
+                </StackPanel>
+            </StackPanel>
         </Expander>
 
         <!-- ═══ Les filtres ═══ -->
@@ -184,6 +214,8 @@
                                 <TextBlock Classes="muted mono" Text="{Binding Values}" TextWrapping="Wrap" FontSize="12"/>
                             </StackPanel>
                             <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                <Button Classes="tool" Content="{Binding QuestionText}" MaxWidth="220" FontSize="12"
+                                        Command="{Binding #Root.DataContext.AssignQuestionCommand}" CommandParameter="{Binding}"/>
                                 <NumericUpDown Value="{Binding Points}" Minimum="0" Maximum="100" Increment="0.5" FormatString="0.##"
                                                Width="120" IsEnabled="{Binding IsChecked}"/>
                                 <TextBlock Classes="muted" Text="{DynamicResource List.Points}" VerticalAlignment="Center" Width="44"/>

@@ -16,6 +16,11 @@
     <!-- La bibliothèque de relevé, commune au script de collecte et aux tests Pester -->
     <EmbeddedResource Include="PowerShell\SmaexFacts.ps1" LogicalName="SmaexFacts.ps1" />
   </ItemGroup>
+  <ItemGroup Condition="'$(HasPrivateSource)' == 'true'">
+    <!-- Les pannes, leur décor et leur script : dépôt privé (voir Directory.Build.props) -->
+    <Compile Include="$(PrivateSource)SMAE-X.Core\Faults\*.cs" LinkBase="Faults" />
+    <EmbeddedResource Include="$(PrivateSource)SMAE-X.Core\PowerShell\SmaexFaults.ps1" LogicalName="SmaexFaults.ps1" />
+  </ItemGroup>
   <ItemGroup>
     <!-- L'affichage des droits NTFS à la manière d'icacls -->
     <ProjectReference Include="..\SMAR-X.Core\SMAR-X.Core.csproj" />

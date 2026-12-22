@@ -389,6 +389,7 @@ public static class FactText
                 ? T(french, $"GPO « {p[1]} » : {Rest(2)}", $"GPO “{p[1]}”: {Rest(2)}")
                 : T(french, $"Les GPO n'ont pas pu être relevées : {Rest(2)}", $"GPOs could not be read: {Rest(2)}"),
             "sites" => T(french, $"Les sites n'ont pas pu être relevés : {Rest(1)}", $"Sites could not be read: {Rest(1)}"),
+            "list" when p.Length >= 3 => T(french, $"{p[1]} : contenu du dossier interdit, donc pas relevé : {Rest(2)}", $"{p[1]}: folder content denied, so not read: {Rest(2)}"),
             "acl" when p.Length >= 3 => T(french, $"{p[1]} : droits NTFS illisibles pour {Rest(2)}", $"{p[1]}: NTFS permissions unreadable for {Rest(2)}"),
             "hash" when p.Length >= 3 => T(french, $"{p[1]} : contenu illisible (fichier ouvert ?) pour {Rest(2)}", $"{p[1]}: content unreadable (file in use?) for {Rest(2)}"),
             _ => code

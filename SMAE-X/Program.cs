@@ -1,4 +1,5 @@
 using Avalonia;
+using SMADX.Services;
 using SMAEX.PowerShell;
 using SMAEX.Snapshots;
 
@@ -18,6 +19,7 @@ internal sealed class Program
             // Sous Linux, pas de menu global : les menus sont dans la fenêtre (voir SMAD-X, issue #8)
             .With(new X11PlatformOptions { UseDBusMenu = false })
             .WithInterFont()
+            .WithEmojiFont()
             .LogToTrace();
 
     /// <summary>
@@ -35,7 +37,13 @@ internal sealed class Program
             var fr = SmaexText.Instance.Translate("Button.Generate", "fr-FR");
             var en = SmaexText.Instance.Translate("Button.Generate", "en-US");
             var texts = !fr.StartsWith('[') && !en.StartsWith('[') && fr != en;
-            output.WriteLine($"SMAE-X {typeof(Program).Assembly.GetName().Version}: library {(library ? "ok" : "missing")}, diff {(diff ? "ok" : "unexpected")}, texts {(texts ? "ok" : "missing")}");
+#if SMAX_PRIVATE
+            texts &= Faults.FaultCatalog.All.Count > 0;
+            const string faults = ", faults ok";
+#else
+            const string faults = "";
+#endif
+            output.WriteLine($"SMAE-X {typeof(Program).Assembly.GetName().Version}: library {(library ? "ok" : "missing")}, diff {(diff ? "ok" : "unexpected")}, texts {(texts ? "ok" : "missing")}{faults}");
             return library && diff && texts ? 0 : 1;
         }
         catch (Exception ex)

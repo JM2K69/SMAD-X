@@ -13,13 +13,15 @@ namespace SMAEX.PowerShell;
 /// </summary>
 public static class SmaexScripts
 {
-    private static readonly Lazy<string> LibraryText = new(() =>
+    private static readonly Lazy<string> LibraryText = new(() => Resource("SmaexFacts.ps1"));
+
+    /// <summary>Un script embarqué, en fins de ligne Unix.</summary>
+    internal static string Resource(string name)
     {
-        using var stream = typeof(SmaexScripts).Assembly.GetManifestResourceStream("SmaexFacts.ps1")
-                           ?? throw new InvalidOperationException("SmaexFacts.ps1 missing");
+        using var stream = typeof(SmaexScripts).Assembly.GetManifestResourceStream(name) ?? throw new InvalidOperationException(name + " missing");
         using var reader = new StreamReader(stream, Encoding.UTF8);
         return reader.ReadToEnd().Replace("\r\n", "\n").TrimEnd() + "\n";
-    });
+    }
 
     /// <summary>La bibliothèque de relevé, commune à la collecte et à la correction.</summary>
     public static string Library => LibraryText.Value;
@@ -45,15 +47,24 @@ public static class SmaexScripts
     }
 
     /// <summary>Le nom d'un test : Pester 5 remplace les &lt;…&gt; d'un nom par des données, il n'en faut pas.</summary>
-    private static string TestName(string text) => text.Replace('<', '‹').Replace('>', '›').Replace('\n', ' ').Replace('\r', ' ');
+    internal static string TestName(string text) => text.Replace('<', '‹').Replace('>', '›').Replace('\n', ' ').Replace('\r', ' ');
 
     public static string Version =>
         typeof(SmaexScripts).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "";
 
     // ─── Le script de collecte ───────────────────────────────────────────
 
-    public static string Collector(bool french)
+    /// <summary>
+    /// Le script de collecte. Avec une évaluation, il reprend les dossiers, les machines et la limite de son état final :
+    /// relevé sur la VM d'un apprenant, il regarde aux mêmes endroits que celui de l'enseignant.
+    /// </summary>
+    public static string Collector(bool french, EvaluationProject? project = null)
     {
+        var final = project?.Final;
+        var presetFolders = final?.Folders.Values.SelectMany(f => f).Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase).ToList() ?? [];
+        var presetComputers = final is null ? [] : SnapshotNames.Machines(final)
+            .Where(m => !string.Equals(m, final.CollectedOn, StringComparison.OrdinalIgnoreCase)).Order(StringComparer.OrdinalIgnoreCase).ToList();
+        string List(List<string> values) => $"@({string.Join(", ", values.Select(Q))})";
         string T(string fr, string en) => french ? fr : en;
         var output = T("Sortie", "Output");
         var folders = T("Dossiers", "Folders");
@@ -63,6 +74,7 @@ public static class SmaexScripts
         var noShares = T("SansPartages", "NoShares");
         var noFiles = T("SansFichiers", "NoFiles");
         var maxItems = T("MaxElements", "MaxItems");
+        var learner = T("Apprenant", "Learner");
         var s = new StringBuilder();
         void L(string line = "") => s.Append(line).Append('\n');
         L("#Requires -Version 5.1");
@@ -82,8 +94,19 @@ public static class SmaexScripts
             "    and Group Policy Management tools). The other computers are read remotely (WinRM)."));
         L(T("    Les fichiers et les droits NTFS relevés : ceux des dossiers partagés (SYSVOL mis à part) et des dossiers donnés.",
             "    Files and NTFS permissions are read in the shared folders (except SYSVOL) and in the folders given."));
-        L(T("    Ce script ne contient aucune solution.", "    This script contains no answer."));
+        if (presetFolders.Count + presetComputers.Count == 0)
+            L(T("    Ce script ne contient aucune solution.", "    This script contains no answer."));
+        else
+        {
+            L(T("    Préparé pour une évaluation : il relève les mêmes dossiers et les mêmes machines que l'enseignant.",
+                "    Prepared for an evaluation: it reads the same folders and computers as the teacher did."));
+            L(T("    Il ne contient pas les réponses, mais nomme ces dossiers : donnez-le à la fin de l'épreuve, pas au début.",
+                "    It does not contain the answers, but it names those folders: hand it out at the end of the exam, not at the start."));
+        }
         L();
+        L($".PARAMETER {learner}");
+        L(T("    Le nom de l'apprenant dont la VM est relevée : il sert à la correction de la classe et au nom du fichier.",
+            "    The name of the learner whose VM is read: used to grade the class and to name the file."));
         L($".PARAMETER {output}");
         L(T("    Le fichier à écrire. Par défaut : <MACHINE>-<date>.smae-x.json dans le dossier courant.",
             "    The file to write. By default: <COMPUTER>-<date>.smae-x.json in the current folder."));
@@ -102,13 +125,14 @@ public static class SmaexScripts
         L("#>");
         L("param(");
         L($"    [string]${output},");
-        L($"    [string[]]${folders} = @(),");
-        L($"    [string[]]${computers} = @(),");
+        L($"    [string[]]${folders} = {List(presetFolders)},");
+        L($"    [string[]]${computers} = {List(presetComputers)},");
+        L($"    [string]${learner},");
         L($"    [switch]${noAd},");
         L($"    [switch]${noGpo},");
         L($"    [switch]${noShares},");
         L($"    [switch]${noFiles},");
-        L($"    [int]${maxItems} = 5000");
+        L($"    [int]${maxItems} = {final?.MaxItems ?? 5000}");
         L(")");
         L("$ErrorActionPreference = 'Stop'");
         L();
@@ -164,17 +188,26 @@ public static class SmaexScripts
         L("    }");
         L("}");
         L();
-        L($"if (-not ${output}) {{ ${output} = '{{0}}-{{1}}.smae-x.json' -f $here, (Get-Date -Format 'yyyyMMdd-HHmm') }}");
+        L($"$name = if (${learner}) {{ (${learner} -replace '[\\\\/:*?\"<>|]', '-').Trim() }} else {{ $here }}");
+        L($"if (-not ${output}) {{ ${output} = '{{0}}-{{1}}.smae-x.json' -f $name, (Get-Date -Format 'yyyyMMdd-HHmm') }}");
         L($"$path = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath(${output})");
         L("$snapshot = [ordered]@{");
         L("    format = 'smae-x-snapshot'; version = 1");
         L("    collectedAt = (Get-Date -Format 'yyyy-MM-dd HH:mm'); collectedOn = $here");
         L("    domain = $domainName; netbios = $netbios");
+        L($"    learner = $(if (${learner}) {{ ${learner} }} else {{ $null }}); maxItems = ${maxItems}");
         L("    areas = $areas.ToArray(); folders = $folderMap; warnings = $warnings.ToArray(); facts = $facts.ToArray()");
         L("}");
-        L("[System.IO.File]::WriteAllText($path, ($snapshot | ConvertTo-Json -Depth 6 -Compress), (New-Object System.Text.UTF8Encoding($false)))");
+        L("$bytes = (New-Object System.Text.UTF8Encoding($false)).GetBytes(($snapshot | ConvertTo-Json -Depth 6 -Compress))");
+        L("[System.IO.File]::WriteAllBytes($path, $bytes)");
+        L("$sha = [System.Security.Cryptography.SHA256]::Create()");
+        L("$hex = [System.BitConverter]::ToString($sha.ComputeHash($bytes)).Replace('-', ''); $sha.Dispose()");
         L(T("Write-Host (\"Instantané écrit : {0} ({1} faits)\" -f $path, $facts.Count) -ForegroundColor Green",
             "Write-Host (\"Snapshot written: {0} ({1} facts)\" -f $path, $facts.Count) -ForegroundColor Green"));
+        L(T("# À noter pendant une épreuve : SMAE-X montre la même empreinte si le fichier n'a pas changé depuis",
+            "# Write it down during an exam: SMAE-X shows the same fingerprint when the file has not changed since"));
+        L(T("Write-Host (\"Empreinte : {0}-{1}-{2}\" -f $hex.Substring(0, 4), $hex.Substring(4, 4), $hex.Substring(8, 4)) -ForegroundColor Green",
+            "Write-Host (\"Fingerprint: {0}-{1}-{2}\" -f $hex.Substring(0, 4), $hex.Substring(4, 4), $hex.Substring(8, 4)) -ForegroundColor Green"));
         L("foreach ($w in $warnings) { Write-Warning $w }");
         return s.ToString();
     }
@@ -211,7 +244,33 @@ public static class SmaexScripts
         foreach (var (machine, list) in project.Final.Folders.OrderBy(f => f.Key, StringComparer.OrdinalIgnoreCase))
             L($"        {Q(machine)} = @({string.Join(", ", list.Select(Q))})");
         L("    }");
-        L("    $script:SmaexCache = @{}");
+        L("    $script:SmaexCache = @{}; $script:SmaexWarnings = @{}");
+        L($"    $script:SmaexMaxItems = {project.Final.MaxItems ?? 5000}");
+        L(T("    # Un domaine créé sous un autre nom que celui de l'enseignant : ses noms sont lus comme ceux de l'évaluation",
+            "    # A domain created under another name than the teacher's: its names are read as those of the evaluation"));
+        L($"    $script:SmaexNames = @(); $expectedDomain = {Q(project.Final.Domain)}; $expectedNetbios = {Q(project.Final.NetBios)}");
+        L("    try {");
+        L("        $vm = Get-ADDomain -ErrorAction Stop");
+        L("        if ($expectedDomain -and $vm.DNSRoot -ne $expectedDomain) {");
+        L("            $script:SmaexNames += , @(([regex]::Escape($vm.DistinguishedName) + '(?![\\w-])'), ('DC=' + $expectedDomain.Replace('.', ',DC=')))");
+        L("            $script:SmaexNames += , @(('(?<![\\w-])' + [regex]::Escape($vm.DNSRoot) + '(?![\\w-])'), $expectedDomain)");
+        L("        }");
+        L("        if ($expectedNetbios -and $vm.NetBIOSName -ne $expectedNetbios) {");
+        L("            $script:SmaexNames += , @(('(?<![\\w.\\-\\\\])' + [regex]::Escape($vm.NetBIOSName) + '(?=\\\\)'), $expectedNetbios)");
+        L("        }");
+        L("    }");
+        L("    catch { $script:SmaexNames = @() }");
+        if (SnapshotNames.Machines(project.Final) is { Count: 1 } only && only.Contains(project.Final.CollectedOn))
+        {
+            L(T("    # Une seule machine en jeu : celle où ce script se lance tient sa place, même sous un autre nom",
+                "    # Only one computer involved: the one running this script takes its place, even under another name"));
+            L($"    $script:SmaexRenamed = @{{ {Q(only.First())} = $env:COMPUTERNAME }}");
+        }
+        else L("    $script:SmaexRenamed = @{}");
+        L("    function ConvertTo-SmaexName([string]$Text) {");
+        L("        foreach ($r in $script:SmaexNames) { $Text = $Text -ireplace $r[0], $r[1] }");
+        L("        return $Text");
+        L("    }");
         L(T("    # La valeur d'une propriété relevée sur cette VM ($null si elle n'existe pas) ; chaque domaine n'est relevé qu'une fois",
             "    # The value of a property read on this VM ($null when it does not exist); each area is read once"));
         L("    function Get-SmaexFact([string]$Area, [string]$Machine, [string]$Subject, [string]$Property) {");
@@ -221,11 +280,14 @@ public static class SmaexScripts
         L("            try {");
         L("                $index = @{}");
         L("                $folders = @($script:SmaexFolders[$Machine])");
-        L("                foreach ($f in (Get-SmaexFacts -Area $scan -Machine $Machine -Folders $folders)) {");
-        L("                    $k = $f.area + '|' + $f.subject");
+        L("                $computer = if ($script:SmaexRenamed.ContainsKey($Machine)) { $script:SmaexRenamed[$Machine] } else { $Machine }");
+        L("                $warnings = New-Object System.Collections.Generic.List[string]");
+        L("                foreach ($f in (Get-SmaexFacts -Area $scan -Machine $computer -Folders $folders -MaxItems $script:SmaexMaxItems -Warnings $warnings)) {");
+        L("                    $k = $f.area + '|' + $(if ($f.area -eq 'ad') { ConvertTo-SmaexName $f.subject } else { $f.subject })");
         L("                    if (-not $index.ContainsKey($k)) { $index[$k] = @{} }");
-        L("                    $index[$k][$f.property] = $f.value");
+        L("                    $index[$k][(ConvertTo-SmaexName $f.property)] = ConvertTo-SmaexName $f.value");
         L("                }");
+        L("                $script:SmaexWarnings[$key] = $warnings");
         L("                $script:SmaexCache[$key] = $index");
         L("            }");
         L("            catch { $script:SmaexCache[$key] = $_.Exception }");
@@ -235,6 +297,38 @@ public static class SmaexScripts
         L("        $props = $cached[$Area + '|' + $Subject]");
         L("        if ($null -eq $props) { return $null }");
         L("        return $props[$Property]");
+        L("    }");
+        L(T("    # Absent du relevé n'est pas absent de la VM : la raison pour laquelle la propriété n'a peut-être pas été lue, ou $null",
+            "    # Missing from the reading is not missing from the VM: why the property may not have been read, or $null"));
+        L("    function Get-SmaexUnread([string]$Area, [string]$Machine, [string]$Subject, [string]$Property) {");
+        L("        $key = $(if ($Area -eq 'ntfs') { 'file' } else { $Area }) + '|' + $Machine");
+        L("        $seen = $script:SmaexCache[$key] -is [hashtable] -and $script:SmaexCache[$key].ContainsKey($Area + '|' + $Subject)");
+        L("        $inside = { param($folder) $Subject -eq $folder -or $Subject.StartsWith($folder.TrimEnd('\\') + '\\', [System.StringComparison]::OrdinalIgnoreCase) }");
+        L("        foreach ($w in @($script:SmaexWarnings[$key])) {");
+        L("            if (-not $w) { continue }");
+        L("            $p = $w.Split('|')");
+        L("            $hit = switch ($p[0]) {");
+        L("                'sites' { $Area -eq 'ad' -and $Subject -match '^(site|subnet|sitelink):' }");
+        L("                'gpo' { $Area -eq 'gpo' -and $seen -and $p[1] -eq $Subject -and $Property -match '^(apply|setting):' }");
+        L("                'acl' { $Area -eq 'ntfs' -and $seen -and $p[2] -eq $Subject }");
+        L("                'hash' { $Area -eq 'file' -and $Property -eq 'sha256' -and $p[2] -eq $Subject }");
+        L("                'list' { $Area -in 'file', 'ntfs' -and -not $seen -and (& $inside $p[2]) }");
+        L("                'truncated' { $Area -in 'file', 'ntfs' -and -not $seen -and (& $inside $p[2]) }");
+        L("                default { $false }");
+        L("            }");
+        L("            if ($hit) { return $w }");
+        L("        }");
+        L("        return $null");
+        L("    }");
+        L(T("    # La valeur à vérifier ; ce qui n'a pas pu être lu rend le test « Inconclusive » : ni juste, ni faux, à trancher",
+            "    # The value to check; what could not be read makes the test “Inconclusive”: neither right nor wrong, for the teacher to settle"));
+        L("    function Read-SmaexCheck([string]$Area, [string]$Machine, [string]$Subject, [string]$Property) {");
+        L("        $value = $null; $reason = $null");
+        L("        try { $value = Get-SmaexFact $Area $Machine $Subject $Property }");
+        L("        catch { $reason = $_.Exception.Message }");
+        L("        if ($null -eq $value -and -not $reason) { $reason = Get-SmaexUnread $Area $Machine $Subject $Property }");
+        L("        if ($reason) { Set-ItResult -Inconclusive -Because $reason }");
+        L("        return $value");
         L("    }");
         L("}");
 
@@ -250,8 +344,8 @@ public static class SmaexScripts
                 var points = check.Points.ToString("0.##", CultureInfo.InvariantCulture);
                 var label = $"{title} ({points} pt{(check.Points > 1 ? "s" : "")})";
                 // Pester ne recopie pas sur un test les étiquettes de son bloc : le lanceur lit la zone sur chaque test
-                L($"    It {Q(TestName(label))} -Tag {Q("area:" + check.Area)}, {Q("check:c" + n)}, {Q("points:" + points)} {{");
-                var read = $"Get-SmaexFact {Q(check.Area)} {Q(check.Machine)} {Q(check.Subject)} {Q(check.Property)}";
+                L($"    It {Q(TestName(label))} -Tag {Q("area:" + check.Area)}, {Q("check:c" + n)}, {Q("points:" + points)}{(project.QuestionOf(check) is { } q ? ", " + Q("question:" + q.Id) : "")} {{");
+                var read = $"Read-SmaexCheck {Q(check.Area)} {Q(check.Machine)} {Q(check.Subject)} {Q(check.Property)}";
                 L(check.Expected is null
                     ? $"        {read} | Should -BeNullOrEmpty"
                     : $"        {read} | Should -Be {Q(check.Expected)}");
@@ -262,11 +356,17 @@ public static class SmaexScripts
         return s.ToString();
     }
 
+    /// <summary>L'état d'un test dans la langue du rapport : les valeurs de Pester, sauf « non lu ».</summary>
+    private static string UnreadName(bool french) => french ? "Non lu" : "Not read";
+
     // ─── Le lanceur ──────────────────────────────────────────────────────
 
-    public static string Runner(EvaluationProject project)
+    public static string Runner(EvaluationProject project) =>
+        Runner(project.French, project.Title, project.UsedQuestions, Areas.All.Select(a => (a, FactText.AreaName(a, project.French))));
+
+    /// <summary>Le lanceur : les tests portent leurs points, leur zone et leur question en étiquettes.</summary>
+    internal static string Runner(bool french, string title, IEnumerable<EvalQuestion> questions, IEnumerable<(string Id, string Name)> areas)
     {
-        var french = project.French;
         string T(string fr, string en) => french ? fr : en;
         var s = new StringBuilder();
         void L(string line = "") => s.Append(line).Append('\n');
@@ -280,8 +380,8 @@ public static class SmaexScripts
         L("#Requires -Version 5.1");
         L("<#");
         L(".SYNOPSIS");
-        L(T($"    Évalue la VM de l'apprenant : « {project.Title} ». Lance les tests Pester et compte les points.",
-            $"    Evaluates the learner's VM: “{project.Title}”. Runs the Pester tests and adds up the points."));
+        L(T($"    Évalue la VM de l'apprenant : « {title} ». Lance les tests Pester et compte les points.",
+            $"    Evaluates the learner's VM: “{title}”. Runs the Pester tests and adds up the points."));
         L(".DESCRIPTION");
         L(T("    À lancer sur le contrôleur de domaine de la VM, en administrateur du domaine, à la fin de l'évaluation.",
             "    Run it on the VM's domain controller, as a domain administrator, at the end of the evaluation."));
@@ -335,29 +435,53 @@ public static class SmaexScripts
         L("$result = Invoke-Pester -Configuration $configuration");
         L();
         L("$areas = @{");
-        foreach (var area in Areas.All) L($"    {Q(area)} = {Q(FactText.AreaName(area, french))}");
+        foreach (var (id, name) in areas) L($"    {Q(id)} = {Q(name)}");
+        L("}");
+        L(T("# Le barème : les points d'une question se partagent entre ses vérifications, ou se gagnent en tout ou rien",
+            "# The marking scheme: a question's points are shared between its checks, or earned all or nothing"));
+        L("$questions = [ordered]@{");
+        foreach (var q in questions)
+            L($"    {Q(q.Id)} = @{{ Title = {Q(q.Title)}; Points = {q.Points.ToString("0.##", CultureInfo.InvariantCulture)}; AllOrNothing = ${(q.AllOrNothing ? "true" : "false")} }}");
         L("}");
         L("function Get-Tag($Test, [string]$Name) { ($Test.Tag | Where-Object { $_ -like \"$($Name):*\" } | Select-Object -First 1) -replace \"^$($Name):\", '' }");
         L("$rows = foreach ($t in $result.Tests) {");
         L("    $points = [double](Get-Tag $t 'points')");
+        L("    $id = \"$(Get-Tag $t 'question')\"");
         L("    [pscustomobject]@{");
         L($"        {learner} = ${learner}");
         L($"        Zone = $areas[(Get-Tag $t 'area')]");
+        L("        Id = $id");
+        L("        Question = $(if ($questions.Contains($id)) { $questions[$id].Title } else { '' })");
         L($"        {T("Vérification", "Check")} = $t.ExpandedName");
         L("        Points = $points");
         L($"        {earned} = $(if ($t.Result -eq 'Passed') {{ $points }} else {{ 0 }})");
-        L($"        {state} = $t.Result");
+        L($"        {state} = $(if ($t.Result -eq 'Inconclusive' -or $t.Result -eq 'Skipped') {{ {Q(UnreadName(french))} }} else {{ $t.Result }})");
         L("    }");
         L("}");
         L("$rows | Format-Table Zone, " + T("Vérification", "Check") + $", Points, {earned}, {state} -AutoSize");
-        L($"$max = ($rows | Measure-Object -Property Points -Sum).Sum");
-        L($"$got = ($rows | Measure-Object -Property {earned} -Sum).Sum");
-        L("if (-not $max) { $max = 0 }; if (-not $got) { $got = 0 }");
+        L("$max = 0.0; $got = 0.0");
+        L("$marks = @(foreach ($id in $questions.Keys) {");
+        L("    $q = $questions[$id]");
+        L("    $mine = @($rows | Where-Object { $_.Id -eq $id })");
+        L("    if ($mine.Count -eq 0) { continue }");
+        L("    $weight = ($mine | Measure-Object -Property Points -Sum).Sum");
+        L("    $right = @($mine | Where-Object { $_." + state + " -eq 'Passed' })");
+        L($"    $share = if ($weight -gt 0) {{ [double](($right | Measure-Object -Property Points -Sum).Sum) / $weight }} else {{ $right.Count / $mine.Count }}");
+        L("    if ($q.AllOrNothing -and $share -lt 1 - 1e-9) { $share = 0 }");
+        L("    $max += $q.Points; $got += $q.Points * $share");
+        L($"    [pscustomobject]@{{ Question = $q.Title; {earned} = [math]::Round($q.Points * $share, 2); Points = $q.Points }}");
+        L("})");
+        L("foreach ($r in @($rows | Where-Object { -not $_.Id })) { $max += $r.Points; $got += $r." + earned + " }");
+        L("if ($marks.Count -gt 0) { $marks | Format-Table -AutoSize }");
         L($"$grade = if ($max -gt 0) {{ [math]::Round($got / $max * ${scale}, 2) }} else {{ 0 }}");
+        L("$got = [math]::Round($got, 2)");
         L($"$who = if (${learner}) {{ ${learner} + ' : ' }} else {{ '' }}");
         L(T($"Write-Host (\"{{0}}Points : {{1}} / {{2}}   Note : {{3}} / {{4}}\" -f $who, $got, $max, $grade, ${scale}) -ForegroundColor Cyan",
             $"Write-Host (\"{{0}}Points: {{1}} / {{2}}   Grade: {{3}} / {{4}}\" -f $who, $got, $max, $grade, ${scale}) -ForegroundColor Cyan"));
-        L($"if (${report}) {{ $rows | Export-Csv -Path ${report} -NoTypeInformation -Encoding UTF8 -Delimiter ';' }}");
+        L($"$unread = @($rows | Where-Object {{ $_.{state} -eq {Q(UnreadName(french))} }}).Count");
+        L(T("if ($unread) { Write-Host (\"{0} vérification(s) non lue(s) : sans point, à trancher vous-même (voir les messages ci-dessus).\" -f $unread) -ForegroundColor Yellow }",
+            "if ($unread) { Write-Host (\"{0} check(s) not read: no points given, for you to settle (see the messages above).\" -f $unread) -ForegroundColor Yellow }"));
+        L($"if (${report}) {{ $rows | Select-Object -Property * -ExcludeProperty Id | Export-Csv -Path ${report} -NoTypeInformation -Encoding UTF8 -Delimiter ';' }}");
         return s.ToString();
     }
 }

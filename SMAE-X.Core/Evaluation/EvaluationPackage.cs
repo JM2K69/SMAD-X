@@ -56,7 +56,7 @@ public static class EvaluationPackage
         {
             (SmaexScripts.RunnerFileName(french), SmaexScripts.Runner(project), bom),
             (SmaexScripts.TestsFileName(french), SmaexScripts.Tests(project, now), bom),
-            (SmaexScripts.CollectorFileName(french), SmaexScripts.Collector(french), bom),
+            (SmaexScripts.CollectorFileName(french), SmaexScripts.Collector(french, project), bom),
             (NoticeFileName(french), Notice(project, now), plain),
             (ProjectFileName(project), project.Serialize(), plain),
         };

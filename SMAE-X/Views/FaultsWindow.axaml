@@ -1,0 +1,86 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:SMAEX.App.ViewModels"
+        xmlns:theme="using:SMADX.Controls"
+        x:Class="SMAEX.App.Views.FaultsWindow"
+        x:DataType="vm:FaultsViewModel"
+        Title="{DynamicResource Faults.Title}"
+        Icon="/Assets/icone.ico"
+        Width="1180" Height="800" MinWidth="900" MinHeight="560"
+        WindowStartupLocation="CenterOwner">
+    <DockPanel>
+        <Border DockPanel.Dock="Bottom" Classes="footer" Padding="16,10">
+            <Grid ColumnDefinitions="*,Auto,Auto">
+                <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                    <TextBlock Text="{Binding Summary}" FontWeight="SemiBold"/>
+                    <TextBlock Classes="muted" Text="{Binding Status}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Status}"
+                               IsVisible="{Binding Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                </StackPanel>
+                <Button Grid.Column="1" Classes="tool" Content="{DynamicResource Button.OpenFolder}" Command="{Binding OpenOutputFolderCommand}" Margin="0,0,8,0"
+                        IsVisible="{Binding OutputFolder, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+                <Button Grid.Column="2" Classes="accent" Content="{DynamicResource Faults.Write}" Command="{Binding WriteCommand}" IsEnabled="{Binding CanWrite}"/>
+            </Grid>
+        </Border>
+
+        <!-- Ce que ces scripts font, et ce qui n'a pas encore été vérifié -->
+        <Border DockPanel.Dock="Top" Classes="footer" Padding="16,10">
+            <StackPanel Spacing="4">
+                <TextBlock Text="{DynamicResource Faults.Intro}" TextWrapping="Wrap"/>
+                <TextBlock Text="{DynamicResource Faults.Warning}" TextWrapping="Wrap" Foreground="{theme:Themed '#D29922'}"/>
+            </StackPanel>
+        </Border>
+
+        <Grid ColumnDefinitions="*,400" Margin="16,12">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Top" Text="{DynamicResource Faults.List}" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                <ScrollViewer>
+                    <ItemsControl ItemsSource="{Binding Rows}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="vm:FaultRow">
+                                <Border Classes="card" Padding="12,8" Margin="0,0,12,8">
+                                    <StackPanel Spacing="4">
+                                        <CheckBox IsChecked="{Binding IsChecked}" Content="{Binding Title}" FontWeight="SemiBold"/>
+                                        <TextBlock Text="{Binding Ticket}" TextWrapping="Wrap" FontStyle="Italic"/>
+                                        <TextBlock Classes="muted" Text="{Binding Repair}" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </DockPanel>
+
+            <Grid Grid.Column="1" RowDefinitions="Auto,Auto,Auto,*,Auto,*">
+                <StackPanel Spacing="4" Margin="0,0,0,10">
+                    <TextBlock Text="{DynamicResource Faults.Session}" FontWeight="SemiBold"/>
+                    <TextBox Text="{Binding Title}"/>
+                </StackPanel>
+                <Grid Grid.Row="1" ColumnDefinitions="*,*" Margin="0,0,0,10">
+                    <StackPanel Spacing="4" Margin="0,0,8,0">
+                        <TextBlock Classes="muted" Text="{DynamicResource Faults.PerLearner}"/>
+                        <NumericUpDown Value="{Binding PerLearner}" Minimum="1" Maximum="5" Increment="1" FormatString="0"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Spacing="4">
+                        <TextBlock Classes="muted" Text="{DynamicResource Faults.Seed}" ToolTip.Tip="{DynamicResource Faults.SeedTip}"/>
+                        <NumericUpDown Value="{Binding Seed}" Minimum="1" Maximum="999999" Increment="1" FormatString="0" ToolTip.Tip="{DynamicResource Faults.SeedTip}"/>
+                    </StackPanel>
+                </Grid>
+                <TextBlock Grid.Row="2" Text="{DynamicResource Faults.Learners}" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                <TextBox Grid.Row="3" Text="{Binding Learners}" AcceptsReturn="True" PlaceholderText="{DynamicResource Faults.LearnersHint}" VerticalContentAlignment="Top"/>
+                <TextBlock Grid.Row="4" Text="{DynamicResource Faults.Draw}" FontWeight="SemiBold" Margin="0,12,0,4"/>
+                <ScrollViewer Grid.Row="5">
+                    <ItemsControl ItemsSource="{Binding Draw}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="vm:DrawLine">
+                                <Grid ColumnDefinitions="*,*" Margin="0,3">
+                                    <TextBlock Text="{Binding Learner}" TextTrimming="CharacterEllipsis" Margin="0,0,8,0"/>
+                                    <TextBlock Grid.Column="1" Classes="muted" Text="{Binding Faults}" TextWrapping="Wrap"/>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </Grid>
+        </Grid>
+    </DockPanel>
+</Window>

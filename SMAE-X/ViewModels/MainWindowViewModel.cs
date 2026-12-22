@@ -14,7 +14,11 @@ namespace SMAEX.App.ViewModels;
 public interface IDialogs
 {
     Task<string?> OpenFileAsync(string title, string typeName, string[] patterns);
+    Task<IReadOnlyList<string>> OpenFilesAsync(string title, string typeName, string[] patterns);
     Task<string?> SaveFileAsync(string title, string suggestedName, string typeName, string[] patterns);
+    /// <summary>Ouvre « Corriger une classe » et attend sa fermeture ; les décisions prises vont dans <paramref name="project"/>.</summary>
+    Task ShowClassAsync(EvaluationProject project);
+    Task ShowFaultsAsync();
     Task<string?> PickFolderAsync(string title);
 }
 
@@ -27,6 +31,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private readonly IDialogs _dialogs;
     private readonly Func<DateTime> _clock;
     private List<SubjectRow> _subjects = [];
+    private List<EvalDecision> _decisions = [];
 
     public MainWindowViewModel(IDialogs dialogs, Func<DateTime>? clock = null)
     {
@@ -68,7 +73,73 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private IEnumerable<PropertyRow> AllProperties => _subjects.SelectMany(s => s.Properties);
 
     public int CheckedCount => AllProperties.Count(p => p.IsChecked);
-    public double TotalPoints => AllProperties.Where(p => p.IsChecked).Sum(p => (double)(p.Points ?? 0));
+    public double TotalPoints
+    {
+        get
+        {
+            var ticked = AllProperties.Where(p => p.IsChecked).ToList();
+            return ticked.Where(p => p.Question is null).Sum(p => (double)(p.Points ?? 0))
+                + Questions.Where(q => ticked.Any(p => p.Question == q)).Sum(q => (double)(q.Points ?? 0));
+        }
+    }
+
+    // ─── Le barème par question ──────────────────────────────────────────
+
+    public ObservableCollection<QuestionRow> Questions { get; } = [];
+    /// <summary>La question où se rangent les vérifications sur lesquelles on clique.</summary>
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasCurrentQuestion))] private QuestionRow? _currentQuestion;
+    public bool HasCurrentQuestion => CurrentQuestion is not null;
+
+    [RelayCommand]
+    private void AddQuestion()
+    {
+        var n = 1;
+        while (Questions.Any(q => q.Id == "q" + n)) n++;
+        var row = AddQuestion(new EvalQuestion { Id = "q" + n, Title = Text.T($"Question {Questions.Count + 1}", $"Question {Questions.Count + 1}") });
+        CurrentQuestion = row;
+    }
+
+    private QuestionRow AddQuestion(EvalQuestion question)
+    {
+        var row = new QuestionRow(question.Id) { Title = question.Title, Points = (decimal)question.Points, AllOrNothing = question.AllOrNothing };
+        row.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(QuestionRow.Title))
+                foreach (var p in AllProperties.Where(p => p.Question == row)) p.QuestionRenamed();
+            else if (e.PropertyName == nameof(QuestionRow.Points)) CountsChanged();
+        };
+        Questions.Add(row);
+        CountsChanged();
+        return row;
+    }
+
+    [RelayCommand]
+    private void RemoveQuestion(QuestionRow question)
+    {
+        foreach (var p in AllProperties.Where(p => p.Question == question)) p.Question = null;
+        Questions.Remove(question);
+        if (CurrentQuestion is null || CurrentQuestion == question) CurrentQuestion = Questions.FirstOrDefault();
+        CountsChanged();
+    }
+
+    /// <summary>Range une vérification dans la question choisie, ou l'en sort si elle y est déjà. Sans question, en crée une.</summary>
+    [RelayCommand]
+    private void AssignQuestion(PropertyRow row)
+    {
+        if (CurrentQuestion is null) AddQuestion();
+        row.Question = row.Question == CurrentQuestion ? null : CurrentQuestion;
+        if (row.Question is not null) row.IsChecked = true;
+        CountsChanged();
+    }
+
+    /// <summary>Range d'un coup les vérifications cochées et affichées dans la question choisie.</summary>
+    [RelayCommand]
+    private void AssignShown()
+    {
+        if (CurrentQuestion is null) return;
+        foreach (var p in Rows.OfType<PropertyRow>().Where(p => p.IsChecked)) p.Question = CurrentQuestion;
+        CountsChanged();
+    }
 
     public string Summary => Text.T(
         $"{CheckedCount} vérification{(CheckedCount > 1 ? "s" : "")} · {TotalPoints.ToString("0.##", CultureInfo.InvariantCulture)} point{(TotalPoints > 1 ? "s" : "")}",
@@ -123,6 +194,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             return;
         }
 
+        // De nouveaux instantanés gardent les questions : seul le rangement des vérifications est refait
         _subjects = SnapshotDiff.Compare(Initial, Final).Select(c => new SubjectRow(c)).ToList();
         var restored = checks?.ToDictionary(c => c.Key);
         foreach (var subject in _subjects)
@@ -134,10 +206,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
                 {
                     p.IsChecked = true;
                     p.Points = (decimal)check.Points;
+                    p.Question = Questions.FirstOrDefault(q => q.Id == check.Question);
                 }
                 p.PropertyChanged += (_, e) =>
                 {
-                    if (e.PropertyName is nameof(PropertyRow.IsChecked) or nameof(PropertyRow.Points)) CountsChanged();
+                    if (e.PropertyName is nameof(PropertyRow.IsChecked) or nameof(PropertyRow.Points) or nameof(PropertyRow.Question)) CountsChanged();
                 };
             }
         }
@@ -163,6 +236,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     private void CountsChanged()
     {
+        foreach (var q in Questions)
+        {
+            var count = AllProperties.Count(p => p.IsChecked && p.Question == q);
+            q.CountText = Text.T($"{count} vérification{(count > 1 ? "s" : "")}", $"{count} check{(count == 1 ? "" : "s")}");
+        }
         OnPropertyChanged(nameof(CheckedCount));
         OnPropertyChanged(nameof(Summary));
         OnPropertyChanged(nameof(CanGenerate));
@@ -223,8 +301,34 @@ public sealed partial class MainWindowViewModel : ObservableObject
         Initial = Initial ?? new Snapshot(),
         Final = Final ?? new Snapshot(),
         Checks = _subjects.SelectMany(s => s.Properties.Where(p => p.IsChecked)
-            .Select(p => EvalDefaults.CheckFor(s.Change, p.Change, (double)(p.Points ?? 0)))).ToList(),
+            .Select(p =>
+            {
+                var check = EvalDefaults.CheckFor(s.Change, p.Change, (double)(p.Points ?? 0));
+                check.Question = p.Question?.Id;
+                return check;
+            })).ToList(),
+        Questions = Questions.Select(q => new EvalQuestion { Id = q.Id, Title = q.Title.Trim(), Points = (double)(q.Points ?? 0), AllOrNothing = q.AllOrNothing }).ToList(),
+        Decisions = _decisions,
     };
+
+    [RelayCommand]
+    private async Task GradeClass()
+    {
+        if (!CanGenerate) return;
+        var before = _decisions.Count;
+        await _dialogs.ShowClassAsync(BuildProject());
+        if (_decisions.Count != before) Status = Text["Class.SaveReminder"];
+    }
+
+    [RelayCommand]
+    private Task OpenFaults() => _dialogs.ShowFaultsAsync();
+
+    /// <summary>Les pannes ne sont que dans les versions compilées avec le dépôt privé (voir Directory.Build.props).</summary>
+#if SMAX_PRIVATE
+    public bool HasFaults => true;
+#else
+    public bool HasFaults => false;
+#endif
 
     [RelayCommand]
     private async Task OpenEvaluation()
@@ -237,6 +341,10 @@ public sealed partial class MainWindowViewModel : ObservableObject
             Title = project.Title;
             Initial = project.Initial;
             Final = project.Final;
+            _decisions = project.Decisions;
+            Questions.Clear();
+            foreach (var q in project.Questions) AddQuestion(q);
+            CurrentQuestion = Questions.FirstOrDefault();
             Compare(project.Checks);
             Status = null;
         }
@@ -289,7 +397,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         var path = await _dialogs.SaveFileAsync(Text["Button.Collector"].TrimEnd('…'), name, Text["FileType.Script"], ["*.ps1"]);
         if (path is null) return;
         // UTF-8 avec BOM : Windows PowerShell 5.1 lit alors bien les accents
-        File.WriteAllText(path, SmaexScripts.Collector(French).Replace("\n", "\r\n"), new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
+        File.WriteAllText(path, SmaexScripts.Collector(French, HasComparison ? BuildProject() : null).Replace("\n", "\r\n"), new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
         Status = Text.T($"Script de collecte enregistré : {path}", $"Collection script saved: {path}");
     }
 

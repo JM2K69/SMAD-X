@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Platform.Storage;
 using SMAEX.App.ViewModels;
+using SMAEX.Evaluation;
 
 namespace SMAEX.App.Views;
 
@@ -15,6 +16,35 @@ public sealed class WindowDialogs(Window owner) : IDialogs
             FileTypeFilter = [new FilePickerFileType(typeName) { Patterns = patterns }],
         });
         return files.Count > 0 ? files[0].TryGetLocalPath() : null;
+    }
+
+    public async Task<IReadOnlyList<string>> OpenFilesAsync(string title, string typeName, string[] patterns)
+    {
+        var files = await owner.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = title,
+            AllowMultiple = true,
+            FileTypeFilter = [new FilePickerFileType(typeName) { Patterns = patterns }],
+        });
+        return files.Select(f => f.TryGetLocalPath()).OfType<string>().ToList();
+    }
+
+    public Task ShowClassAsync(EvaluationProject project)
+    {
+        var window = new ClassWindow();
+        window.DataContext = new ClassViewModel(project, new WindowDialogs(window));
+        return window.ShowDialog(owner);
+    }
+
+    public Task ShowFaultsAsync()
+    {
+#if SMAX_PRIVATE
+        var window = new FaultsWindow();
+        window.DataContext = new FaultsViewModel(new WindowDialogs(window));
+        return window.ShowDialog(owner);
+#else
+        return Task.CompletedTask;
+#endif
     }
 
     public async Task<string?> SaveFileAsync(string title, string suggestedName, string typeName, string[] patterns)

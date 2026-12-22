@@ -15,6 +15,9 @@
   <ItemGroup>
     <Using Include="Xunit" />
   </ItemGroup>
+  <ItemGroup Condition="'$(HasPrivateSource)' == 'true'">
+    <Compile Include="$(PrivateSource)SMAE-X.Tests\*.cs" LinkBase="Prive" />
+  </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\SMAE-X.Core\SMAE-X.Core.csproj" />
     <!-- Le modèle de la fenêtre : cases cochées d'avance, filtres, évaluation rouverte -->

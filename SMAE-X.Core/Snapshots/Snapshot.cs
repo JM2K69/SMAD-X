@@ -86,6 +86,10 @@ public sealed class Snapshot
     [JsonPropertyName("domain")] public string? Domain { get; set; }
     /// <summary>Le nom NetBIOS du domaine.</summary>
     [JsonPropertyName("netbios")] public string? NetBios { get; set; }
+    /// <summary>L'apprenant dont la VM est relevée (paramètre -Apprenant de la collecte), pour la correction d'une classe.</summary>
+    [JsonPropertyName("learner")] public string? Learner { get; set; }
+    /// <summary>Le nombre maximal d'éléments relevés sous chaque dossier ; null : un relevé d'avant la 0.25 (5000 par défaut).</summary>
+    [JsonPropertyName("maxItems")] public int? MaxItems { get; set; }
     /// <summary>Les domaines relevés (voir <see cref="Areas"/>).</summary>
     [JsonPropertyName("areas")] public List<string> AreasCollected { get; set; } = [];
     /// <summary>Les dossiers relevés par machine (fichiers et NTFS) : la correction relève les mêmes.</summary>
@@ -128,6 +132,8 @@ public sealed class Snapshot
             .Where(f => f is { Area: not null, Subject: not null, Property: not null, Value: not null })
             .Select(f => f with { Machine = f.Machine ?? "" })
             .ToList();
+        snapshot.AreasCollected ??= [];
+        snapshot.Warnings = (snapshot.Warnings ?? []).Where(w => w is not null).ToList();
         snapshot.Folders = new Dictionary<string, List<string>>(snapshot.Folders ?? [], StringComparer.OrdinalIgnoreCase);
         return snapshot;
     }

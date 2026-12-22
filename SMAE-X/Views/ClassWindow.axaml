@@ -1,0 +1,149 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:SMAEX.App.ViewModels"
+        xmlns:theme="using:SMADX.Controls"
+        x:Class="SMAEX.App.Views.ClassWindow"
+        x:Name="Root"
+        x:DataType="vm:ClassViewModel"
+        Title="{DynamicResource Class.Title}"
+        Icon="/Assets/icone.ico"
+        Width="1280" Height="820" MinWidth="900" MinHeight="560"
+        WindowStartupLocation="CenterOwner">
+    <Window.Styles>
+        <Style Selector="TextBlock.mark">
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Foreground" Value="{theme:Themed '#D29922'}"/>
+        </Style>
+        <Style Selector="TextBlock.mark.passed">
+            <Setter Property="Foreground" Value="{theme:Themed '#3FB950'}"/>
+        </Style>
+        <Style Selector="TextBlock.mark.failed">
+            <Setter Property="Foreground" Value="{theme:Themed '#FF7B72'}"/>
+        </Style>
+        <Style Selector="TextBlock.attention">
+            <Setter Property="Foreground" Value="{theme:Themed '#D29922'}"/>
+        </Style>
+        <Style Selector="Button.small">
+            <Setter Property="Padding" Value="8,2"/>
+            <Setter Property="FontSize" Value="12"/>
+        </Style>
+    </Window.Styles>
+    <DockPanel>
+        <Border DockPanel.Dock="Top" Classes="header" Padding="16,10">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <TextBlock Classes="muted" Text="{DynamicResource Class.Scale}" VerticalAlignment="Center"/>
+                    <NumericUpDown Value="{Binding Scale}" Minimum="1" Maximum="100" Increment="1" FormatString="0" Width="110"/>
+                </StackPanel>
+                <WrapPanel Orientation="Horizontal">
+                    <Button Classes="accent" Content="{DynamicResource Class.Add}" Command="{Binding AddSnapshotsCommand}" Margin="0,2,8,2"/>
+                    <Button Classes="tool" Content="{DynamicResource Class.AddFolder}" Command="{Binding AddFolderCommand}" Margin="0,2,8,2"/>
+                    <Button Classes="tool" Content="{DynamicResource Class.AddZip}" Command="{Binding AddMoodleZipCommand}" Margin="0,2,20,2"/>
+                    <Button Classes="tool" Content="{DynamicResource Class.Csv}" Command="{Binding ExportCsvCommand}" IsEnabled="{Binding HasLearners}" Margin="0,2,8,2"/>
+                    <Button Classes="tool" Content="{DynamicResource Class.Reports}" Command="{Binding ExportReportsCommand}" IsEnabled="{Binding HasLearners}" Margin="0,2,8,2"/>
+                    <Button Classes="tool" Content="{DynamicResource Class.Moodle}" IsEnabled="{Binding HasLearners}" Margin="0,2,8,2">
+                        <Button.Flyout>
+                            <MenuFlyout>
+                                <MenuItem Header="{DynamicResource Class.Fill}" Command="{Binding FillWorksheetCommand}"/>
+                                <MenuItem Header="{DynamicResource Class.NewSheet}" Command="{Binding CreateWorksheetCommand}"/>
+                                <MenuItem Header="{DynamicResource Class.Feedback}" Command="{Binding ExportFeedbackCommand}"/>
+                            </MenuFlyout>
+                        </Button.Flyout>
+                    </Button>
+                </WrapPanel>
+            </DockPanel>
+        </Border>
+
+        <Border DockPanel.Dock="Bottom" Classes="footer" Padding="16,10">
+            <Grid ColumnDefinitions="Auto,*">
+                <TextBlock Text="{Binding Summary}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,20,0"/>
+                <TextBlock Grid.Column="1" Classes="muted" Text="{Binding Status}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Status}"/>
+            </Grid>
+        </Border>
+
+        <Panel Margin="16,12">
+            <Border Classes="card" IsVisible="{Binding ShowEmpty}" VerticalAlignment="Top" HorizontalAlignment="Left" MaxWidth="860" Padding="22,18">
+                <StackPanel Spacing="10">
+                    <TextBlock Classes="h" Text="{DynamicResource Class.Title}"/>
+                    <TextBlock Text="{DynamicResource Class.Empty1}" TextWrapping="Wrap"/>
+                    <TextBlock Text="{DynamicResource Class.Empty2}" TextWrapping="Wrap"/>
+                    <TextBlock Text="{DynamicResource Class.Empty3}" TextWrapping="Wrap"/>
+                </StackPanel>
+            </Border>
+
+            <Grid ColumnDefinitions="330,12,*" IsVisible="{Binding HasLearners}">
+                <Border Classes="card" Padding="6">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Bottom" Classes="tool" Content="{DynamicResource Class.Remove}" Command="{Binding RemoveCommand}" Margin="6" HorizontalAlignment="Left"/>
+                        <ListBox Classes="plain" ItemsSource="{Binding Learners}" SelectedItem="{Binding SelectedLearner}">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="vm:LearnerRow">
+                                    <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" Margin="4,3">
+                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Grid.Column="1" Text="{Binding GradeText}" FontWeight="SemiBold" Margin="8,0,0,0"/>
+                                        <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Classes="muted" Classes.attention="{Binding NeedsAttention}" FontSize="12"
+                                                   Text="{Binding Detail}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Detail}"/>
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </DockPanel>
+                </Border>
+
+                <Border Grid.Column="2" Classes="card" Padding="8">
+                    <TabControl>
+                        <TabItem Header="{DynamicResource Class.TabLearner}" FontSize="15">
+                            <ScrollViewer>
+                                <ItemsControl ItemsSource="{Binding Details}" FontSize="14">
+                                    <ItemsControl.DataTemplates>
+                                        <DataTemplate DataType="vm:QuestionLine">
+                                            <Border BorderBrush="{DynamicResource CardBorder}" BorderThickness="0,1,0,0" Padding="4,10,4,4">
+                                                <DockPanel>
+                                                    <TextBlock DockPanel.Dock="Right" Text="{Binding Points}" FontWeight="SemiBold" Margin="0,0,14,0"/>
+                                                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                                </DockPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                        <DataTemplate DataType="vm:CheckLine">
+                                            <Grid ColumnDefinitions="28,*,Auto" Margin="4,3,14,3">
+                                                <TextBlock Classes="mark" Classes.passed="{Binding Passed}" Classes.failed="{Binding Failed}" Text="{Binding Mark}"/>
+                                                <StackPanel Grid.Column="1">
+                                                    <TextBlock Text="{Binding Label}" TextWrapping="Wrap"/>
+                                                    <TextBlock Classes="muted" Text="{Binding Detail}" IsVisible="{Binding HasDetail}" TextWrapping="Wrap" FontSize="12"/>
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" Margin="10,0,0,0">
+                                                    <TextBlock Classes="muted" Text="{Binding Decided}" IsVisible="{Binding IsDecided}" FontSize="12" VerticalAlignment="Center"/>
+                                                    <Button Classes="tool small" Content="{DynamicResource Class.Accept}" IsVisible="{Binding !Passed}"
+                                                            Command="{Binding #Root.DataContext.AcceptCommand}" CommandParameter="{Binding}"/>
+                                                    <Button Classes="tool small" Content="{DynamicResource Class.Refuse}" IsVisible="{Binding !Failed}"
+                                                            Command="{Binding #Root.DataContext.RefuseCommand}" CommandParameter="{Binding}"/>
+                                                    <Button Classes="tool small" Content="{DynamicResource Class.Undecide}" IsVisible="{Binding IsDecided}"
+                                                            Command="{Binding #Root.DataContext.UndecideCommand}" CommandParameter="{Binding}"/>
+                                                </StackPanel>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.DataTemplates>
+                                </ItemsControl>
+                            </ScrollViewer>
+                        </TabItem>
+                        <TabItem Header="{DynamicResource Class.TabSuccess}" FontSize="15">
+                            <ScrollViewer>
+                                <ItemsControl ItemsSource="{Binding Success}" FontSize="14">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:SuccessLine">
+                                            <Grid ColumnDefinitions="*,160,56" Margin="4,4,14,4">
+                                                <TextBlock Text="{Binding Label}" TextWrapping="Wrap"/>
+                                                <ProgressBar Grid.Column="1" Value="{Binding Percent, Mode=OneWay}" Maximum="100" MinWidth="0" Margin="12,0" VerticalAlignment="Center"/>
+                                                <TextBlock Grid.Column="2" Text="{Binding Text}" HorizontalAlignment="Right"/>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+                        </TabItem>
+                    </TabControl>
+                </Border>
+            </Grid>
+        </Panel>
+    </DockPanel>
+</Window>

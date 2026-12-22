@@ -90,4 +90,27 @@ static class SmaexDocDemo
         final.Warnings.Add(@"truncated|DC01|C:\Partages\Archives|5000");
         return final;
     }
+
+    /// <summary>Quatre VM de classe : tout juste, un droit oublié, un dossier illisible, presque rien de fait.</summary>
+    public static IReadOnlyList<string> Class(string folder)
+    {
+        string Write(string learner, Snapshot s)
+        {
+            s.Learner = learner;
+            s.Warnings.RemoveAll(w => w.StartsWith("truncated"));
+            var path = Path.Combine(folder, learner + Snapshot.Extension);
+            File.WriteAllText(path, s.Serialize());
+            return path;
+        }
+        var partial = Final();
+        partial.Facts.RemoveAll(f => f.Property.Contains("DL-RH-Modifier") && f.Area == "ntfs" || f.Subject == "user:mmartin");
+        var unread = Final();
+        unread.Facts.RemoveAll(f => f.Area == "ntfs" && f.Subject.EndsWith(@"\RH"));
+        unread.Facts.Add(F("ntfs", @"C:\Partages\RH", "owner", @"BUILTIN\Administrateurs"));
+        unread.Warnings.Add(@"acl|DC01|C:\Partages\RH");
+        unread.Facts.RemoveAll(f => f.Property.StartsWith("access:ATELIER\\DL"));
+        var little = Initial();
+        little.Facts.Add(Ad("group:DL-RH-Modifier", "exists", "true"));
+        return [Write("Alix Bernard", Final()), Write("Camille Roy", unread), Write("Dominique Petit", partial), Write("Sacha Morel", little)];
+    }
 }

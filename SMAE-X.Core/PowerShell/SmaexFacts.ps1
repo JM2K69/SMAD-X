@@ -427,7 +427,12 @@ function Get-SmaexFileScript {
             if (-not $root -or -not (Test-Path -LiteralPath $root)) { continue }
             $items = New-Object System.Collections.Generic.List[object]
             $items.Add((Get-Item -LiteralPath $root -Force))
-            $children = @(Get-ChildItem -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue | Select-Object -First $MaxItems)
+            # Un dossier qui se refuse même à l'administrateur (profil, dossier personnel) : son contenu n'est pas relevé, et cela se dit
+            $denied = @()
+            $children = @(Get-ChildItem -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue -ErrorVariable denied | Select-Object -First $MaxItems)
+            foreach ($d in $denied) {
+                if ($d -is [System.Management.Automation.ErrorRecord] -and $d.TargetObject) { $warnings.Add(('list|{0}|{1}' -f $machine, ([string]$d.TargetObject).TrimEnd('\'))) }
+            }
             foreach ($c in $children) { $items.Add($c) }
             if ($children.Count -ge $MaxItems) { $warnings.Add(('truncated|{0}|{1}|{2}' -f $machine, $root, $MaxItems)) }
             foreach ($i in $items) {

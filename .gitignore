@@ -2,10 +2,12 @@
 *.ps1
 *.psm1
 *.psd1
-# Sauf les scripts embarqués dans les noyaux : le relevé et les pannes de SMAE-X, le module simulé de SMAD-X
+# Sauf les scripts embarqués dans les noyaux : le relevé de SMAE-X, le module simulé de SMAD-X
 !SMAE-X.Core/PowerShell/SmaexFacts.ps1
-!SMAE-X.Core/PowerShell/SmaexFaults.ps1
 !SMAD-X.Core/PowerShell/SmadxSimulation.psm1
+
+# Le dépôt privé (pannes, modèles et leurs corrigés), cloné ici : voir Directory.Build.props
+/prive/
 
 # Répertoires de build
 bin/

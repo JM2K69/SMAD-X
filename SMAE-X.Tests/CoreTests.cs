@@ -188,8 +188,8 @@ public class ScriptTests
         var tests = SmaexScripts.Tests(project, new DateTime(2026, 12, 17));
         Assert.Contains("Describe 'Active Directory' -Tag 'area:ad' {", tests);
         Assert.Contains("It 'Utilisateur jdupont existe (1 pt)' -Tag 'area:ad', 'check:c1', 'points:1' {", tests);
-        Assert.Contains("Get-SmaexFact 'ad' '' 'user:jdupont' 'exists' | Should -Be 'true'", tests);
-        Assert.Contains("Get-SmaexFact 'ad' '' 'user:old' 'exists' | Should -BeNullOrEmpty", tests);
+        Assert.Contains("Read-SmaexCheck 'ad' '' 'user:jdupont' 'exists' | Should -Be 'true'", tests);
+        Assert.Contains("Read-SmaexCheck 'ad' '' 'user:old' 'exists' | Should -BeNullOrEmpty", tests);
         Assert.Contains("'points:2.5'", tests);
         Assert.Contains("'DC01' = @('C:\\Partages')", tests);
     }

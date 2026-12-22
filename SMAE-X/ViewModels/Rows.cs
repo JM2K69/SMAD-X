@@ -59,7 +59,7 @@ public sealed partial class SubjectRow : ObservableObject
         Label = FactText.Subject(Change.Area, Change.Machine, Change.Subject, french);
         AreaText = FactText.AreaName(Change.Area, french);
         KindText = SmaexText.Instance[$"Kind.{Change.Kind}"];
-        foreach (var p in Properties) p.Relabel(french);
+        foreach (var p in Properties) { p.Relabel(french); p.QuestionRenamed(); }
     }
 
     /// <summary>Le texte où chercher : le sujet, ses propriétés et leurs valeurs.</summary>
@@ -78,6 +78,12 @@ public sealed partial class PropertyRow(SubjectRow parent, PropertyChange change
 
     [ObservableProperty] private bool _isChecked;
     [ObservableProperty] private decimal? _points = 1;
+    /// <summary>La question du barème où la vérification est rangée ; null : hors question.</summary>
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(QuestionText))] private QuestionRow? _question;
+
+    public string QuestionText => Question?.Title is { Length: > 0 } title ? title : "+ " + SmaexText.Instance["Scheme.Question"];
+
+    internal void QuestionRenamed() => OnPropertyChanged(nameof(QuestionText));
     [ObservableProperty] private string _label = "";
     [ObservableProperty] private string _values = "";
 
@@ -91,6 +97,16 @@ public sealed partial class PropertyRow(SubjectRow parent, PropertyChange change
         Label = FactText.Property(area, Change.Property, french);
         Values = $"{FactText.Value(area, Change.Property, Change.Before, french)}  →  {FactText.Value(area, Change.Property, Change.After, french)}";
     }
+}
+
+/// <summary>Une question du barème : son titre, ses points, au prorata ou en tout ou rien.</summary>
+public sealed partial class QuestionRow(string id) : ObservableObject
+{
+    public string Id { get; } = id;
+    [ObservableProperty] private string _title = "";
+    [ObservableProperty] private decimal? _points = 1;
+    [ObservableProperty] private bool _allOrNothing;
+    [ObservableProperty] private string _countText = "";
 }
 
 /// <summary>Un filtre par domaine (Tout, Active Directory, GPO…), avec le nombre de sujets qui diffèrent.</summary>
