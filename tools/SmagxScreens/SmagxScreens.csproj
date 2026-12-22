@@ -8,7 +8,7 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Avalonia.Headless" Version="12.2.1" />
+    <PackageReference Include="Avalonia.Headless" Version="12.2.2" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\SMAG-X\SMAG-X.csproj" />
