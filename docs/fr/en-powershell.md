@@ -115,7 +115,7 @@ Get-ChildItem .\rendus -Recurse -Filter *.ps1 | ForEach-Object {
         Juste = $r.Same
         Ecarts = $missing.Count + @($r.OutputExtra).Count + @($r.DomainExtra).Count
         Manque = $missing -join ' ; '
-        Erreur = $r.Error
+        Erreur = $r.Error -replace '\s+', ' '
     }
 } | Export-Csv .\resultats.csv -NoTypeInformation -Delimiter ';' -Encoding UTF8
 ```

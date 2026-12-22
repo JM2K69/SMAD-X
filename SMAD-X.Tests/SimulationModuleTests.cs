@@ -40,7 +40,7 @@ public sealed class SimulationModuleTests : IDisposable
         File.WriteAllText(file, $$"""
             $ErrorActionPreference = 'Stop'
             [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
-            Set-ExecutionPolicy -Scope Process Bypass -ErrorAction SilentlyContinue
+            {{(OperatingSystem.IsWindows() ? "Set-ExecutionPolicy -Scope Process Bypass -ErrorAction SilentlyContinue" : "")}}
             Import-Module '{{Path.Combine(_folder, SimulationModule.FileName)}}'
             Connect-SmadxDomain '{{domain}}' -Language en -Quiet
             function Try-It([scriptblock]$What) { try { & $What } catch { "ERR $($_.Exception.Message)" } }

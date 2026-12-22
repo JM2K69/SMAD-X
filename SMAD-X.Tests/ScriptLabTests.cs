@@ -167,13 +167,18 @@ public sealed class ScriptLabTests : IDisposable
         ScriptLabPackage.WriteText(Path.Combine(handedIn, "Alix Bernard.ps1"), Solution);
         var moodle = Directory.CreateDirectory(Path.Combine(handedIn, "Camille Roy_48212_assignsubmission_file_")).FullName;
         ScriptLabPackage.WriteText(Path.Combine(moodle, "reponse.ps1"), "Get-ADUsr");
-        await PowerShellRunner.RunAsync(OperatingSystem.IsWindows() ? "powershell" : "pwsh", "-Command",
-            $"Set-ExecutionPolicy -Scope Process Bypass -ErrorAction SilentlyContinue; Set-Location '{teacher}'; . './{ScriptLabPackage.GraderFile(french)}'");
-        var rows = File.ReadAllLines(Path.Combine(teacher, ScriptLabPackage.ResultsFile(french)));
-        Assert.Equal(3, rows.Length);
-        Assert.StartsWith("\"Alix Bernard\";\"True\";\"0\"", rows[1]);
-        Assert.StartsWith("\"Camille Roy\";\"False\"", rows[2]);
-        Assert.Contains("Get-ADUsr", rows[2]);
+        // Une ligne par élève avec les deux moteurs : PowerShell 7 écrit ses erreurs sur deux lignes
+        string[] shells = OperatingSystem.IsWindows() ? ["powershell", "pwsh"] : ["pwsh"];
+        foreach (var shell in shells)
+        {
+            var policy = OperatingSystem.IsWindows() ? "Set-ExecutionPolicy -Scope Process Bypass -ErrorAction SilentlyContinue; " : "";
+            await PowerShellRunner.RunAsync(shell, "-Command", $"{policy}Set-Location '{teacher}'; . './{ScriptLabPackage.GraderFile(french)}'");
+            var rows = File.ReadAllLines(Path.Combine(teacher, ScriptLabPackage.ResultsFile(french)));
+            Assert.Equal(3, rows.Length);
+            Assert.StartsWith("\"Alix Bernard\";\"True\";\"0\"", rows[1]);
+            Assert.StartsWith("\"Camille Roy\";\"False\"", rows[2]);
+            Assert.Contains("Get-ADUsr", rows[2]);
+        }
 
         // Réécrire met l'exercice à jour, sans toucher aux scripts rendus ni aux fichiers de l'enseignant
         await ScriptLabPackage.SaveDomainAsync(lab.Hidden, Path.Combine(learners, "a-moi.smad-x.json"));

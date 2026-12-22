@@ -524,7 +524,9 @@ public class SecurityPowerShellTests
             .AppendLine("[Console]::OutputEncoding = [Text.Encoding]::UTF8")
             .AppendLine(functions)
             .AppendLine("$wellKnownNames['S-1-5-21-1-2-3-1105'] = 'GG-Ventes'; $wellKnownNames['S-1-5-21-1-2-3-515'] = 'Domain Computers'")
-            .AppendLine($"Get-GpoSettingsJson '{gpo}' ''")
+            .AppendLine($"Get-GpoSettingsJson '{gpo}' ''");
+        // Les listes de contrôle d'accès n'existent dans .NET que sous Windows, seul système où le script d'import sert
+        if (OperatingSystem.IsWindows()) harness
             .AppendLine("function Read-Sddl([string]$sddl) { $sd = New-Object System.DirectoryServices.ActiveDirectorySecurity; $sd.SetSecurityDescriptorSddlForm($sddl); $r = Get-GpoFilteringJson $sd 'G'; if ($r) { $r } else { '-' } }")
             // Une GPO neuve : tout le monde la lit et se la voit appliquer, rien à dire
             .AppendLine($"Read-Sddl 'D:P{gpc}(A;CI;LCRPLORC;;;AU)(OA;CI;CR;{apply};;AU)'")
@@ -543,7 +545,7 @@ public class SecurityPowerShellTests
         {
             ["Loopback"] = GpoSetting.Replace, ["NoMulticastNames"] = GpoSetting.Enabled, ["ScreenSaverTimeout"] = "600", ["Wallpaper"] = @"\\srv\fond [1];.jpg"
         }, read.GpoSettings!);
-        Assert.Equal(["-", ",\"GpoAppliesTo\":[\"GG-Ventes\"],\"GpoReadableBy\":[\"Domain Computers\"]", ",\"GpoAppliesTo\":[]"], lines[1..]);
+        if (OperatingSystem.IsWindows()) Assert.Equal(["-", ",\"GpoAppliesTo\":[\"GG-Ventes\"],\"GpoReadableBy\":[\"Domain Computers\"]", ",\"GpoAppliesTo\":[]"], lines[1..]);
     }
 
     private static async Task WritePol(string folder, params (string Key, string Name, int Type, byte[] Data)[] values)

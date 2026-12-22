@@ -92,6 +92,9 @@ internal static class PowerShellRunner
             StandardOutputEncoding = Encoding.UTF8
         };
 
+        // Lancés depuis PowerShell 7 (la CI), les tests passeraient à Windows PowerShell des modules qu'il ne sait pas charger
+        if (shell == "powershell") psi.Environment.Remove("PSModulePath");
+
         Process process;
         try
         {

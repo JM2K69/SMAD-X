@@ -122,7 +122,7 @@ namespace SMADX.Services.ScriptLabs
                         {{T("Juste", "Right")}} = $r.Same
                         {{T("Ecarts", "Differences")}} = $missing.Count + @($r.OutputExtra).Count + @($r.DomainExtra).Count
                         {{T("Manque", "Missing")}} = $missing -join ' ; '
-                        {{T("Erreur", "Error")}} = $r.Error
+                        {{T("Erreur", "Error")}} = $r.Error -replace '\s+', ' '
                     }
                 } | Export-Csv .\{{ResultsFile(french)}} -NoTypeInformation -Delimiter ';' -Encoding UTF8
 
