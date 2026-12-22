@@ -16,10 +16,10 @@ namespace SMADX.Models
     {
         Structure,    // object added / removed / renamed / moved
         MemberOf,     // group membership changes
-        GPO,          // GPO link added / removed
+        GPO,          // GPO link added / removed, GPO settings changed
         PSO,          // PSO assignment or settings changed
         Delegation,   // delegation (ACE) added / removed / changed
-        Security      // account flags, SPN, constrained delegation, adminCount, group scope, owner
+        Security      // account flags, SPN, constrained delegation, adminCount, group scope, owner, authentication silos
     }
 
     /// <summary>

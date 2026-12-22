@@ -148,7 +148,7 @@ Chaque objectif a un `Id` unique (`o1`, `o2`…), des `Points`, un `Title`, un `
 | `TierIs` | `Object`, `Tier` | l'objet est classé dans ce tier |
 | `DelegationExists` | `Trustee`, `Target`, `RightCategory` | le mandataire a une délégation directe de cette catégorie sur la cible |
 | `DelegationOnly` | `Trustee`, `AllowedCategories` | le mandataire a au moins une délégation, toutes dans les catégories autorisées |
-| `NotModified` | `Object` | l'objet n'a subi aucun changement par rapport au départ |
+| `NotModified` | `Object` | l'objet n'a subi aucun changement par rapport au départ ; pour une GPO, ses liens et ses paramètres comptent (voir [Avant / après](../avant-apres.md)) |
 | `InContainer` | `Object`, `Container`, `Effective`, `ObjectType` (facultatif) | l'objet se trouve dans l'OU, le conteneur ou le domaine `Container` ; `Effective: true` (par défaut) accepte aussi une OU en dessous, `false` demande qu'il y soit directement |
 | `GroupScopeIs` | `Object`, `Scope` (`DomainLocal`, `Global`, `Universal`) | le groupe a cette étendue |
 | `GroupCategoryIs` | `Object`, `Category` (`Security`, `Distribution`) | le groupe est de ce type (sécurité ou distribution) |

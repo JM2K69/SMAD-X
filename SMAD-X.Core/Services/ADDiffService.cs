@@ -57,8 +57,9 @@ namespace SMADX.Services
                 if (moItems.Count > 0)
                     result.Add(Item(ChangeType.Modified, ChangeCategory.MemberOf, after, moItems));
 
-                // LinkedGPOs delta
+                // LinkedGPOs delta, and the settings of a GPO
                 var gpoItems = DeltaStrings(before.LinkedGPOs, after.LinkedGPOs, "GPO");
+                gpoItems.AddRange(DetectGpoSettingChanges(before, after));
                 if (gpoItems.Count > 0)
                     result.Add(Item(ChangeType.Modified, ChangeCategory.GPO, after, gpoItems));
 
@@ -198,12 +199,64 @@ namespace SMADX.Services
             CheckNullable(c, "PSO.HistoryCount",         before.PSOPasswordHistoryCount,         after.PSOPasswordHistoryCount);
             CheckNullable(c, "PSO.Complexity",           before.PSOComplexityEnabled,            after.PSOComplexityEnabled);
             CheckNullable(c, "PSO.MaxAgeDays",           before.PSOMaxPasswordAgeDays,           after.PSOMaxPasswordAgeDays);
+            CheckNullable(c, "PSO.MinAgeDays",           before.PSOMinPasswordAgeDays,           after.PSOMinPasswordAgeDays);
             CheckNullable(c, "PSO.LockoutThreshold",     before.PSOLockoutThreshold,             after.PSOLockoutThreshold);
             CheckNullable(c, "PSO.LockoutDurationMin",   before.PSOLockoutDurationMinutes,       after.PSOLockoutDurationMinutes);
+            CheckNullable(c, "PSO.LockoutWindowMin",     before.PSOLockoutObservationWindowMinutes, after.PSOLockoutObservationWindowMinutes);
             var psoAdded   = after.PSOAppliesTo.Except(before.PSOAppliesTo,  StringComparer.OrdinalIgnoreCase).ToList();
             var psoRemoved = before.PSOAppliesTo.Except(after.PSOAppliesTo, StringComparer.OrdinalIgnoreCase).ToList();
             if (psoAdded.Count > 0)   c.Add(("PSO.AppliesTo +", string.Empty, string.Join(", ", psoAdded)));
             if (psoRemoved.Count > 0) c.Add(("PSO.AppliesTo -", string.Join(", ", psoRemoved), string.Empty));
+            return c;
+        }
+
+        /// <summary>
+        /// Paramètres d'une GPO : une garde « objet non modifié » posée sur elle doit voir un refus de session vidé ou un
+        /// administrateur local ajouté, pas seulement ses liens.
+        /// </summary>
+        private static List<(string, string, string)> DetectGpoSettingChanges(ADObject before, ADObject after)
+        {
+            var c = new List<(string, string, string)>();
+            c.AddRange(DeltaSetting(before.GpoDenyInteractiveLogon, after.GpoDenyInteractiveLogon, "GPO.DenyInteractiveLogon"));
+            c.AddRange(DeltaSetting(before.GpoDenyRemoteInteractiveLogon, after.GpoDenyRemoteInteractiveLogon, "GPO.DenyRemoteInteractiveLogon"));
+            c.AddRange(DeltaSetting(before.GpoLocalAdmins, after.GpoLocalAdmins, "GPO.LocalAdmins"));
+            Check(c, "GPO.ReplaceLocalAdmins", before.GpoReplaceLocalAdmins.ToString(), after.GpoReplaceLocalAdmins.ToString());
+            // Le filtre non fixé se lit dans la requête : un document ouvert et le même relu d'un exercice ne diffèrent pas
+            CheckNullable(c, "GPO.ComputerFilter", ComputerFilter(before), ComputerFilter(after));
+            Check(c, "GPO.WmiQuery", before.GpoWmiQuery ?? "", after.GpoWmiQuery ?? "");
+            return c;
+        }
+
+        private static GpoComputerFilter? ComputerFilter(ADObject gpo) =>
+            gpo.GpoComputerFilter ?? (gpo.GpoWmiQuery is { } query ? WmiQueryFilter.Classify(query) : null);
+
+        /// <summary>
+        /// Paramètre à liste d'une GPO. Défini mais vide n'est pas « non défini » : la GPO l'emporte alors sur les moins
+        /// prioritaires, et le changement se voit même sans membre ajouté ni retiré.
+        /// </summary>
+        private static List<(string, string, string)> DeltaSetting(IEnumerable<string>? before, IEnumerable<string>? after, string label)
+        {
+            var c = DeltaStrings(before ?? [], after ?? [], label);
+            if (c.Count == 0) Check(c, label, before == null ? "" : "{}", after == null ? "" : "{}");
+            return c;
+        }
+
+        /// <summary>Silos d'authentification du domaine, reconnus par leur nom : ajoutés, retirés, ou modifiés champ par champ.</summary>
+        private static List<(string, string, string)> DetectSiloChanges(ADObject before, ADObject after)
+        {
+            var old = (before.AuthenticationSilos ?? []).GroupBy(s => s.Name, StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
+            var now = (after.AuthenticationSilos ?? []).GroupBy(s => s.Name, StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
+            var c = DeltaStrings(old.Keys, now.Keys, "Silo");
+            foreach (var (name, was) in old)
+            {
+                if (!now.TryGetValue(name, out var silo)) continue;
+                Check(c, $"Silo.{name}.Enforced", was.Enforced.ToString(), silo.Enforced.ToString());
+                Check(c, $"Silo.{name}.Description", was.Description, silo.Description);
+                c.AddRange(DeltaStrings(was.Members, silo.Members, $"Silo.{name}.Members"));
+                c.AddRange(DeltaStrings(was.Computers, silo.Computers, $"Silo.{name}.Computers"));
+            }
             return c;
         }
 
@@ -230,6 +283,7 @@ namespace SMADX.Services
             Check(c, "LAPS", (before.LapsPasswordExpiration != null).ToString(), (after.LapsPasswordExpiration != null).ToString());
             c.AddRange(DeltaStrings(before.LocalAdmins ?? [], after.LocalAdmins ?? [], "LocalAdmins"));
             c.AddRange(DeltaStrings(before.Sessions ?? [], after.Sessions ?? [], "Sessions"));
+            c.AddRange(DetectSiloChanges(before, after));
             // pwdLastSet oui (renouveler krbtgt est un événement à voir), lastLogonTimestamp non :
             // il change à chaque connexion et noierait les vrais changements de configuration
             Check(c, "PwdLastSet",    before.PwdLastSet?.ToString("yyyy-MM-dd") ?? "", after.PwdLastSet?.ToString("yyyy-MM-dd") ?? "");

@@ -147,7 +147,7 @@ Each objective has a unique `Id` (`o1`, `o2`…), `Points`, a `Title`, a `Hint` 
 | `TierIs` | `Object`, `Tier` | the object is classified in that tier |
 | `DelegationExists` | `Trustee`, `Target`, `RightCategory` | the trustee has a direct delegation of that category on the target |
 | `DelegationOnly` | `Trustee`, `AllowedCategories` | the trustee has at least one delegation, all in the allowed categories |
-| `NotModified` | `Object` | the object has not changed since the start |
+| `NotModified` | `Object` | the object has not changed since the start; for a GPO, its links and its settings count (see [Before / after](../before-after.md)) |
 | `InContainer` | `Object`, `Container`, `Effective`, `ObjectType` (optional) | the object is in the OU, container or domain `Container`; `Effective: true` (the default) also accepts an OU below it, `false` requires it to be directly inside |
 | `GroupScopeIs` | `Object`, `Scope` (`DomainLocal`, `Global`, `Universal`) | the group has this scope |
 | `GroupCategoryIs` | `Object`, `Category` (`Security`, `Distribution`) | the group is of this type (security or distribution) |
