@@ -1276,6 +1276,135 @@ Scenario("15-rbcd", "lycee-jean-moulin.local", "wideworldimporters.local", d =>
         """));
 });
 
+// ─── 16. LAPS lu trop largement, puis mot de passe d'un gMSA trop puissant ─────
+Scenario("16-laps-gmsa", "val-ambre.local", "margiestravel.local", d =>
+{
+    var it = Ou(d, T("Informatique", "IT"), "Tier 1");
+    // Le support : il lit déjà les mots de passe LAPS des postes (délégation du domaine sain)
+    const string support = "GG-IT-Workstations";
+    var workstations = Find(d, T("Postes de travail", "Workstations"), ADObjectType.OrganizationalUnit);
+    var tech = User(it, T("r.lambert", "s.parker"), "Tier 2", T("Technicien du support, dépanne les postes.", "Support technician, troubleshoots workstations."));
+    tech.MemberOf.Add(support);
+    var admin = User(it, T("m.vidal", "k.turner"), "Tier 1", T("Administrateur des serveurs.", "Server administrator."));
+    admin.MemberOf.Add("GG-IT-Servers");
+
+    var servers = Ou(d, T("Serveurs", "Servers"), "Tier 1");
+    ADObject Server(string name, string description)
+    {
+        var server = Computer(servers, name, "Tier 1", description);
+        server.LocalAdmins = new() { "GG-IT-Servers" };
+        return server;
+    }
+    var portal = Server(T("SRV-PORTAIL", "SRV-PORTAL"), T("Portail des demandes d'accès.", "Access request portal."));
+    var booking = Server(T("SRV-RESA", "SRV-BOOKING"), T("Réservations, installé par l'éditeur en septembre.", "Bookings, installed by the vendor in September."));
+    booking.LapsPasswordExpiration = null;
+
+    // Le service du portail : son serveur est seul à lire le mot de passe
+    var services = Ou(d, T("Comptes de service", "Service Accounts"), "Tier 1");
+    var gmsa = Add(services, new ADObject(T("gmsa-portail", "gmsa-portal"), ADObjectType.GMSA)
+    {
+        Tier = "Tier 1", Owner = "Domain Admins", CreatedDate = reference.AddDays(-300), PwdLastSet = reference.AddDays(-12), LastLogonTimestamp = reference.AddDays(-1),
+        Description = T("Service du portail : ajoute les employés aux groupes que leur responsable a validés.", "Portal service: adds employees to the groups their manager approved.")
+    });
+    Delegate(gmsa, portal.Name, TrusteeType.Computer, ADDelegation.DefaultRight(RightCategory.ReadGmsaPassword), RightCategory.ReadGmsaPassword, "Tier 1");
+    var people = Find(d, T("Personnel", "People"), ADObjectType.OrganizationalUnit);
+    Delegate(people, gmsa.Name, TrusteeType.User, ADDelegation.DefaultRight(RightCategory.WriteMembers), RightCategory.WriteMembers, "Tier 2");
+
+    // Les deux droits de trop, posés à la racine du domaine
+    Delegate(d, support, TrusteeType.Group, ADDelegation.DefaultRight(RightCategory.ReadLapsPassword), RightCategory.ReadLapsPassword, "Tier 0");
+    Delegate(d, gmsa.Name, TrusteeType.User, ADDelegation.DefaultRight(RightCategory.WriteMembers), RightCategory.WriteMembers, "Tier 0");
+
+    Lab(T("Thermes du Val d'Ambre : le portail des accès", "Margie's Travel: the access portal"), LabLevel.Intermediate, 35,
+        T($"""
+        Les **Thermes du Val d'Ambre** emploient 180 personnes. Leur service informatique suit les bonnes pratiques :
+        - **LAPS** donne à chaque machine un mot de passe d'administrateur local différent, renouvelé tout seul et rangé dans l'annuaire. Seuls les comptes autorisés peuvent le lire ; qui le lit devient administrateur de la machine.
+        - Le portail des demandes d'accès tourne sur **{portal.Name}** avec un **gMSA**, `{gmsa.Name}`. Active Directory choisit son mot de passe et le renouvelle tous les 30 jours ; seules les machines autorisées peuvent le lire.
+
+        L'été dernier, l'équipe des serveurs était en congé et le support l'a remplacée. Le même mois, le portail a été ouvert à de nouveaux groupes. « Tout fonctionne », dit l'équipe. L'auditeur, lui, écrit : « **un technicien du support peut devenir administrateur du domaine** ».
+        """, $"""
+        **Margie's Travel** is a travel agency with 180 employees. Its IT team follows good practice:
+        - **LAPS** gives each machine a different local administrator password, renewed automatically and stored in the directory. Only authorized accounts can read it; whoever reads it becomes an administrator of the machine.
+        - The access request portal runs on **{portal.Name}** with a **gMSA**, `{gmsa.Name}`. Active Directory picks its password and renews it every 30 days; only authorized machines can read it.
+
+        Last summer, the server team was on leave and the support team stood in. The same month, the portal was opened to new groups. "Everything works", says the team. The auditor, however, writes: "**a support technician can become domain administrator**".
+        """),
+        T($"""
+        - Montrez comment `{tech.Name}`, du support, arrive au contrôle du domaine. À chaque étape, demandez-vous qui peut lire quel mot de passe.
+        - Corrigez tous les droits trop larges, pas seulement le premier maillon : `{admin.Name}`, qui administre les serveurs, ne doit pas non plus atteindre le domaine.
+        - Une machine échappe à LAPS : trouvez-la et corrigez-la.
+        - Le support continue de dépanner les postes, et le portail de gérer les groupes du personnel.
+        """, $"""
+        - Show how `{tech.Name}`, from support, reaches domain control. At each step, ask yourself who can read which password.
+        - Fix every right that is too broad, not only the first link: `{admin.Name}`, who administers the servers, must not reach the domain either.
+        - One machine escapes LAPS: find it and fix it.
+        - Support keeps troubleshooting workstations, and the portal keeps managing the staff groups.
+        """),
+        CutPath(tech.Name, tech.Name, T(
+            $"Fenêtre **Délégations** : où `{support}` a-t-il le droit de lire les mots de passe LAPS ? Un droit posé sur un conteneur descend sur tout ce qu'il contient.",
+            $"**Delegations** window: where does `{support}` have the right to read LAPS passwords? A right set on a container goes down to everything inside it.")),
+        NoPathLeft(T(
+            $"Qui administre {portal.Name} obtient le mot de passe de `{gmsa.Name}`, et c'est normal. Ce que ce compte peut faire ensuite l'est-il ? Regardez où il peut modifier les membres des groupes.",
+            $"Whoever administers {portal.Name} gets the password of `{gmsa.Name}`, and that is expected. Is what this account can do next? Look at where it can change group members.")),
+        RuleClear("o3", 2, "TIER-03", T("Aucun compte ne contrôle plus un tier plus sensible que le sien", "No account controls a tier more sensitive than its own any more"),
+            T("Fiche TIER-03 : deux droits sont posés à la racine du domaine. Chacun existe déjà au bon endroit, sur une OU.", "Rule sheet TIER-03: two rights are set on the domain root. Each already exists in the right place, on an OU.")),
+        RuleClear("o4", 2, "LAPS-01", T("Toutes les machines sont gérées par LAPS", "Every machine is managed by LAPS"),
+            T("Fiche LAPS-01 : ouvrez les propriétés de la machine signalée, section **Sécurité**, et cochez LAPS.", "Rule sheet LAPS-01: open the properties of the reported machine, **Security** section, and tick LAPS.")),
+        Obj("o5", 1, T("Le support lit toujours le mot de passe LAPS des postes de travail", "Support still reads the LAPS password of the workstations"),
+            T("C'est son métier : gardez la délégation posée sur l'OU des postes.", "It is their job: keep the delegation set on the workstations OU."),
+            new LabCheck { Type = LabCheckType.DelegationExists, Trustee = support, Target = workstations.Name, RightCategory = RightCategory.ReadLapsPassword }),
+        Obj("o6", 1, T($"{portal.Name} lit toujours le mot de passe de `{gmsa.Name}`", $"{portal.Name} still reads the password of `{gmsa.Name}`"),
+            T("Sans ce droit, le service du portail ne démarre plus. C'est au serveur de lire ce mot de passe, jamais à une personne.", "Without this right, the portal service no longer starts. The server must read this password, never a person."),
+            new LabCheck { Type = LabCheckType.DelegationExists, Trustee = portal.Name, Target = gmsa.Name, RightCategory = RightCategory.ReadGmsaPassword }),
+        Obj("o7", 1, T($"`{gmsa.Name}` gère toujours les groupes du personnel", $"`{gmsa.Name}` still manages the staff groups"),
+            T($"Gardez la délégation posée sur l'OU {people.Name}.", $"Keep the delegation set on the {people.Name} OU."),
+            new LabCheck { Type = LabCheckType.DelegationExists, Trustee = gmsa.Name, Target = people.Name, RightCategory = RightCategory.WriteMembers }),
+        Exists("o8", gmsa.Name, ADObjectType.GMSA, T($"Le gMSA `{gmsa.Name}` existe toujours", $"The gMSA `{gmsa.Name}` still exists"),
+            T("Un gMSA est le bon choix pour un service : corrigez ses droits, gardez le compte.", "A gMSA is the right choice for a service: fix its rights, keep the account.")),
+        Obj("o9", 1, T($"`{tech.Name}` reste membre du support", $"`{tech.Name}` stays a support member"),
+            T("Le problème vient d'un droit du groupe, pas de ses membres.", "The problem comes from a right of the group, not from its members."),
+            new LabCheck { Type = LabCheckType.MemberOf, Object = tech.Name, Group = support }),
+        Exists("o10", booking.Name, ADObjectType.Computer, T($"Le serveur {booking.Name} existe toujours", $"Server {booking.Name} still exists"),
+            T("Les réservations passent par lui : activez LAPS, gardez le serveur.", "Bookings go through it: turn LAPS on, keep the server.")));
+
+    return (T("Chemin d'attaque : mots de passe LAPS et gMSA", "Attack path: LAPS and gMSA passwords"), T(
+        $"""
+        Pendant les congés, la lecture des mots de passe LAPS a été accordée à `{support}` sur la **racine du domaine** : le droit descend jusqu'aux serveurs. Le même mois, `{gmsa.Name}` a reçu, lui aussi à la racine, le droit de modifier les membres des groupes. LAPS et le gMSA font leur travail ; ce sont les droits posés trop haut qui ouvrent le chemin.
+
+        ## Le chemin
+        1. `{tech.Name}` → `{support}` : appartenance.
+        2. `{support}` → `{portal.Name}` : lecture du mot de passe LAPS, héritée de la racine du domaine. Il devient administrateur local du serveur.
+        3. `{portal.Name}` → `{gmsa.Name}` : le serveur a le droit de lire le mot de passe du gMSA ; son administrateur aussi, par lui.
+        4. `{gmsa.Name}` → un groupe sensible qu'AdminSDHolder ne protège pas, comme DnsAdmins : modification des membres, héritée de la racine.
+        5. Ce groupe → contrôle du domaine.
+
+        {See(tech.Name)}
+
+        ## Le corriger
+        - Fenêtre **Délégations**, racine du domaine : retirez la lecture LAPS de `{support}`. Il la garde sur l'OU **{workstations.Name}**.
+        - Au même endroit, retirez à `{gmsa.Name}` la modification des membres. Il la garde sur l'OU **{people.Name}**. Sans cette étape, `{admin.Name}`, administrateur de {portal.Name}, atteint toujours le domaine.
+        - Activez LAPS sur **{booking.Name}** : propriétés, section **Sécurité**.
+        - Ne retirez pas à {portal.Name} la lecture du mot de passe du gMSA : le service s'arrêterait. Un gMSA vaut ce que valent les serveurs qui le lisent ; on limite donc ses droits, et on protège ces serveurs.
+        """,
+        $"""
+        During the leave period, reading LAPS passwords was granted to `{support}` on the **domain root**: the right goes down to the servers. The same month, `{gmsa.Name}` was given, on the root too, the right to change group members. LAPS and the gMSA do their job; the rights set too high open the path.
+
+        ## The path
+        1. `{tech.Name}` → `{support}`: membership.
+        2. `{support}` → `{portal.Name}`: read the LAPS password, inherited from the domain root. They become local administrator of the server.
+        3. `{portal.Name}` → `{gmsa.Name}`: the server is allowed to read the gMSA password; so is its administrator, through it.
+        4. `{gmsa.Name}` → a sensitive group AdminSDHolder does not protect, such as DnsAdmins: change members, inherited from the root.
+        5. That group → domain control.
+
+        {See(tech.Name)}
+
+        ## Fix it
+        - **Delegations** window, domain root: remove the LAPS reading of `{support}`. It keeps it on the **{workstations.Name}** OU.
+        - In the same place, remove the change of group members from `{gmsa.Name}`. It keeps it on the **{people.Name}** OU. Without this step, `{admin.Name}`, administrator of {portal.Name}, still reaches the domain.
+        - Turn LAPS on for **{booking.Name}**: properties, **Security** section.
+        - Do not remove the reading of the gMSA password from {portal.Name}: the service would stop. A gMSA is worth what the servers reading it are worth; so limit its rights, and protect those servers.
+        """));
+});
+
 // ─── Sommaire ──────────────────────────────────────────────────────────────────
 string Table(string lang) => string.Join("\n", index.Where(i => i.Lang == lang)
     .Select(i => $"| [`{i.Id}`]({lang}/{i.Id}.smad-x.json) | `{i.Domain}` | {i.Title[(i.Title.IndexOf(':') + 1)..].Trim()} |"));

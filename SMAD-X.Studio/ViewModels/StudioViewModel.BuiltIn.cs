@@ -41,10 +41,10 @@ namespace SMADX.Studio.ViewModels
         /// <summary>Série « Stratégies de groupe » en anglais (policy-01 à policy-04).</summary>
         public IReadOnlyList<BuiltInLabItem> EnglishPolicyLabs => BuiltInMenu(PolicyCategory, "en-US");
 
-        /// <summary>Série « Chemins d'attaque » en français (chemin-01 à chemin-15).</summary>
+        /// <summary>Série « Chemins d'attaque » en français (chemin-01 à chemin-16).</summary>
         public IReadOnlyList<BuiltInLabItem> FrenchAttackPathLabs => BuiltInMenu(AttackPathCategory, "fr-FR");
 
-        /// <summary>Série « Chemins d'attaque » en anglais (path-01 à path-15).</summary>
+        /// <summary>Série « Chemins d'attaque » en anglais (path-01 à path-16).</summary>
         public IReadOnlyList<BuiltInLabItem> EnglishAttackPathLabs => BuiltInMenu(AttackPathCategory, "en-US");
 
         /// <summary>

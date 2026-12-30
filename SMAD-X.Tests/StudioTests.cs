@@ -1299,8 +1299,8 @@ public class StudioTests
         var general = vm.BuiltInLabs.Single(l => l.Id == "03-delegation-support");
         Assert.Equal("03-delegation-support · " + new LabService().BuiltInLab(general.Id)!.Title.Resolve("fr-FR"), general.Title);
         Assert.Equal(["01-premier-audit", "02-kerberoasting", "03-delegation-support", "04-cloisonnement", "05-hygiene-comptes"], vm.BuiltInLabs.Select(l => l.Id));
-        Assert.Equal(Enumerable.Range(1, 15).Select(i => $"chemin-{i:00}-"), vm.FrenchAttackPathLabs.Select(l => l.Id[..10]));
-        Assert.Equal(Enumerable.Range(1, 15).Select(i => $"path-{i:00}-"), vm.EnglishAttackPathLabs.Select(l => l.Id[..8]));
+        Assert.Equal(Enumerable.Range(1, 16).Select(i => $"chemin-{i:00}-"), vm.FrenchAttackPathLabs.Select(l => l.Id[..10]));
+        Assert.Equal(Enumerable.Range(1, 16).Select(i => $"path-{i:00}-"), vm.EnglishAttackPathLabs.Select(l => l.Id[..8]));
         Assert.Equal(Enumerable.Range(1, 6).Select(i => $"decouverte-{i:00}-"), vm.FrenchDiscoveryLabs.Select(l => l.Id[..14]));
         Assert.Equal(Enumerable.Range(1, 6).Select(i => $"discovery-{i:00}-"), vm.EnglishDiscoveryLabs.Select(l => l.Id[..13]));
 
@@ -1326,8 +1326,8 @@ public class StudioTests
         // Interface en anglais : les deux séries restent proposées (les copies sont dans la langue des apprenants),
         // et les exercices bilingues prennent leur titre anglais
         vm.SetLanguageCommand.Execute("en-US");
-        Assert.Equal(15, vm.FrenchAttackPathLabs.Count);
-        Assert.Equal(15, vm.EnglishAttackPathLabs.Count);
+        Assert.Equal(16, vm.FrenchAttackPathLabs.Count);
+        Assert.Equal(16, vm.EnglishAttackPathLabs.Count);
         Assert.Equal(6, vm.FrenchDiscoveryLabs.Count);
         Assert.Equal(6, vm.EnglishDiscoveryLabs.Count);
         Assert.Equal("03-delegation-support · " + new LabService().BuiltInLab("03-delegation-support")!.Title.Resolve("en-US"),

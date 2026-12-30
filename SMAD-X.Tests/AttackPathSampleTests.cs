@@ -31,7 +31,8 @@ public class AttackPathSampleTests
         ["12-nested-groups"] = (false, [MemberOf, MemberOf, MemberOf, PrivilegedGroup]),
         ["13-dcsync"] = (true, [Kerberoasting, DCSync]),
         ["14-shadow-credentials"] = (false, [MemberOf, ShadowCredentials, DomainController]),
-        ["15-rbcd"] = (false, [MemberOf, Rbcd, HasSession, MemberOf, PrivilegedGroup])
+        ["15-rbcd"] = (false, [MemberOf, Rbcd, HasSession, MemberOf, PrivilegedGroup]),
+        ["16-laps-gmsa"] = (false, [MemberOf, ReadLapsPassword, ReadGmsaPassword, WriteMembers, PrivilegedGroup])
     };
 
     /// <summary>Copiés depuis Samples/AttackPaths par le projet de tests.</summary>

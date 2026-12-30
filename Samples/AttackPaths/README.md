@@ -26,6 +26,7 @@ Ouvrez un fichier avec **Fichier > Ouvrir**, sélectionnez le domaine pour lire 
 | [`13-dcsync`](fr/13-dcsync.smad-x.json) | `cabinet-delorme.local` | DCSync délégué |
 | [`14-shadow-credentials`](fr/14-shadow-credentials.smad-x.json) | `laboratoire-helios.local` | Shadow Credentials |
 | [`15-rbcd`](fr/15-rbcd.smad-x.json) | `lycee-jean-moulin.local` | délégation basée sur la ressource (RBCD) |
+| [`16-laps-gmsa`](fr/16-laps-gmsa.smad-x.json) | `val-ambre.local` | mots de passe LAPS et gMSA |
 
 ## English
 
@@ -50,3 +51,4 @@ Open a file with **File > Open**, select the domain to read the scenario, then *
 | [`13-dcsync`](en/13-dcsync.smad-x.json) | `alpineskihouse.local` | delegated DCSync |
 | [`14-shadow-credentials`](en/14-shadow-credentials.smad-x.json) | `treyresearch.local` | Shadow Credentials |
 | [`15-rbcd`](en/15-rbcd.smad-x.json) | `wideworldimporters.local` | resource-based constrained delegation (RBCD) |
+| [`16-laps-gmsa`](en/16-laps-gmsa.smad-x.json) | `margiestravel.local` | LAPS and gMSA passwords |

@@ -84,6 +84,13 @@ public class AttackPathLabTests
         {
             foreach (var c in Flatten(d).Where(o => o.Type == ADObjectType.Computer))
                 RemoveWhere(c.Delegations, x => x.Effective == RightCategory.WriteAllowedToAct);
+        },
+        // Les deux droits posés à la racine, pas les mêmes droits posés sur les OU ; et LAPS sur le serveur oublié
+        ["16-laps-gmsa"] = d =>
+        {
+            RemoveWhere(d.Delegations, x => x.Effective is (RightCategory.ReadLapsPassword or RightCategory.WriteMembers) && x.TrusteeName.StartsWith("G", StringComparison.OrdinalIgnoreCase));
+            foreach (var c in Flatten(d).Where(o => o.Type == ADObjectType.Computer && o.Parent?.Name != "Domain Controllers"))
+                c.LapsPasswordExpiration ??= Now.AddDays(20);
         }
     };
 
@@ -123,13 +130,13 @@ public class AttackPathLabTests
         string.Join("\n", result.Objectives.Where(o => !o.Passed).Select(o => $"{o.Objective.Id} : {o.Feedback}"));
 
     [Fact]
-    public void AttackPathLabs_AreFifteenPerLanguage_WithDistinctDomains()
+    public void AttackPathLabs_AreSixteenPerLanguage_WithDistinctDomains()
     {
         var labs = _service.BuiltInLabs().Where(l => l.Category == MainWindowViewModel.AttackPathCategory).ToList();
 
-        Assert.Equal(15, labs.Count(l => l.Language == "fr-FR"));
-        Assert.Equal(15, labs.Count(l => l.Language == "en-US"));
-        Assert.Equal(30, labs.Select(l => l.Start.Domain.Name).Distinct().Count());
+        Assert.Equal(16, labs.Count(l => l.Language == "fr-FR"));
+        Assert.Equal(16, labs.Count(l => l.Language == "en-US"));
+        Assert.Equal(32, labs.Select(l => l.Start.Domain.Name).Distinct().Count());
     }
 
     [Theory]
@@ -259,6 +266,25 @@ public class AttackPathLabTests
         }
     }
 
+    /// <summary>Retirer la seule lecture LAPS coupe le chemin du support, mais l'administrateur du serveur garde le gMSA.</summary>
+    [Fact]
+    public void LapsAndGmsa_BothRightsMustGo()
+    {
+        foreach (var culture in new[] { "fr-FR", "en-US" })
+            foreach (var kept in new[] { RightCategory.ReadLapsPassword, RightCategory.WriteMembers })
+            {
+                var (lab, start, working) = Prepare(culture, "16-laps-gmsa");
+                RemoveWhere(working.Delegations, x => x.Effective != kept && x.Effective is (RightCategory.ReadLapsPassword or RightCategory.WriteMembers));
+
+                var result = Grade(lab, start, working);
+
+                bool Passed(string id) => result.Objectives.Single(o => o.Objective.Id == id).Passed;
+                Assert.True(Passed("o1"), Failures(result));
+                Assert.Equal(kept == RightCategory.ReadLapsPassword, Passed("o2"));
+                Assert.False(Passed("o3"));
+            }
+    }
+
     [Fact]
     public void Menu_ShowsAttackPathLabsInTheInterfaceLanguage()
     {
@@ -269,12 +295,12 @@ public class AttackPathLabTests
             var vm = new MainWindowViewModel(new FakeDialogService());
             loc.SetLanguage("fr-FR");
             Assert.All(vm.AttackPathLabs, l => Assert.StartsWith("chemin-", l.Lab.Id));
-            Assert.Equal(15, vm.AttackPathLabs.Count);
+            Assert.Equal(16, vm.AttackPathLabs.Count);
             Assert.DoesNotContain(vm.BuiltInLabs, l => l.Lab.Category != null);
 
             loc.SetLanguage("en-US");
             Assert.All(vm.AttackPathLabs, l => Assert.StartsWith("path-", l.Lab.Id));
-            Assert.Equal(15, vm.AttackPathLabs.Count);
+            Assert.Equal(16, vm.AttackPathLabs.Count);
         }
         finally
         {
