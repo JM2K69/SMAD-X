@@ -57,4 +57,4 @@ Les administrateurs locaux et les sessions ne sont pas dans l'annuaire : un ordi
 
 ## S'entraîner
 
-Les [exercices de la série « Chemins d'attaque »](exercices/index.md) proposent quinze situations réalistes, en français et en anglais, à résoudre avec cette fenêtre. Leurs solutions ne sont pas publiées : c'est à vous de trouver le chemin et la bonne correction.
+Les [exercices de la série « Chemins d'attaque »](exercices/index.md) proposent seize situations réalistes, en français et en anglais, à résoudre avec cette fenêtre. Leurs solutions ne sont pas publiées : c'est à vous de trouver le chemin et la bonne correction.

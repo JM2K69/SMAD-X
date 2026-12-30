@@ -57,4 +57,4 @@ Local administrators and sessions are not in the directory: a joined computer ha
 
 ## Practise
 
-The [labs of the "Attack paths" series](labs/index.md) offer fifteen realistic situations, in English and French, to solve with this window. Their solutions are not published: finding the path and the right fix is up to you.
+The [labs of the "Attack paths" series](labs/index.md) offer sixteen realistic situations, in English and French, to solve with this window. Their solutions are not published: finding the path and the right fix is up to you.
