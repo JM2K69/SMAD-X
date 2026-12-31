@@ -66,6 +66,75 @@ public static class SmagxDocDemo
         ]
     };
 
+    private static LabQuestion Q(string id, string topicFr, string topicEn, LocalizedText title, LocalizedText why, int right, params (string Fr, string En)[] choices) => new()
+    {
+        Id = id, Title = title, Explanation = why, Topic = L(topicFr, topicEn),
+        Choices = choices.Select((c, i) => new LabChoice { Id = ((char)('a' + i)).ToString(), Text = L(c.Fr, c.En), Correct = i == right }).ToList()
+    };
+
+    /// <summary>
+    /// Sur la forge GitHub : le carnet, deux issues, une étiquette, un jalon et la pull request d'une collègue ; et des
+    /// questions par domaine, vérifiées une seule fois. Rien ici ne vient du parcours de certification.
+    /// </summary>
+    public static SmagxLab Forge() => new()
+    {
+        Id = "carnet-forge",
+        Level = LabLevel.Beginner,
+        DurationMinutes = 15,
+        QuestionChecks = 1,
+        Title = L("Le carnet sur la forge", "The book on the forge"),
+        Statement = L("# Le carnet sur la forge\n\nLe carnet de la classe est sur GitHub. Regardez son projet, puis répondez aux questions.",
+            "# The book on the forge\n\nThe class's recipe book is on GitHub. Look at its project, then answer the questions."),
+        Roles = [new SmagxRole { Id = "moi", Brief = L("Vous travaillez seul, sous votre propre identité.", "You work alone, under your own identity.") }],
+        Setup = """
+            forge github.example:classe/carnet
+            @formateur
+            $ git config --global user.name "Claire Petit"
+            $ git config --global user.email claire.petit@lycee.example
+            $ git config --global init.defaultBranch main
+            mkdir carnet
+            $ cd carnet
+            $ git init
+            write index.html <h1>Carnet de recettes</h1>\n
+            write soupes.html <h2>Soupes</h2>\n<p>Velouté de potiron</p>\n
+            $ git add .
+            $ git commit -m "Sommaire du carnet"
+            $ git remote add origin git@github.example:classe/carnet.git
+            $ git push -u origin main
+            label github.example:classe/carnet recette
+            label github.example:classe/carnet question
+            milestone github.example:classe/carnet repas de fin d'année
+            protect github.example:classe/carnet main 1
+            @camille
+            $ git config --global user.name "Camille Roy"
+            $ git config --global user.email camille.roy@lycee.example
+            $ git clone git@github.example:classe/carnet.git
+            $ cd carnet
+            $ git switch -c soupe-oignon
+            append soupes.html <p>Soupe à l'oignon</p>\n
+            $ git commit -am "Soupe à l'oignon"
+            $ git push -u origin soupe-oignon
+            issue github.example:classe/carnet Combien de personnes par recette ?\nCertaines recettes sont pour quatre, d'autres pour six.
+            issue github.example:classe/carnet Ajouter une soupe d'hiver\nIl n'y a qu'un velouté pour le moment.
+            pull github.example:classe/carnet soupe-oignon main Soupe à l'oignon\nCloses #2. La recette de ma grand-mère, pour six personnes.
+            @moi
+            $ git config --global user.name "{name}"
+            $ git config --global user.email "{email}"
+            """,
+        Questions =
+        [
+            Q("q1", "Le poste", "The workstation", L("Quelle commande liste les commits, du plus récent au plus ancien ?", "Which command lists the commits, newest first?"),
+                L("git log parcourt l'historique depuis HEAD ; --oneline donne une ligne par commit.", "git log walks the history from HEAD; --oneline gives one line per commit."), 1,
+                ("git add", "git add"), ("git log", "git log"), ("git switch", "git switch")),
+            Q("q2", "La forge", "The forge", L("Dans le projet du carnet, quelle branche est protégée ?", "In the book's project, which branch is protected?"),
+                L("L'onglet Réglages du projet le montre : main demande une approbation.", "The project's Settings tab shows it: main requires an approval."), 0,
+                ("main", "main"), ("soupe-oignon", "soupe-oignon"), ("Aucune", "None")),
+            Q("q3", "La forge", "The forge", L("Combien d'issues sont ouvertes dans le carnet ?", "How many issues are open in the book?"),
+                L("L'onglet Issues indique leur nombre entre parenthèses.", "The Issues tab gives their number in brackets."), 2,
+                ("Aucune", "None"), ("Une", "One"), ("Deux", "Two"))
+        ]
+    };
+
     /// <summary>À deux : le carnet publié sur la forge par le formateur, une page chacun.</summary>
     public static SmagxLab Pair() => new()
     {

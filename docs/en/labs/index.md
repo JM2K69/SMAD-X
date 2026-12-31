@@ -41,7 +41,7 @@ Each objective is an automatic check. An objective that is not met explains what
 
 ### Checking your answers to the questions
 
-The questions have their own button, **Check my answers**. Each question is then marked right, wrong or incomplete; the right answer is never given. A written answer SMAD-X does not recognise is left to the trainer, who will read it.
+The questions have their own button, **Check my answers**. Each question is then marked right, wrong or incomplete; the right answer is never given. If the trainer wrote an **explanation**, it shows when the answer is right, or when your answers are locked. A written answer SMAD-X does not recognise is left to the trainer, who will read it.
 
 This button works a limited number of times: **twice** by default, or the number the trainer chose. With no limit, trying every answer would be enough. Before each check, SMAD-X says how many are left and asks you to confirm: declining costs nothing. After the **last check, your answers are locked**: they can no longer be changed, and your submission keeps the answers that were checked.
 

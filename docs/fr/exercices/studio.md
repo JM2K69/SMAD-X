@@ -156,7 +156,9 @@ Des questions de compréhension, posées dans la fenêtre d'exercice avec les ob
 
 Une réponse écrite est reconnue sans tenir compte des majuscules, des accents, des espaces superflus ni de la ponctuation finale. Une autre réponse, ou une question sans réponse acceptée, se note **à la main** dans l'onglet Copies.
 
-Le corrigé reste dans votre exemplaire. Le sujet exporté ne contient ni les bons choix, ni les paires, ni les réponses acceptées, et les propositions d'une association y sont mélangées. En examen, SMAD-X enregistre les réponses dans la copie sans les corriger ; hors examen, l'exercice distribué contient le corrigé, et **Vérifier** corrige aussi les questions (la validation le signale).
+**Explication**, facultative, dit pourquoi la réponse est la bonne. L'apprenant la lit une fois sa réponse vérifiée juste, ou une fois ses réponses figées.
+
+Le corrigé reste dans votre exemplaire. Le sujet exporté ne contient ni les bons choix, ni les paires, ni les réponses acceptées, ni les explications, et les propositions d'une association y sont mélangées. En examen, SMAD-X enregistre les réponses dans la copie sans les corriger ; hors examen, l'exercice distribué contient le corrigé, et **Vérifier** corrige aussi les questions (la validation le signale).
 
 Studio tire au hasard les identifiants des éléments et des propositions d'une association (`k7m2q`, par exemple). Le sujet garde ces identifiants : s'ils suivaient l'ordre des paires (p1 avec a, p2 avec b…), qui ouvre le sujet dans un éditeur de texte y lirait le corrigé. Les associations créées par une version précédente de Studio ont de tels identifiants. Studio le signale sous leurs paires, et la validation d'un examen l'avertit (hors examen, le fichier distribué contient de toute façon le corrigé). Avant de distribuer le sujet, cliquez sur **Renuméroter les paires**, sous les paires : après confirmation, Studio tire de nouveaux identifiants pour les éléments, les propositions et les intrus, et chaque élément garde sa proposition. Les copies déjà faites sur l'ancien sujet ne se corrigeraient plus pour cette question : renumérotez avant la distribution, jamais après.
 
@@ -467,7 +469,7 @@ L'accueil a les mêmes commandes dans sa carte **SMAG-X**, et **Dossier d'exerci
 
 ### À partir d'un scénario fourni
 
-La fenêtre liste les dix scénarios du [parcours de SMAG-X](../smag-x/scenarios.md#le-parcours), avec leur étape, seul ou à deux, leur niveau et leur durée, et le début de leur énoncé. On choisit ensuite :
+La fenêtre liste les quinze scénarios du [parcours de SMAG-X](../smag-x/scenarios.md#le-parcours) et les huit étapes de la [certification GitHub Foundations](../smag-x/scenarios.md#preparer-la-certification-github-foundations) (**C1** à **C8**), avec leur étape, seul ou à deux, leur niveau et leur durée, et le début de leur énoncé. On choisit ensuite :
 
 - **Exercice** : l'élève vérifie quand il le veut, voit ses points et peut demander des indices ;
 - **Examen** : ni indice, ni score, ni **Recommencer**, et aucun autre scénario ne peut être ouvert ; le temps passé est mesuré. **Autoriser « Vérifier »** laisse l'élève voir quels objectifs sont atteints, sans constat ni score.
@@ -497,10 +499,9 @@ Un examen tiré tel quel d'un scénario fourni reçoit aussitôt, à la validati
 | **Énoncé** | la mission, en Markdown, dans chaque langue |
 | **Départ** | ce qui est joué avant que l'élève ne prenne la main (voir [Le départ](#le-depart)) |
 | **Objectifs** | ce que **Vérifier** et la correction contrôlent (voir ci-dessous) |
+| **Questions** | les questions posées avec les objectifs (voir [Les questions](#les-questions-dun-scenario)) |
 | **Validation** | les vérifications du scénario (voir [Valider un scénario](#valider-un-scenario)) |
 | **Copies** | la correction des copies d'une classe (voir [Corriger les copies SMAG-X](#corriger-les-copies-smag-x)) |
-
-Il n'y a pas d'onglet **Questions** : SMAG-X n'affiche pas de questions, l'élève ne pourrait pas y répondre.
 
 #### Le départ
 
@@ -515,10 +516,15 @@ Le départ prépare les postes et la forge, une action par ligne :
 | `append fichier contenu` | ajoute à la fin d'un fichier |
 | `delete fichier`, `mkdir dossier` | supprime un fichier, crée un dossier |
 | `forge [hôte:]projet` | crée un projet sur la forge (`gitlab.example` par défaut, ou `github.example:projet`) |
+| `@camille` | passe à un second poste caché, celui d'une collègue, qui ouvre des issues et des pull requests |
+| `label projet nom`, `milestone projet nom` | crée une étiquette ou un jalon d'issues dans un projet |
+| `issue projet titre` | ouvre une issue, au nom du poste courant ; après `\n`, sa description |
+| `pull projet source cible titre` | ouvre une pull request d'une branche déjà poussée ; après `\n`, sa description |
+| `protect projet branche 1` | protège une branche, avec le nombre d'approbations demandées |
 | `key` | donne au rôle sa clé SSH sur la forge (après un `ssh-keygen`) |
 | `trust hôte` | accepte la clé du serveur, comme après une première connexion |
 
-`{name}` et `{email}` désignent l'identité du rôle : celle que l'élève a choisie au démarrage de SMAG-X pour `moi`.
+`{name}`, `{email}` et `{login}` désignent l'identité du rôle : celle que l'élève a choisie au démarrage de SMAG-X pour `moi`. Pour un projet de GitHub, son nom s'écrit `github.example:classe/projet` dans toutes ces lignes.
 
 #### Les objectifs
 
@@ -550,12 +556,26 @@ Chaque objectif a un titre, un indice, des points et une vérification. Seuls le
 | Étiquette (git tag), Étiquette sur la forge | l'étiquette (le texte) existe sur le poste, ou sur le projet de la forge ; avec une branche, elle marque son dernier commit ; avec un message, elle est annotée et porte ce message |
 | Stash vide | aucune modification n'attend dans le stash (inversée : au moins une) |
 | Commit annulé (git revert) | l'historique de la branche contient le revert du commit qui a ce message |
+| Issue sur la forge | une issue dont le titre contient le texte existe ; en option, son état, son étiquette, son jalon, la personne assignée, ou la branche dont la fusion l'a fermée |
+| Pull request sur la forge | la branche a une pull request, ouverte par le rôle s'il est choisi ; en option, son état (ouverte, fusionnée, fermée) |
+| Relecture d'une pull request | le rôle a relu la pull request de la branche ; en option, son avis |
+| Branche protégée sur la forge | la branche est protégée, avec au moins le nombre d'approbations donné |
 
 **Inverser la vérification** la retourne (« le fichier ne contient pas de marqueur de conflit », « la branche n'existe plus »). Une **garde** est vraie au départ et ne rapporte rien ; violée, elle annule les objectifs du même rôle.
 
+#### Les questions d'un scénario
+
+![Questions d'un scénario SMAG-X](../assets/screens/studio-smagx-questions.png)
+
+*Capture : un scénario de démonstration, propre à la documentation.*
+
+L'onglet **Questions** est celui des exercices SMAD-X, avec les mêmes [formes de questions](#questions) et la même **Explication**. Il a un champ de plus, **Domaine** : quand les questions en ont un, SMAG-X donne aussi le résultat par domaine. Un scénario peut n'avoir que des questions, sans objectif.
+
+L'onglet **Exercice** règle le nombre de **vérifications du QCM permises à l'apprenant** : 2 par défaut. Comme pour SMAD-X, le sujet distribué n'a ni corrigé ni explications : l'élève répond, et les réponses se corrigent dans l'onglet **Copies**.
+
 #### Valider un scénario
 
-**Valider l'exercice** vérifie que le scénario a un identifiant, un titre, un énoncé et des objectifs, que les rôles sont cohérents (à deux, un seul sert la forge), que le départ se joue sans erreur sur des postes neufs, qu'aucun objectif noté n'est atteint au départ et que les gardes tiennent. Un fichier qui contient des questions est refusé. Pour un examen, un départ et des vérifications repris d'un scénario fourni donnent un avertissement (voir [À partir d'un scénario fourni](#a-partir-dun-scenario-fourni)).
+**Valider l'exercice** vérifie que le scénario a un identifiant, un titre, un énoncé et des objectifs ou des questions, que chaque question a un corrigé valable, que les rôles sont cohérents (à deux, un seul sert la forge), que le départ se joue sans erreur sur des postes neufs, qu'aucun objectif noté n'est atteint au départ et que les gardes tiennent. Pour un examen, un départ et des vérifications repris d'un scénario fourni donnent un avertissement (voir [À partir d'un scénario fourni](#a-partir-dun-scenario-fourni)).
 
 ### Corriger les copies SMAG-X
 

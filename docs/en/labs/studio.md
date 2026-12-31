@@ -156,7 +156,9 @@ Comprehension questions, asked in the lab window with the objectives and graded 
 
 A written answer is recognised regardless of case, accents, extra spaces and final punctuation. Any other answer, or a question with no accepted answer, is graded **by hand** in the Submissions tab.
 
-The answer key stays in your copy. The exported subject holds neither the right choices, nor the pairs, nor the accepted answers, and a matching question's proposals are shuffled in it. In an exam, SMAD-X saves the answers in the submission without grading them; outside exams, the lab handed out holds the answer key, and **Check** grades the questions too (validation points it out).
+**Explanation**, optional, says why the answer is the right one. The learner reads it once the answer is checked right, or once the answers are locked.
+
+The answer key stays in your copy. The exported subject holds neither the right choices, nor the pairs, nor the accepted answers, nor the explanations, and a matching question's proposals are shuffled in it. In an exam, SMAD-X saves the answers in the submission without grading them; outside exams, the lab handed out holds the answer key, and **Check** grades the questions too (validation points it out).
 
 Studio draws at random the identifiers of a matching question's items and proposals (`k7m2q`, for instance). The subject keeps these identifiers: if they followed the order of the pairs (p1 with a, p2 with b…), anyone opening the subject in a text editor would read the answer key there. Matching questions created by an earlier version of Studio have such identifiers. Studio points it out under their pairs, and the validation of an exam warns about it (outside an exam, the file handed out holds the answer key anyway). Before handing out the subject, click **Renumber the pairs**, under the pairs: after confirmation, Studio draws new identifiers for the items, the proposals and the distractors, and each item keeps its proposal. Submissions already made on the old subject would no longer be graded for this question: renumber before handing out, never after.
 
@@ -467,7 +469,7 @@ The home screen has the same commands in its **SMAG-X** card, and **Lab folder**
 
 ### From a built-in scenario
 
-The window lists the ten scenarios of the [SMAG-X path](../smag-x/scenarios.md#the-path), with their step, alone or by two, their level and duration, and the start of their statement. Then you choose:
+The window lists the fifteen scenarios of the [SMAG-X path](../smag-x/scenarios.md#the-path) and the eight steps of the [GitHub Foundations certification](../smag-x/scenarios.md#preparing-for-the-github-foundations-certification) (**C1** to **C8**), with their step, alone or by two, their level and duration, and the start of their statement. Then you choose:
 
 - **Practice**: the learner checks whenever they want, sees their points and can ask for hints;
 - **Exam**: no hint, no score, no **Restart**, and no other scenario can be opened; the time spent is measured. **Allow "Check"** lets the learner see which objectives are reached, with no finding and no score.
@@ -497,10 +499,9 @@ An exam taken as it is from a built-in scenario gets this warning straight away,
 | **Statement** | the mission, in Markdown, in each language |
 | **Setup** | what is played before the learner takes over (see [The setup](#the-setup)) |
 | **Objectives** | what **Check** and grading verify (see below) |
+| **Questions** | the questions asked with the objectives (see [A scenario's questions](#a-scenarios-questions)) |
 | **Validation** | the scenario's checks (see [Validating a scenario](#validating-a-scenario)) |
 | **Submissions** | grading a class's copies (see [Grading SMAG-X copies](#grading-smag-x-copies)) |
-
-There is no **Questions** tab: SMAG-X does not show questions, the learner could not answer them.
 
 #### The setup
 
@@ -515,10 +516,15 @@ The setup prepares the workstations and the forge, one action per line:
 | `append file content` | adds to the end of a file |
 | `delete file`, `mkdir folder` | deletes a file, creates a folder |
 | `forge [host:]project` | creates a project on the forge (`gitlab.example` by default, or `github.example:project`) |
+| `@camille` | moves to a second hidden workstation, a colleague's, which opens issues and pull requests |
+| `label project name`, `milestone project name` | creates an issue label or milestone in a project |
+| `issue project title` | opens an issue, in the name of the current workstation; after `\n`, its description |
+| `pull project source target title` | opens a pull request from a branch already pushed; after `\n`, its description |
+| `protect project branch 1` | protects a branch, with the number of approvals required |
 | `key` | gives the role its SSH key on the forge (after an `ssh-keygen`) |
 | `trust host` | accepts the server's key, as after a first connection |
 
-`{name}` and `{email}` stand for the role's identity: the one the learner chose when SMAG-X started, for `moi`.
+`{name}`, `{email}` and `{login}` stand for the role's identity: the one the learner chose when SMAG-X started, for `moi`. For a GitHub project, its name is written `github.example:classe/project` in all these lines.
 
 #### The objectives
 
@@ -550,12 +556,26 @@ Each objective has a title, a hint, points and a check. Only the fields the chos
 | Tag (git tag), Tag on the forge | the tag (the text) exists on the workstation, or on the forge's project; with a branch, it marks its last commit; with a message, it is annotated and carries this message |
 | Empty stash | no change waits in the stash (inverted: at least one) |
 | Commit reverted (git revert) | the branch's history holds the revert of the commit that has this message |
+| Issue on the forge | an issue whose title contains the text exists; optionally, its state, label, milestone, assignee, or the branch whose merge closed it |
+| Pull request on the forge | the branch has a pull request, opened by the role if one is chosen; optionally, its state (open, merged, closed) |
+| Pull request review | the role reviewed the branch's pull request; optionally, the verdict |
+| Protected branch on the forge | the branch is protected, with at least the given number of approvals |
 
 **Invert the check** turns it around ("the file contains no conflict marker", "the branch no longer exists"). A **guard** is true at the start and earns nothing; broken, it cancels the objectives of the same role.
 
+#### A scenario's questions
+
+![Questions of a SMAG-X scenario](../assets/screens/studio-smagx-questions.png)
+
+*Screenshot: a demonstration scenario, made for the documentation.*
+
+The **Questions** tab is the one of SMAD-X labs, with the same [forms of questions](#questions) and the same **Explanation**. It has one more field, **Domain**: when the questions have one, SMAG-X also gives the result per domain. A scenario may have questions only, with no objective.
+
+The **Lab** tab sets the number of **question checks allowed to the learner**: 2 by default. As with SMAD-X, the subject handed out has neither answer key nor explanations: the learner answers, and the answers are graded in the **Submissions** tab.
+
 #### Validating a scenario
 
-**Validate the lab** checks that the scenario has an ID, a title, a statement and objectives, that the roles are consistent (by two, only one serves the forge), that the setup plays without error on fresh workstations, that no scored objective is met at the start and that the guards hold. A file that holds questions is refused. For an exam, a setup and checks taken from a built-in scenario give a warning (see [From a built-in scenario](#from-a-built-in-scenario)).
+**Validate the lab** checks that the scenario has an ID, a title, a statement and objectives or questions, that each question has a valid answer key, that the roles are consistent (by two, only one serves the forge), that the setup plays without error on fresh workstations, that no scored objective is met at the start and that the guards hold. For an exam, a setup and checks taken from a built-in scenario give a warning (see [From a built-in scenario](#from-a-built-in-scenario)).
 
 ### Grading SMAG-X copies
 

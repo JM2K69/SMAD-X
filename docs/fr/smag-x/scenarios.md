@@ -4,7 +4,7 @@ Un scénario de SMAG-X est une mission sur un poste préparé : un dépôt déj�
 
 ## Le parcours
 
-**Scénarios…** ouvre le parcours : quinze scénarios fournis avec SMAG-X, de difficulté croissante. Les douze premiers se jouent **seul**, les trois derniers **à deux**. Chacun part d'un cas réel : une page publiée avec une faute, un fichier de mots de passe validé par erreur, une promotion sortie trop tôt, une branche à mettre à jour avant de la fusionner.
+**Scénarios…** ouvre le parcours : quinze scénarios fournis avec SMAG-X, de difficulté croissante, puis les huit étapes de la [certification GitHub Foundations](#preparer-la-certification-github-foundations). Les douze premiers se jouent **seul**, les trois derniers **à deux**. Chacun part d'un cas réel : une page publiée avec une faute, un fichier de mots de passe validé par erreur, une promotion sortie trop tôt, une branche à mettre à jour avant de la fusionner.
 
 | | Scénario | Ce qu'on y apprend |
 |---|---|---|
@@ -28,6 +28,30 @@ Un scénario de SMAG-X est une mission sur un poste préparé : un dépôt déj�
 
 Chaque scénario donne son niveau, sa durée indicative et son énoncé. **Commencer** prépare des postes neufs, sous votre identité (ou celles d'Alice et de Bob pour un scénario à deux) : vos postes actuels et la forge repartent à zéro.
 
+## Préparer la certification GitHub Foundations
+
+Sous le parcours, la section **Certification GitHub Foundations** prépare à l'examen du même nom (GH-900) : sept étapes, chacune avec une mission à faire sur `github.example` puis six questions, et un examen blanc de quarante questions.
+
+| | Étape | La mission | Les questions |
+|---|---|---|---|
+| 1 | Git et GitHub | créer un dépôt, le relier à GitHub, publier une branche | Git, GitHub, les comptes, les offres |
+| 2 | GitHub Flow | une branche, une pull request, sa fusion, une branche oubliée à supprimer | le GitHub Flow, les façons de fusionner |
+| 3 | Un dépôt bien tenu | README, licence, guide de contribution, CODEOWNERS | les fichiers d'un dépôt, les modèles, les onglets |
+| 4 | Collaborer | une issue, la pull request qui la ferme, la relecture de celle d'une collègue | issues, discussions, avis, notifications |
+| 5 | Projets et communauté | trier des issues : étiquette, jalon, personne assignée, doublon | GitHub Projects, l'open source, InnerSource |
+| 6 | Automatiser | un workflow GitHub Actions et un conteneur de développement, à écrire et à publier | Actions, Codespaces, Copilot |
+| 7 | Sécurité et administration | protéger `main`, voir un push refusé, passer par une pull request | les rôles, la double authentification, Dependabot |
+| 8 | Examen blanc | aucune : quarante questions en cent minutes | les sept domaines du programme, selon leur poids |
+
+![L'examen blanc, à la fin du parcours de certification](../assets/screens/smagx-certification.png)
+
+- Les mots de GitHub (*pull request*, *issue*, *label*…) restent en anglais : l'examen n'existe pas en français. Le bouton **English** de l'en-tête passe tout le parcours en anglais, réponses gardées.
+- L'examen blanc ne se vérifie qu'**une fois**. Il donne alors le résultat par domaine : c'est lui qui dit quoi revoir. GitHub fixe la réussite à 700 sur 1000 sans dire combien de bonnes réponses cela représente ; visez 80 %, et aucun domaine sous la moitié.
+- Actions, Codespaces, Copilot, les discussions et les tableaux de GitHub Projects ne sont pas simulés : SMAG-X vérifie les fichiers écrits et les questions couvrent le reste.
+
+!!! note "Des questions écrites pour SMAG-X"
+    Ce parcours n'est ni édité ni approuvé par GitHub ou Microsoft, et ses questions ne sont pas celles de l'examen. Le programme évolue : avant de vous inscrire, lisez le [guide officiel de l'examen GH-900](https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/gh-900).
+
 ## Le panneau du scénario
 
 Pendant un scénario, le panneau de gauche rappelle la mission, le rôle joué sur le poste affiché, le temps passé et les objectifs.
@@ -43,6 +67,20 @@ Pendant un scénario, le panneau de gauche rappelle la mission, le rôle joué s
 - **Recommencer** rejoue le départ ; **Quitter le scénario** revient au travail libre.
 
 Quand tous les objectifs sont atteints, le panneau félicite l'élève.
+
+### Les questions
+
+Un scénario peut aussi poser des **questions** (choix, vrai ou faux, association, réponse écrite), sous les objectifs, avec leurs propres points. Elles ont leur bouton, **Vérifier mes réponses**.
+
+![Des questions vérifiées](../assets/screens/smagx-questions.png)
+
+*Capture : un scénario de démonstration, propre à la documentation ; son unique vérification vient d'être utilisée.*
+
+- Ce bouton ne sert qu'un nombre limité de fois : **deux** par défaut, une seule pour l'examen blanc, ou le nombre choisi par le formateur. SMAG-X dit combien il en reste et demande de confirmer.
+- Après la **dernière vérification, les réponses sont figées**. Le compte est gardé dans la copie : ni **Recommencer** ni une reprise ne rendent de vérification.
+- L'**explication** d'une question apparaît quand la réponse est juste, ou quand les réponses sont figées.
+- Quand les questions ont un domaine, le **résultat par domaine** s'affiche après la vérification.
+- Avec un sujet distribué par le formateur, et en examen, le corrigé n'est pas dans le fichier : les réponses sont enregistrées dans la copie, et corrigées dans Studio.
 
 ## À deux
 
@@ -87,7 +125,7 @@ Un sujet marqué examen par le formateur se joue en **mode examen** :
 
 ![Enregistrer ma copie](../assets/screens/smagx-copie.png)
 
-La copie contient le scénario reçu, le travail des postes de ce SMAG-X (leurs dépôts, leurs fichiers, leurs clés) et l'état de la forge, les indices consultés et le temps passé. Elle est **scellée** : une copie modifiée après son enregistrement se voit à la correction. Rendez le fichier tel quel au formateur, qui le corrige dans Studio.
+La copie contient le scénario reçu, le travail des postes de ce SMAG-X (leurs dépôts, leurs fichiers, leurs clés) et l'état de la forge (dépôts, issues, pull requests, branches protégées), les réponses aux questions et le nombre de vérifications, les indices consultés et le temps passé. Elle est **scellée** : une copie modifiée après son enregistrement se voit à la correction. Rendez le fichier tel quel au formateur, qui le corrige dans Studio.
 
 On peut enregistrer sa copie à tout moment, et de nouveau plus tard, sur le même fichier : ne rendez que la dernière. Deux copies d'une même session de travail sont signalées à la correction comme la copie l'une de l'autre. Chaque poste du scénario a aussi son identifiant de machine (`/etc/machine-id`), dérivé de la session : des postes repris de la copie d'un camarade se repèrent à la correction, même sous un autre nom. En exercice aussi, le bouton est là, pour un travail à rendre.
 
