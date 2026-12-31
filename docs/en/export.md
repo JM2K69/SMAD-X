@@ -41,7 +41,7 @@ Windows translates the accounts and groups that AD creates itself: `Domain Admin
 DnsAdmins is the exception: it has no fixed SID, and is recognized by its name.
 
 !!! warning "Exports of a French AD made before version 0.25.2"
-    SMAD-X recognized the built-in groups by their English name. On a French AD, the audit wrongly reported the default rights on the domain root, AdminSDHolder and the Domain Controllers OU (ACL-03, ACL-01), and missed real findings and attack paths. SMAD-X corrects these French exports when it opens them: run the audit again. For another language, or if a built-in group was renamed, run the export again with the new script. The labs already made from such an export are not changed.
+    SMAD-X recognized the built-in groups by their English name. On a French AD, the audit wrongly reported the default rights on the domain root, AdminSDHolder and the Domain Controllers OU (ACL-03, ACL-01), and missed real findings and attack paths. SMAD-X corrects these French exports when it opens them: run the audit again. For another language, or if a built-in group was renamed, run the export again with the new script. The labs already made from such an export are not changed, but [Prepare a real AD domain](labs/real-ad.md) recognizes their built-in objects.
 
 ## Pseudonymizing an exported domain
 

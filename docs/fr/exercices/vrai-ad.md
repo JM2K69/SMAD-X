@@ -19,6 +19,11 @@ Les exercices fournis partagent la même base (les OU `Personnel`, les groupes `
 - deux réglages contraires (la longueur minimale du mot de passe du domaine, deux propriétaires pour un même objet) : le premier exercice l'emporte ;
 - deux noms qui ne diffèrent que par la casse dans un même exercice (`GG-Support` et `GG-support` par exemple) : un vrai AD n'en accepte qu'un, et SMAD-X les confond aussi. Un seul groupe est créé, avec les droits et les membres des deux.
 
+Un exercice tiré de l'export d'un **AD en français** (« Admins du domaine ») se prépare comme les autres. Le script et la correction désignent les comptes et les groupes intégrés par leur nom anglais et les retrouvent par leur SID : ils fonctionnent sur un contrôleur de domaine installé en français comme en anglais, et ne créent jamais un second « Admins du domaine ». La fiche de travail et le sujet gardent les noms de l'exercice ; le domaine en fichier SMAD-X, lui, a les noms anglais. La notice signale deux cas :
+
+- un compte intégré que l'annuaire d'origine avait renommé (`adm-secours` pour Administrator) garde, dans le vrai domaine, le nom que Windows lui donne ;
+- un compte ordinaire qui porte le nom d'un compte intégré renommé (un leurre appelé « Administrator ») est créé sous le nom `Administrator-2`.
+
 ## Préparer les fichiers
 
 Dans Studio, **Fichier > Préparer un vrai domaine AD...** liste l'exercice ouvert (coché d'office) et les exercices fournis dans la langue de l'interface. Cochez ceux à réunir : le bas de la fenêtre donne leur nombre et leurs points. **Écrire les fichiers...** demande un dossier : Studio y crée `<exercice>-vrai-ad` pour un exercice, `examen-vrai-ad-<date>` pour plusieurs (avec `-2`, `-3`… si ce dossier existe déjà : rien n'est écrasé), et l'ouvre. Les fichiers sont écrits dans la langue de l'interface.

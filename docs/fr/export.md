@@ -41,7 +41,7 @@ Windows traduit les comptes et les groupes qu'AD crée lui-même : `Domain Admin
 DnsAdmins fait exception : il n'a pas de SID fixe, et se reconnaît à son nom.
 
 !!! warning "Exports d'un AD en français faits avant la version 0.25.2"
-    SMAD-X reconnaissait les groupes intégrés à leur nom anglais. Sur un AD en français, l'audit signalait à tort les droits par défaut de la racine du domaine, d'AdminSDHolder et de l'OU Domain Controllers (ACL-03, ACL-01), et passait à côté de vrais constats et de chemins d'attaque. SMAD-X corrige ces exports en français à leur ouverture : relancez l'audit. Pour une autre langue, ou si un groupe intégré a été renommé, refaites l'export avec le nouveau script. Les exercices déjà créés à partir d'un tel export ne sont pas modifiés.
+    SMAD-X reconnaissait les groupes intégrés à leur nom anglais. Sur un AD en français, l'audit signalait à tort les droits par défaut de la racine du domaine, d'AdminSDHolder et de l'OU Domain Controllers (ACL-03, ACL-01), et passait à côté de vrais constats et de chemins d'attaque. SMAD-X corrige ces exports en français à leur ouverture : relancez l'audit. Pour une autre langue, ou si un groupe intégré a été renommé, refaites l'export avec le nouveau script. Les exercices déjà créés à partir d'un tel export ne sont pas modifiés, mais [Préparer un vrai domaine AD](exercices/vrai-ad.md) reconnaît leurs objets intégrés.
 
 ## Pseudonymiser un domaine exporté
 
