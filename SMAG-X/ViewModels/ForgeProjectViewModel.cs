@@ -17,8 +17,10 @@ public sealed partial class ForgeProjectViewModel : ObservableObject
     private Repository? _repo;
 
     /// <param name="forge">La forge du projet telle qu'elle est maintenant : une nouvelle session, ou le travail à deux, la remplacent.</param>
-    public ForgeProjectViewModel(Func<IForge?> forge, string host, ForgeKind kind, string project)
+    /// <param name="actor">Le compte du poste affiché, qui ouvre issues et pull requests ; absent, le projet se lit seulement.</param>
+    public ForgeProjectViewModel(Func<IForge?> forge, string host, ForgeKind kind, string project, Func<ForgeActor>? actor = null)
     {
+        _actor = actor;
         _forge = forge;
         Host = host;
         Kind = kind;
@@ -47,6 +49,9 @@ public sealed partial class ForgeProjectViewModel : ObservableObject
 
     public ObservableCollection<string> Branches { get; } = [];
 
+    /// <summary>L'onglet affiché : Code, Issues, Pull requests ou Réglages.</summary>
+    [ObservableProperty] private int _selectedTab;
+
     [ObservableProperty] private string? _selectedBranch;
 
     /// <summary>Le dernier commit de la branche choisie : « 6a2228e Page des projets · Alice Martin ».</summary>
@@ -70,11 +75,12 @@ public sealed partial class ForgeProjectViewModel : ObservableObject
     public async Task RefreshAsync()
     {
         Repository? repo = null;
+        ForgeCollaboration? work = null;
         var message = "";
         try
         {
             var forge = _forge();
-            repo = forge is null ? null : await Task.Run(() => forge.Open(Project));
+            if (forge is not null) (repo, work) = await Task.Run(() => (forge.Open(Project), forge.Collaboration(Project)));
             if (forge is not null && repo is null)
                 message = Text.T("Ce projet n'existe pas sur cette forge.", "This project does not exist on this forge.");
             if (forge is null) message = Text["Forge.Unreachable"];
@@ -85,7 +91,7 @@ public sealed partial class ForgeProjectViewModel : ObservableObject
         }
         catch (Exception e) when (e is InvalidDataException or FormatException or KeyNotFoundException or InvalidCastException)
         {
-            repo = null;
+            (repo, work) = (null, null);
             message = Text.T("Forge illisible : ", "Unreadable forge: ") + e.Message;
         }
         _repo = repo;
@@ -110,6 +116,7 @@ public sealed partial class ForgeProjectViewModel : ObservableObject
         var chosen = keep is not null && branches.Contains(keep) ? keep : repo?.CurrentBranch is { } d && branches.Contains(d) ? d : branches.FirstOrDefault();
         if (chosen != SelectedBranch) SelectedBranch = chosen;
         else ShowFiles();
+        ShowWork(repo is null ? null : work);
     }
 
     // Les fichiers du dernier commit de la branche, en arborescence ; le fichier ouvert reste ouvert s'il existe encore

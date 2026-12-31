@@ -46,6 +46,12 @@
                     <ListBox x:Name="SoloList" Classes="plain path" ItemsSource="{Binding Solo}" SelectionChanged="OnSelect"/>
                     <TextBlock Classes="h" FontSize="15" Text="{DynamicResource Scenario.Pair}" Margin="4,12,0,2"/>
                     <ListBox x:Name="PairList" Classes="plain path" ItemsSource="{Binding Pair}" SelectionChanged="OnSelect"/>
+                    <!-- Le parcours vers la certification : pratique sur la forge et questions, puis un examen blanc -->
+                    <StackPanel Spacing="6" IsVisible="{Binding HasCertification}">
+                        <TextBlock Classes="h" FontSize="15" Text="{DynamicResource Scenario.Certification}" Margin="4,12,0,0"/>
+                        <TextBlock Classes="muted" FontSize="12" Text="{DynamicResource Scenario.CertificationNote}" TextWrapping="Wrap" Margin="4,0,0,2"/>
+                        <ListBox x:Name="CertificationList" Classes="plain path" ItemsSource="{Binding Certification}" SelectionChanged="OnSelect"/>
+                    </StackPanel>
                 </StackPanel>
             </ScrollViewer>
         </Border>

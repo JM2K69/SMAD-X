@@ -124,6 +124,10 @@
                                                          PlaceholderText="{DynamicResource Lab.Answer}"/>
                                                 <TextBlock Text="{Binding Feedback}" TextWrapping="Wrap" FontSize="12" Foreground="{Binding StatusColor, Converter={x:Static conv:ThemedColorConverter.Instance}}"
                                                            IsVisible="{Binding Feedback, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                                                <!-- Pourquoi c'est la bonne réponse : une fois juste, ou les réponses figées -->
+                                                <Border Background="{DynamicResource ChipBg}" CornerRadius="8" Padding="10,6" IsVisible="{Binding IsExplanationVisible}">
+                                                    <TextBlock Text="{Binding Explanation}" TextWrapping="Wrap" FontSize="12"/>
+                                                </Border>
                                                 <Border Background="{DynamicResource AccentSoft}" CornerRadius="8" Padding="10,6" IsVisible="{Binding IsHintVisible}">
                                                     <TextBlock Text="{Binding Hint}" TextWrapping="Wrap" FontSize="12"/>
                                                 </Border>

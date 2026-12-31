@@ -791,6 +791,8 @@
 
                                     <TextBlock Classes="label" Text="{Binding [Question.Hint], Source={StaticResource S}}"/>
                                     <TextBox Text="{Binding Hint}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="40"/>
+                                    <TextBlock Classes="label" Text="{Binding [Question.Explanation], Source={StaticResource S}}" TextWrapping="Wrap"/>
+                                    <TextBox Text="{Binding Explanation}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="40"/>
                                 </StackPanel>
                             </ScrollViewer>
                         </Grid>

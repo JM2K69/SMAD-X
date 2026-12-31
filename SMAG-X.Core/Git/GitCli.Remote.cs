@@ -460,8 +460,17 @@ public static partial class GitCli
         planned.RemoveAll(current.Contains);
         // La forge n'applique une mise à jour que si la branche n'a pas bougé depuis la copie : sinon, « fetch first »
         IReadOnlyList<string> raced;
+        // Une branche protégée refuse le push direct (la forge le vérifie elle-même) : on y entre par une pull request
+        var declined = new List<(string Local, string Target, string Ref, string Reason)>();
         try
         {
+            if (planned.Count > 0 && remote.Forge.Collaboration(url.Project) is { Protections.Count: > 0 } work)
+                foreach (var p in planned.ToList())
+                    if (PullRequests.Declines(work, repo, new RefUpdate(p.Ref, p.Old, p.New)) is { } reason)
+                    {
+                        planned.Remove(p);
+                        declined.Add((p.Local, p.Target, p.Ref, reason));
+                    }
             raced = planned.Count == 0 ? [] : remote.Forge.Push(url.Project, repo.Objects,
                 planned.Select(p => new RefUpdate(p.Ref, p.Old, p.New)).ToList());
         }
@@ -476,6 +485,11 @@ public static partial class GitCli
         {
             serverMessages.Append(DeleteCurrentRefused(p.Ref));
             lines.Append($" ! {"[remote rejected]",-17} {p.Target} (deletion of the current branch prohibited)\n");
+        }
+        foreach (var d in declined)
+        {
+            serverMessages.Append(ProtectedRefused(remote.Forge.Kind, d.Ref, d.Reason));
+            lines.Append($" ! {"[remote rejected]",-17} {(d.Local.Length == 0 ? "" : d.Local + " -> ")}{d.Target} ({(remote.Forge.Kind == ForgeKind.GitHub ? "protected branch hook declined" : "pre-receive hook declined")})\n");
         }
         var fetchFirst = refused.Any(r => r.Reason == "fetch first");
         foreach (var (local, target, refName, old, sent) in planned)
@@ -522,7 +536,7 @@ public static partial class GitCli
             lines.Append($" ! {"[rejected]",-17} {(local.Length == 0 ? "" : local + " -> ")}{target} ({reason})\n");
 
         c.Out.Error(serverMessages + $"To {url.Anonymized}\n" + lines);
-        if (refused.Count > 0 || raced.Count > 0 || current.Count > 0)
+        if (refused.Count > 0 || raced.Count > 0 || current.Count > 0 || declined.Count > 0)
         {
             c.Out.Error($"error: failed to push some refs to '{url.Anonymized}'\n");
             // Un bail périmé ou une suppression refusée n'ont pas d'aide de Git (mesuré)
@@ -537,6 +551,21 @@ public static partial class GitCli
         if (setUpstream) SetUpstreams(c, remoteName, updates);
         return 0;
     }
+
+    /// <summary>Ce qu'écrit la forge quand une protection refuse un push : le code GH006 de GitHub, la phrase de GitLab.</summary>
+    private static string ProtectedRefused(ForgeKind kind, string refName, string reason) => kind == ForgeKind.GitHub
+        ? $"remote: error: GH006: Protected branch update failed for {refName}.\nremote: \nremote: - {reason switch
+        {
+            "delete" => "Cannot delete this protected branch",
+            "force" => "Cannot force-push to this branch",
+            _ => "Changes must be made through a pull request."
+        }}\n"
+        : $"remote: GitLab: You are not allowed to {reason switch
+        {
+            "delete" => "delete protected branches from",
+            "force" => "force push code to a protected branch on",
+            _ => "push code to protected branches on"
+        }} this project.\n";
 
     /// <summary>Ce que répond le serveur Git à la suppression de la branche par défaut (mesuré sur un dépôt nu).</summary>
     private static string DeleteCurrentRefused(string refName)

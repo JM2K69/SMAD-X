@@ -10,7 +10,8 @@ namespace SMADX.Studio.ViewModels
     public sealed class SmagxScenarioItem(SmagxLab lab, string culture)
     {
         public SmagxLab Lab { get; } = lab;
-        public string Step { get; } = lab.Step > 0 ? lab.Step.ToString() : "·";
+        /// <summary>« 3 » pour le parcours Git, « C3 » pour celui de la certification.</summary>
+        public string Step { get; } = lab.Step > 0 ? (lab.Track is null ? "" : "C") + lab.Step : "·";
         public string Title { get; } = lab.Title.Resolve(culture);
         public string Kind { get; } = lab.IsPair ? StudioText.Instance.T("à deux", "by two") : StudioText.Instance.T("seul", "alone");
         public string Level { get; } = lab.Level switch
@@ -43,7 +44,7 @@ namespace SMADX.Studio.ViewModels
         public SmagxScenarioPickerViewModel()
         {
             var culture = StudioText.Instance.Culture;
-            foreach (var lab in SmagxBuiltInLabs.All()) Scenarios.Add(new SmagxScenarioItem(lab, culture));
+            foreach (var lab in SmagxBuiltInLabs.Everything()) Scenarios.Add(new SmagxScenarioItem(lab, culture));
             _selected = Scenarios[0];
         }
 

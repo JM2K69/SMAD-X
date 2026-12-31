@@ -51,6 +51,12 @@ public static class Transcript
                 case "forge":
                     steps.Add(new ScenarioStep(kind, rest));
                     break;
+                // Le travail en commun sur la forge : « issue projet Titre\nTexte », « pull projet source cible Titre\nTexte »…
+                case "issue" or "label" or "milestone" or "pull" or "protect":
+                    var end = rest.IndexOf(' ');
+                    if (end <= 0) throw new FormatException($"Étape incomplète : {line}");
+                    steps.Add(new ScenarioStep(kind, rest[..end], Unescape(rest[(end + 1)..])));
+                    break;
                 default:
                     throw new FormatException($"Étape inconnue : {line}");
             }

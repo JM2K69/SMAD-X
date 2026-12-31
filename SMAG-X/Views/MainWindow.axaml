@@ -1,6 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:conv="using:SMADX.Converters"
         xmlns:theme="using:SMADX.Controls"
+        xmlns:labs="using:SMADX.ViewModels"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:SMAGX.ViewModels"
         xmlns:views="using:SMAGX.Views"
@@ -139,7 +140,7 @@
         <!-- La visibilité se lit sur la fenêtre : hors scénario, le contexte du panneau est vide -->
         <Panel DockPanel.Dock="Left" IsVisible="{Binding InScenario}">
         <Panel DataContext="{Binding Scenario}">
-        <Border Classes="card" Width="420" Margin="16,16,0,16" Padding="0" x:DataType="vm:ScenarioViewModel">
+        <Border Classes="card" Width="{Binding PanelWidth}" Margin="16,16,0,16" Padding="0" x:DataType="vm:ScenarioViewModel">
             <DockPanel>
                 <StackPanel DockPanel.Dock="Top" Spacing="6" Margin="16,14,16,8">
                     <DockPanel>
@@ -172,11 +173,11 @@
                     </Border>
                 </StackPanel>
                 <WrapPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="16,8,16,14">
-                    <Button Classes="accent" Content="{DynamicResource Scenario.Check}" Command="{ReflectionBinding DataContext.CheckNowCommand, ElementName=Root}"
-                            IsVisible="{Binding CanCheck}" Margin="0,0,8,4"/>
+                    <Button Classes="accent" Content="{Binding CheckLabel}" Command="{ReflectionBinding DataContext.CheckNowCommand, ElementName=Root}"
+                            IsVisible="{Binding CanCheckObjectives}" Margin="0,0,8,4"/>
                     <Button Classes="tool" Content="{DynamicResource Scenario.Restart}" Command="{ReflectionBinding DataContext.RestartScenarioCommand, ElementName=Root}"
                             IsVisible="{Binding ShowGrading}" Margin="0,0,8,4"/>
-                    <Button Classes.tool="{Binding CanCheck}" Classes.accent="{Binding !CanCheck}" Content="{DynamicResource Scenario.SaveCopy}" Command="{ReflectionBinding DataContext.SaveCopyCommand, ElementName=Root}"
+                    <Button Classes.tool="{Binding !IsCopyMain}" Classes.accent="{Binding IsCopyMain}" Content="{DynamicResource Scenario.SaveCopy}" Command="{ReflectionBinding DataContext.SaveCopyCommand, ElementName=Root}"
                             Margin="0,0,8,4"/>
                     <Button Classes="danger" Content="{DynamicResource Scenario.Quit}" Command="{ReflectionBinding DataContext.QuitScenarioCommand, ElementName=Root}"
                             IsVisible="{Binding !IsExam}" Margin="0,0,8,4"/>
@@ -194,7 +195,7 @@
                     <StackPanel Spacing="10">
                         <!-- Un peu de marge à droite : le code en ligne déborde légèrement de la largeur mesurée -->
                         <ContentControl Content="{Binding Statement, Converter={StaticResource MarkdownConverter}}" Margin="0,0,26,0"/>
-                        <TextBlock Classes="h" FontSize="15" Text="{DynamicResource Scenario.Objectives}" Margin="0,6,0,0"/>
+                        <TextBlock Classes="h" FontSize="15" Text="{DynamicResource Scenario.Objectives}" Margin="0,6,0,0" IsVisible="{Binding HasObjectives}"/>
                         <ItemsControl ItemsSource="{Binding Objectives}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="vm:ScenarioObjectiveItem">
@@ -229,6 +230,97 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
+
+                        <!-- Questions de compréhension : la réponse s'enregistre dans la copie -->
+                        <TextBlock Classes="h" Text="{DynamicResource Scenario.Questions}" Margin="4,18,0,8" IsVisible="{Binding HasQuestions}"/>
+                        <ItemsControl ItemsSource="{Binding Questions}" IsVisible="{Binding HasQuestions}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="labs:LabQuestionItem">
+                                    <Border BorderBrush="{DynamicResource CardBorder}" BorderThickness="0,0,0,1" Padding="4,10">
+                                        <Grid ColumnDefinitions="Auto,*,Auto">
+                                            <TextBlock Grid.Column="0" Text="{Binding StatusIcon}" Foreground="{Binding StatusColor, Converter={x:Static conv:ThemedColorConverter.Instance}}"
+                                                       FontSize="18" FontWeight="Bold" Margin="0,0,10,0" VerticalAlignment="Top"/>
+                                            <StackPanel Grid.Column="1" Spacing="4">
+                                                <TextBlock Text="{Binding Title}" TextWrapping="Wrap" FontWeight="SemiBold"/>
+                                                <!-- Réponses figées après la dernière vérification des questions : IsEditable -->
+                                                <ItemsControl ItemsSource="{Binding Choices}" IsVisible="{Binding IsSingleChoice}" IsEnabled="{Binding IsEditable}">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate x:DataType="labs:LabChoiceItem">
+                                                            <RadioButton GroupName="{Binding GroupName}" IsChecked="{Binding IsSelected}">
+                                                                <TextBlock Text="{Binding Text}" TextWrapping="Wrap"/>
+                                                            </RadioButton>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                                <ItemsControl ItemsSource="{Binding Choices}" IsVisible="{Binding IsMultipleChoice}" IsEnabled="{Binding IsEditable}">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate x:DataType="labs:LabChoiceItem">
+                                                            <CheckBox IsChecked="{Binding IsSelected}">
+                                                                <TextBlock Text="{Binding Text}" TextWrapping="Wrap"/>
+                                                            </CheckBox>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                                <ItemsControl ItemsSource="{Binding Prompts}" IsVisible="{Binding IsMatching}" IsEnabled="{Binding IsEditable}">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate x:DataType="labs:LabPromptItem">
+                                                            <Grid ColumnDefinitions="*,Auto,*" Margin="0,2">
+                                                                <TextBlock Grid.Column="0" Text="{Binding Text}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                                                                <TextBlock Grid.Column="1" Text="→" Margin="8,0" VerticalAlignment="Center"/>
+                                                                <ComboBox Grid.Column="2" HorizontalAlignment="Stretch" ItemsSource="{Binding Options}" SelectedItem="{Binding Selected}"/>
+                                                            </Grid>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                                <TextBox Text="{Binding Text}" IsVisible="{Binding IsText}" IsReadOnly="{Binding IsLocked}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="50"
+                                                         PlaceholderText="{DynamicResource Scenario.Answer}"/>
+                                                <TextBlock Text="{Binding Feedback}" TextWrapping="Wrap" FontSize="12" Foreground="{Binding StatusColor, Converter={x:Static conv:ThemedColorConverter.Instance}}"
+                                                           IsVisible="{Binding Feedback, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                                                <!-- Pourquoi c'est la bonne réponse : une fois juste, ou les réponses figées -->
+                                                <Border Background="{DynamicResource ChipBg}" CornerRadius="8" Padding="10,6" IsVisible="{Binding IsExplanationVisible}">
+                                                    <TextBlock Text="{Binding Explanation}" TextWrapping="Wrap" FontSize="12"/>
+                                                </Border>
+                                                <Border Background="{DynamicResource AccentSoft}" CornerRadius="8" Padding="10,6" IsVisible="{Binding IsHintVisible}">
+                                                    <TextBlock Text="{Binding Hint}" TextWrapping="Wrap" FontSize="12"/>
+                                                </Border>
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2" Spacing="4" Margin="10,0,0,0" HorizontalAlignment="Right">
+                                                <TextBlock HorizontalAlignment="Right" FontSize="12" Foreground="{DynamicResource TextMuted}">
+                                                    <Run Text="{Binding Points}"/><Run Text="{DynamicResource Scenario.Points}"/>
+                                                </TextBlock>
+                                                <Button Classes="tool" Padding="8,3" FontSize="11" Content="{DynamicResource Scenario.Hint}"
+                                                        Command="{Binding ToggleHintCommand}" IsVisible="{Binding CanShowHint}"/>
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <!-- Vérifier mes réponses : un nombre limité de fois en entraînement, puis les réponses sont figées -->
+                        <Grid ColumnDefinitions="Auto,*" Margin="4,12,0,0" IsVisible="{Binding HasQuestions}">
+                            <Button Grid.Column="0" Classes="accent" FontWeight="SemiBold" Margin="0,0,12,0" Content="{DynamicResource Scenario.CheckQuestions}"
+                                    Command="{ReflectionBinding DataContext.CheckQuestionsCommand, ElementName=Root}" IsEnabled="{Binding CanRunQuestionCheck}" IsVisible="{Binding CanCheckQuestions}"/>
+                            <TextBlock Grid.Column="1" Classes="muted" VerticalAlignment="Center" TextWrapping="Wrap"
+                                       Text="{Binding QuestionChecksStatus}" IsVisible="{Binding HasQuestionChecksStatus}"/>
+                        </Grid>
+                        <!-- Examen blanc : le résultat par domaine de la certification -->
+                        <StackPanel Spacing="6" Margin="0,8,0,0" IsVisible="{Binding HasTopics}">
+                            <TextBlock Classes="h" FontSize="15" Text="{DynamicResource Scenario.Topics}"/>
+                            <ItemsControl ItemsSource="{Binding Topics}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:TopicRow">
+                                        <StackPanel Spacing="3" Margin="0,0,0,8">
+                                            <DockPanel>
+                                                <TextBlock DockPanel.Dock="Right" Text="{Binding Score}" FontWeight="SemiBold" Foreground="{Binding Color, Converter={x:Static conv:ThemedColorConverter.Instance}}"/>
+                                                <TextBlock Text="{Binding Topic}" TextWrapping="Wrap" Margin="0,0,10,0"/>
+                                            </DockPanel>
+                                            <ProgressBar Minimum="0" Maximum="100" Value="{Binding Percent}" Height="6" MinWidth="0" Foreground="{Binding Color, Converter={x:Static conv:ThemedColorConverter.Instance}}"/>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
                     </StackPanel>
                 </ScrollViewer>
             </DockPanel>

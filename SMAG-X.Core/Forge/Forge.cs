@@ -60,10 +60,11 @@ public sealed record RemoteUrl(string Original, string Host, string Path, bool S
 /// celui de l'élève, ou celui qui sert de serveur à deux élèves ; ses opérations sont protégées par un verrou, car les
 /// postes et le serveur réseau l'utilisent depuis plusieurs fils.
 /// </summary>
-public sealed class Forge(string host = "gitlab.example", ForgeKind kind = ForgeKind.GitLab) : IForge
+public sealed partial class Forge(string host = "gitlab.example", ForgeKind kind = ForgeKind.GitLab) : IForge
 {
     private readonly object _sync = new();
     private readonly SortedDictionary<string, Repository> _repositories = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, ForgeCollaboration> _work = new(StringComparer.Ordinal);
 
     public string Host { get; } = host;
     public ForgeKind Kind { get; } = kind;
@@ -124,7 +125,9 @@ public sealed class Forge(string host = "gitlab.example", ForgeKind kind = Forge
         lock (_sync)
         {
             _repositories.Clear();
+            _work.Clear();
             _keys.Clear();
+            foreach (var (project, work) in snapshot.Collaborations ?? []) _work[project] = work.Checked().Copy();
             foreach (var project in snapshot.Projects)
             {
                 var saved = project.Restore();
@@ -185,20 +188,32 @@ public sealed class Forge(string host = "gitlab.example", ForgeKind kind = Forge
         {
             if (!_repositories.TryGetValue(project, out var repo)) return updates.Select(u => u.Ref).ToList();
             repo.Objects.CopyFrom(objects);
+            var work = _work.GetValueOrDefault(project);
             foreach (var update in updates)
             {
                 var current = repo.Refs.TryGetValue(update.Ref, out var id) ? id : (ObjectId?)null;
                 // Comme receive-pack : une branche bien nommée, et un commit dont tout l'historique est arrivé
                 if (!IsPushableRef(update.Ref) || !Equals(current, update.Old)) { rejected.Add(update.Ref); continue; }
+                // Une branche protégée ne reçoit rien en direct : on y entre par une pull request
+                if (PullRequests.Declines(work, repo, update) is not null) { rejected.Add(update.Ref); continue; }
                 if (update.New is not { } target)
                 {
                     // La branche par défaut du projet ne se supprime pas
                     if (current is null || update.Ref == repo.HeadRef) rejected.Add(update.Ref);
-                    else { repo.Refs.Remove(update.Ref); repo.Reflogs.Remove(update.Ref); }
+                    else
+                    {
+                        if (work is not null) CloseFor(repo, work, update.Ref);
+                        repo.Refs.Remove(update.Ref);
+                        repo.Reflogs.Remove(update.Ref);
+                    }
                     continue;
                 }
                 if (!IsComplete(repo.Objects, target)) { rejected.Add(update.Ref); continue; }
                 repo.Refs[update.Ref] = target;
+                // « Closes #3 » dans le message d'un commit arrivé sur la branche par défaut ferme l'issue
+                if (work is not null && update.Ref == repo.HeadRef && update.Old is { } before && repo.CommitOf(target) is { } tip)
+                    foreach (var arrived in PullRequests.Commits(repo, before, tip)) Close(work, repo.GetCommit(arrived).Message, null);
+                if (work is not null && update.Ref.StartsWith("refs/heads/")) Settle(repo, work, update.Ref["refs/heads/".Length..]);
             }
         }
         Changed?.Invoke();

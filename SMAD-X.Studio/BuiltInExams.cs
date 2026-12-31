@@ -52,7 +52,7 @@ namespace SMADX.Studio
             SmarxBuiltInLabs.All().Select(l => new Known(Fingerprint(l), new BuiltInMatch(l.Id, l.Title))).ToList());
 
         private static readonly Lazy<IReadOnlyList<Known>> Smagx = new(() =>
-            SmagxBuiltInLabs.All().Select(l => new Known(Fingerprint(l), new BuiltInMatch(l.Id, l.Title))).ToList());
+            SmagxBuiltInLabs.Everything().Select(l => new Known(Fingerprint(l), new BuiltInMatch(l.Id, l.Title))).ToList());
 
         // ─── Ce qu'un examen reprend ─────────────────────────────────────────────
 

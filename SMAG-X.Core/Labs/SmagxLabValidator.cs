@@ -31,7 +31,7 @@ public static class SmagxLabValidator
         if (lab.Roles.Count is 0 or > 2) Add(LabIssueLevel.Error, "Un scénario a un ou deux rôles.", "A scenario has one or two roles.");
         if (lab.IsPair && lab.Roles.Count(r => r.Serves) != 1)
             Add(LabIssueLevel.Error, "À deux, un seul rôle sert la forge (sur deux SMAG-X).", "By two, exactly one role serves the forge (on two SMAG-X).");
-        if (lab.Objectives.Count == 0) Add(LabIssueLevel.Error, "L'exercice n'a aucun objectif.", "The lab has no objective.");
+        if (lab.Objectives.Count + lab.Questions.Count == 0) Add(LabIssueLevel.Error, "L'exercice n'a ni objectif ni question.", "The lab has neither objective nor question.");
         foreach (var id in lab.Objectives.GroupBy(o => o.Id).Where(g => g.Count() > 1).Select(g => g.Key))
             Add(LabIssueLevel.Error, $"Identifiant d'objectif en double : {id}.", $"Duplicate objective ID: {id}.", id);
         foreach (var o in lab.Objectives.Where(o => o.Check.Role is { } role && lab.Roles.All(r => r.Id != role)))
@@ -52,10 +52,15 @@ public static class SmagxLabValidator
                     Add(LabIssueLevel.Error, $"Garde violée dès le départ : {r.Feedback}", $"Guard broken at the start: {r.Feedback}", r.Objective.Id);
             }
         }
-        // SMAG-X n'affiche pas de questions : l'élève ne pourrait pas y répondre, et perdrait leurs points
+        foreach (var id in lab.Questions.GroupBy(q => q.Id).Where(g => g.Count() > 1).Select(g => g.Key))
+            Add(LabIssueLevel.Error, $"Identifiant de question en double : {id}.", $"Duplicate question ID: {id}.", id);
         foreach (var question in lab.Questions)
-            Add(LabIssueLevel.Error, "SMAG-X n'affiche pas les questions : l'élève ne peut pas y répondre. Retirez-la du fichier.",
-                "SMAG-X does not show questions: the learner cannot answer it. Remove it from the file.", question.Id);
+        {
+            if (!question.HasAnswerKey)
+                Add(LabIssueLevel.Warning, "Pas de corrigé : la réponse sera à noter à la main.", "No answer key: the answer will be graded by hand.", question.Id);
+            if (lab.Exam && MatchingIds.IsGuessable(question))
+                issues.Add(new LabIssue(LabIssueLevel.Warning, MatchingIds.GuessableWarning(culture), question.Id));
+        }
         return issues;
     }
 

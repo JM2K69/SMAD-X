@@ -273,7 +273,8 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
     {
         if (project is null) return;
         var forge = ShownForge;
-        var view = new ForgeProjectViewModel(() => ActiveForges.FirstOrDefault(f => f.Host == forge.Host), forge.Host, forge.Kind, project.Path);
+        var view = new ForgeProjectViewModel(() => ActiveForges.FirstOrDefault(f => f.Host == forge.Host), forge.Host, forge.Kind, project.Path,
+            () => new ForgeActor(Current.Login, Current.FullName, Current.Identity.Email, Stations.Select(s => s.Login).ToList()));
         await view.RefreshAsync();
         _projectViews.Add(view);
         try
@@ -664,7 +665,7 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
     /// Lance un scénario : des forges neuves (sauf pour celui qui rejoint celles d'un camarade, et son serveur démarré
     /// pour celui qui les sert), un poste par rôle joué ici, puis le départ du scénario.
     /// </summary>
-    public async Task StartScenarioAsync(SmagxLab lab, ScenarioMode mode)
+    public async Task StartScenarioAsync(SmagxLab lab, ScenarioMode mode, ScenarioViewModel? restarted = null)
     {
         if (mode == ScenarioMode.Join && !Joined) return;
         if (mode != ScenarioMode.Join)
@@ -694,7 +695,7 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
         var forges = mode == ScenarioMode.Join ? null : _forges;
         await Task.Run(() => SmagxLabSetup.Apply(lab, stations, forges, DateTimeOffset.Now.AddHours(-2)));
         foreach (var station in Stations) station.Refresh();
-        ShowScenario(lab, new ScenarioViewModel(lab, mode, sessionId));
+        ShowScenario(lab, new ScenarioViewModel(lab, mode, sessionId, restarted: restarted));
         await RefreshForgeAsync();
         MarkSaved();
     }
@@ -715,7 +716,17 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
         if (HasUnsavedWork && !await _dialogs.ConfirmAsync(Text["Scenario.Restart"],
                 Text.T("Recommencer remet le départ du scénario : votre travail est effacé.", "Restarting puts the scenario back to its start: your work is erased."),
                 Text["Scenario.Restart"], Text.T("Annuler", "Cancel"))) return;
-        await StartScenarioAsync(scenario.Lab, scenario.Mode);
+        await StartScenarioAsync(scenario.Lab, scenario.Mode, scenario);
+    }
+
+    /// <summary>« Vérifier mes réponses » : une des vérifications permises, après confirmation quand elles sont comptées.</summary>
+    [RelayCommand]
+    private async Task CheckQuestions()
+    {
+        if (Scenario is not { CanRunQuestionCheck: true } scenario) return;
+        if (scenario.QuestionCheckConfirmation is { } message && !await _dialogs.ConfirmAsync(Text["Scenario.CheckQuestions"], message,
+                Text.T("Vérifier", "Check"), Text.T("Pas encore", "Not yet"))) return;
+        if (Scenario == scenario) scenario.CheckQuestions();
     }
 
     /// <summary>Quitte le scénario : retour au poste de l'élève, en travail libre (le travail à deux continue).</summary>

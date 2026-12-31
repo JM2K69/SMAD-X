@@ -79,6 +79,7 @@ namespace SMADX.Studio.ViewModels
             {
                 if (value == null || value.Value == Check.Type) return;
                 Check.Type = value.Value;
+                Check.State = null;
                 // Un type sur la forge seule n'a pas de rôle ; un type sur un poste en a un
                 if (!NeedsRole) Check.Role = null;
                 else Check.Role ??= _owner.Roles.FirstOrDefault();
@@ -109,24 +110,52 @@ namespace SMADX.Studio.ViewModels
 
         // Les champs utiles à chaque type
         private SmagxCheckType T => Check.Type;
-        private bool IsForgeOnly => T is SmagxCheckType.ForgeBranch or SmagxCheckType.ForgeFile or SmagxCheckType.ForgeMergeCommit or SmagxCheckType.ForgeTag;
+        private bool IsForgeOnly => T is SmagxCheckType.ForgeBranch or SmagxCheckType.ForgeFile or SmagxCheckType.ForgeMergeCommit or SmagxCheckType.ForgeTag
+            or SmagxCheckType.ForgeProtected;
+        private bool IsWork => T is SmagxCheckType.ForgeIssue or SmagxCheckType.ForgePullRequest or SmagxCheckType.ForgeReview;
         public bool NeedsRole => !IsForgeOnly;
         public bool ShowRole => NeedsRole;
-        public bool ShowRepo => NeedsRole && T is not (SmagxCheckType.Config or SmagxCheckType.KeyOnForge or SmagxCheckType.KnownHost or SmagxCheckType.ForgeAuthor);
+        public bool ShowRepo => NeedsRole && !IsWork && T is not (SmagxCheckType.Config or SmagxCheckType.KeyOnForge or SmagxCheckType.KnownHost or SmagxCheckType.ForgeAuthor);
         public bool ShowBranch => T is SmagxCheckType.CommitCount or SmagxCheckType.FileInCommit or SmagxCheckType.BranchExists or SmagxCheckType.OnBranch
             or SmagxCheckType.MergeCommit or SmagxCheckType.CommitMessage or SmagxCheckType.HistoryContains or SmagxCheckType.Tracks
             or SmagxCheckType.ForgeBranch or SmagxCheckType.ForgeFile or SmagxCheckType.ForgeAuthor or SmagxCheckType.ForgeMergeCommit or SmagxCheckType.Synced
-            or SmagxCheckType.TagExists or SmagxCheckType.ForgeTag or SmagxCheckType.CommitReverted;
+            or SmagxCheckType.TagExists or SmagxCheckType.ForgeTag or SmagxCheckType.CommitReverted || IsWork || T == SmagxCheckType.ForgeProtected;
         public bool ShowFile => T is SmagxCheckType.FileInCommit or SmagxCheckType.WorkFile or SmagxCheckType.Ignored or SmagxCheckType.ForgeFile;
         public bool ShowText => T is SmagxCheckType.FileInCommit or SmagxCheckType.WorkFile or SmagxCheckType.CommitMessage or SmagxCheckType.HistoryContains or SmagxCheckType.ForgeFile
-            or SmagxCheckType.TagExists or SmagxCheckType.ForgeTag or SmagxCheckType.CommitReverted;
+            or SmagxCheckType.TagExists or SmagxCheckType.ForgeTag or SmagxCheckType.CommitReverted or SmagxCheckType.ForgeIssue or SmagxCheckType.ForgePullRequest;
         public bool ShowKey => T == SmagxCheckType.Config;
         public bool ShowTagMessage => T is SmagxCheckType.TagExists or SmagxCheckType.ForgeTag;
         public bool ShowCount => T == SmagxCheckType.CommitCount;
         public bool ShowRemote => T == SmagxCheckType.Remote;
         public bool ShowProject => T is SmagxCheckType.Remote or SmagxCheckType.ForgeBranch or SmagxCheckType.ForgeFile or SmagxCheckType.ForgeAuthor
-            or SmagxCheckType.ForgeMergeCommit or SmagxCheckType.Synced or SmagxCheckType.ForgeTag;
+            or SmagxCheckType.ForgeMergeCommit or SmagxCheckType.Synced or SmagxCheckType.ForgeTag || IsWork || T == SmagxCheckType.ForgeProtected;
         public bool ShowHost => ShowProject || T is SmagxCheckType.KeyOnForge or SmagxCheckType.KnownHost;
+
+        public bool ShowIssueFields => T == SmagxCheckType.ForgeIssue;
+        public bool ShowApprovals => T == SmagxCheckType.ForgeProtected;
+        public bool ShowState => IsWork;
+
+        public string? Label { get => Check.Label; set { Check.Label = Clean(value); OnPropertyChanged(); } }
+        public string? Milestone { get => Check.Milestone; set { Check.Milestone = Clean(value); OnPropertyChanged(); } }
+        public string? Assignee { get => Check.Assignee; set { Check.Assignee = Clean(value); OnPropertyChanged(); } }
+
+        /// <summary>Approbations demandées par la branche protégée ; 0 : une pull request suffit.</summary>
+        public int Approvals { get => Check.Count ?? 0; set { Check.Count = value > 0 ? value : null; OnPropertyChanged(); } }
+
+        /// <summary>L'état attendu, selon ce qui est vérifié : une issue, une pull request ou une relecture ; le premier choix n'en demande aucun.</summary>
+        public IReadOnlyList<Choice<SmagxForgeState?>> States => new[] { (SmagxForgeState?)null }.Concat(T switch
+        {
+            SmagxCheckType.ForgeIssue => [SmagxForgeState.Open, SmagxForgeState.Closed],
+            SmagxCheckType.ForgePullRequest => [SmagxForgeState.Open, SmagxForgeState.Merged, SmagxForgeState.Closed],
+            SmagxCheckType.ForgeReview => [SmagxForgeState.Approved, SmagxForgeState.ChangesRequested, SmagxForgeState.Commented],
+            _ => Array.Empty<SmagxForgeState?>()
+        }).Select(s => new Choice<SmagxForgeState?>(s, Text[$"Smagx.State.{s?.ToString() ?? "Any"}"])).ToList();
+
+        public Choice<SmagxForgeState?> StateChoice
+        {
+            get => States.FirstOrDefault(s => s.Value == Check.State) ?? States[0];
+            set { if (value != null) { Check.State = value.Value; OnPropertyChanged(); } }
+        }
 
         /// <summary>La ligne de la liste : numéro, points ou garde, ce qui est vérifié.</summary>
         public string Summary => $"{Model.Id} · {(Model.Guard ? "🛡" : $"{Model.Points} pt")} · {(Title.Length > 0 ? Title : Describe())}";
@@ -180,7 +209,7 @@ namespace SMADX.Studio.ViewModels
     /// <summary>
     /// Un scénario SMAG-X ouvert dans Studio : ses textes dans la langue éditée, ses rôles et son départ, ses objectifs
     /// vérifiés sur les postes et la forge, sa validation, son sujet (sans les vérifications pour un examen sans
-    /// « Vérifier ») et la correction des copies d'une classe. Pas de questions : SMAG-X ne les affiche pas.
+    /// « Vérifier ») et la correction des copies d'une classe. Des questions s'y ajoutent, comme dans un exercice SMAR-X.
     /// </summary>
     public sealed partial class SmagxStudioViewModel : ObservableObject
     {
@@ -197,7 +226,9 @@ namespace SMADX.Studio.ViewModels
             _status = status;
             _editCulture = culture;
             foreach (var objective in lab.Objectives) Objectives.Add(Watch(new SmagxObjectiveEditItem(objective, this)));
+            foreach (var question in lab.Questions) Questions.Add(Watch(new QuestionItem(question, () => EditCulture)));
             SelectedObjective = Objectives.FirstOrDefault();
+            SelectedQuestion = Questions.FirstOrDefault();
             if (Project is { } project)
             {
                 if (File.Exists(project.NotesPath)) TeacherNotes = File.ReadAllText(project.NotesPath);
@@ -231,6 +262,7 @@ namespace SMADX.Studio.ViewModels
         partial void OnEditCultureChanged(string value)
         {
             foreach (var o in Objectives) o.RefreshAll();
+            foreach (var q in Questions) q.Refresh();
         }
 
         // ─── Champs généraux ─────────────────────────────────────────────────────
@@ -280,6 +312,42 @@ namespace SMADX.Studio.ViewModels
             }
         }
         public bool ExamCheck { get => Lab.ExamCheck; set { Lab.ExamCheck = value && Lab.Exam; OnPropertyChanged(); OnPropertyChanged(nameof(SubjectNote)); } }
+
+        /// <summary>
+        /// En entraînement, vérifications des questions permises à l'apprenant (2 par défaut, 0 = aucune). Le défaut
+        /// n'est pas écrit dans le fichier ; « Sans limite » garde le nombre précédent pour quand on le décoche.
+        /// </summary>
+        public int QuestionChecks
+        {
+            get => Lab.QuestionCheckLimit ?? _questionChecksBeforeUnlimited;
+            set
+            {
+                Lab.QuestionChecks = LabQuestionChecks.Setting(Math.Clamp(value, 0, 99));
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(QuestionChecksUnlimited));
+            }
+        }
+
+        private int _questionChecksBeforeUnlimited = LabQuestionChecks.Default;
+
+        /// <summary>Vérifications des questions sans limite.</summary>
+        public bool QuestionChecksUnlimited
+        {
+            get => Lab.QuestionCheckLimit == null;
+            set
+            {
+                if (value == QuestionChecksUnlimited) return;
+                if (value)
+                {
+                    _questionChecksBeforeUnlimited = Lab.QuestionCheckLimit ?? LabQuestionChecks.Default;
+                    Lab.QuestionChecks = LabQuestionChecks.Unlimited;
+                }
+                else
+                    Lab.QuestionChecks = LabQuestionChecks.Setting(_questionChecksBeforeUnlimited);
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(QuestionChecks));
+            }
+        }
 
         /// <summary>Ce que contiendra le sujet distribué, selon le mode : entraînement, examen avec ou sans « Vérifier ».</summary>
         public string SubjectNote => !Lab.Exam
@@ -371,6 +439,85 @@ namespace SMADX.Studio.ViewModels
                 }
             }
             foreach (var o in Objectives) o.RefreshAll();
+            OnPropertyChanged(nameof(TotalPoints));
+        }
+
+        // ─── Questions ───────────────────────────────────────────────────────────
+
+        public ObservableCollection<QuestionItem> Questions { get; } = new();
+
+        [ObservableProperty]
+        [NotifyCanExecuteChangedFor(nameof(RemoveQuestionCommand), nameof(MoveQuestionUpCommand), nameof(MoveQuestionDownCommand))]
+        private QuestionItem? _selectedQuestion;
+
+        private bool HasSelectedQuestion => SelectedQuestion != null;
+
+        public IReadOnlyList<Choice<LabQuestionKind>> QuestionKinds => QuestionItem.KindChoices();
+
+        [RelayCommand]
+        private void AddQuestion()
+        {
+            var question = new LabQuestion
+            {
+                Kind = LabQuestionKind.SingleChoice, Points = 1,
+                Title = new LocalizedText { [EditCulture] = Text.T("Nouvelle question", "New question") }, Hint = new LocalizedText { [EditCulture] = "" }
+            };
+            Lab.Questions.Add(question);
+            var item = Watch(new QuestionItem(question, () => EditCulture));
+            item.AddChoiceCommand.Execute(null);
+            item.AddChoiceCommand.Execute(null);
+            Questions.Add(item);
+            RenumberQuestions();
+            SelectedQuestion = item;
+        }
+
+        [RelayCommand(CanExecute = nameof(HasSelectedQuestion))]
+        private void RemoveQuestion()
+        {
+            var index = Questions.IndexOf(SelectedQuestion!);
+            Lab.Questions.Remove(SelectedQuestion!.Model);
+            Questions.Remove(SelectedQuestion);
+            RenumberQuestions();
+            SelectedQuestion = Questions.Count == 0 ? null : Questions[Math.Min(index, Questions.Count - 1)];
+        }
+
+        /// <summary>
+        /// Renumérote les paires d'une association aux identifiants devinables (p1↔a…), après confirmation : les copies
+        /// faites sur l'ancien sujet ne se corrigeraient plus pour cette question.
+        /// </summary>
+        [RelayCommand]
+        private async Task RenumberPairsAsync(QuestionItem? question)
+        {
+            if (question == null || !await _dialogs.ConfirmAsync(Text["Question.RenumberPairs.Title"], Text["Question.RenumberPairs.Message"],
+                                                                 Text["Question.RenumberPairs.Accept"], Text["Question.RenumberPairs.Cancel"]))
+                return;
+            question.RenumberPairs();
+            _status(string.Format(Text["Status.PairsRenumbered"], question.Id));
+        }
+
+        [RelayCommand(CanExecute = nameof(HasSelectedQuestion))]
+        private void MoveQuestionUp() => MoveQuestion(-1);
+
+        [RelayCommand(CanExecute = nameof(HasSelectedQuestion))]
+        private void MoveQuestionDown() => MoveQuestion(1);
+
+        private void MoveQuestion(int delta)
+        {
+            var item = SelectedQuestion!;
+            var index = Questions.IndexOf(item);
+            var target = index + delta;
+            if (target < 0 || target >= Questions.Count) return;
+            Questions.Move(index, target);
+            Lab.Questions.RemoveAt(index);
+            Lab.Questions.Insert(target, item.Model);
+            RenumberQuestions();
+            SelectedQuestion = item;
+        }
+
+        private void RenumberQuestions()
+        {
+            for (var i = 0; i < Questions.Count; i++) Questions[i].Model.Id = $"q{i + 1}";
+            foreach (var q in Questions) q.Refresh();
             OnPropertyChanged(nameof(TotalPoints));
         }
 

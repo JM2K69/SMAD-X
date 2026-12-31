@@ -301,6 +301,7 @@ namespace SMARX.ViewModels
                 item.Passed = r.Fraction == null ? null : r.Passed;
                 item.IsPartial = r.Fraction is > 0 and < 1;
                 item.Feedback = r.Feedback;
+                item.Explain(AnswersLocked);
             }
         }
 

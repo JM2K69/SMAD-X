@@ -3,16 +3,46 @@
         xmlns:vm="using:SMAGX.ViewModels"
         xmlns:controls="using:SMAGX.Controls"
         xmlns:suite="using:SMADX.Controls"
+        xmlns:conv="using:SMADX.Converters"
         x:Class="SMAGX.Views.ForgeProjectWindow"
         x:DataType="vm:ForgeProjectViewModel"
         Title="{Binding Heading}"
         Icon="/Assets/icone.ico"
-        Width="1180" Height="700" MinWidth="820" MinHeight="480"
+        Width="1180" Height="760" MinWidth="900" MinHeight="520"
         WindowStartupLocation="CenterOwner">
 
-    <!-- Le dépôt distant tel qu'il est sur la forge : son graphe, ses branches, les fichiers d'une branche -->
+    <Window.DataTemplates>
+        <!-- Une issue ou une pull request dans sa liste -->
+        <DataTemplate x:DataType="vm:WorkRow">
+            <StackPanel Spacing="2" Margin="0,4">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Right" Text="{Binding State}" FontSize="12" FontWeight="SemiBold" Margin="8,0,0,0"
+                               Foreground="{Binding StateColor, Converter={x:Static conv:ThemedColorConverter.Instance}}"/>
+                    <TextBlock Classes="muted mono" DockPanel.Dock="Left" Text="{Binding Reference}" Margin="0,0,8,0"/>
+                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Title}"/>
+                </DockPanel>
+                <TextBlock Classes="muted" Text="{Binding Details}" FontSize="12" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Details}"/>
+            </StackPanel>
+        </DataTemplate>
+        <!-- Un message : qui, quand, son avis, et le texte en Markdown -->
+        <DataTemplate x:DataType="vm:TalkRow">
+            <Border Classes="code" Padding="12,8" Margin="0,0,0,8">
+                <StackPanel Spacing="4">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <TextBlock Classes="mono" FontWeight="SemiBold" Text="{Binding Who}"/>
+                        <TextBlock Text="{Binding Verdict}" FontWeight="SemiBold" IsVisible="{Binding HasVerdict}"
+                                   Foreground="{Binding VerdictColor, Converter={x:Static conv:ThemedColorConverter.Instance}}"/>
+                        <TextBlock Classes="muted" Text="{Binding When}" FontSize="12" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <ContentControl Content="{Binding Text, Converter={StaticResource MarkdownConverter}}" IsVisible="{Binding HasText}" Margin="0,0,20,0"/>
+                </StackPanel>
+            </Border>
+        </DataTemplate>
+    </Window.DataTemplates>
+
+    <!-- Le projet tel qu'il est sur la forge : son code, ses issues, ses pull requests, ses réglages -->
     <DockPanel Margin="20">
-        <StackPanel DockPanel.Dock="Top" Spacing="6" Margin="0,0,0,14">
+        <StackPanel DockPanel.Dock="Top" Spacing="6" Margin="0,0,0,6">
             <StackPanel Orientation="Horizontal" Spacing="10">
                 <PathIcon Data="{StaticResource GitLabIcon}" Width="22" Height="22" Foreground="#FC6D26" IsVisible="{Binding IsGitLab}"/>
                 <PathIcon Data="{StaticResource GitHubIcon}" Width="22" Height="22" Foreground="{DynamicResource SystemControlForegroundBaseHighBrush}" IsVisible="{Binding IsGitHub}"/>
@@ -22,60 +52,295 @@
             <StackPanel Orientation="Horizontal" Spacing="6">
                 <SelectableTextBlock Classes="mono" Text="{Binding Url}" FontSize="12" VerticalAlignment="Center"/>
                 <suite:CopyButton Text="{Binding Url}"/>
+                <TextBlock Classes="muted" Text="{Binding ActorText}" VerticalAlignment="Center" Margin="14,0,0,0"/>
             </StackPanel>
-            <TextBlock Classes="muted" Text="{DynamicResource Project.Intro}" TextWrapping="Wrap"/>
         </StackPanel>
 
-        <Grid ColumnDefinitions="1.15*,*" ColumnSpacing="14">
-            <!-- Le graphe de la forge : ses branches, et HEAD sur la branche par défaut -->
-            <Border Classes="card" Padding="16,14">
-                <DockPanel>
-                    <StackPanel DockPanel.Dock="Top" Spacing="2" Margin="0,0,0,8">
-                        <TextBlock Classes="h" Text="{DynamicResource Graph.Title}"/>
-                        <TextBlock Classes="muted mono" Text="{Binding Summary}"/>
-                    </StackPanel>
-                    <Border Classes="code" Padding="4">
-                        <Grid>
-                            <ScrollViewer HorizontalScrollBarVisibility="Auto" IsVisible="{Binding Graph, Converter={x:Static ObjectConverters.IsNotNull}}">
-                                <controls:CommitGraphView Graph="{Binding Graph}" Foreground="{DynamicResource SystemControlForegroundBaseHighBrush}"/>
-                            </ScrollViewer>
-                            <TextBlock Classes="muted" Text="{Binding Message}" TextWrapping="Wrap" Margin="12" IsVisible="{Binding HasMessage}"/>
-                        </Grid>
-                    </Border>
-                </DockPanel>
-            </Border>
+        <!-- Le refus de la forge, en clair, sous l'onglet affiché -->
+        <Border DockPanel.Dock="Bottom" Background="{DynamicResource DangerSoft}" CornerRadius="8" Padding="12,8" Margin="0,10,0,0" IsVisible="{Binding HasWorkMessage}">
+            <TextBlock Text="{Binding WorkMessage}" TextWrapping="Wrap"/>
+        </Border>
 
-            <!-- Les fichiers du dernier commit de la branche choisie -->
-            <Border Grid.Column="1" Classes="card" Padding="16,14">
-                <Grid RowDefinitions="Auto,Auto,Auto,*" RowSpacing="8">
-                    <DockPanel>
-                        <ComboBox DockPanel.Dock="Right" MinWidth="160" ItemsSource="{Binding Branches}" SelectedItem="{Binding SelectedBranch}"
-                                  ToolTip.Tip="{DynamicResource Project.Branch}"/>
-                        <TextBlock Classes="h" Text="{DynamicResource Files.Title}" VerticalAlignment="Center"/>
-                    </DockPanel>
-                    <TextBlock Grid.Row="1" Classes="muted mono" FontSize="12" Text="{Binding LastCommit}" TextTrimming="CharacterEllipsis"
-                               ToolTip.Tip="{Binding LastCommit}"/>
-                    <ListBox Grid.Row="2" Classes="plain" ItemsSource="{Binding Entries}" SelectedItem="{Binding SelectedEntry}" MaxHeight="220">
-                        <ListBox.ItemTemplate>
-                            <DataTemplate x:DataType="vm:FileEntry">
-                                <StackPanel Orientation="Horizontal" Spacing="8" Margin="{Binding Indent}">
-                                    <PathIcon Data="{StaticResource FolderIcon}" Width="14" Height="14" Foreground="#E3B341" IsVisible="{Binding IsFolder}"/>
-                                    <PathIcon Data="{StaticResource FileIcon}" Width="12" Height="12" Foreground="{DynamicResource TextMuted}" IsVisible="{Binding !IsFolder}"/>
-                                    <TextBlock Classes="mono" Text="{Binding Label}"/>
+        <TabControl Classes="suite" Padding="0,10,0,0" SelectedIndex="{Binding SelectedTab}">
+            <!-- ═══ Code ═══ -->
+            <TabItem Header="{DynamicResource Project.Code}">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Top" Classes="muted" Text="{DynamicResource Project.Intro}" TextWrapping="Wrap" Margin="0,0,0,10"/>
+                    <Grid ColumnDefinitions="1.15*,*" ColumnSpacing="14">
+                        <!-- Le graphe de la forge : ses branches, et HEAD sur la branche par défaut -->
+                        <Border Classes="card" Padding="16,14">
+                            <DockPanel>
+                                <StackPanel DockPanel.Dock="Top" Spacing="2" Margin="0,0,0,8">
+                                    <TextBlock Classes="h" Text="{DynamicResource Graph.Title}"/>
+                                    <TextBlock Classes="muted mono" Text="{Binding Summary}"/>
                                 </StackPanel>
-                            </DataTemplate>
-                        </ListBox.ItemTemplate>
-                    </ListBox>
-                    <Border Grid.Row="3" Classes="code" Padding="10,8">
-                        <Grid>
-                            <ScrollViewer HorizontalScrollBarVisibility="Auto" IsVisible="{Binding HasFile}">
-                                <SelectableTextBlock Classes="mono" Text="{Binding FileText}"/>
-                            </ScrollViewer>
-                            <TextBlock Classes="muted" Text="{DynamicResource Project.PickFile}" TextWrapping="Wrap" IsVisible="{Binding !HasFile}"/>
-                        </Grid>
+                                <Border Classes="code" Padding="4">
+                                    <Grid>
+                                        <ScrollViewer HorizontalScrollBarVisibility="Auto" IsVisible="{Binding Graph, Converter={x:Static ObjectConverters.IsNotNull}}">
+                                            <controls:CommitGraphView Graph="{Binding Graph}" Foreground="{DynamicResource SystemControlForegroundBaseHighBrush}"/>
+                                        </ScrollViewer>
+                                        <TextBlock Classes="muted" Text="{Binding Message}" TextWrapping="Wrap" Margin="12" IsVisible="{Binding HasMessage}"/>
+                                    </Grid>
+                                </Border>
+                            </DockPanel>
+                        </Border>
+
+                        <!-- Les fichiers du dernier commit de la branche choisie -->
+                        <Border Grid.Column="1" Classes="card" Padding="16,14">
+                            <Grid RowDefinitions="Auto,Auto,Auto,*" RowSpacing="8">
+                                <DockPanel>
+                                    <ComboBox DockPanel.Dock="Right" MinWidth="160" ItemsSource="{Binding Branches}" SelectedItem="{Binding SelectedBranch}"
+                                              ToolTip.Tip="{DynamicResource Project.Branch}"/>
+                                    <TextBlock Classes="h" Text="{DynamicResource Files.Title}" VerticalAlignment="Center"/>
+                                </DockPanel>
+                                <TextBlock Grid.Row="1" Classes="muted mono" FontSize="12" Text="{Binding LastCommit}" TextTrimming="CharacterEllipsis"
+                                           ToolTip.Tip="{Binding LastCommit}"/>
+                                <ListBox Grid.Row="2" Classes="plain" ItemsSource="{Binding Entries}" SelectedItem="{Binding SelectedEntry}" MaxHeight="220">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:FileEntry">
+                                            <StackPanel Orientation="Horizontal" Spacing="8" Margin="{Binding Indent}">
+                                                <PathIcon Data="{StaticResource FolderIcon}" Width="14" Height="14" Foreground="#E3B341" IsVisible="{Binding IsFolder}"/>
+                                                <PathIcon Data="{StaticResource FileIcon}" Width="12" Height="12" Foreground="{DynamicResource TextMuted}" IsVisible="{Binding !IsFolder}"/>
+                                                <TextBlock Classes="mono" Text="{Binding Label}"/>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                                <Border Grid.Row="3" Classes="code" Padding="10,8">
+                                    <Grid>
+                                        <ScrollViewer HorizontalScrollBarVisibility="Auto" IsVisible="{Binding HasFile}">
+                                            <SelectableTextBlock Classes="mono" Text="{Binding FileText}"/>
+                                        </ScrollViewer>
+                                        <TextBlock Classes="muted" Text="{DynamicResource Project.PickFile}" TextWrapping="Wrap" IsVisible="{Binding !HasFile}"/>
+                                    </Grid>
+                                </Border>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </DockPanel>
+            </TabItem>
+
+            <!-- ═══ Issues ═══ -->
+            <TabItem Header="{Binding IssuesHeader}" IsEnabled="{Binding CanWork}">
+                <Grid ColumnDefinitions="340,*" ColumnSpacing="14">
+                    <Border Classes="card" Padding="12">
+                        <DockPanel>
+                            <Button DockPanel.Dock="Top" Classes="accent" Content="{DynamicResource Issue.New}" Command="{Binding NewIssueCommand}" Margin="0,0,0,10"/>
+                            <ListBox Classes="plain" ItemsSource="{Binding Issues}" SelectedItem="{Binding SelectedIssue}"/>
+                        </DockPanel>
+                    </Border>
+                    <Border Grid.Column="1" Classes="card" Padding="16,14">
+                        <Panel>
+                            <TextBlock Classes="muted" Text="{DynamicResource Issue.Intro}" TextWrapping="Wrap" IsVisible="{Binding NoIssuePicked}"/>
+                            <StackPanel Spacing="8" IsVisible="{Binding IsNewIssue}">
+                                <TextBlock Classes="h" Text="{DynamicResource Issue.New}"/>
+                                <TextBox Text="{Binding NewIssueTitle}" PlaceholderText="{DynamicResource Work.Title}"/>
+                                <TextBox Classes="mono" Text="{Binding NewIssueBody}" PlaceholderText="{DynamicResource Work.Body}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="160" MaxHeight="300"/>
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <Button Classes="accent" Content="{DynamicResource Issue.Open}" Command="{Binding OpenIssueCommand}"/>
+                                    <Button Classes="tool" Content="{DynamicResource Identity.Cancel}" Command="{Binding CancelIssueCommand}"/>
+                                </StackPanel>
+                            </StackPanel>
+                            <Grid ColumnDefinitions="*,210" ColumnSpacing="16" IsVisible="{Binding HasIssue}">
+                                <ScrollViewer>
+                                    <StackPanel Spacing="8" Margin="0,0,14,0">
+                                        <SelectableTextBlock FontSize="18" FontWeight="Bold" Text="{Binding IssueHeading}" TextWrapping="Wrap"/>
+                                        <StackPanel Orientation="Horizontal" Spacing="10">
+                                            <TextBlock Text="{Binding IssueState}" FontWeight="SemiBold" Foreground="{Binding IssueStateColor, Converter={x:Static conv:ThemedColorConverter.Instance}}"/>
+                                            <TextBlock Classes="muted" Text="{Binding IssueByline}"/>
+                                        </StackPanel>
+                                        <ItemsControl ItemsSource="{Binding IssueTalk}" Margin="0,4,0,0"/>
+                                        <TextBox Classes="mono" Text="{Binding IssueReply}" PlaceholderText="{DynamicResource Work.Reply}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="70"/>
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <Button Classes="accent" Content="{DynamicResource Work.Comment}" Command="{Binding CommentIssueCommand}"/>
+                                            <Button Classes="tool" Content="{Binding IssueToggleLabel}" Command="{Binding ToggleIssueCommand}"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </ScrollViewer>
+                                <!-- À droite, comme sur les forges : personnes, étiquettes, jalon -->
+                                <ScrollViewer Grid.Column="1">
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Classes="label" Text="{DynamicResource Issue.Assignees}"/>
+                                        <ItemsControl ItemsSource="{Binding IssuePeople}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:WorkToggle">
+                                                    <CheckBox IsChecked="{Binding IsOn}" Content="{Binding Name}" MinHeight="26"/>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <TextBlock Classes="label" Text="{DynamicResource Project.Labels}" Margin="0,8,0,0"/>
+                                        <ItemsControl ItemsSource="{Binding IssueLabels}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:WorkToggle">
+                                                    <CheckBox IsChecked="{Binding IsOn}" Content="{Binding Name}" MinHeight="26"/>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <TextBlock Classes="muted" Text="{DynamicResource Issue.NoLabel}" FontSize="12" TextWrapping="Wrap" IsVisible="{Binding !HasLabels}"/>
+                                        <TextBlock Classes="label" Text="{DynamicResource Issue.Milestone}" Margin="0,8,0,0"/>
+                                        <ComboBox ItemsSource="{Binding MilestoneChoices}" SelectedItem="{Binding IssueMilestone}" HorizontalAlignment="Stretch"/>
+                                    </StackPanel>
+                                </ScrollViewer>
+                            </Grid>
+                        </Panel>
                     </Border>
                 </Grid>
-            </Border>
-        </Grid>
+            </TabItem>
+
+            <!-- ═══ Pull requests (Merge requests sur GitLab) ═══ -->
+            <TabItem Header="{Binding RequestsHeader}" IsEnabled="{Binding CanWork}">
+                <Grid ColumnDefinitions="340,*" ColumnSpacing="14">
+                    <Border Classes="card" Padding="12">
+                        <DockPanel>
+                            <Button DockPanel.Dock="Top" Classes="accent" Content="{Binding NewRequestLabel}" Command="{Binding NewRequestCommand}" Margin="0,0,0,10"/>
+                            <ListBox Classes="plain" ItemsSource="{Binding Requests}" SelectedItem="{Binding SelectedRequest}"/>
+                        </DockPanel>
+                    </Border>
+                    <Border Grid.Column="1" Classes="card" Padding="16,14">
+                        <Panel>
+                            <TextBlock Classes="muted" Text="{DynamicResource Request.Intro}" TextWrapping="Wrap" IsVisible="{Binding NoRequestPicked}"/>
+                            <StackPanel Spacing="8" IsVisible="{Binding IsNewRequest}">
+                                <TextBlock Classes="h" Text="{Binding NewRequestLabel}"/>
+                                <WrapPanel Orientation="Horizontal">
+                                    <TextBlock Text="{DynamicResource Request.Source}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                    <ComboBox MinWidth="170" ItemsSource="{Binding Branches}" SelectedItem="{Binding NewRequestSource}"/>
+                                    <TextBlock Text="{DynamicResource Request.Target}" VerticalAlignment="Center" Margin="14,0,8,0"/>
+                                    <ComboBox MinWidth="170" ItemsSource="{Binding Branches}" SelectedItem="{Binding NewRequestTarget}"/>
+                                </WrapPanel>
+                                <TextBox Text="{Binding NewRequestTitle}" PlaceholderText="{DynamicResource Work.Title}"/>
+                                <TextBox Classes="mono" Text="{Binding NewRequestBody}" PlaceholderText="{DynamicResource Request.Body}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="140" MaxHeight="280"/>
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <Button Classes="accent" Content="{Binding OpenRequestLabel}" Command="{Binding OpenRequestCommand}"/>
+                                    <Button Classes="tool" Content="{DynamicResource Identity.Cancel}" Command="{Binding CancelRequestCommand}"/>
+                                </StackPanel>
+                            </StackPanel>
+                            <ScrollViewer IsVisible="{Binding HasRequest}">
+                                <StackPanel Spacing="8" Margin="0,0,14,0">
+                                    <SelectableTextBlock FontSize="18" FontWeight="Bold" Text="{Binding RequestHeading}" TextWrapping="Wrap"/>
+                                    <WrapPanel Orientation="Horizontal">
+                                        <TextBlock Text="{Binding RequestState}" FontWeight="SemiBold" Margin="0,0,10,0" Foreground="{Binding RequestStateColor, Converter={x:Static conv:ThemedColorConverter.Instance}}"/>
+                                        <TextBlock Classes="mono" Text="{Binding RequestBranches}" Margin="0,0,10,0"/>
+                                        <TextBlock Classes="muted" Text="{Binding RequestByline}"/>
+                                    </WrapPanel>
+                                    <TextBlock Text="{Binding RequestLinks}" IsVisible="{Binding HasRequestLinks}" TextWrapping="Wrap" Foreground="{DynamicResource Accent}"/>
+                                    <ItemsControl ItemsSource="{Binding RequestTalk}" Margin="0,4,0,0"/>
+
+                                    <TextBlock Classes="label" Text="{DynamicResource Request.Commits}"/>
+                                    <ItemsControl ItemsSource="{Binding RequestCommits}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="x:String">
+                                                <SelectableTextBlock Classes="mono" FontSize="12" Text="{Binding}" TextTrimming="CharacterEllipsis"/>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <TextBlock Classes="label" Text="{DynamicResource Request.Changes}" Margin="0,6,0,0"/>
+                                    <!-- Sur le fond du terminal, dans les deux thèmes : ses couleurs sont celles de git diff -->
+                                    <Border Background="{StaticResource TerminalBg}" CornerRadius="8" Padding="12,10" MaxHeight="260">
+                                        <ScrollViewer HorizontalScrollBarVisibility="Auto">
+                                            <controls:AnsiTextBlock Classes="mono" FontSize="12" Foreground="{StaticResource TerminalFg}" Ansi="{Binding RequestPatch}"/>
+                                        </ScrollViewer>
+                                    </Border>
+
+                                    <!-- La relecture -->
+                                    <TextBox Classes="mono" Text="{Binding RequestReply}" PlaceholderText="{DynamicResource Work.Reply}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="60" Margin="0,6,0,0"/>
+                                    <WrapPanel Orientation="Horizontal">
+                                        <Button Classes="tool" Content="{DynamicResource Work.Comment}" Command="{Binding CommentRequestCommand}" Margin="0,0,8,4"/>
+                                        <Button Classes="tool" Content="{DynamicResource Request.Approve}" Command="{Binding ApproveRequestCommand}" IsVisible="{Binding CanJudge}" Margin="0,0,8,4"/>
+                                        <Button Classes="tool" Content="{DynamicResource Request.Ask}" Command="{Binding RequestChangesCommand}" IsVisible="{Binding CanJudge}" Margin="0,0,8,4"/>
+                                        <TextBlock Classes="muted" Text="{Binding OwnRequestText}" IsVisible="{Binding IsOwnRequest}" VerticalAlignment="Center"/>
+                                    </WrapPanel>
+
+                                    <!-- La fusion : prête, ou ce qui bloque -->
+                                    <Border Classes="code" Padding="12,10">
+                                        <StackPanel Spacing="8">
+                                            <TextBlock Text="{Binding MergeText}" FontWeight="SemiBold" TextWrapping="Wrap" Foreground="{Binding MergeColor, Converter={x:Static conv:ThemedColorConverter.Instance}}"/>
+                                            <WrapPanel Orientation="Horizontal" IsVisible="{Binding IsRequestOpen}">
+                                                <ComboBox ItemsSource="{Binding MergeChoices}" SelectedItem="{Binding MergeChoice}" MinWidth="270" Margin="0,0,8,4"/>
+                                                <Button Classes="accent" Content="{DynamicResource Request.Merge}" Command="{Binding MergeRequestCommand}" IsEnabled="{Binding CanMerge}" Margin="0,0,8,4"/>
+                                                <Button Classes="tool" Content="{Binding CloseRequestLabel}" Command="{Binding CloseRequestCommand}" Margin="0,0,8,4"/>
+                                            </WrapPanel>
+                                            <Button Classes="tool" Content="{Binding DeleteBranchLabel}" Command="{Binding DeleteBranchCommand}" IsVisible="{Binding CanDeleteBranch}"/>
+                                        </StackPanel>
+                                    </Border>
+                                </StackPanel>
+                            </ScrollViewer>
+                        </Panel>
+                    </Border>
+                </Grid>
+            </TabItem>
+
+            <!-- ═══ Réglages : branches protégées, étiquettes, jalons ═══ -->
+            <TabItem Header="{DynamicResource Project.Settings}" IsEnabled="{Binding CanWork}">
+                <ScrollViewer>
+                    <Grid ColumnDefinitions="1.3*,*" ColumnSpacing="14">
+                        <Border Classes="card" Padding="16,14" VerticalAlignment="Top">
+                            <StackPanel Spacing="10">
+                                <TextBlock Classes="h" Text="{DynamicResource Protect.Title}"/>
+                                <TextBlock Classes="muted" Text="{DynamicResource Protect.Intro}" TextWrapping="Wrap"/>
+                                <WrapPanel Orientation="Horizontal">
+                                    <ComboBox MinWidth="160" ItemsSource="{Binding Branches}" SelectedItem="{Binding BranchToProtect}" Margin="0,0,12,6"/>
+                                    <TextBlock Text="{DynamicResource Protect.Approvals}" VerticalAlignment="Center" Margin="0,0,8,6"/>
+                                    <ComboBox ItemsSource="{Binding ApprovalChoices}" SelectedItem="{Binding ApprovalsToRequire}" Margin="0,0,12,6"/>
+                                    <Button Classes="accent" Content="{DynamicResource Protect.Add}" Command="{Binding ProtectCommand}" Margin="0,0,0,6"/>
+                                </WrapPanel>
+                                <TextBlock Classes="muted" Text="{DynamicResource Protect.None}" IsVisible="{Binding NoProtection}"/>
+                                <ItemsControl ItemsSource="{Binding Protections}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:ProtectionRow">
+                                            <Border Classes="code" Padding="12,8" Margin="0,0,0,6">
+                                                <DockPanel>
+                                                    <Button DockPanel.Dock="Right" Classes="tool" Content="{DynamicResource Protect.Remove}"
+                                                            Command="{Binding $parent[ItemsControl].DataContext.UnprotectCommand}" CommandParameter="{Binding}"/>
+                                                    <TextBlock Classes="mono" FontWeight="SemiBold" Text="{Binding Branch}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                                    <TextBlock Classes="muted" Text="{Binding Rule}" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                                </DockPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+                        <StackPanel Grid.Column="1" Spacing="14">
+                            <Border Classes="card" Padding="16,14">
+                                <StackPanel Spacing="8">
+                                    <TextBlock Classes="h" Text="{DynamicResource Project.Labels}"/>
+                                    <TextBlock Classes="muted" Text="{DynamicResource Label.Intro}" TextWrapping="Wrap"/>
+                                    <DockPanel>
+                                        <Button DockPanel.Dock="Right" Classes="tool" Content="{DynamicResource Label.Add}" Command="{Binding AddLabelCommand}" Margin="8,0,0,0"/>
+                                        <TextBox Text="{Binding NewLabel}" PlaceholderText="bug"/>
+                                    </DockPanel>
+                                    <ItemsControl ItemsSource="{Binding Labels}">
+                                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="x:String">
+                                                <Border Background="{DynamicResource ChipBg}" CornerRadius="999" Padding="10,2" Margin="0,0,6,6"><TextBlock Text="{Binding}" FontSize="12"/></Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
+                            <Border Classes="card" Padding="16,14">
+                                <StackPanel Spacing="8">
+                                    <TextBlock Classes="h" Text="{DynamicResource Project.Milestones}"/>
+                                    <TextBlock Classes="muted" Text="{DynamicResource Milestone.Intro}" TextWrapping="Wrap"/>
+                                    <DockPanel>
+                                        <Button DockPanel.Dock="Right" Classes="tool" Content="{DynamicResource Label.Add}" Command="{Binding AddMilestoneCommand}" Margin="8,0,0,0"/>
+                                        <TextBox Text="{Binding NewMilestone}" PlaceholderText="v1.0"/>
+                                    </DockPanel>
+                                    <ItemsControl ItemsSource="{Binding Milestones}">
+                                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="x:String">
+                                                <Border Background="{DynamicResource ChipBg}" CornerRadius="999" Padding="10,2" Margin="0,0,6,6"><TextBlock Text="{Binding}" FontSize="12"/></Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </Grid>
+                </ScrollViewer>
+            </TabItem>
+        </TabControl>
     </DockPanel>
 </Window>

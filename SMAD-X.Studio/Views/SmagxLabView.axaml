@@ -47,6 +47,17 @@
                                 <CheckBox IsChecked="{Binding ExamCheck}" Content="{Binding [Lab.ExamCheck], Source={StaticResource S}}"/>
                                 <TextBlock Classes="hint" Text="{Binding [Lab.ExamCheck.Hint], Source={StaticResource S}}"/>
                             </StackPanel>
+                            <!-- Entraînement : vérifications des questions permises, puis réponses figées (en examen, les questions ne se vérifient pas) -->
+                            <StackPanel Margin="0,16,0,0" Spacing="2" IsVisible="{Binding !IsExam}">
+                                <TextBlock Classes="label" Text="{Binding [Lab.QuestionChecks], Source={StaticResource S}}"/>
+                                <StackPanel Orientation="Horizontal" Spacing="16">
+                                    <NumericUpDown Width="140" Minimum="0" Maximum="99" Increment="1" FormatString="0" Value="{Binding QuestionChecks}"
+                                                   IsEnabled="{Binding !QuestionChecksUnlimited}"/>
+                                    <CheckBox VerticalAlignment="Center" IsChecked="{Binding QuestionChecksUnlimited}"
+                                              Content="{Binding [Lab.QuestionChecks.Unlimited], Source={StaticResource S}}"/>
+                                </StackPanel>
+                                <TextBlock Classes="hint" Text="{Binding [Lab.QuestionChecks.Hint], Source={StaticResource S}}"/>
+                            </StackPanel>
                             <!-- Ce que contiendra le sujet distribué -->
                             <Border Margin="0,12,0,0" Padding="10,8" CornerRadius="8" Background="{DynamicResource AccentSoft}">
                                 <TextBlock Text="{Binding SubjectNote}" TextWrapping="Wrap"/>
@@ -181,6 +192,28 @@
                                     <TextBlock Classes="label" Text="{Binding [Smagx.Count], Source={StaticResource S}}"/>
                                     <NumericUpDown Minimum="1" Maximum="100" FormatString="0" Value="{Binding Count}" Width="120" HorizontalAlignment="Left"/>
                                 </StackPanel>
+                                <UniformGrid Columns="2" Margin="0,0,-12,0">
+                                    <StackPanel Margin="0,0,12,0" IsVisible="{Binding ShowState}">
+                                        <TextBlock Classes="label" Text="{Binding [Smagx.State], Source={StaticResource S}}"/>
+                                        <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding States}" SelectedItem="{Binding StateChoice}"/>
+                                    </StackPanel>
+                                    <StackPanel Margin="0,0,12,0" IsVisible="{Binding ShowIssueFields}">
+                                        <TextBlock Classes="label" Text="{Binding [Smagx.Label], Source={StaticResource S}}"/>
+                                        <TextBox Text="{Binding Label}" PlaceholderText="bug"/>
+                                    </StackPanel>
+                                    <StackPanel Margin="0,0,12,0" IsVisible="{Binding ShowIssueFields}">
+                                        <TextBlock Classes="label" Text="{Binding [Smagx.Milestone], Source={StaticResource S}}"/>
+                                        <TextBox Text="{Binding Milestone}" PlaceholderText="v1.0"/>
+                                    </StackPanel>
+                                    <StackPanel Margin="0,0,12,0" IsVisible="{Binding ShowIssueFields}">
+                                        <TextBlock Classes="label" Text="{Binding [Smagx.Assignee], Source={StaticResource S}}"/>
+                                        <TextBox Classes="mono" Text="{Binding Assignee}" PlaceholderText="{}{login}"/>
+                                    </StackPanel>
+                                    <StackPanel Margin="0,0,12,0" IsVisible="{Binding ShowApprovals}">
+                                        <TextBlock Classes="label" Text="{Binding [Smagx.Approvals], Source={StaticResource S}}"/>
+                                        <NumericUpDown Minimum="0" Maximum="6" FormatString="0" Value="{Binding Approvals}"/>
+                                    </StackPanel>
+                                </UniformGrid>
                                 <StackPanel IsVisible="{Binding ShowRemote}">
                                     <TextBlock Classes="label" Text="{Binding [Smagx.Remote], Source={StaticResource S}}"/>
                                     <TextBox Classes="mono" Text="{Binding Remote}" PlaceholderText="origin"/>
@@ -191,6 +224,115 @@
                     </Grid>
                 </Border>
             </TabItem>
+
+            <!-- ═══ Questions de compréhension ═══ -->
+            <TabItem Header="{Binding [Tab.Questions], Source={StaticResource S}}">
+            <Border Classes="card" Margin="0,10,0,0" Padding="16">
+                <Grid ColumnDefinitions="380,12,*">
+                    <DockPanel Grid.Column="0">
+                        <TextBlock DockPanel.Dock="Top" Classes="hint" Margin="0,0,0,8" Text="{Binding [Questions.Intro], Source={StaticResource S}}"/>
+                        <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                            <Button Classes="accent" Command="{Binding AddQuestionCommand}" Content="{Binding [Questions.Add], Source={StaticResource S}}"/>
+                            <Button Classes="tool" Command="{Binding RemoveQuestionCommand}" Content="{Binding [Objectives.Remove], Source={StaticResource S}}"/>
+                            <Button Classes="tool" Command="{Binding MoveQuestionUpCommand}" Content="▲"/>
+                            <Button Classes="tool" Command="{Binding MoveQuestionDownCommand}" Content="▼"/>
+                        </WrapPanel>
+                        <TextBlock DockPanel.Dock="Bottom" Margin="0,6,0,0">
+                            <Run Text="{Binding [Lab.Points], Source={StaticResource S}}"/><Run Text=" : "/><Run Text="{Binding TotalPoints}"/>
+                        </TextBlock>
+                        <ListBox Classes="plain" Background="{DynamicResource CodeBg}" CornerRadius="8" ItemsSource="{Binding Questions}" SelectedItem="{Binding SelectedQuestion}">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding Summary}" TextWrapping="Wrap"/>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </DockPanel>
+
+                    <GridSplitter Grid.Column="1" ResizeDirection="Columns" Background="Transparent"/>
+
+                    <ScrollViewer Grid.Column="2">
+                        <StackPanel Margin="8,0,8,8" DataContext="{Binding SelectedQuestion}" IsVisible="{Binding $self.DataContext, Converter={x:Static ObjectConverters.IsNotNull}}">
+                            <TextBlock Classes="label" Text="{Binding [Question.Title], Source={StaticResource S}}"/>
+                            <TextBox Text="{Binding Title}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="50"/>
+                            <Grid ColumnDefinitions="200,16,120">
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Classes="label" Text="{Binding [Question.Kind], Source={StaticResource S}}"/>
+                                    <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding #SmagxRoot.DataContext.QuestionKinds}" SelectedItem="{Binding KindChoice}"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Classes="label" Text="{Binding [Question.Points], Source={StaticResource S}}"/>
+                                    <NumericUpDown Minimum="0" Maximum="50" FormatString="0" Value="{Binding Points}"/>
+                                </StackPanel>
+                            </Grid>
+                            <CheckBox Margin="0,8,0,0" IsVisible="{Binding CanBePartial}" IsChecked="{Binding Partial}" Content="{Binding [Question.Partial], Source={StaticResource S}}"/>
+
+                            <!-- Association : les paires -->
+                            <StackPanel IsVisible="{Binding IsMatching}">
+                                <TextBlock Classes="label" Text="{Binding [Question.Pairs], Source={StaticResource S}}" TextWrapping="Wrap"/>
+                                <ItemsControl ItemsSource="{Binding Pairs}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid ColumnDefinitions="*,Auto,*,Auto" Margin="0,2">
+                                                <TextBox Grid.Column="0" Text="{Binding Left}"/>
+                                                <TextBlock Grid.Column="1" Text="→" Margin="8,0" VerticalAlignment="Center"/>
+                                                <TextBox Grid.Column="2" Text="{Binding Right}"/>
+                                                <Button Classes="tool" Grid.Column="3" Margin="6,0,0,0" Content="✕"
+                                                        Command="{Binding #SmagxRoot.DataContext.SelectedQuestion.RemovePairCommand}" CommandParameter="{Binding}"/>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <Button Classes="tool" Margin="0,4,0,0" Command="{Binding AddPairCommand}" Content="{Binding [Question.AddPair], Source={StaticResource S}}"/>
+                                <!-- Paires d'une version précédente de Studio : leurs identifiants livreraient le corrigé du sujet -->
+                                <StackPanel IsVisible="{Binding IsGuessable}" Margin="0,8,0,0" Spacing="4">
+                                    <TextBlock Text="{Binding [Question.Guessable], Source={StaticResource S}}" TextWrapping="Wrap" Foreground="{theme:Themed '#E67E22'}"/>
+                                    <Button Classes="tool" Command="{Binding #SmagxRoot.DataContext.RenumberPairsCommand}" CommandParameter="{Binding}"
+                                            Content="{Binding [Question.RenumberPairs], Source={StaticResource S}}"/>
+                                </StackPanel>
+                            </StackPanel>
+
+                            <!-- Choix à cocher, ou intrus d'une association -->
+                            <StackPanel IsVisible="{Binding ShowChoices}">
+                                <TextBlock Classes="label" IsVisible="{Binding IsChoice}" Text="{Binding [Question.Choices], Source={StaticResource S}}"/>
+                                <TextBlock Classes="label" IsVisible="{Binding IsMatching}" Text="{Binding [Question.Distractors], Source={StaticResource S}}" TextWrapping="Wrap"/>
+                                <ItemsControl ItemsSource="{Binding Choices}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,2">
+                                                <CheckBox Grid.Column="0" IsChecked="{Binding Correct}" IsVisible="{Binding !#SmagxRoot.DataContext.SelectedQuestion.IsMatching}"/>
+                                                <TextBox Grid.Column="1" Text="{Binding Text}"/>
+                                                <Button Classes="tool" Grid.Column="2" Margin="6,0,0,0" Content="✕" IsVisible="{Binding #SmagxRoot.DataContext.SelectedQuestion.CanEditChoices}"
+                                                        Command="{Binding #SmagxRoot.DataContext.SelectedQuestion.RemoveChoiceCommand}" CommandParameter="{Binding}"/>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <Button Classes="tool" Margin="0,4,0,0" Command="{Binding AddChoiceCommand}" IsVisible="{Binding IsChoice}"
+                                        IsEnabled="{Binding CanEditChoices}" Content="{Binding [Question.AddChoice], Source={StaticResource S}}"/>
+                                <Button Classes="tool" Margin="0,4,0,0" Command="{Binding AddChoiceCommand}" IsVisible="{Binding IsMatching}"
+                                        Content="{Binding [Question.AddDistractor], Source={StaticResource S}}"/>
+                            </StackPanel>
+
+                            <!-- Réponse écrite -->
+                            <StackPanel IsVisible="{Binding IsText}">
+                                <TextBlock Classes="label" Text="{Binding [Question.Accepted], Source={StaticResource S}}"/>
+                                <TextBox Text="{Binding AcceptedAnswers}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="60"/>
+                                <TextBlock Classes="hint" Text="{Binding [Question.Accepted.Hint], Source={StaticResource S}}"/>
+                            </StackPanel>
+
+                            <TextBlock Classes="label" Text="{Binding [Question.Hint], Source={StaticResource S}}"/>
+                            <TextBox Text="{Binding Hint}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="40"/>
+                            <TextBlock Classes="label" Text="{Binding [Question.Explanation], Source={StaticResource S}}" TextWrapping="Wrap"/>
+                            <TextBox Text="{Binding Explanation}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="40"/>
+                            <TextBlock Classes="label" Text="{Binding [Question.Topic], Source={StaticResource S}}" TextWrapping="Wrap"/>
+                            <TextBox Text="{Binding Topic}"/>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+</Border>
+            </TabItem>
+
 
             <!-- ═══ Validation ═══ -->
             <TabItem Header="{Binding [Tab.Validation], Source={StaticResource S}}">

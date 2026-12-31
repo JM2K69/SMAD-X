@@ -33,7 +33,7 @@ public sealed class WindowDialogs(Window owner) : IDialogs
 
     public Task<ScenarioChoice?> ChooseScenarioAsync(bool joined)
     {
-        var picker = new ScenarioPickerWindow { DataContext = new ScenarioPickerViewModel(SmagxBuiltInLabs.All(), joined) };
+        var picker = new ScenarioPickerWindow { DataContext = new ScenarioPickerViewModel(SmagxBuiltInLabs.Everything(), joined) };
         picker.Opened += (_, _) => picker.Select(pair: false, 0);
         return picker.ShowDialog<ScenarioChoice?>(owner);
     }

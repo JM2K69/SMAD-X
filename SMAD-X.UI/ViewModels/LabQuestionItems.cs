@@ -76,6 +76,7 @@ namespace SMADX.ViewModels
             Title = question.Title.Resolve(culture);
             Hint = question.Hint.Resolve(culture);
             CanShowHint = canShowHint && !string.IsNullOrWhiteSpace(Hint);
+            Explanation = question.Explanation?.Resolve(culture) ?? string.Empty;
             Choices = question.Choices.Select(c => new LabChoiceItem(this, c, culture)).ToList();
             var options = question.Choices.Select(c => new LabOption(c.Id, c.Text.Resolve(culture))).ToList();
             Prompts = (question.Prompts ?? []).Select(p => new LabPromptItem(p, options, culture, answer?.Matches?.GetValueOrDefault(p.Id))).ToList();
@@ -88,6 +89,19 @@ namespace SMADX.ViewModels
         public string Id => Question.Id;
         public string Title { get; }
         public string Hint { get; }
+
+        /// <summary>Pourquoi c'est la bonne réponse : montrée par <see cref="Explain"/>, jamais avant une vérification.</summary>
+        public string Explanation { get; }
+
+        [ObservableProperty]
+        private bool _isExplanationVisible;
+
+        /// <summary>
+        /// Après une vérification : l'explication s'affiche si la réponse est juste, ou si les réponses sont figées. Tant
+        /// qu'il reste un essai, une réponse fausse n'est pas expliquée : l'explication donnerait la bonne.
+        /// </summary>
+        public void Explain(bool answersLocked) => IsExplanationVisible = Explanation.Length > 0 && (Passed == true || (answersLocked && Passed != null));
+
         public int Points => Question.Points;
         /// <summary>Choix unique ou oui / non : des boutons radio.</summary>
         public bool IsSingleChoice => Question.Kind is LabQuestionKind.SingleChoice or LabQuestionKind.TrueFalse;

@@ -12,7 +12,12 @@ namespace SMAGX.Labs;
 public sealed class SmagxLab
 {
     public const string FileExtension = ".smagx-lab.json";
-    public const int CurrentFormatVersion = 1;
+
+    /// <summary>
+    /// v2 : questions, parcours, issues, pull requests et branches protégées. Un scénario qui n'en a pas s'écrit encore en
+    /// v1, lisible par les SMAG-X plus anciens (<see cref="RequiredFormatVersion"/>).
+    /// </summary>
+    public const int CurrentFormatVersion = 2;
 
     public string Format { get; set; } = "smagx-lab";
     public int FormatVersion { get; set; } = CurrentFormatVersion;
@@ -26,6 +31,10 @@ public sealed class SmagxLab
 
     /// <summary>La place dans le parcours (1, 2, 3…) : les scénarios s'enchaînent par difficulté croissante.</summary>
     public int Step { get; set; }
+
+    /// <summary>Le parcours du scénario (« github-foundations ») ; null pour les scénarios d'apprentissage de Git.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Track { get; set; }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool Exam { get; set; }
@@ -46,12 +55,29 @@ public sealed class SmagxLab
     /// Le départ, au format des scénarios de fidélité : « forge classe/projet » (projet vide sur gitlab.example,
     /// « forge github.example:moi/projet » sur GitHub), « @formateur » (un poste caché qui prépare la forge) ou « @rôle »,
     /// « $ commande », « write fichier contenu », « key » (la clé du poste enregistrée sur les forges), « trust hôte »
-    /// (le serveur déjà accepté).
+    /// (le serveur déjà accepté). Le travail en commun : « issue projet Titre\nTexte », « label projet nom »,
+    /// « milestone projet nom », « pull projet source cible Titre\nTexte », « protect projet branche approbations » ;
+    /// « @camille » est un second poste caché, celui d'une personne de l'équipe.
     /// </summary>
     public string Setup { get; set; } = string.Empty;
 
     public List<SmagxObjective> Objectives { get; set; } = [];
     public List<LabQuestion> Questions { get; set; } = [];
+
+    /// <summary>
+    /// Nombre de fois où l'élève peut vérifier ses réponses aux questions en entraînement ; null : la valeur par défaut
+    /// (<see cref="LabQuestionChecks"/>). Après la dernière, elles sont figées.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? QuestionChecks { get; set; }
+
+    [JsonIgnore]
+    public int? QuestionCheckLimit => LabQuestionChecks.Limit(QuestionChecks);
+
+    /// <summary>Le format qu'il faut savoir lire pour jouer ce scénario.</summary>
+    [JsonIgnore]
+    public int RequiredFormatVersion => Questions.Count > 0 || Track is not null || Objectives.Any(o => o.Check?.Type >= SmagxCheckType.ForgeIssue)
+        || Setup.Split('\n').Any(l => l.Split(' ')[0].Trim() is "issue" or "label" or "milestone" or "pull" or "protect" or "@camille") ? 2 : 1;
 
     [JsonIgnore]
     public int MaxPoints => Objectives.Where(o => !o.Guard).Sum(o => o.Points) + Questions.Sum(q => q.Points);
@@ -165,8 +191,22 @@ public enum SmagxCheckType
     /// <summary>Aucune modification n'attend dans le stash (avec Not : au moins une).</summary>
     StashEmpty,
     /// <summary>L'historique de Branch (sinon HEAD) contient le revert du commit de message Text.</summary>
-    CommitReverted
+    CommitReverted,
+    /// <summary>
+    /// Sur la forge, une issue dont le titre contient Text, dans l'état State, avec l'étiquette Label, le jalon Milestone
+    /// et la personne Assignee s'ils sont donnés ; avec Branch, fermée par la fusion de la pull request de cette branche.
+    /// </summary>
+    ForgeIssue,
+    /// <summary>Sur la forge, une pull request de la branche Branch, dans l'état State, ouverte par le rôle s'il est donné, dont le titre contient Text.</summary>
+    ForgePullRequest,
+    /// <summary>Sur la forge, le rôle a relu la pull request de la branche Branch et donné l'avis State.</summary>
+    ForgeReview,
+    /// <summary>Sur la forge, la branche Branch est protégée et demande au moins Count approbations (0 : une pull request suffit).</summary>
+    ForgeProtected
 }
+
+/// <summary>L'état attendu d'une issue (Open, Closed), d'une pull request (Open, Merged, Closed) ou d'une relecture (Approved, ChangesRequested, Commented).</summary>
+public enum SmagxForgeState { Open, Closed, Merged, Approved, ChangesRequested, Commented }
 
 /// <summary>Vérification déclarative ; seuls les champs utiles au type sont renseignés.</summary>
 public sealed class SmagxCheck
@@ -184,6 +224,13 @@ public sealed class SmagxCheck
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public int? Count { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Remote { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Project { get; set; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public SmagxForgeState? State { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Label { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Milestone { get; set; }
+
+    /// <summary>La personne assignée (« {login} » : le compte du rôle).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Assignee { get; set; }
 
     /// <summary>La forge : « gitlab.example » (par défaut) ou « github.example ».</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Host { get; set; }

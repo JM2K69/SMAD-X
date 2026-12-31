@@ -80,4 +80,13 @@ public interface IForge
 
     /// <summary>« Nouveau projet » : un dépôt vide, branche par défaut main. Faux s'il existe déjà.</summary>
     bool Create(string project);
+
+    /// <summary>
+    /// Une copie des issues, pull requests, étiquettes, jalons et protections d'un projet ; null si le projet n'existe pas,
+    /// ou si la forge vient d'une version de SMAG-X qui ne les connaît pas.
+    /// </summary>
+    ForgeCollaboration? Collaboration(string project);
+
+    /// <summary>Une action dans la page du projet : ouvrir une issue ou une pull request, relire, fusionner, protéger…</summary>
+    ForgeOutcome Act(string project, ForgeAction action);
 }

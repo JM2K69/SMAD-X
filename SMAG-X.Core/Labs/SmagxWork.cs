@@ -198,6 +198,10 @@ public sealed class ForgeSnapshot
     public List<RepositorySnapshot> Projects { get; set; } = [];
     public SortedDictionary<string, List<ForgeKey>> Keys { get; set; } = new(StringComparer.Ordinal);
 
+    /// <summary>Les issues, pull requests et branches protégées de chaque projet ; absentes sans travail de ce genre et des copies plus anciennes.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public SortedDictionary<string, ForgeCollaboration>? Collaborations { get; set; }
+
     public static ForgeSnapshot Of(IForge forge, IEnumerable<string> accounts)
     {
         var snapshot = new ForgeSnapshot { Host = forge.Host, Kind = forge.Kind };
@@ -207,6 +211,8 @@ public sealed class ForgeSnapshot
                 var copy = RepositorySnapshot.Of(repo);
                 copy.Root = project.Path;
                 snapshot.Projects.Add(copy);
+                if (forge.Collaboration(project.Path) is { IsEmpty: false } work)
+                    (snapshot.Collaborations ??= new(StringComparer.Ordinal))[project.Path] = work;
             }
         foreach (var account in accounts)
             if (forge.Keys(account) is { Count: > 0 } keys) snapshot.Keys[account] = keys.ToList();
@@ -233,4 +239,9 @@ public sealed class SnapshotForge(ForgeSnapshot snapshot) : IForge
     public IReadOnlyList<ProjectInfo> Projects() =>
         _projects.Select(p => new ProjectInfo(p.Key, p.Value.Refs.Where(r => r.Key.StartsWith("refs/heads/")).Select(r => (r.Key["refs/heads/".Length..], r.Value.Short)).ToList())).ToList();
     public bool Create(string project) => false;
+
+    public ForgeCollaboration? Collaboration(string project) => !_projects.ContainsKey(project) ? null
+        : snapshot.Collaborations?.GetValueOrDefault(project)?.Checked() ?? new ForgeCollaboration();
+
+    public ForgeOutcome Act(string project, ForgeAction action) => new("read-only");
 }

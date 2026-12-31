@@ -197,6 +197,9 @@ public static partial class Explainer
                 if (err.Contains("(stale info)"))
                     return T("Refusé, et c'est le but de --force-with-lease : la forge a changé depuis votre dernier « git fetch ». Forcer effacerait le travail d'un camarade. Faites « git fetch », regardez ce qui est arrivé (git log origin/…), puis décidez.",
                         "Rejected, and that is the point of --force-with-lease: the forge changed since your last \"git fetch\". Forcing would erase a classmate's work. Run \"git fetch\", look at what arrived (git log origin/…), then decide.");
+                if (err.Contains("GH006") || err.Contains("protected branch"))
+                    return T("Refusé : cette branche est protégée sur la forge. Personne n'y pousse directement : poussez une branche à vous (git switch -c …), puis ouvrez une pull request sur la forge (« Voir le dépôt… »).",
+                        "Rejected: this branch is protected on the forge. Nobody pushes to it directly: push a branch of your own (git switch -c …), then open a pull request on the forge (\"View repository…\").");
                 if (err.Contains("deletion of the current branch prohibited"))
                     return T("Refusé : c'est la branche par défaut du projet, celle que reçoit un « git clone ». La forge la protège.",
                         "Rejected: this is the project's default branch, the one a \"git clone\" gets. The forge protects it.");

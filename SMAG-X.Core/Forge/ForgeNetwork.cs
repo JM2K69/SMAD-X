@@ -24,7 +24,7 @@ public sealed record WireForge(string Host, string Kind);
 
 public sealed record WireKey(string Title, string Label, string Fingerprint, DateTimeOffset Added);
 
-/// <summary>Une demande à la forge d'un autre SMAG-X : hello, list, create, open, push.</summary>
+/// <summary>Une demande à la forge d'un autre SMAG-X : hello, list, create, open, push, work, act.</summary>
 public sealed class ForgeRequest
 {
     public string Op { get; set; } = "";
@@ -36,6 +36,7 @@ public sealed class ForgeRequest
     public string? Key { get; set; }
     public List<WireObject>? Objects { get; set; }
     public List<WireUpdate>? Updates { get; set; }
+    public ForgeAction? Action { get; set; }
 }
 
 public sealed class ForgeResponse
@@ -50,6 +51,8 @@ public sealed class ForgeResponse
     public List<WireObject>? Objects { get; set; }
     public List<string>? Rejected { get; set; }
     public List<WireProject>? Projects { get; set; }
+    public ForgeCollaboration? Work { get; set; }
+    public int? Number { get; set; }
 }
 
 /// <summary>Le format des échanges : une ligne JSON par demande et par réponse.</summary>
@@ -357,6 +360,12 @@ public sealed class ForgeServer(IReadOnlyList<Forge> forges, string code) : IDis
                 Wire.Load(objects, request.Objects ?? []);
                 var updates = (request.Updates ?? []).Select(u => new RefUpdate(u.Ref, u.Old is null ? null : ObjectId.Parse(u.Old), u.New is null ? null : ObjectId.Parse(u.New))).ToList();
                 return new ForgeResponse { Ok = true, Rejected = forge.Push(request.Project ?? "", objects, updates).ToList() };
+            case "work":
+                return forge.Collaboration(request.Project ?? "") is { } work ? new ForgeResponse { Ok = true, Work = work } : new ForgeResponse { Error = "missing" };
+            case "act":
+                if (request.Action is not { } action) return new ForgeResponse { Error = "action" };
+                var outcome = forge.Act(request.Project ?? "", action);
+                return new ForgeResponse { Ok = outcome.Ok, Error = outcome.Error, Number = outcome.Number };
             default:
                 return new ForgeResponse { Error = "op" };
         }
@@ -480,6 +489,19 @@ public sealed class RemoteForge(string address, int port, string code, string ho
     public bool Create(string project) => Call(new ForgeRequest { Op = "create", Project = project }).Ok;
 
     public string NewBranchMessage(RemoteUrl url, string branch) => Forge.BranchMessage(Kind, Host, url, branch);
+
+    /// <summary>Le SMAG-X du camarade peut être plus ancien : il ne connaît pas la demande, et le projet n'a alors ni issue ni protection.</summary>
+    public ForgeCollaboration? Collaboration(string project)
+    {
+        try { return Call(new ForgeRequest { Op = "work", Project = project }).Work?.Checked(); }
+        catch (InvalidDataException e) { throw new ForgeUnavailableException("forge illisible : " + e.Message); }
+    }
+
+    public ForgeOutcome Act(string project, ForgeAction action)
+    {
+        var response = Call(new ForgeRequest { Op = "act", Project = project, Action = action });
+        return new ForgeOutcome(response.Ok ? null : response.Error ?? "refused", response.Number ?? 0);
+    }
 
     public string? Authenticate(string publicKey) => Call(new ForgeRequest { Op = "auth", Key = publicKey }).Account;
 

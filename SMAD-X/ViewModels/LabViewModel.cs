@@ -330,6 +330,7 @@ namespace SMADX.ViewModels
                 item.Passed = result.Fraction is null ? null : result.Passed;
                 item.IsPartial = result.EarnedPoints > 0;
                 item.Feedback = result.Feedback;
+                item.Explain(_frozenAnswers != null);
             }
         }
 
@@ -338,7 +339,10 @@ namespace SMADX.ViewModels
         {
             _frozenAnswers = Questions.ToDictionary(q => q.Id, q => q.Answer);
             foreach (var item in Questions)
+            {
                 item.IsLocked = true;
+                item.Explain(true);
+            }
         }
 
         /// <summary>Questions à leur dernière vérification, ou « pas encore vérifiée » avec la réponse actuelle.</summary>
