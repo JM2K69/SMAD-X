@@ -180,6 +180,19 @@ public class CertificationTests
         Assert.Equal(lab.MaxPoints, end.Score);
     }
 
+    /// <summary>Une vérification inversée dit ce qui reste à enlever, pas ce qui manque.</summary>
+    [Fact]
+    public void InvertedForgeBranch_SaysTheBranchStillExists()
+    {
+        var lab = Lab("certification-github-flow");
+        var forges = LabsTests.Forges();
+        var stations = lab.Roles.ToDictionary(r => r.Id, r => LabsTests.Station(r, forges));
+        SmagxLabSetup.Apply(lab, stations, forges, Start);
+        var result = SmagxLabGrader.Grade(lab, stations, forges, null, "fr-FR").Objectives.Single(o => o.Objective.Id == "menage");
+        Assert.False(result.Passed);
+        Assert.Equal("La branche ete existe encore sur la forge.", result.Feedback);
+    }
+
     [Theory]
     [MemberData(nameof(Labs))]
     public void Step_RoundTrips_AndValidatesWithoutWarning(string id)

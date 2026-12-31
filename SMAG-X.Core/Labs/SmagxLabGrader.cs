@@ -238,7 +238,9 @@ public static class SmagxLabGrader
             {
                 var project = c.Project(check.Host, check.Project ?? "");
                 if (project is null) return (false, c.T($"Pas de projet {check.Project} sur la forge.", $"No project {check.Project} on the forge."));
-                return (project.Refs.ContainsKey("refs/heads/" + branchName), c.T($"Pas de branche {branchName} sur la forge.", $"No branch {branchName} on the forge."));
+                return (project.Refs.ContainsKey("refs/heads/" + branchName), check.Not
+                    ? c.T($"La branche {branchName} existe encore sur la forge.", $"Branch {branchName} still exists on the forge.")
+                    : c.T($"Pas de branche {branchName} sur la forge.", $"No branch {branchName} on the forge."));
             }
             case SmagxCheckType.ForgeFile:
             {
@@ -258,7 +260,8 @@ public static class SmagxLabGrader
             {
                 var project = c.Project(check.Host, check.Project ?? "");
                 return (project is not null && Tip(project) is { } tip && HasMerge(project, tip),
-                    c.T($"Pas de commit de fusion dans {Where()} sur la forge.", $"No merge commit in {Where()} on the forge."));
+                    check.Not ? c.T($"L'historique de {Where()}, sur la forge, contient un commit de fusion.", $"The history of {Where()}, on the forge, holds a merge commit.")
+                        : c.T($"Pas de commit de fusion dans {Where()} sur la forge.", $"No merge commit in {Where()} on the forge."));
             }
             case SmagxCheckType.Synced:
             {
