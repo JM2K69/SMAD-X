@@ -50,6 +50,9 @@ namespace SMADX.Services.Sources
         /// <summary>Une longueur en points (OfficeIMO 3.6 type toutes les longueurs).</summary>
         private static OfficeLength Pt(double points) => OfficeLength.Points(points);
 
+        /// <summary>Les marges intérieures d'un encadré : <paramref name="x"/> à gauche et à droite, <paramref name="y"/> en haut et en bas.</summary>
+        private static OfficeInsets Insets(double x, double y) => new(Pt(x), Pt(y), Pt(x), Pt(y));
+
         /// <summary>La couleur d'un niveau ANSSI (1 : le plus critique) ou d'une gravité de SMAD-X.</summary>
         private static OfficeColor LevelColor(int level) => level switch { 1 => Hex("#C0392B"), 2 => Hex("#D35400"), 3 => Hex("#9A7D0A"), _ => Hex("#2E86C1") };
 
@@ -84,32 +87,34 @@ namespace SMADX.Services.Sources
             var sheetUrl = $"{Repository}/blob/master/sources/{f.Id}/{lang}/{Uri.EscapeDataString(SourceSheets.FileName(item))}.md";
 
             var document = PdfDocument.Create(MarkdownPdf.NewPdfOptions());
-            document.Meta(
-                title: item.Framework is "microsoft" or "tier-models" ? title : $"{item.Id}{T(lang, " : ", ": ")}{title}",
-                author: $"SMAD-X {version}",
-                subject: T(lang, $"{name} : fiche extraite de la suite SMA-X ({Repository})", $"{name}: sheet taken from the SMA-X suite ({Repository})"),
-                keywords: $"SMAD-X, SMA-X, {name}, {item.Id}, Active Directory");
+            document.UpdateProperties(new PdfDocumentProperties
+            {
+                Title = item.Framework is "microsoft" or "tier-models" ? title : $"{item.Id}{T(lang, " : ", ": ")}{title}",
+                Author = $"SMAD-X {version}",
+                Subject = T(lang, $"{name} : fiche extraite de la suite SMA-X ({Repository})", $"{name}: sheet taken from the SMA-X suite ({Repository})"),
+                Keywords = $"SMAD-X, SMA-X, {name}, {item.Id}, Active Directory"
+            });
             document.Compose(d => d.Page(page =>
             {
                 page.Size(Pt(PageWidth), Pt(PageHeight));
                 page.Margin(Pt(Side), Pt(Band + 34), Pt(Side), Pt(64));
                 page.DefaultTextStyle(new PdfTextStyle { Font = PdfStandardFont.Helvetica, FontSize = Pt(9.5), Color = Ink });
                 page.RegisterEmbeddedFontFallbacks(MarkdownPdf.FontFallbacks);
-                page.UseTextFallbacks();
+                page.TextFallbacks();
 
                 // Le bandeau : bleu nuit en dégradé, un liseré bleu → turquoise dessous ; un filet au-dessus du pied de page
-                page.BackgroundTopBand(Pt(Band), Navy, fillGradient: OfficeLinearGradient.Horizontal(OfficeColor.ParseHex("#0B1F3A"), OfficeColor.ParseHex("#17497F")));
+                page.BackgroundTopBand(Pt(Band), Navy, fillGradient: OfficeLinearGradient.Horizontal(Hex("#0B1F3A"), Hex("#17497F")));
                 page.BackgroundRectangle(Pt(0), Pt(PageHeight - Band - 3), Pt(PageWidth), Pt(3), Blue,
-                    fillGradient: OfficeLinearGradient.Horizontal(OfficeColor.ParseHex("#4C9AFF"), OfficeColor.ParseHex("#2BB3A3")));
+                    fillGradient: OfficeLinearGradient.Horizontal(Hex("#4C9AFF"), Hex("#2BB3A3")));
                 page.BackgroundRectangle(Pt(Side), Pt(46), Pt(PageWidth - 2 * Side), Pt(0.6), Rule);
 
                 page.Header(h => h.Content((PdfContentBuilder c) => c.Row(r =>
                 {
-                    r.FixedColumn(Pt(40), col => col.AddImage(Logo.Value, Pt(30), Pt(30)));
-                    r.RelativeColumn(col => col.AddParagraph(p => p
+                    r.FixedColumn(Pt(40), col => col.Image(Logo.Value, Pt(30), Pt(30)));
+                    r.RelativeColumn(col => col.Paragraph(p => p
                         .Bold(true).FontSize(13).Color(White).Text("SMAD-X")
                         .Bold(false).FontSize(8.5).Color(BandText).LineBreak().Text(T(lang, "Fiches des sources · suite SMA-X", "Source sheets · SMA-X suite"))));
-                    r.RelativeColumn(col => col.AddParagraph(p => p
+                    r.RelativeColumn(col => col.Paragraph(p => p
                         .Bold(true).FontSize(9).Color(White).Text(name)
                         .Bold(false).FontSize(8).Color(BandText).LineBreak().Text(T(lang, $"Relevé du {f.Retrieved}", $"Retrieved on {f.Retrieved}")),
                         OfficeAlignment.Right), 1.4);
@@ -125,7 +130,7 @@ namespace SMADX.Services.Sources
                 page.Content(c =>
                 {
                     // Le bloc de titre : pastilles, titre officiel, identifiant
-                    c.AddParagraph(p =>
+                    c.Paragraph(p =>
                     {
                         Pill(p, Badge(lang, f.Id), Blue);
                         if (item.Levels is { Count: > 0 } levels)
@@ -137,20 +142,20 @@ namespace SMADX.Services.Sources
                         p.Text(Nbsp + Nbsp);
                         Pill(p, T(lang, "FICHE SOURCE", "SOURCE SHEET"), Muted);
                     }, style: new PdfParagraphStyle { SpacingAfter = Pt(10) });
-                    c.AddParagraph(p => p.Bold(true).FontSize(19).Color(Navy).Text(title),
-                        style: new PdfParagraphStyle { LineHeight = 1.18, SpacingAfter = Pt(3) });
+                    c.Paragraph(p => p.Bold(true).FontSize(19).Color(Navy).Text(title),
+                        style: new PdfParagraphStyle { LineSpacing = OfficeLineSpacing.Multiple(1.18), SpacingAfter = Pt(3) });
                     if (item.Framework is not ("microsoft" or "tier-models"))
-                        c.AddParagraph(p => p.Font(PdfStandardFont.Courier).FontSize(10.5).Color(Blue).Text(item.Id),
+                        c.Paragraph(p => p.Font(PdfStandardFont.Courier).FontSize(10.5).Color(Blue).Text(item.Id),
                             style: new PdfParagraphStyle { SpacingAfter = Pt(12) });
                     else
-                        c.AddParagraph(p => p.FontSize(10).Color(Muted).Text(name), style: new PdfParagraphStyle { SpacingAfter = Pt(12) });
+                        c.Paragraph(p => p.FontSize(10).Color(Muted).Text(name), style: new PdfParagraphStyle { SpacingAfter = Pt(12) });
 
                     // Le tableau d'identité
-                    c.AddKeyValueTable(SourceSheets.Facts(lang, f, item).Select(Fact), style: new PdfTableStyle
+                    c.KeyValueTable(SourceSheets.Facts(lang, f, item).Select(Fact), style: new PdfTableStyle
                     {
                         BorderColor = Rule, BorderWidth = Pt(0.6), RowSeparatorColor = Rule, RowSeparatorWidth = Pt(0.6),
                         BodyColumnFills = [Soft, null], ColumnWidths = [Pt(150), null],
-                        CellPaddingX = Pt(9), CellPaddingY = Pt(5.5), FontSize = Pt(9.5), SpacingAfter = Pt(4), RightAlignNumeric = false
+                        CellPaddingLeft = Pt(9), CellPaddingRight = Pt(9), CellPaddingTop = Pt(5.5), CellPaddingBottom = Pt(5.5), FontSize = Pt(9.5), SpacingAfter = Pt(4), RightAlignNumeric = false
                     });
 
                     // Les règles de SMAD-X qui citent la source, à la couleur de leur gravité
@@ -161,7 +166,7 @@ namespace SMADX.Services.Sources
                         {
                             var severity = AuditRules.All.FirstOrDefault(r => r.Id == id)?.Severity ?? AuditSeverity.Info;
                             var ruleTitle = rules.TryGetValue(id, out var t) ? T(lang, t.Fr, t.En) : "";
-                            c.AddParagraph(p =>
+                            c.Paragraph(p =>
                             {
                                 Pill(p, id, SeverityColor(severity));
                                 p.Text(Nbsp + Nbsp + Nbsp).Color(Ink).Text(ruleTitle);
@@ -174,7 +179,7 @@ namespace SMADX.Services.Sources
                     {
                         Section(c, SourceSheets.TextLabel(lang, item));
                         if (SourceSheets.EnglishOnly(lang, item))
-                            c.AddParagraph(p => p.Italic(true).FontSize(8.5).Color(Muted).Text("En anglais : c'est la version qui fait foi."),
+                            c.Paragraph(p => p.Italic(true).FontSize(8.5).Color(Muted).Text("En anglais : c'est la version qui fait foi."),
                                 style: new PdfParagraphStyle { SpacingAfter = Pt(6) });
                         Blocks(c, text);
                     }
@@ -184,7 +189,7 @@ namespace SMADX.Services.Sources
                         c.Panel(panel => Blocks(panel, reco), new PdfPanelStyle
                         {
                             Background = RecoBack, LeftBorder = new PdfPanelBorder { Color = Teal, Width = Pt(3) },
-                            PaddingX = Pt(14), PaddingY = Pt(10), SpacingBefore = Pt(2), SpacingAfter = Pt(6)
+                            Padding = Insets(14, 10), SpacingBefore = Pt(2), SpacingAfter = Pt(6)
                         });
                     }
 
@@ -196,17 +201,17 @@ namespace SMADX.Services.Sources
                         block.Panel(panel =>
                         {
                             Line(panel, lang, "Source", [PdfTextRun.Link(f.Url, f.Url, Blue, false, fontSize: Pt(8.5))]);
-                            if (f.Published != null) Line(panel, lang, T(lang, "Publication relevée", "Retrieved publication"), [PdfTextRun.Normal(f.Published, Ink, Pt(8.5))]);
-                            Line(panel, lang, T(lang, "Relevé le", "Retrieved on"), [PdfTextRun.Normal(T(lang, $"{f.Retrieved}, par tools/SmadxSources", $"{f.Retrieved}, by tools/SmadxSources"), Ink, Pt(8.5))]);
+                            if (f.Published != null) Line(panel, lang, T(lang, "Publication relevée", "Retrieved publication"), [PdfTextRun.Create(f.Published, Ink, Pt(8.5))]);
+                            Line(panel, lang, T(lang, "Relevé le", "Retrieved on"), [PdfTextRun.Create(T(lang, $"{f.Retrieved}, par tools/SmadxSources", $"{f.Retrieved}, by tools/SmadxSources"), Ink, Pt(8.5))]);
                             Line(panel, lang, T(lang, "Licence", "Licence"), Inline(T(lang, f.LicenseFr, f.LicenseEn), 8.5, Ink));
                             if (f.Notice != null) Line(panel, lang, T(lang, "Mention", "Notice"), Inline(f.Notice, 8.5, Ink));
-                        }, new PdfPanelStyle { Background = Soft, BorderColor = Rule, BorderWidth = Pt(0.6), CornerRadius = Pt(4), PaddingX = Pt(12), PaddingY = Pt(9) });
-                    }, new PdfPanelStyle { PaddingX = Pt(0), PaddingY = Pt(0), SpacingAfter = Pt(10), KeepTogether = true });
+                        }, new PdfPanelStyle { Background = Soft, BorderColor = Rule, BorderWidth = Pt(0.6), CornerRadius = Pt(4), Padding = Insets(12, 9) });
+                    }, new PdfPanelStyle { Padding = Insets(0, 0), SpacingAfter = Pt(10), KeepTogether = true });
 
-                    c.AddParagraph(p => p.Italic(true).FontSize(7.5).Color(Muted)
+                    c.Paragraph(p => p.Italic(true).FontSize(7.5).Color(Muted)
                         .Text(T(lang, $"Fiche extraite de SMAD-X {version}, suite SMA-X (Simuler, Modéliser, Auditer – eXpert), le {day}. Fiche Markdown : ",
                                       $"Sheet taken from SMAD-X {version}, SMA-X suite (Simulate, Model, Audit – eXpert), on {day}. Markdown sheet: "))
-                        .Link(sheetUrl, sheetUrl, Blue), style: new PdfParagraphStyle { LineHeight = 1.3 });
+                        .Link(sheetUrl, sheetUrl, Blue), style: new PdfParagraphStyle { LineSpacing = OfficeLineSpacing.Multiple(1.3) });
                 });
             }));
             document.Save(file);
@@ -230,7 +235,7 @@ namespace SMADX.Services.Sources
         private static PdfParagraph ResetBackgroundColor(this PdfParagraph p) { p.RunDefaults.BackgroundColor = null; return p; }
         private static PdfParagraph Text(this PdfParagraph p, string text) { p.AddText(text); return p; }
         private static PdfParagraph LineBreak(this PdfParagraph p) { p.AddLineBreak(); return p; }
-        private static PdfParagraph Link(this PdfParagraph p, string text, string uri, OfficeColor color) { p.AddLink(text, uri, color); return p; }
+        private static PdfParagraph Link(this PdfParagraph p, string text, string uri, OfficeColor color) { p.AddRuns([PdfTextRun.Link(text, uri, color, fontSize: p.RunDefaults.FontSize)]); return p; }
 
         /// <summary>Une espace insécable : les espaces ordinaires en bord de segment ne s'impriment pas.</summary>
         private const string Nbsp = " ";
@@ -240,25 +245,25 @@ namespace SMADX.Services.Sources
         /// paragraphe suivi d'un filet : il reste avec ce qui le suit, au lieu de finir seul en bas de page.
         /// </summary>
         private static void Section(PdfContentBuilder c, string title) =>
-            c.Panel(panel => panel.AddParagraph(p => p.AddRuns([new PdfTextRun(title.ToUpperInvariant(), bold: true, color: Blue, fontSize: Pt(9))]),
+            c.Panel(panel => panel.Paragraph(p => p.AddRuns([new PdfTextRun(title.ToUpperInvariant(), bold: true, color: Blue, fontSize: Pt(9))]),
                     style: new PdfParagraphStyle { SpacingAfter = Pt(0) }),
                 new PdfPanelStyle
                 {
                     BottomBorder = new PdfPanelBorder { Color = Rule, Width = Pt(0.8) },
-                    PaddingX = Pt(0), PaddingY = Pt(4), SpacingBefore = Pt(14), SpacingAfter = Pt(9), KeepTogether = true, KeepWithNext = true
+                    Padding = Insets(0, 4), SpacingBefore = Pt(14), SpacingAfter = Pt(9), KeepTogether = true, KeepWithNext = true
                 });
 
         /// <summary>Une ligne « libellé : valeur » du cartouche de la source.</summary>
         private static void Line(PdfContentBuilder c, string lang, string label, IEnumerable<PdfTextRun> value) =>
-            c.AddParagraph(p => p.AddRuns([PdfTextRun.Bolded(label + T(lang, " : ", ": "), Muted, Pt(8.5)), .. value]),
-                style: new PdfParagraphStyle { SpacingAfter = Pt(3), LineHeight = 1.3 });
+            c.Paragraph(p => p.AddRuns([PdfTextRun.Create(label + T(lang, " : ", ": "), Muted, Pt(8.5)).Bold(), .. value]),
+                style: new PdfParagraphStyle { SpacingAfter = Pt(3), LineSpacing = OfficeLineSpacing.Multiple(1.3) });
 
         /// <summary>Une ligne du tableau d'identité : le libellé en gris, la valeur en code, en lien ou en texte.</summary>
         private static PdfKeyValueRow Fact(SheetFact fact) => PdfKeyValueRow.Rich(
-            [PdfTextRun.Bolded(fact.Label, Muted, Pt(8.5))],
-            [fact.Code ? PdfTextRun.Normal(fact.Value, CodeInk, Pt(9), CodeBack, PdfStandardFont.Courier)
+            [PdfTextRun.Create(fact.Label, Muted, Pt(8.5)).Bold()],
+            [fact.Code ? PdfTextRun.Create(fact.Value, CodeInk, Pt(9), CodeBack, PdfStandardFont.Courier)
                 : fact.Link != null ? PdfTextRun.Link(fact.Value, fact.Link, Blue, false, fontSize: Pt(9.5))
-                : PdfTextRun.Normal(fact.Value, Ink, Pt(9.5))]);
+                : PdfTextRun.Create(fact.Value, Ink, Pt(9.5))]);
 
         // ─── Le Markdown des textes officiels : paragraphes, listes (imbriquées), intertitres, et en ligne le gras,
         //     l'italique, le code et les liens ───
@@ -277,7 +282,7 @@ namespace SMADX.Services.Sources
                 paragraph.Clear();
                 // Une ligne entière en italique entre parenthèses (« (Tableau des objets concernés…) ») : une note, en gris
                 var note = Regex.IsMatch(text, @"^\*\(.*\)\*$");
-                c.AddParagraph(p => p.AddRuns(Inline(text, 9.5, note ? Muted : text0)), style: new PdfParagraphStyle { LineHeight = 1.38, SpacingAfter = Pt(7) });
+                c.Paragraph(p => p.AddRuns(Inline(text, 9.5, note ? Muted : text0)), style: new PdfParagraphStyle { LineSpacing = OfficeLineSpacing.Multiple(1.38), SpacingAfter = Pt(7) });
             }
 
             void FlushList()
@@ -287,10 +292,10 @@ namespace SMADX.Services.Sources
                 {
                     var (level, numbered, _) = list[i];
                     var group = list.Skip(i).TakeWhile(x => x.Level == level && x.Numbered == numbered).ToList();
-                    var style = new PdfListStyle { LeftIndent = Pt(6 + level * 16), ItemSpacing = Pt(3), LineHeight = 1.35, SpacingAfter = Pt(5), MarkerColor = Teal };
-                    var items = group.Select(x => PdfListItem.Rich(Inline(x.Text, 9.5, text0))).ToList();
-                    if (numbered) c.AddNumberedList(items, style: style);
-                    else c.AddList(items, style: style);
+                    var style = new PdfListStyle { IndentStart = Pt(6 + level * 16), ItemSpacing = Pt(3), LineSpacing = OfficeLineSpacing.Multiple(1.35), SpacingAfter = Pt(5), MarkerColor = Teal };
+                    var items = group.Select(x => new PdfListItem(Inline(x.Text, 9.5, text0))).ToList();
+                    if (numbered) c.NumberedList(items, style: style);
+                    else c.List(items, style: style);
                     i += group.Count;
                 }
                 list.Clear();
@@ -318,9 +323,9 @@ namespace SMADX.Services.Sources
                     c.Panel(panel =>
                     {
                         foreach (var codeLine in code)
-                            panel.AddParagraph(p => p.Font(PdfStandardFont.Courier).FontSize(8.5).Color(Ink).Text(codeLine.Length == 0 ? Nbsp : codeLine),
-                                style: new PdfParagraphStyle { SpacingAfter = Pt(0), LineHeight = 1.25 });
-                    }, new PdfPanelStyle { Background = CodeBack, BorderColor = Rule, BorderWidth = Pt(0.6), CornerRadius = Pt(3), PaddingX = Pt(10), PaddingY = Pt(7), SpacingBefore = Pt(2), SpacingAfter = Pt(8) });
+                            panel.Paragraph(p => p.Font(PdfStandardFont.Courier).FontSize(8.5).Color(Ink).Text(codeLine.Length == 0 ? Nbsp : codeLine),
+                                style: new PdfParagraphStyle { SpacingAfter = Pt(0), LineSpacing = OfficeLineSpacing.Multiple(1.25) });
+                    }, new PdfPanelStyle { Background = CodeBack, BorderColor = Rule, BorderWidth = Pt(0.6), CornerRadius = Pt(3), Padding = Insets(10, 7), SpacingBefore = Pt(2), SpacingAfter = Pt(8) });
                     continue;
                 }
                 // Une citation (« > ») : un encadré de contexte de la source, en bleu comme sur sa page
@@ -339,7 +344,7 @@ namespace SMADX.Services.Sources
                     c.Panel(panel => Blocks(panel, string.Join("\n", quoted), QuoteInk), new PdfPanelStyle
                     {
                         Background = QuoteBack, BorderColor = QuoteBorder, BorderWidth = Pt(0.8), CornerRadius = Pt(4),
-                        PaddingX = Pt(14), PaddingY = Pt(10), SpacingBefore = Pt(4), SpacingAfter = Pt(10)
+                        Padding = Insets(14, 10), SpacingBefore = Pt(4), SpacingAfter = Pt(10)
                     });
                     continue;
                 }
@@ -358,7 +363,7 @@ namespace SMADX.Services.Sources
                 {
                     FlushParagraph();
                     FlushList();
-                    c.AddParagraph(p => p.Bold(true).FontSize(10.5).Color(ink ?? NavyText).Text(heading.Groups[1].Value.Trim()),
+                    c.Paragraph(p => p.Bold(true).FontSize(10.5).Color(ink ?? NavyText).Text(heading.Groups[1].Value.Trim()),
                         style: new PdfParagraphStyle { SpacingBefore = Pt(6), SpacingAfter = Pt(4), KeepWithNext = true });
                     continue;
                 }
@@ -375,14 +380,14 @@ namespace SMADX.Services.Sources
             var position = 0;
             foreach (Match m in InlineToken().Matches(text))
             {
-                if (m.Index > position) yield return PdfTextRun.Normal(Unescape(text[position..m.Index]), color, Pt(size));
-                if (m.Groups["code"].Success) yield return PdfTextRun.Normal(m.Groups["code"].Value, CodeInk, Pt(size - 0.5), CodeBack, PdfStandardFont.Courier);
-                else if (m.Groups["bold"].Success) yield return PdfTextRun.Bolded(Unescape(m.Groups["bold"].Value), color, Pt(size));
-                else if (m.Groups["italic"].Success) yield return PdfTextRun.Italicized(Unescape(m.Groups["italic"].Value), color, Pt(size));
+                if (m.Index > position) yield return PdfTextRun.Create(Unescape(text[position..m.Index]), color, Pt(size));
+                if (m.Groups["code"].Success) yield return PdfTextRun.Create(m.Groups["code"].Value, CodeInk, Pt(size - 0.5), CodeBack, PdfStandardFont.Courier);
+                else if (m.Groups["bold"].Success) yield return PdfTextRun.Create(Unescape(m.Groups["bold"].Value), color, Pt(size)).Bold();
+                else if (m.Groups["italic"].Success) yield return PdfTextRun.Create(Unescape(m.Groups["italic"].Value), color, Pt(size)).Italic();
                 else yield return PdfTextRun.Link(Unescape(m.Groups["label"].Value), m.Groups["url"].Value, Blue, false, fontSize: Pt(size));
                 position = m.Index + m.Length;
             }
-            if (position < text.Length) yield return PdfTextRun.Normal(Unescape(text[position..]), color, Pt(size));
+            if (position < text.Length) yield return PdfTextRun.Create(Unescape(text[position..]), color, Pt(size));
         }
 
         private static string Unescape(string text) => text.Replace("\\|", "|").Replace("\\*", "*").Replace("\\_", "_");

@@ -210,6 +210,9 @@ namespace SMADX.Services.Sheets
             OfficeColor.FromRgb(Convert.ToByte(hex[1..3], 16), Convert.ToByte(hex[3..5], 16), Convert.ToByte(hex[5..7], 16));
         internal static OfficeLength Pt(double points) => OfficeLength.Points(points);
 
+        /// <summary>Les marges intérieures d'un encadré : <paramref name="x"/> à gauche et à droite, <paramref name="y"/> en haut et en bas.</summary>
+        internal static OfficeInsets Insets(double x, double y) => new(Pt(x), Pt(y), Pt(x), Pt(y));
+
         public static readonly OfficeColor Navy = Hex("#0E1A3A");
         public static readonly OfficeColor Blue = Hex("#1F6FEB");
         public static readonly OfficeColor Ink = Hex("#1A202C");
@@ -248,33 +251,36 @@ namespace SMADX.Services.Sheets
         public static void Save(SheetDocument sheet, SheetStyle style, string output)
         {
             var document = PdfDocument.Create(MarkdownPdf.NewPdfOptions());
-            document.Meta(title: sheet.Title, author: style.Author ?? style.ToolName, subject: style.Subject ?? "", keywords: style.Keywords ?? "");
+            document.UpdateProperties(new PdfDocumentProperties
+            {
+                Title = sheet.Title, Author = style.Author ?? style.ToolName, Subject = style.Subject ?? "", Keywords = style.Keywords ?? ""
+            });
             document.Compose(d => d.Page(page =>
             {
                 page.Size(SheetColors.Pt(PageWidth), SheetColors.Pt(PageHeight));
                 page.Margin(SheetColors.Pt(Side), SheetColors.Pt(Band + 24), SheetColors.Pt(Side), SheetColors.Pt(56));
                 page.DefaultTextStyle(new PdfTextStyle { Font = PdfStandardFont.Helvetica, FontSize = SheetColors.Pt(9.5), Color = SheetColors.Ink });
                 page.RegisterEmbeddedFontFallbacks(MarkdownPdf.FontFallbacks);
-                page.UseTextFallbacks();
+                page.TextFallbacks();
 
                 page.BackgroundTopBand(SheetColors.Pt(Band), SheetColors.Navy,
-                    fillGradient: OfficeLinearGradient.Horizontal(OfficeColor.ParseHex("#0E1A3A"), OfficeColor.ParseHex("#2B2270")));
+                    fillGradient: OfficeLinearGradient.Horizontal(SheetColors.Hex("#0E1A3A"), SheetColors.Hex("#2B2270")));
                 page.BackgroundRectangle(SheetColors.Pt(0), SheetColors.Pt(PageHeight - Band - 3), SheetColors.Pt(PageWidth), SheetColors.Pt(3), style.Main.Color,
-                    fillGradient: OfficeLinearGradient.Horizontal(OfficeColor.ParseHex(style.LineFrom), OfficeColor.ParseHex(style.LineTo)));
+                    fillGradient: OfficeLinearGradient.Horizontal(SheetColors.Hex(style.LineFrom), SheetColors.Hex(style.LineTo)));
                 page.BackgroundRectangle(SheetColors.Pt(Side), SheetColors.Pt(46), SheetColors.Pt(ContentWidth), SheetColors.Pt(0.6), SheetColors.Rule);
 
                 page.Header(h => h.Content((PdfContentBuilder c) => c.Row(r =>
                 {
-                    r.FixedColumn(SheetColors.Pt(40), col => col.AddImage(style.Logo, SheetColors.Pt(30), SheetColors.Pt(30)));
-                    r.RelativeColumn(col => col.AddParagraph(p => p.AddRuns(
+                    r.FixedColumn(SheetColors.Pt(40), col => col.Image(style.Logo, SheetColors.Pt(30), SheetColors.Pt(30)));
+                    r.RelativeColumn(col => col.Paragraph(p => p.AddRuns(
                     [
-                        PdfTextRun.Bolded(style.ToolName, SheetColors.White, SheetColors.Pt(13)), PdfTextRun.LineBreak(),
-                        PdfTextRun.Normal(style.BandSubtitle, SheetColors.BandText, SheetColors.Pt(8.5))
+                        PdfTextRun.Create(style.ToolName, SheetColors.White, SheetColors.Pt(13)).Bold(), PdfTextRun.LineBreak(),
+                        PdfTextRun.Create(style.BandSubtitle, SheetColors.BandText, SheetColors.Pt(8.5))
                     ])));
-                    r.RelativeColumn(col => col.AddParagraph(p => p.AddRuns(
+                    r.RelativeColumn(col => col.Paragraph(p => p.AddRuns(
                     [
-                        PdfTextRun.Bolded(style.BandTitle, SheetColors.White, SheetColors.Pt(9)), PdfTextRun.LineBreak(),
-                        PdfTextRun.Normal(style.BandLine, SheetColors.BandText, SheetColors.Pt(8))
+                        PdfTextRun.Create(style.BandTitle, SheetColors.White, SheetColors.Pt(9)).Bold(), PdfTextRun.LineBreak(),
+                        PdfTextRun.Create(style.BandLine, SheetColors.BandText, SheetColors.Pt(8))
                     ]), OfficeAlignment.Right), 1.4);
                 }), SheetColors.Pt(17)));
 
@@ -310,36 +316,36 @@ namespace SMADX.Services.Sheets
         private static void Cover(PdfContentBuilder c, SheetDocument sheet, SheetStyle style, SheetInline inline)
         {
             if (style.CoverPills.Count > 0)
-                c.AddParagraph(p =>
+                c.Paragraph(p =>
                 {
                     for (var i = 0; i < style.CoverPills.Count; i++)
                     {
-                        if (i > 0) p.AddRuns([PdfTextRun.Normal(SheetColors.Nbsp + SheetColors.Nbsp)]);
+                        if (i > 0) p.AddRuns([PdfTextRun.Create(SheetColors.Nbsp + SheetColors.Nbsp)]);
                         p.AddRuns(Pill(style.CoverPills[i].Text, style.CoverPills[i].Color));
                     }
                 }, style: new PdfParagraphStyle { SpacingAfter = SheetColors.Pt(12) });
-            c.AddParagraph(p => p.AddRuns([PdfTextRun.Bolded(sheet.Title, SheetColors.Navy, SheetColors.Pt(22))]),
-                style: new PdfParagraphStyle { LineHeight = 1.15, SpacingAfter = SheetColors.Pt(6) });
+            c.Paragraph(p => p.AddRuns([PdfTextRun.Create(sheet.Title, SheetColors.Navy, SheetColors.Pt(22)).Bold()]),
+                style: new PdfParagraphStyle { LineSpacing = OfficeLineSpacing.Multiple(1.15), SpacingAfter = SheetColors.Pt(6) });
             foreach (var intro in sheet.Intro)
-                c.AddParagraph(p => p.AddRuns(inline.Runs(intro, SheetColors.Muted, 10.5, style.Main.CodeInk)),
-                    style: new PdfParagraphStyle { LineHeight = 1.4, SpacingAfter = SheetColors.Pt(8) });
+                c.Paragraph(p => p.AddRuns(inline.Runs(intro, SheetColors.Muted, 10.5, style.Main.CodeInk)),
+                    style: new PdfParagraphStyle { LineSpacing = OfficeLineSpacing.Multiple(1.4), SpacingAfter = SheetColors.Pt(8) });
 
             if (style.Notice is { } notice)
-                c.Panel(panel => panel.AddParagraph(p => p.AddRuns(
+                c.Panel(panel => panel.Paragraph(p => p.AddRuns(
                     [
-                        PdfTextRun.Bolded(notice.Lead, notice.LeadColor, SheetColors.Pt(9.5)),
+                        PdfTextRun.Create(notice.Lead, notice.LeadColor, SheetColors.Pt(9.5)).Bold(),
                         .. inline.Runs(notice.Text, SheetColors.Ink, 9.5, style.Main.CodeInk)
-                    ]), style: new PdfParagraphStyle { LineHeight = 1.35 }),
+                    ]), style: new PdfParagraphStyle { LineSpacing = OfficeLineSpacing.Multiple(1.35) }),
                     new PdfPanelStyle
                     {
                         Background = notice.Tint, LeftBorder = new PdfPanelBorder { Color = notice.Color, Width = SheetColors.Pt(3) },
-                        CornerRadius = SheetColors.Pt(3), PaddingX = SheetColors.Pt(12), PaddingY = SheetColors.Pt(8),
+                        CornerRadius = SheetColors.Pt(3), Padding = SheetColors.Insets(12, 8),
                         SpacingBefore = SheetColors.Pt(4), SpacingAfter = SheetColors.Pt(12), KeepTogether = true
                     });
 
             if (style.Facts.Count > 0)
-                c.AddKeyValueTable([.. style.Facts.Select(f => PdfKeyValueRow.Rich(
-                        [PdfTextRun.Bolded(f.Label, SheetColors.Muted, SheetColors.Pt(8.5))],
+                c.KeyValueTable([.. style.Facts.Select(f => PdfKeyValueRow.Rich(
+                        [PdfTextRun.Create(f.Label, SheetColors.Muted, SheetColors.Pt(8.5)).Bold()],
                         f.Link is { } link
                             ? [PdfTextRun.Link(f.Value, link, SheetColors.Blue, false, fontSize: SheetColors.Pt(9.5))]
                             : inline.Runs(f.Value, SheetColors.Ink, 9.5, style.Main.CodeInk)))],
@@ -347,7 +353,7 @@ namespace SMADX.Services.Sheets
                     {
                         BorderColor = SheetColors.Rule, BorderWidth = SheetColors.Pt(0.6), RowSeparatorColor = SheetColors.Rule, RowSeparatorWidth = SheetColors.Pt(0.6),
                         BodyColumnFills = [SheetColors.Soft, null], ColumnWidths = [SheetColors.Pt(130), null],
-                        CellPaddingX = SheetColors.Pt(9), CellPaddingY = SheetColors.Pt(5), FontSize = SheetColors.Pt(9.5), SpacingAfter = SheetColors.Pt(6), RightAlignNumeric = false
+                        CellPaddingLeft = SheetColors.Pt(9), CellPaddingRight = SheetColors.Pt(9), CellPaddingTop = SheetColors.Pt(5), CellPaddingBottom = SheetColors.Pt(5), FontSize = SheetColors.Pt(9.5), SpacingAfter = SheetColors.Pt(6), RightAlignNumeric = false
                     });
 
             if (sheet.Sections.Count == 0) return;
@@ -361,32 +367,32 @@ namespace SMADX.Services.Sheets
                     r.RelativeColumn(col => col.Panel(panel =>
                     {
                         foreach (var s in column)
-                            panel.AddParagraph(p => p.AddRuns(
+                            panel.Paragraph(p => p.AddRuns(
                             [
-                                PdfTextRun.Bolded(s.Number is { } n ? $"{n}{SheetColors.Nbsp}{SheetColors.Nbsp}" : $"•{SheetColors.Nbsp}{SheetColors.Nbsp}", style.For(s).Color, SheetColors.Pt(8.5)),
+                                PdfTextRun.Create(s.Number is { } n ? $"{n}{SheetColors.Nbsp}{SheetColors.Nbsp}" : $"•{SheetColors.Nbsp}{SheetColors.Nbsp}", style.For(s).Color, SheetColors.Pt(8.5)).Bold(),
                                 PdfTextRun.LinkToBookmark(SheetInline.Plain(s.Title), Anchor(s), SheetColors.Ink, false, fontSize: SheetColors.Pt(9))
-                            ]), style: new PdfParagraphStyle { SpacingAfter = SheetColors.Pt(3.5), LineHeight = 1.25 });
+                            ]), style: new PdfParagraphStyle { SpacingAfter = SheetColors.Pt(3.5), LineSpacing = OfficeLineSpacing.Multiple(1.25) });
                     }, new PdfPanelStyle
                     {
                         Background = style.Main.Tint, LeftBorder = new PdfPanelBorder { Color = style.Main.Color, Width = SheetColors.Pt(3) },
-                        CornerRadius = SheetColors.Pt(3), PaddingX = SheetColors.Pt(12), PaddingY = SheetColors.Pt(10)
+                        CornerRadius = SheetColors.Pt(3), Padding = SheetColors.Insets(12, 10)
                     }));
             });
         }
 
         private static PdfTextRun[] Pill(string text, OfficeColor color) =>
-            [PdfTextRun.Bolded($"{SheetColors.Nbsp}{text}{SheetColors.Nbsp}", SheetColors.White, SheetColors.Pt(7.5), color)];
+            [PdfTextRun.Create($"{SheetColors.Nbsp}{text}{SheetColors.Nbsp}", SheetColors.White, SheetColors.Pt(7.5), color).Bold()];
 
         private static string Anchor(SheetSection s) => $"fiche-{s.Index + 1}";
 
         /// <summary>Un intertitre en petites capitales souligné d'un filet, gardé avec ce qui le suit.</summary>
         private static void Kicker(PdfContentBuilder c, string title, OfficeColor color) =>
-            c.Panel(panel => panel.AddParagraph(p => p.AddRuns([PdfTextRun.Bolded(title.ToUpperInvariant(), color, SheetColors.Pt(9))]),
+            c.Panel(panel => panel.Paragraph(p => p.AddRuns([PdfTextRun.Create(title.ToUpperInvariant(), color, SheetColors.Pt(9)).Bold()]),
                     style: new PdfParagraphStyle { SpacingAfter = SheetColors.Pt(0) }),
                 new PdfPanelStyle
                 {
                     BottomBorder = new PdfPanelBorder { Color = SheetColors.Rule, Width = SheetColors.Pt(0.8) },
-                    PaddingX = SheetColors.Pt(0), PaddingY = SheetColors.Pt(4), SpacingBefore = SheetColors.Pt(14), SpacingAfter = SheetColors.Pt(9), KeepTogether = true, KeepWithNext = true
+                    Padding = SheetColors.Insets(0, 4), SpacingBefore = SheetColors.Pt(14), SpacingAfter = SheetColors.Pt(9), KeepTogether = true, KeepWithNext = true
                 });
 
         // ─── Une section ─────────────────────────────────────────────────────
@@ -415,33 +421,33 @@ namespace SMADX.Services.Sheets
                 }
                 c.Panel(panel =>
                 {
-                    panel.AddParagraph(p =>
+                    panel.Paragraph(p =>
                     {
-                        p.AddRuns([PdfTextRun.Bolded($"{style.ItemLabel.ToUpperInvariant()} {number}", palette.Color, SheetColors.Pt(8)), PdfTextRun.Normal(SheetColors.Nbsp + SheetColors.Nbsp + SheetColors.Nbsp)]);
+                        p.AddRuns([PdfTextRun.Create($"{style.ItemLabel.ToUpperInvariant()} {number}", palette.Color, SheetColors.Pt(8)).Bold(), PdfTextRun.Create(SheetColors.Nbsp + SheetColors.Nbsp + SheetColors.Nbsp)]);
                         for (var i = 0; i < marks.Length; i++)
                         {
-                            if (i > 0) p.AddRuns([PdfTextRun.Normal(SheetColors.Nbsp)]);
+                            if (i > 0) p.AddRuns([PdfTextRun.Create(SheetColors.Nbsp)]);
                             p.AddRuns(Pill(marks[i].Trim().Replace(" ", SheetColors.Nbsp), i == 0 ? palette.Dark : palette.Color));
                         }
                     }, style: new PdfParagraphStyle { SpacingAfter = SheetColors.Pt(3) });
-                    panel.AddParagraph(p => p.AddRuns(inline.Runs(section.Title, palette.Dark, 16, palette.CodeInk, bold: true)),
-                        style: new PdfParagraphStyle { SpacingAfter = SheetColors.Pt(goal.Length > 0 ? 4 : 0), LineHeight = 1.12 });
+                    panel.Paragraph(p => p.AddRuns(inline.Runs(section.Title, palette.Dark, 16, palette.CodeInk, bold: true)),
+                        style: new PdfParagraphStyle { SpacingAfter = SheetColors.Pt(goal.Length > 0 ? 4 : 0), LineSpacing = OfficeLineSpacing.Multiple(1.12) });
                     if (goal.Length > 0)
-                        panel.AddParagraph(p => p.AddRuns(inline.Runs(goal, SheetColors.Muted, 9, palette.CodeInk)), style: new PdfParagraphStyle { LineHeight = 1.3 });
+                        panel.Paragraph(p => p.AddRuns(inline.Runs(goal, SheetColors.Muted, 9, palette.CodeInk)), style: new PdfParagraphStyle { LineSpacing = OfficeLineSpacing.Multiple(1.3) });
                 }, new PdfPanelStyle
                 {
                     Background = palette.Tint, LeftBorder = new PdfPanelBorder { Color = palette.Color, Width = SheetColors.Pt(4) },
-                    CornerRadius = SheetColors.Pt(3), PaddingX = SheetColors.Pt(14), PaddingY = SheetColors.Pt(8), SpacingAfter = SheetColors.Pt(7), KeepWithNext = true
+                    CornerRadius = SheetColors.Pt(3), Padding = SheetColors.Insets(14, 8), SpacingAfter = SheetColors.Pt(7), KeepWithNext = true
                 });
             }
             else
             {
-                c.Panel(panel => panel.AddParagraph(p => p.AddRuns(inline.Runs(section.Title, palette.Dark, 14, palette.CodeInk, bold: true)),
+                c.Panel(panel => panel.Paragraph(p => p.AddRuns(inline.Runs(section.Title, palette.Dark, 14, palette.CodeInk, bold: true)),
                         style: new PdfParagraphStyle { SpacingAfter = SheetColors.Pt(0) }),
                     new PdfPanelStyle
                     {
                         BottomBorder = new PdfPanelBorder { Color = palette.Color, Width = SheetColors.Pt(1.2) },
-                        PaddingX = SheetColors.Pt(0), PaddingY = SheetColors.Pt(5), SpacingBefore = SheetColors.Pt(4), SpacingAfter = SheetColors.Pt(10), KeepTogether = true, KeepWithNext = true
+                        Padding = SheetColors.Insets(0, 5), SpacingBefore = SheetColors.Pt(4), SpacingAfter = SheetColors.Pt(10), KeepTogether = true, KeepWithNext = true
                     });
             }
 
@@ -452,7 +458,7 @@ namespace SMADX.Services.Sheets
                 {
                     case SheetHeading h:
                         mode = Mode.Normal;
-                        c.AddParagraph(p => p.AddRuns(inline.Runs(h.Text, palette.Dark, 11, palette.CodeInk, bold: true)),
+                        c.Paragraph(p => p.AddRuns(inline.Runs(h.Text, palette.Dark, 11, palette.CodeInk, bold: true)),
                             style: new PdfParagraphStyle { SpacingBefore = SheetColors.Pt(10), SpacingAfter = SheetColors.Pt(5), KeepWithNext = true });
                         break;
 
@@ -464,36 +470,36 @@ namespace SMADX.Services.Sheets
                             : name.Contains("Solution", StringComparison.Ordinal) || name.Contains("commandes", StringComparison.Ordinal) ? Mode.Solution : Mode.Normal;
                         var color = mode == Mode.Errors ? SheetColors.Amber : mode == Mode.Solution ? SheetColors.Green : palette.Color;
                         var suffix = label.Groups[2].Success ? label.Groups[2].Value.Trim() : "";
-                        c.Panel(panel => panel.AddParagraph(q => q.AddRuns(
+                        c.Panel(panel => panel.Paragraph(q => q.AddRuns(
                             [
-                                PdfTextRun.Bolded(name.ToUpperInvariant(), color, SheetColors.Pt(8.5)),
-                                .. suffix.Length > 0 ? new[] { PdfTextRun.Normal(SheetColors.Nbsp + SheetColors.Nbsp + suffix, SheetColors.Muted, SheetColors.Pt(8.5)) } : []
+                                PdfTextRun.Create(name.ToUpperInvariant(), color, SheetColors.Pt(8.5)).Bold(),
+                                .. suffix.Length > 0 ? new[] { PdfTextRun.Create(SheetColors.Nbsp + SheetColors.Nbsp + suffix, SheetColors.Muted, SheetColors.Pt(8.5)) } : []
                             ]), style: new PdfParagraphStyle { SpacingAfter = SheetColors.Pt(0) }),
                             new PdfPanelStyle
                             {
                                 LeftBorder = new PdfPanelBorder { Color = color, Width = SheetColors.Pt(3) },
-                                PaddingX = SheetColors.Pt(7), PaddingY = SheetColors.Pt(1.5), SpacingBefore = SheetColors.Pt(8), SpacingAfter = SheetColors.Pt(4), KeepTogether = true, KeepWithNext = true
+                                Padding = SheetColors.Insets(7, 1.5), SpacingBefore = SheetColors.Pt(8), SpacingAfter = SheetColors.Pt(4), KeepTogether = true, KeepWithNext = true
                             });
                         break;
                     }
 
                     case SheetPara p when Regex.Match(p.Text, @"^\*\*([^*]+\.)\*\*\s+(.*)$") is { Success: true } lead:
                         // « Départ. … » : un encadré, gardé avec ce qui suit
-                        c.Panel(panel => panel.AddParagraph(q => q.AddRuns(
+                        c.Panel(panel => panel.Paragraph(q => q.AddRuns(
                             [
-                                PdfTextRun.Bolded(lead.Groups[1].Value.TrimEnd('.').ToUpperInvariant() + SheetColors.Nbsp + SheetColors.Nbsp, palette.Dark, SheetColors.Pt(8.5)),
+                                PdfTextRun.Create(lead.Groups[1].Value.TrimEnd('.').ToUpperInvariant() + SheetColors.Nbsp + SheetColors.Nbsp, palette.Dark, SheetColors.Pt(8.5)).Bold(),
                                 .. inline.Runs(lead.Groups[2].Value, SheetColors.Ink, 9, palette.CodeInk)
-                            ]), style: new PdfParagraphStyle { LineHeight = 1.28 }),
+                            ]), style: new PdfParagraphStyle { LineSpacing = OfficeLineSpacing.Multiple(1.28) }),
                             new PdfPanelStyle
                             {
                                 Background = SheetColors.Soft, BorderColor = SheetColors.Rule, BorderWidth = SheetColors.Pt(0.6), CornerRadius = SheetColors.Pt(3),
-                                PaddingX = SheetColors.Pt(12), PaddingY = SheetColors.Pt(6), SpacingAfter = SheetColors.Pt(2), KeepTogether = true
+                                Padding = SheetColors.Insets(12, 6), SpacingAfter = SheetColors.Pt(2), KeepTogether = true
                             });
                         break;
 
                     case SheetPara p:
-                        c.AddParagraph(q => q.AddRuns(inline.Runs(p.Text, SheetColors.Ink, 9, palette.CodeInk)),
-                            style: new PdfParagraphStyle { LineHeight = 1.28, SpacingAfter = SheetColors.Pt(4.5), KeepWithNext = p.Text.TrimEnd().EndsWith(':') });
+                        c.Paragraph(q => q.AddRuns(inline.Runs(p.Text, SheetColors.Ink, 9, palette.CodeInk)),
+                            style: new PdfParagraphStyle { LineSpacing = OfficeLineSpacing.Multiple(1.28), SpacingAfter = SheetColors.Pt(4.5), KeepWithNext = p.Text.TrimEnd().EndsWith(':') });
                         break;
 
                     case SheetCode code:
@@ -504,14 +510,14 @@ namespace SMADX.Services.Sheets
                             foreach (var line in code.Lines)
                             {
                                 var comment = line.TrimStart().StartsWith('#');
-                                panel.AddParagraph(q => q.AddRuns([PdfTextRun.Normal(line.Length == 0 ? SheetColors.Nbsp : line.Replace("  ", SheetColors.Nbsp + SheetColors.Nbsp),
+                                panel.Paragraph(q => q.AddRuns([PdfTextRun.Create(line.Length == 0 ? SheetColors.Nbsp : line.Replace("  ", SheetColors.Nbsp + SheetColors.Nbsp),
                                         comment ? SheetColors.Muted : SheetColors.Ink, SheetColors.Pt(8.1), null, PdfStandardFont.Courier)]),
-                                    style: new PdfParagraphStyle { SpacingAfter = SheetColors.Pt(0), LineHeight = 1.18 });
+                                    style: new PdfParagraphStyle { SpacingAfter = SheetColors.Pt(0), LineSpacing = OfficeLineSpacing.Multiple(1.18) });
                             }
                         }, new PdfPanelStyle
                         {
                             Background = SheetColors.CodeBack, LeftBorder = new PdfPanelBorder { Color = border, Width = SheetColors.Pt(2.5) },
-                            CornerRadius = SheetColors.Pt(2), PaddingX = SheetColors.Pt(10), PaddingY = SheetColors.Pt(5.5), SpacingAfter = SheetColors.Pt(6), KeepTogether = true
+                            CornerRadius = SheetColors.Pt(2), Padding = SheetColors.Insets(10, 5.5), SpacingAfter = SheetColors.Pt(6), KeepTogether = true
                         });
                         break;
                     }
@@ -524,7 +530,7 @@ namespace SMADX.Services.Sheets
                         c.Panel(panel => List(panel, list, palette, SheetColors.Amber, inline), new PdfPanelStyle
                         {
                             Background = SheetColors.AmberTint, LeftBorder = new PdfPanelBorder { Color = SheetColors.Amber, Width = SheetColors.Pt(3) },
-                            CornerRadius = SheetColors.Pt(3), PaddingX = SheetColors.Pt(10), PaddingY = SheetColors.Pt(6), SpacingAfter = SheetColors.Pt(6)
+                            CornerRadius = SheetColors.Pt(3), Padding = SheetColors.Insets(10, 6), SpacingAfter = SheetColors.Pt(6)
                         });
                         break;
 
@@ -563,22 +569,22 @@ namespace SMADX.Services.Sheets
                     r.Gap(SheetColors.Pt(0));
                     var margin = Math.Floor((ContentWidth - w - 2) / 2) - 1;
                     if (margin > 1) r.FixedColumn(SheetColors.Pt(margin), _ => { });
-                    r.FixedColumn(SheetColors.Pt(w + 2), col => col.Panel(frame => frame.AddImage(bytes, SheetColors.Pt(w), SheetColors.Pt(h)),
-                        new PdfPanelStyle { BorderColor = SheetColors.Hex("#CBD5E1"), BorderWidth = SheetColors.Pt(0.8), PaddingX = SheetColors.Pt(0), PaddingY = SheetColors.Pt(0) }));
+                    r.FixedColumn(SheetColors.Pt(w + 2), col => col.Panel(frame => frame.Image(bytes, SheetColors.Pt(w), SheetColors.Pt(h)),
+                        new PdfPanelStyle { BorderColor = SheetColors.Hex("#CBD5E1"), BorderWidth = SheetColors.Pt(0.8), Padding = SheetColors.Insets(0, 0) }));
                     if (margin > 1) r.FixedColumn(SheetColors.Pt(margin), _ => { });
                 });
                 if (image.Caption.Length > 0)
-                    panel.AddParagraph(p => p.AddRuns(inline.Runs(image.Caption, SheetColors.Muted, 8, SheetColors.Muted, italic: true)),
-                        OfficeAlignment.Center, null, new PdfParagraphStyle { SpacingBefore = SheetColors.Pt(4), SpacingAfter = SheetColors.Pt(0), LineHeight = 1.2 });
-            }, new PdfPanelStyle { PaddingX = SheetColors.Pt(0), PaddingY = SheetColors.Pt(0), SpacingBefore = SheetColors.Pt(4), SpacingAfter = SheetColors.Pt(9), KeepTogether = true });
+                    panel.Paragraph(p => p.AddRuns(inline.Runs(image.Caption, SheetColors.Muted, 8, SheetColors.Muted, italic: true)),
+                        OfficeAlignment.Center, null, new PdfParagraphStyle { SpacingBefore = SheetColors.Pt(4), SpacingAfter = SheetColors.Pt(0), LineSpacing = OfficeLineSpacing.Multiple(1.2) });
+            }, new PdfPanelStyle { Padding = SheetColors.Insets(0, 0), SpacingBefore = SheetColors.Pt(4), SpacingAfter = SheetColors.Pt(9), KeepTogether = true });
         }
 
         private static void List(PdfContentBuilder c, SheetList list, SheetPalette palette, OfficeColor marker, SheetInline inline)
         {
-            var items = list.Items.Select(t => PdfListItem.Rich(inline.Runs(t, SheetColors.Ink, 9, palette.CodeInk))).ToList();
-            var style = new PdfListStyle { LeftIndent = SheetColors.Pt(4), ItemSpacing = SheetColors.Pt(2.5), LineHeight = 1.24, MarkerColor = marker, MarkerBold = list.Ordered, SpacingAfter = SheetColors.Pt(6) };
-            if (list.Ordered) c.AddNumberedList(items, OfficeAlignment.Left, null, list.Start, style);
-            else c.AddList(items, OfficeAlignment.Left, null, style);
+            var items = list.Items.Select(t => new PdfListItem(inline.Runs(t, SheetColors.Ink, 9, palette.CodeInk))).ToList();
+            var style = new PdfListStyle { IndentStart = SheetColors.Pt(4), ItemSpacing = SheetColors.Pt(2.5), LineSpacing = OfficeLineSpacing.Multiple(1.24), MarkerColor = marker, MarkerBold = list.Ordered, SpacingAfter = SheetColors.Pt(6) };
+            if (list.Ordered) c.NumberedList(items, OfficeAlignment.Left, null, list.Start, style);
+            else c.List(items, OfficeAlignment.Left, null, style);
         }
 
         /// <summary>
@@ -626,17 +632,20 @@ namespace SMADX.Services.Sheets
             var rows = new List<PdfTableCell[]>
             {
                 Enumerable.Range(0, columns).Select(i =>
-                    PdfTableCell.RichTextCell([PdfTextRun.Bolded(i < table.Rows[0].Length ? SheetInline.Plain(table.Rows[0][i]) : "", SheetColors.White, SheetColors.Pt(8.5))])).ToArray()
+                    PdfTableCell.RichTextCell([PdfTextRun.Create(i < table.Rows[0].Length ? SheetInline.Plain(table.Rows[0][i]) : "", SheetColors.White, SheetColors.Pt(8.5)).Bold()])).ToArray()
             };
             foreach (var row in table.Rows.Skip(1))
                 rows.Add(Enumerable.Range(0, columns).Select(i =>
-                    PdfTableCell.RichTextCell(i < row.Length && row[i].Length > 0 ? inline.Runs(row[i], SheetColors.Ink, size, palette.CodeInk) : [PdfTextRun.Normal(SheetColors.Nbsp)])).ToArray());
-            c.AddTable(rows, OfficeAlignment.Left, new PdfTableStyle
+                    PdfTableCell.RichTextCell(i < row.Length && row[i].Length > 0 ? inline.Runs(row[i], SheetColors.Ink, size, palette.CodeInk) : [PdfTextRun.Create(SheetColors.Nbsp)])).ToArray());
+            c.Table(rows, new PdfTableOptions
             {
-                HeaderRowCount = 1, RepeatHeaderRowCount = 1, HeaderFill = palette.Dark, HeaderTextColor = SheetColors.White, HeaderBold = true, HeaderFontSize = SheetColors.Pt(8.5),
-                RowStripeFill = SheetColors.Soft, BorderColor = SheetColors.Rule, BorderWidth = SheetColors.Pt(0.6), RowSeparatorColor = SheetColors.Rule, RowSeparatorWidth = SheetColors.Pt(0.6),
-                ColumnWidths = widths, CellPaddingX = SheetColors.Pt(7), CellPaddingY = SheetColors.Pt(2.8), FontSize = SheetColors.Pt(size), LineHeight = 1.18,
-                SpacingBefore = SheetColors.Pt(2), SpacingAfter = SheetColors.Pt(7), RightAlignNumeric = false
+                Style = new PdfTableStyle
+                {
+                    HeaderRowCount = 1, RepeatHeaderRowCount = 1, HeaderFill = palette.Dark, HeaderTextColor = SheetColors.White, HeaderBold = true, HeaderFontSize = SheetColors.Pt(8.5),
+                    BandedRowFill = SheetColors.Soft, BorderColor = SheetColors.Rule, BorderWidth = SheetColors.Pt(0.6), RowSeparatorColor = SheetColors.Rule, RowSeparatorWidth = SheetColors.Pt(0.6),
+                    ColumnWidths = widths, CellPaddingLeft = SheetColors.Pt(7), CellPaddingRight = SheetColors.Pt(7), CellPaddingTop = SheetColors.Pt(2.8), CellPaddingBottom = SheetColors.Pt(2.8), FontSize = SheetColors.Pt(size), LineHeight = 1.18,
+                    SpacingBefore = SheetColors.Pt(2), SpacingAfter = SheetColors.Pt(7), RightAlignNumeric = false
+                }
             });
         }
     }
@@ -661,7 +670,7 @@ namespace SMADX.Services.Sheets
                 for (var i = 0; i < parts.Length; i++)
                 {
                     if (i > 0) lines.Add(PdfTextRun.LineBreak());
-                    lines.AddRange(parts[i].Length > 0 ? Runs(parts[i], color, size, codeInk, bold, italic) : [PdfTextRun.Normal(SheetColors.Nbsp, color, SheetColors.Pt(size))]);
+                    lines.AddRange(parts[i].Length > 0 ? Runs(parts[i], color, size, codeInk, bold, italic) : [PdfTextRun.Create(SheetColors.Nbsp, color, SheetColors.Pt(size))]);
                 }
                 return lines;
             }
@@ -675,8 +684,8 @@ namespace SMADX.Services.Sheets
                 else if (m.Groups["c"].Success)
                 {
                     var code = Edges(m.Groups["c"].Value);
-                    runs.Add(bold ? PdfTextRun.Bolded(code, codeInk, SheetColors.Pt(size - 0.5), null, PdfStandardFont.Courier)
-                                  : PdfTextRun.Normal(code, codeInk, SheetColors.Pt(size - 0.5), null, PdfStandardFont.Courier));
+                    runs.Add(bold ? PdfTextRun.Create(code, codeInk, SheetColors.Pt(size - 0.5), null, PdfStandardFont.Courier).Bold()
+                                  : PdfTextRun.Create(code, codeInk, SheetColors.Pt(size - 0.5), null, PdfStandardFont.Courier));
                 }
                 else runs.Add(PdfTextRun.Link(Edges(m.Groups["lt"].Value), m.Groups["lu"].Value, SheetColors.Blue, false, fontSize: SheetColors.Pt(size)));
                 last = m.Index + m.Length;
@@ -688,7 +697,7 @@ namespace SMADX.Services.Sheets
         private PdfTextRun Plain(string text, OfficeColor color, double size, bool bold, bool italic)
         {
             text = Edges(french ? French(text) : text);
-            return bold ? PdfTextRun.Bolded(text, color, SheetColors.Pt(size)) : italic ? PdfTextRun.Italicized(text, color, SheetColors.Pt(size)) : PdfTextRun.Normal(text, color, SheetColors.Pt(size));
+            return bold ? PdfTextRun.Create(text, color, SheetColors.Pt(size)).Bold() : italic ? PdfTextRun.Create(text, color, SheetColors.Pt(size)).Italic() : PdfTextRun.Create(text, color, SheetColors.Pt(size));
         }
 
         /// <summary>Les espaces de la typographie française : insécables avant : ; ? !, et à l'intérieur des guillemets.</summary>
