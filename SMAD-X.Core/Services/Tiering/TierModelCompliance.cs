@@ -64,7 +64,7 @@ namespace SMADX.Services.Tiering
                              ("LocalAdmins", gpo.LocalAdmins, policy.GpoLocalAdmins)
                          })
                 {
-                    var missing = (expected ?? []).Where(p => !(actual ?? []).Contains(p, StringComparer.OrdinalIgnoreCase)).ToList();
+                    var missing = (expected ?? []).Select(c.BuiltIn.Local).Where(p => !(actual ?? []).Contains(p, StringComparer.OrdinalIgnoreCase)).ToList();
                     if (missing.Count > 0)
                         yield return Absent(policy, "GroupPolicySetting", $"{gpo.Name}, {Loc[$"Gpo.{setting}"]} : {string.Join(", ", missing)}");
                 }
@@ -78,8 +78,8 @@ namespace SMADX.Services.Tiering
             foreach (var d in model.Delegations)
             {
                 var target = TierModelService.Ou(domain, d.Target);
-                if (target == null || !principals.Contains(d.Trustee)) continue; // déjà signalé : l'OU ou le mandataire manque
-                if (!target.Delegations.Any(x => !x.IsInherited && string.Equals(x.TrusteeName, d.Trustee, StringComparison.OrdinalIgnoreCase)
+                if (target == null || !principals.Contains(c.BuiltIn.Local(d.Trustee))) continue; // déjà signalé : l'OU ou le mandataire manque
+                if (!target.Delegations.Any(x => !x.IsInherited && string.Equals(x.TrusteeName, c.BuiltIn.Local(d.Trustee), StringComparison.OrdinalIgnoreCase)
                                                  && string.Equals(x.Right, d.Right, StringComparison.OrdinalIgnoreCase)))
                     yield return Absent(target, "Delegation", $"{d.Trustee} : {d.Right}");
             }
@@ -133,7 +133,7 @@ namespace SMADX.Services.Tiering
         internal static IEnumerable<ADObject> Movable(AuditContext c) =>
             c.Objects.Where(o => (o.IsAccount || o.Type == ADObjectType.Group)
                                  && !AuditContext.IsDomainController(o)
-                                 && !DefaultPrincipals.Value.Contains(o.Name));
+                                 && !DefaultPrincipals.Value.Contains(c.BuiltIn.Of(o)));
 
         /// <summary>OU du modèle qui contient directement l'objet, ou null s'il est ailleurs.</summary>
         internal static TierModelOu? ModelOu(ADObject o, Dictionary<string, TierModelOu> ous)

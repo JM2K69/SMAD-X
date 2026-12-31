@@ -4,7 +4,7 @@ A SMAG-X scenario is a mission on a prepared workstation: a repository already s
 
 ## The path
 
-**Scenarios…** opens the path: fifteen scenarios that come with SMAG-X, of increasing difficulty. The first twelve are played **alone**, the last three **by two**. Each one starts from a real case: a page published with a typo, a password file committed by mistake, a promotion released too early, a branch to update before merging it.
+**Scenarios…** opens the path: fifteen scenarios that come with SMAG-X, of increasing difficulty, then the eight steps of the [GitHub Foundations certification](#preparing-for-the-github-foundations-certification). The first twelve are played **alone**, the last three **by two**. Each one starts from a real case: a page published with a typo, a password file committed by mistake, a promotion released too early, a branch to update before merging it.
 
 | | Scenario | What you learn |
 |---|---|---|
@@ -28,6 +28,29 @@ A SMAG-X scenario is a mission on a prepared workstation: a repository already s
 
 Each scenario gives its level, its indicative duration and its statement. **Start** prepares fresh workstations, under your identity (or Alice's and Bob's for a pair scenario): your current workstations and the forge start over.
 
+## Preparing for the GitHub Foundations certification
+
+Below the path, the **GitHub Foundations certification** section prepares for the exam of the same name (GH-900): seven steps, each with a mission to do on `github.example` then six questions, and a mock exam of forty questions.
+
+| | Step | The mission | The questions |
+|---|---|---|---|
+| 1 | Git and GitHub | creating a repository, connecting it to GitHub, publishing a branch | Git, GitHub, accounts, plans |
+| 2 | GitHub Flow | a branch, a pull request, its merge, a forgotten branch to delete | GitHub Flow, the ways to merge |
+| 3 | A well-kept repository | README, license, contributing guide, CODEOWNERS | a repository's files, templates, tabs |
+| 4 | Collaborating | an issue, the pull request that closes it, reviewing a colleague's | issues, discussions, reviews, notifications |
+| 5 | Projects and community | sorting issues: label, milestone, assignee, duplicate | GitHub Projects, open source, InnerSource |
+| 6 | Automating | a GitHub Actions workflow and a development container, to write and publish | Actions, Codespaces, Copilot |
+| 7 | Security and administration | protecting `main`, seeing a push refused, going through a pull request | roles, two-factor authentication, Dependabot |
+| 8 | Mock exam | none: forty questions in one hundred minutes | the seven domains of the programme, by weight |
+
+![The mock exam, at the end of the certification path](../assets/screens/smagx-certification.png)
+
+- The mock exam can only be checked **once**. It then gives the result per domain: that is what tells you what to review. GitHub sets the pass mark at 700 out of 1000 without saying how many right answers that takes; aim for 80%, with no domain below half.
+- Actions, Codespaces, Copilot, discussions and GitHub Projects boards are not simulated: SMAG-X checks the files you write, and the questions cover the rest.
+
+!!! note "Questions written for SMAG-X"
+    This path is neither published nor endorsed by GitHub or Microsoft, and its questions are not those of the exam. The programme changes: before you register, read the [official GH-900 study guide](https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/gh-900).
+
 ## The scenario panel
 
 During a scenario, the left panel recalls the mission, the role played on the workstation shown, the time spent and the objectives.
@@ -43,6 +66,20 @@ During a scenario, the left panel recalls the mission, the role played on the wo
 - **Restart** replays the setup; **Leave the scenario** goes back to free work.
 
 When every objective is reached, the panel congratulates the learner.
+
+### The questions
+
+A scenario may also ask **questions** (choice, true or false, matching, written answer), below the objectives, with their own points. They have their own button, **Check my answers**.
+
+![Questions once checked](../assets/screens/smagx-questions.png)
+
+*Screenshot: a demonstration scenario, made for the documentation; its only check has just been used.*
+
+- This button works a limited number of times: **twice** by default, once for the mock exam, or the number the trainer chose. SMAG-X says how many are left and asks you to confirm.
+- After the **last check, the answers are locked**. The count is kept in the copy: neither **Restart** nor resuming gives a check back.
+- A question's **explanation** appears when the answer is right, or when the answers are locked.
+- When the questions have a domain, the **result per domain** shows after the check.
+- With a subject handed out by the trainer, and in an exam, the answer key is not in the file: the answers are saved in the copy and graded in Studio.
 
 ## By two
 
@@ -87,7 +124,7 @@ A subject marked as an exam by the trainer is played in **exam mode**:
 
 ![Save my copy](../assets/screens/smagx-copie.png)
 
-The copy holds the scenario received, the work of this SMAG-X's workstations (their repositories, files and keys) and the state of the forge, the hints viewed and the time spent. It is **sealed**: a copy edited after it was saved shows at grading. Hand the file as it is to the trainer, who grades it in Studio.
+The copy holds the scenario received, the work of this SMAG-X's workstations (their repositories, files and keys) and the state of the forge (repositories, issues, pull requests, protected branches), the answers to the questions and the number of checks, the hints viewed and the time spent. It is **sealed**: a copy edited after it was saved shows at grading. Hand the file as it is to the trainer, who grades it in Studio.
 
 You can save your copy at any time, and again later, on the same file: hand in only the last one. Two copies of the same work session are flagged at grading as copies of each other. Each workstation of the scenario also has its machine ID (`/etc/machine-id`), derived from the session: workstations taken from a classmate's copy are spotted at grading, even under another name. In a lab too, the button is there, for work to hand in.
 

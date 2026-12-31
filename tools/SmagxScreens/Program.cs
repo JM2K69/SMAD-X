@@ -243,11 +243,13 @@ static void Session(string outDir)
     collaborate.Close();
 
     // Les scénarios : le parcours (un scénario à deux choisi), un scénario seul en cours, un scénario à deux en cours
-    var picker = new ScenarioPickerWindow { DataContext = new ScenarioPickerViewModel(SmagxBuiltInLabs.All(), false) };
+    var picker = new ScenarioPickerWindow { DataContext = new ScenarioPickerViewModel(SmagxBuiltInLabs.Everything(), false) };
     picker.Show();
     Pump();
     picker.Select(pair: true, 0);
     Capture(picker, Path.Combine(outDir, "smagx-parcours.png"));
+    picker.SelectCertification(7);
+    Capture(picker, Path.Combine(outDir, "smagx-certification.png"));
     picker.Close();
 
     window.Width = 1920;
@@ -265,12 +267,39 @@ static void Session(string outDir)
     Type("ls");
     Capture(window, Path.Combine(outDir, "smagx-scenario-deux.png"));
 
+    // Le travail en commun sur la forge : les onglets du projet, puis les questions vérifiées, avec le résultat par domaine
+    Wait(vm.StartScenarioAsync(SmagxDocDemo.Forge(), ScenarioMode.Here));
+    Station();
+    var shared = new ForgeProjectViewModel(() => vm.ActiveForges.FirstOrDefault(f => f.Host == "github.example"), "github.example",
+        SMAGX.Forge.ForgeKind.GitHub, "classe/carnet", () => new ForgeActor(vm.Current.Login, vm.Current.FullName, vm.Current.Identity.Email, [vm.Current.Login]));
+    Wait(shared.RefreshAsync());
+    var sharedWindow = new ForgeProjectWindow { DataContext = shared, Width = 1180, Height = 900 };
+    sharedWindow.Show();
+    Pump();
+    shared.SelectedTab = 1;
+    shared.SelectedIssue = shared.Issues.First();
+    Capture(sharedWindow, Path.Combine(outDir, "smagx-issues.png"));
+    shared.SelectedTab = 2;
+    shared.SelectedRequest = shared.Requests.First();
+    Capture(sharedWindow, Path.Combine(outDir, "smagx-pull-request.png"));
+    shared.SelectedTab = 3;
+    Pump();
+    if (sharedWindow.GetVisualDescendants().OfType<TabControl>().First().SelectedContent is not Control { IsArrangeValid: true })
+        throw new Exception("La page Réglages du projet n'est pas affichée");
+    Capture(sharedWindow, Path.Combine(outDir, "smagx-reglages.png"));
+    sharedWindow.Close();
+    foreach (var (question, choice) in vm.Scenario!.Questions.Zip([1, 0, 1])) question.Choices[choice].IsSelected = true;
+    vm.Scenario.CheckQuestions();
+    Pump();
+    foreach (var scroll in window.GetVisualDescendants().OfType<ScrollViewer>().Where(s => s.Extent.Height > s.Viewport.Height + 40).Take(1)) scroll.ScrollToEnd();
+    Capture(window, Path.Combine(outDir, "smagx-questions.png"));
+
     // Un examen : le sujet distribué par le formateur (sans les vérifications), ouvert depuis son fichier
     var trainer = SmagxDocDemo.Solo();
     trainer.Id += SmagxText.Instance.T("-examen", "-exam");
     trainer.Exam = true;
     var subject = SmagxLabService.Parse(SmagxLabService.SerializeSubject(trainer));
-    var files = new ScenarioPickerViewModel(SmagxBuiltInLabs.All(), false);
+    var files = new ScenarioPickerViewModel(SmagxBuiltInLabs.Everything(), false);
     var card = files.AddFile(subject);
     var filePicker = new ScenarioPickerWindow { DataContext = files };
     filePicker.Show();

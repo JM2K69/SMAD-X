@@ -13,7 +13,7 @@ public sealed class UnsavedWorkTests : IDisposable
 
     public void Dispose() => Directory.Delete(_folder, true);
 
-    private sealed class Dialogs : IDialogs
+    internal sealed class Dialogs : IDialogs
     {
         public UnsavedChoice Unsaved { get; set; } = UnsavedChoice.Cancel;
         public bool Confirm { get; set; } = true;
@@ -25,7 +25,8 @@ public sealed class UnsavedWorkTests : IDisposable
         public Task<ScenarioChoice?> ChooseScenarioAsync(bool joined) => Task.FromResult<ScenarioChoice?>(null);
         public Task<(string Name, string? Id)?> AskStudentAsync(string name) => Task.FromResult<(string, string?)?>(null);
         public Task<string?> SaveCopyFileAsync(string suggestedName) => Task.FromResult<string?>(null);
-        public Task ShowProjectAsync(ForgeProjectViewModel project) => Task.CompletedTask;
+        public Func<ForgeProjectViewModel, Task>? InProject { get; set; }
+        public Task ShowProjectAsync(ForgeProjectViewModel project) => InProject?.Invoke(project) ?? Task.CompletedTask;
         public Task<UnsavedChoice> AskUnsavedAsync(string message) { Asked.Add(message); return Task.FromResult(Unsaved); }
         public Task<bool> ConfirmAsync(string title, string message, string yes, string no) { Asked.Add(message); return Task.FromResult(Confirm); }
         public Task ShowMessageAsync(string title, string message) { Asked.Add(message); return Task.CompletedTask; }

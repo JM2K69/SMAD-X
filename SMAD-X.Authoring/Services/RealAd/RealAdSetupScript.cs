@@ -19,29 +19,12 @@ namespace SMADX.Services.RealAd
     public static class RealAdSetupScript
     {
         /// <summary>Objets du domaine neuf désignés par un SID bien connu : RID du domaine (« D-512 ») ou SID complet.</summary>
-        public static readonly IReadOnlyDictionary<string, string> WellKnownSids = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-        {
-            ["Administrator"] = "D-500", ["Guest"] = "D-501", ["krbtgt"] = "D-502",
-            ["Enterprise Read-only Domain Controllers"] = "D-498",
-            ["Domain Admins"] = "D-512", ["Domain Users"] = "D-513", ["Domain Guests"] = "D-514", ["Domain Computers"] = "D-515",
-            ["Domain Controllers"] = "D-516", ["Cert Publishers"] = "D-517", ["Schema Admins"] = "D-518", ["Enterprise Admins"] = "D-519",
-            ["Group Policy Creator Owners"] = "D-520", ["Read-only Domain Controllers"] = "D-521", ["Cloneable Domain Controllers"] = "D-522",
-            ["Protected Users"] = "D-525", ["Key Admins"] = "D-526", ["Enterprise Key Admins"] = "D-527",
-            ["RAS and IAS Servers"] = "D-553", ["Allowed RODC Password Replication Group"] = "D-571", ["Denied RODC Password Replication Group"] = "D-572",
-            ["Administrators"] = "S-1-5-32-544", ["Users"] = "S-1-5-32-545", ["Guests"] = "S-1-5-32-546", ["Account Operators"] = "S-1-5-32-548",
-            ["Server Operators"] = "S-1-5-32-549", ["Print Operators"] = "S-1-5-32-550", ["Backup Operators"] = "S-1-5-32-551", ["Replicator"] = "S-1-5-32-552",
-            ["Pre-Windows 2000 Compatible Access"] = "S-1-5-32-554", ["Remote Desktop Users"] = "S-1-5-32-555",
-            ["Network Configuration Operators"] = "S-1-5-32-556", ["Incoming Forest Trust Builders"] = "S-1-5-32-557",
-            ["Performance Monitor Users"] = "S-1-5-32-558", ["Performance Log Users"] = "S-1-5-32-559",
-            ["Windows Authorization Access Group"] = "S-1-5-32-560", ["Terminal Server License Servers"] = "S-1-5-32-561",
-            ["Distributed COM Users"] = "S-1-5-32-562", ["IIS_IUSRS"] = "S-1-5-32-568", ["Cryptographic Operators"] = "S-1-5-32-569",
-            ["Event Log Readers"] = "S-1-5-32-573", ["Certificate Service DCOM Access"] = "S-1-5-32-574", ["RDS Remote Access Servers"] = "S-1-5-32-575",
-            ["RDS Endpoint Servers"] = "S-1-5-32-576", ["RDS Management Servers"] = "S-1-5-32-577", ["Hyper-V Administrators"] = "S-1-5-32-578",
-            ["Access Control Assistance Operators"] = "S-1-5-32-579", ["Remote Management Users"] = "S-1-5-32-580",
-            ["Storage Replica Administrators"] = "S-1-5-32-582",
-            ["Everyone"] = "S-1-1-0", ["Authenticated Users"] = "S-1-5-11", ["SELF"] = "S-1-5-10", ["Principal Self"] = "S-1-5-10",
-            ["CREATOR OWNER"] = "S-1-3-0", ["SYSTEM"] = "S-1-5-18", ["ENTERPRISE DOMAIN CONTROLLERS"] = "S-1-5-9", ["Enterprise Domain Controllers"] = "S-1-5-9"
-        };
+        public static readonly IReadOnlyDictionary<string, string> WellKnownSids =
+            BuiltInPrincipals.ShortSids.Concat(new[]
+            {
+                ("Everyone", "S-1-1-0"), ("Authenticated Users", "S-1-5-11"), ("SELF", "S-1-5-10"), ("Principal Self", "S-1-5-10"),
+                ("CREATOR OWNER", "S-1-3-0"), ("SYSTEM", "S-1-5-18"), ("Enterprise Domain Controllers", "S-1-5-9")
+            }).ToDictionary(e => e.Item1, e => e.Item2, StringComparer.OrdinalIgnoreCase);
 
         /// <summary>Mandataires qui ont déjà la main sur toute GPO neuve : le script ne leur ajoute rien.</summary>
         private static readonly HashSet<string> DefaultGpoTrustees = new(StringComparer.OrdinalIgnoreCase)

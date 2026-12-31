@@ -19,7 +19,7 @@ public partial class MainWindowViewModel
     /// <summary>Projets créés, branches poussées et clés ajoutées sur les forges de ce SMAG-X, depuis son lancement.</summary>
     private int _forgeChanges;
 
-    /// <summary>Les postes (fichiers, dépôts, configuration) et les forges. Changer de dossier ou lire un état n'y change rien.</summary>
+    /// <summary>Les postes (fichiers, dépôts, configuration), les forges et les réponses aux questions. Changer de dossier ou lire un état n'y change rien.</summary>
     private string WorkState()
     {
         var state = new StringBuilder().Append(_forgeChanges);
@@ -29,6 +29,9 @@ public partial class MainWindowViewModel
             snapshot.Cwd = "";
             state.Append('\n').Append(JsonSerializer.Serialize(snapshot));
         }
+        // Les réponses aux questions sont du travail aussi, comme leurs vérifications
+        if (Scenario is { HasQuestions: true } scenario)
+            state.Append('\n').Append(scenario.QuestionChecksUsed).Append(JsonSerializer.Serialize(scenario.Answers));
         return state.ToString();
     }
 

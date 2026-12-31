@@ -46,7 +46,7 @@ public class StudioSmagxTests
     public void ScenarioPicker_TurnsAScenarioIntoAnExam_WithItsOwnId()
     {
         var picker = new SmagxScenarioPickerViewModel();
-        Assert.Equal(SmagxBuiltInLabs.All().Count, picker.Scenarios.Count);
+        Assert.Equal(SmagxBuiltInLabs.Everything().Count, picker.Scenarios.Count);
         picker.Selected = picker.Scenarios.Single(s => s.Lab.Id == "publier");
         Assert.True(picker.IsPractice);
 
@@ -110,6 +110,70 @@ public class StudioSmagxTests
             Assert.Contains($"{trainer.MaxPoints} / {trainer.MaxPoints}, soit 20 / 20", report);
             Assert.Equal(trainer.Objectives.Count(o => !o.Guard), report.Split("| ✔ |").Length - 1);
             Directory.Delete(Path.GetDirectoryName(copy)!, recursive: true);
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    /// <summary>
+    /// Une étape du parcours de certification dans Studio : ses questions s'éditent (explication et domaine compris), ses
+    /// vérifications de la forge ont leurs champs, et le sujet part sans corrigé ni explication.
+    /// </summary>
+    [Fact]
+    public async Task Studio_EditsQuestionsAndForgeChecks_AndTheSubjectHasNoExplanation()
+    {
+        var folder = TempDir();
+        try
+        {
+            var picker = new SmagxScenarioPickerViewModel();
+            picker.Selected = picker.Scenarios.Single(s => s.Lab.Id == "certification-projets-et-communaute");
+            Assert.Equal("C5", picker.Selected.Step);
+            var studio = new StudioViewModel(new Dialogs { Folder = folder, Scenario = picker.Create() });
+            await studio.NewSmagxFromScenarioCommand.ExecuteAsync(null);
+            var smagx = studio.Smagx!;
+            Assert.Equal(6, smagx.Questions.Count);
+            var before = smagx.TotalPoints;
+
+            smagx.AddQuestionCommand.Execute(null);
+            var question = smagx.SelectedQuestion!;
+            Assert.Equal("q7", question.Id);
+            question.Title = "Où ferme-t-on un doublon ?";
+            question.Choices[0].Text = "Dans l'issue";
+            question.Choices[1].Text = "Dans le terminal";
+            question.Choices[0].Correct = true;
+            question.Explanation = "Un doublon se ferme après un renvoi vers l'autre issue.";
+            question.Topic = "Projets";
+            Assert.Equal(before + 1, smagx.TotalPoints);
+            smagx.QuestionChecks = 3;
+
+            var issue = smagx.Objectives.Single(o => o.Model.Id == "bug");
+            Assert.True(issue is { ShowState: true, ShowIssueFields: true, ShowProject: true, ShowHost: true, ShowText: true, ShowRepo: false, ShowApprovals: false });
+            Assert.Equal(3, issue.States.Count);
+            issue.StateChoice = issue.States[1];
+            Assert.Equal(SmagxForgeState.Open, issue.Model.Check.State);
+            smagx.AddObjectiveCommand.Execute(null);
+            var protection = smagx.SelectedObjective!;
+            protection.Title = "main est protégée";
+            protection.TypeChoice = smagx.CheckTypes.Single(c => c.Value == SmagxCheckType.ForgeProtected);
+            Assert.True(protection is { ShowApprovals: true, ShowBranch: true, ShowRole: false, ShowState: false });
+            (protection.Project, protection.Host, protection.Branch, protection.Approvals) = ("classe/festival", "github.example", "main", 2);
+            Assert.All(smagx.CheckTypes, c => Assert.DoesNotContain("Smagx.Check", c.ToString()));
+
+            smagx.Save(smagx.FilePath!);
+            await smagx.ExportSubjectAsync();
+            var saved = SmagxLabService.Parse(File.ReadAllText(smagx.FilePath!));
+            Assert.Equal(2, saved.Objectives[^1].Check.Count);
+            Assert.Equal(3, saved.QuestionChecks);
+            Assert.Equal("Projets", saved.Questions[^1].Topic!.Resolve("fr-FR"));
+            Assert.Contains("renvoi vers l'autre issue", saved.Questions[^1].Explanation!.Resolve("fr-FR"));
+            smagx.IsExam = true;
+            await smagx.ExportSubjectAsync();
+            var subject = SmagxLabService.Parse(File.ReadAllText(smagx.Project!.SubjectPath(smagx.FilePath!)));
+            Assert.All(subject.Questions, q => Assert.True(q.Explanation is null && !q.HasAnswerKey));
+            smagx.Validate();
+            Assert.DoesNotContain(smagx.Issues, i => i.Issue.Level == LabIssueLevel.Error);
         }
         finally
         {

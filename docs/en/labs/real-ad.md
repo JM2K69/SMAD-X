@@ -19,6 +19,11 @@ The built-in labs share the same base (the `Personnel` OUs, the `GG-*` groups, t
 - two opposite settings (the domain's minimum password length, two owners for one object): the first lab wins;
 - two names that differ only by case in one lab (`GG-Support` and `GG-support` for instance): a real AD accepts only one, and SMAD-X treats them as one too. One group is created, with the rights and members of both.
 
+A lab made from the export of a **French AD** ("Admins du domaine") is prepared like any other. The setup script and the grading name the built-in accounts and groups in English and find them by their SID: they work on a domain controller installed in French as in English, and never create a second "Admins du domaine". The worksheet and the subject keep the names of the lab; the domain as a SMAD-X file has the English names. The notice reports two cases:
+
+- a built-in account that the original directory had renamed (`adm-backup` for Administrator) keeps, in the real domain, the name Windows gives it;
+- an ordinary account named after a built-in one that was renamed (a decoy called "Administrator") is created as `Administrator-2`.
+
 ## Prepare the files
 
 In Studio, **File > Prepare a real AD domain...** lists the open lab (ticked) and the built-in labs in the interface language. Tick the ones to merge: the bottom of the window gives their number and points. **Write the files...** asks for a folder: Studio creates `<lab>-real-ad` there for one lab, `exam-real-ad-<date>` for several (with `-2`, `-3`… when that folder already exists: nothing is overwritten), and opens it. The files are written in the interface language.

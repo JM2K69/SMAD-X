@@ -164,8 +164,13 @@ foreach (var (culture, lang) in new[] { ("fr-FR", "fr"), ("en-US", "en") })
     Capture(main, Out("studio-smagx-objectives"));
     smagx.AddSubmissions(SmagxClassSubmissions(SmagxLabService.Parse(SmagxLabService.SerializeSubject(smagx.Lab))));
     smagx.SelectedSubmission = smagx.Submissions.First();
-    Tab(main, 5);
+    Tab(main, 6);
     Capture(main, Out("studio-smagx-submissions"));
+
+    // Les questions d'un scénario, avec leur explication et leur domaine
+    vm.LoadSmagx(SmagxDocDemo.Forge(), null);
+    Tab(main, 4);
+    Capture(main, Out("studio-smagx-questions"));
     main.Close();
 
     // La fenêtre « Nouvel exercice ou examen SMAG-X » : le parcours de SMAG-X, pris en examen

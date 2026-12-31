@@ -10,13 +10,29 @@ namespace SMAGX.Labs;
 /// <summary>Un objectif vérifié : atteint, manqué, ou null (son poste est sur l'autre SMAG-X, ou la forge ne répond pas).</summary>
 public sealed record SmagxObjectiveResult(SmagxObjective Objective, bool? Passed, string Feedback);
 
+/// <summary>Le bilan d'un domaine : ses points obtenus, ses points possibles et ses questions réussies.</summary>
+public sealed record TopicScore(string Topic, double Points, int MaxPoints, int Passed, int Count)
+{
+    public double Percent => MaxPoints > 0 ? 100 * Points / MaxPoints : 0;
+
+    public static IReadOnlyList<TopicScore> Of(IEnumerable<LabQuestionResult> questions, string culture) => questions
+        .Where(q => q.Question.Topic is not null).GroupBy(q => q.Question.Topic!.Resolve(culture))
+        .Select(g => new TopicScore(g.Key, g.Sum(q => q.EarnedPoints), g.Sum(q => q.Question.Points), g.Count(q => q.Passed), g.Count())).ToList();
+}
+
 public sealed record SmagxLabResult(IReadOnlyList<SmagxObjectiveResult> Objectives, IReadOnlyList<LabQuestionResult> Questions, int MaxPoints)
 {
     /// <summary>Les points : objectifs notés atteints, puis questions (avec les points donnés à la main, s'il y en a).</summary>
     public double Score => Objectives.Where(o => !o.Objective.Guard && o.Passed == true).Sum(o => o.Objective.Points) + Questions.Sum(q => q.EarnedPoints);
 
-    /// <summary>Tous les objectifs notés sont atteints (ceux vérifiés sur l'autre SMAG-X ne comptent pas ici).</summary>
+    /// <summary>
+    /// Tous les objectifs notés sont atteints (ceux vérifiés sur l'autre SMAG-X ne comptent pas ici) ; vrai aussi sans
+    /// objectif (un examen blanc n'a que des questions, comptées à part).
+    /// </summary>
     public bool Completed => Objectives.Where(o => !o.Objective.Guard && o.Passed is not null).All(o => o.Passed == true);
+
+    /// <summary>Les points par domaine, dans l'ordre des questions ; vide quand aucune question n'a de domaine.</summary>
+    public IReadOnlyList<TopicScore> Topics(string culture) => TopicScore.Of(Questions, culture);
 }
 
 /// <summary>
@@ -76,6 +92,15 @@ public static class SmagxLabGrader
             var key = (host ?? "gitlab.example") + ":" + project;
             if (!_projects.TryGetValue(key, out var repo)) _projects[key] = repo = Forge(host)?.Open(project);
             return repo;
+        }
+
+        private readonly Dictionary<string, ForgeCollaboration?> _work = [];
+
+        public ForgeCollaboration? Work(string? host, string project)
+        {
+            var key = (host ?? "gitlab.example") + ":" + project;
+            if (!_work.TryGetValue(key, out var work)) _work[key] = work = Forge(host)?.Collaboration(project);
+            return work;
         }
     }
 
@@ -213,7 +238,9 @@ public static class SmagxLabGrader
             {
                 var project = c.Project(check.Host, check.Project ?? "");
                 if (project is null) return (false, c.T($"Pas de projet {check.Project} sur la forge.", $"No project {check.Project} on the forge."));
-                return (project.Refs.ContainsKey("refs/heads/" + branchName), c.T($"Pas de branche {branchName} sur la forge.", $"No branch {branchName} on the forge."));
+                return (project.Refs.ContainsKey("refs/heads/" + branchName), check.Not
+                    ? c.T($"La branche {branchName} existe encore sur la forge.", $"Branch {branchName} still exists on the forge.")
+                    : c.T($"Pas de branche {branchName} sur la forge.", $"No branch {branchName} on the forge."));
             }
             case SmagxCheckType.ForgeFile:
             {
@@ -233,7 +260,8 @@ public static class SmagxLabGrader
             {
                 var project = c.Project(check.Host, check.Project ?? "");
                 return (project is not null && Tip(project) is { } tip && HasMerge(project, tip),
-                    c.T($"Pas de commit de fusion dans {Where()} sur la forge.", $"No merge commit in {Where()} on the forge."));
+                    check.Not ? c.T($"L'historique de {Where()}, sur la forge, contient un commit de fusion.", $"The history of {Where()}, on the forge, holds a merge commit.")
+                        : c.T($"Pas de commit de fusion dans {Where()} sur la forge.", $"No merge commit in {Where()} on the forge."));
             }
             case SmagxCheckType.Synced:
             {
@@ -271,8 +299,88 @@ public static class SmagxLabGrader
                     ? c.T($"Le commit « {check.Text} » a été annulé par un revert dans {Where()}.", $"Commit \"{check.Text}\" was reverted in {Where()}.")
                     : c.T($"Aucun revert du commit « {check.Text} » dans {Where()}.", $"No revert of commit \"{check.Text}\" in {Where()}."));
             }
+            case SmagxCheckType.ForgeIssue or SmagxCheckType.ForgePullRequest or SmagxCheckType.ForgeReview or SmagxCheckType.ForgeProtected:
+                return c.Work(check.Host, check.Project ?? "") is { } work
+                    ? Collaboration(c, check, ws, work)
+                    : (false, c.T($"Pas de projet {check.Project} sur la forge.", $"No project {check.Project} on the forge."));
             default:
                 return (false, "");
+        }
+    }
+
+    // Issues, pull requests, relectures et branches protégées : l'état de la forge, et le premier critère qui manque
+    private static (bool Passed, string Why) Collaboration(Context c, SmagxCheck check, Workstation? ws, ForgeCollaboration work)
+    {
+        var request = check.Host == "github.example" ? "pull request" : "merge request";
+        bool Titled(string title) => check.Text is null || title.Contains(check.Text, StringComparison.OrdinalIgnoreCase);
+        switch (check.Type)
+        {
+            case SmagxCheckType.ForgeIssue:
+            {
+                var issues = work.Issues.Where(i => Titled(i.Title)).ToList();
+                if (issues.Count == 0) return (false, c.T($"Pas d'issue « {check.Text} » sur la forge.", $"No issue \"{check.Text}\" on the forge."));
+                if (check.State is SmagxForgeState.Open or SmagxForgeState.Closed)
+                {
+                    issues = issues.Where(i => i.Closed == (check.State == SmagxForgeState.Closed)).ToList();
+                    if (issues.Count == 0)
+                        return (false, check.State == SmagxForgeState.Closed ? c.T("L'issue est encore ouverte.", "The issue is still open.") : c.T("L'issue est fermée.", "The issue is closed."));
+                }
+                if (check.Branch is { } source)
+                {
+                    issues = issues.Where(i => i.ClosedBy is { } by && work.PullRequest(by)?.Source == source).ToList();
+                    if (issues.Count == 0)
+                        return (false, c.T($"L'issue n'a pas été fermée par la fusion de la {request} de {source} (« Closes #… »).", $"The issue was not closed by merging the {request} of {source} (\"Closes #…\")."));
+                }
+                if (check.Label is { } label && !(issues = issues.Where(i => i.Labels.Contains(label)).ToList()).Any())
+                    return (false, c.T($"L'issue n'a pas l'étiquette « {label} ».", $"The issue does not have the label \"{label}\"."));
+                if (check.Milestone is { } milestone && !(issues = issues.Where(i => i.Milestone == milestone).ToList()).Any())
+                    return (false, c.T($"L'issue n'est pas dans le jalon « {milestone} ».", $"The issue is not in the milestone \"{milestone}\"."));
+                var person = ws is null ? check.Assignee : Expand(check.Assignee, ws);
+                if (person is not null && !issues.Any(i => i.Assignees.Contains(person)))
+                    return (false, c.T($"L'issue n'est pas assignée à {person}.", $"The issue is not assigned to {person}."));
+                return (true, c.T("L'issue existe.", "The issue exists."));
+            }
+            case SmagxCheckType.ForgePullRequest:
+            {
+                var requests = work.PullRequests.Where(p => (check.Branch is null || p.Source == check.Branch) && Titled(p.Title) && (ws is null || p.Author == ws.User)).ToList();
+                if (requests.Count == 0)
+                    return (false, check.Branch is null ? c.T($"Pas de {request} sur la forge.", $"No {request} on the forge.") : c.T($"Pas de {request} pour la branche {check.Branch}.", $"No {request} for branch {check.Branch}."));
+                PullRequestState? state = check.State switch
+                {
+                    SmagxForgeState.Open => PullRequestState.Open, SmagxForgeState.Merged => PullRequestState.Merged, SmagxForgeState.Closed => PullRequestState.Closed, _ => null
+                };
+                return (state is null || requests.Any(p => p.State == state), state switch
+                {
+                    PullRequestState.Merged => c.T($"La {request} n'est pas encore fusionnée.", $"The {request} is not merged yet."),
+                    PullRequestState.Open => c.T($"La {request} n'est plus ouverte.", $"The {request} is no longer open."),
+                    PullRequestState.Closed => c.T($"La {request} n'est pas fermée.", $"The {request} is not closed."),
+                    _ => c.T($"La {request} existe.", $"The {request} exists.")
+                });
+            }
+            case SmagxCheckType.ForgeReview:
+            {
+                var reviews = work.PullRequests.Where(p => check.Branch is null || p.Source == check.Branch).SelectMany(p => p.Reviews)
+                    .Where(r => ws is null || r.Author == ws.User).ToList();
+                if (reviews.Count == 0) return (false, c.T($"La {request} de {check.Branch} n'a pas été relue.", $"The {request} of {check.Branch} has not been reviewed."));
+                ReviewVerdict? verdict = check.State switch
+                {
+                    SmagxForgeState.Approved => ReviewVerdict.Approve, SmagxForgeState.ChangesRequested => ReviewVerdict.RequestChanges, SmagxForgeState.Commented => ReviewVerdict.Comment, _ => null
+                };
+                return (verdict is null || reviews.Any(r => r.Verdict == verdict), verdict switch
+                {
+                    ReviewVerdict.Approve => c.T("La relecture n'approuve pas.", "The review does not approve."),
+                    ReviewVerdict.RequestChanges => c.T("La relecture ne demande pas de changement.", "The review does not request changes."),
+                    _ => c.T("Aucun commentaire de relecture.", "No review comment.")
+                });
+            }
+            default:
+            {
+                var branch = check.Branch ?? "main";
+                if (work.Protection(branch) is not { } protection)
+                    return (false, c.T($"La branche {branch} n'est pas protégée sur la forge.", $"Branch {branch} is not protected on the forge."));
+                return (protection.RequiredApprovals >= (check.Count ?? 0),
+                    c.T($"La protection de {branch} demande {protection.RequiredApprovals} approbation(s).", $"The protection of {branch} requires {protection.RequiredApprovals} approval(s)."));
+            }
         }
     }
 

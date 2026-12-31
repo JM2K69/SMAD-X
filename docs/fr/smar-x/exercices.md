@@ -59,7 +59,7 @@ Chaque objectif dit pourquoi : l'accès testé et son résultat, les accès en t
 
 ### Vérifier ses réponses aux questions
 
-Les **questions** de compréhension (choix, association, réponse écrite) ont leur propre bouton, **Vérifier mes réponses**, sous les questions. Chaque question est alors marquée juste, inexacte ou incomplète, sans que la bonne réponse soit donnée. Une réponse écrite que SMAR-X ne reconnaît pas est laissée au formateur.
+Les **questions** de compréhension (choix, association, réponse écrite) ont leur propre bouton, **Vérifier mes réponses**, sous les questions. Chaque question est alors marquée juste, inexacte ou incomplète, sans que la bonne réponse soit donnée. Si le formateur a écrit une **explication**, elle apparaît quand la réponse est juste, ou quand vos réponses sont figées. Une réponse écrite que SMAR-X ne reconnaît pas est laissée au formateur.
 
 Ce bouton ne sert qu'un nombre limité de fois : **deux** par défaut, ou le nombre choisi par le formateur. Sans limite, il n'y aurait qu'à essayer toutes les réponses. Avant chaque vérification, SMAR-X dit combien il en reste et demande de confirmer : refuser ne coûte rien. Après la **dernière vérification, vos réponses sont figées** : elles ne se modifient plus, et votre copie garde celles qui ont été vérifiées.
 

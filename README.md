@@ -20,7 +20,7 @@ The name of each simulator adds one letter to the **SMA** root: **D** for the di
 |---|---|---|
 | 🛡️ **SMAD-X** | The **Active Directory** simulator: a domain identical to a fresh Windows Server 2019, 2022 or 2025 installation, audited against ANSSI, NIST, CIS and MITRE ATT&CK, its attack paths, the tier model, and 26 graded labs | [SMAD-X](https://jm2k69.github.io/SMAD-X/en/smad-x/) |
 | 🔐 **SMAR-X** | The **file access rights** simulator, on Linux and Windows, on the server and through a share (SMB, Samba): who can do what, on what, and why, step by step | [SMAR-X](https://jm2k69.github.io/SMAD-X/en/smar-x/) |
-| 🌿 **SMAG-X** | The **Git** simulator: a terminal with the real commands, the commit graph, the three areas, GitLab and GitHub forges with SSH keys, fifteen scenarios alone or by two, on one or two computers | [SMAG-X](https://jm2k69.github.io/SMAD-X/en/smag-x/) |
+| 🌿 **SMAG-X** | The **Git** simulator: a terminal with the real commands, the commit graph, the three areas, GitLab and GitHub forges with SSH keys, issues and pull requests, fifteen scenarios alone or by two, on one or two computers, and a path towards the GitHub Foundations certification | [SMAG-X](https://jm2k69.github.io/SMAD-X/en/smag-x/) |
 | 🧑‍🏫 **SMAD-X Studio** | The **trainer's** tool, shared by the three simulators: creates the labs and exams, writes the subject and the trainer sheet, grades a whole class | [Studio](https://jm2k69.github.io/SMAD-X/en/labs/studio/) |
 
 > 📖 **Documentation**: [jm2k69.github.io/SMAD-X/en](https://jm2k69.github.io/SMAD-X/en/) (English) · [jm2k69.github.io/SMAD-X](https://jm2k69.github.io/SMAD-X/) (français)
@@ -167,9 +167,10 @@ Each program is **a single self-contained executable**, with the licenses: nothi
 
 - **Terminal** with the real commands (`init`, `add`, `commit`, `branch`, `switch`, `merge` and conflicts, `restore`, `reset`, `diff`, `show`, `tag`, `stash`, `revert`, `cherry-pick`, `rebase`, `reflog`, `remote`, `clone`, `fetch`, `pull`, `push`…, and `cp`, `mv` like GNU coreutils), the real Git's output in colour, tab completion like bash, and an explanation of each command
 - **Commit graph**, the **three areas** (working directory, index, repository) and the **files** (empty folders, files ignored by `.gitignore`)
-- **Forges** `gitlab.example` and `github.example`: projects, the remote repository, **SSH keys** (`ssh-keygen`, the keys page, `ssh -T`, `known_hosts`)
+- **Forges** `gitlab.example` and `github.example`: projects, the remote repository, **SSH keys** (`ssh-keygen`, the keys page, `ssh -T`, `known_hosts`), **issues**, **pull requests** with reviews, **protected branches**
 - **Several workstations** on the same forge, or **two SMAG-X** linked on the room's network: one serves its forge, the other joins it with a six-digit code; only one partner is accepted, five wrong codes are refused, only local addresses answer
 - **Scenarios**: a path of fifteen real cases, of increasing difficulty, twelve alone then three by two (a version to release, an urgent fix in the middle of work, a commit published by mistake, a lost commit, a branch to rebase…); **Check** gives sober findings, hints apart; **exam mode** and sealed **copies**, graded in SMAD-X Studio
+- **GitHub Foundations certification**: seven practical steps with explained questions, then a mock exam of forty original questions, with a result per domain (a path neither published nor endorsed by GitHub)
 - **Faithful**: 797 commands replayed on the real Git 2.56.1, the same output to the character, and the same commit identifiers
 
 <p align="center">
@@ -183,7 +184,7 @@ An executable for teachers only ([documentation](https://jm2k69.github.io/SMAD-X
 - **A SMAD-X lab from a recommendation**: one recipe per audit rule / ANSSI control point, alone or **several combined** in the same domain, for Windows Server 2019, 2022 or 2025; Studio builds a healthy, populated domain, injects only those misconfigurations, and produces the **fixed domain**, which gets all the points
 - **A SMAD-X lab from a domain** prepared in SMAD-X or imported from a real AD (Studio offers to pseudonymize it first), or **converted** from a scenario
 - **A SMAR-X lab from a recipe**: a company, its departments and the platform; the correct servers are the solution, a broken copy is the start
-- **A SMAG-X lab or exam** from one of the fifteen built-in scenarios: setup, objectives checked on the workstations and the forge
+- **A SMAG-X lab or exam** from one of the built-in scenarios: setup, objectives checked on the workstations and the forge, questions
 - **One folder per lab**, laid out by role (trainer copy, subject to hand out, copies, results); every export goes to its place, and recent labs reopen in one click
 - Markdown statement editor with preview, objective editor with **suggestions** from the audit and attack paths, and **guards** against brute-force fixes
 - **Comprehension questions**, with **partial credit**, a **Renumber the pairs** button for matching questions, and the number of answer checks allowed (2 by default, none, or unlimited)

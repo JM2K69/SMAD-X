@@ -19,6 +19,9 @@ namespace SMADX.Services.Audit
         public IReadOnlyList<ADObject> Objects { get; }
         public DateTime Now { get; }
 
+        /// <summary>Objets intégrés du domaine, reconnus à leur SID : noms de l'annuaire et noms anglais des règles.</summary>
+        public BuiltInNames BuiltIn { get; }
+
         /// <summary>Groupes protégés par AdminSDHolder présents dans le domaine.</summary>
         public IReadOnlySet<ADObject> ProtectedGroups { get; }
 
@@ -42,12 +45,13 @@ namespace SMADX.Services.Audit
             Domain = domain;
             Now = now;
             Objects = Flatten(domain).ToList();
+            BuiltIn = new BuiltInNames(Objects);
             _groupsByName = Objects.Where(o => o.Type == ADObjectType.Group)
                 .GroupBy(o => o.Name, StringComparer.OrdinalIgnoreCase)
                 .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
 
             ProtectedGroups = BuiltInSecurityDefaults.ProtectedGroups
-                .Select(name => _groupsByName.GetValueOrDefault(name))
+                .Select(Group)
                 .OfType<ADObject>()
                 .ToHashSet();
             PrivilegedAccounts = Objects.Where(o => o.IsAccount && IsMemberOfAny(o, ProtectedGroups)).ToHashSet();
@@ -67,11 +71,16 @@ namespace SMADX.Services.Audit
         /// dangereuse à son profit n'ouvre pas de nouveau chemin.
         /// </summary>
         public bool IsPrivilegedPrincipal(ADObject o) =>
-            o.Type == ADObjectType.Group && (ProtectedGroups.Contains(o) || AttackPaths.AttackPathService.DomainControlGroups.Contains(o.Name))
-            || (o.IsAccount || o.Type == ADObjectType.Group) && EffectiveGroups(o).Any(g => ProtectedGroups.Contains(g) || AttackPaths.AttackPathService.DomainControlGroups.Contains(g.Name))
+            o.Type == ADObjectType.Group && (ProtectedGroups.Contains(o) || ControlsDomain(o))
+            || (o.IsAccount || o.Type == ADObjectType.Group) && EffectiveGroups(o).Any(g => ProtectedGroups.Contains(g) || ControlsDomain(g))
             || IsDomainController(o);
 
-        public ADObject? Group(string name) => _groupsByName.GetValueOrDefault(name);
+        /// <summary>Le groupe contrôle-t-il le domaine par sa fonction (Domain Admins, DnsAdmins…) ?</summary>
+        public bool ControlsDomain(ADObject group) =>
+            group.Type == ADObjectType.Group && AttackPaths.AttackPathService.DomainControlGroups.Contains(BuiltIn.Of(group));
+
+        /// <summary>Groupe du domaine : par son nom, ou par le nom anglais d'un groupe intégré, que son SID retrouve.</summary>
+        public ADObject? Group(string name) => _groupsByName.GetValueOrDefault(BuiltIn.Local(name));
 
         /// <summary>Groupes dont l'objet est membre, directement ou par imbrication (sans boucle infinie).</summary>
         public IReadOnlySet<ADObject> EffectiveGroups(ADObject obj)

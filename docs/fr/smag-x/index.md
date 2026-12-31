@@ -112,6 +112,36 @@ La fenêtre reste ouverte à côté et se relit après chaque commande. Elle mon
 
 *Capture : le carnet de recettes sur la forge, avec la branche que Bob vient d'envoyer.*
 
+### Issues, pull requests et branches protégées
+
+La même fenêtre porte le travail en commun, dans trois autres onglets. On y agit avec le compte du poste affiché ; à deux, chacun voit ce que fait l'autre.
+
+![Les issues d'un projet](../assets/screens/smagx-issues.png)
+
+![Une pull request à relire](../assets/screens/smagx-pull-request.png)
+
+*Captures : les issues et la pull request d'une collègue, sur le carnet de recettes de la documentation.*
+
+- **Issues** : ouvrir, commenter, fermer et rouvrir une issue, lui donner des étiquettes (*labels*), un jalon (*milestone*) et des personnes (*assignees*).
+- **Pull requests** (**Merge requests** sur GitLab) : proposer une branche déjà envoyée, lire ses commits et ses changements, commenter, **approuver** ou **demander des changements**, puis fusionner. On n'approuve pas sa propre pull request. Une fois la fusion faite, la branche se supprime d'un clic.
+- **Réglages** : les **branches protégées**, les étiquettes et les jalons.
+
+![Les réglages d'un projet](../assets/screens/smagx-reglages.png)
+
+**Fermer une issue par une fusion.** `Closes #2` (ou `Fixes`, `Resolves`) dans la description d'une pull request, ou dans un message de commit, ferme l'issue 2 quand la pull request entre dans la branche par défaut. Un simple `#2` fait un renvoi, sans rien fermer.
+
+**Protéger une branche.** Personne ne pousse directement sur une branche protégée : `git push` est refusé (`GH006: Protected branch update failed` sur GitHub). On y entre par une pull request, avec le nombre d'approbations demandé.
+
+GitLab et GitHub gardent leurs différences :
+
+| | GitHub | GitLab |
+|---|---|---|
+| Le mot | pull request, `#3` | merge request, `!3` |
+| Les numéros | communs aux issues et aux pull requests | séparés |
+| La fusion | commit de fusion, *squash* ou *rebase* | commit de fusion ou *squash* |
+
+SMAG-X ne simule ni les rôles et leurs droits (tout compte peut agir sur tout projet), ni la protection que GitLab pose de lui-même sur `main`, ni les discussions, Actions, les wikis et les tableaux de projet. Sur GitHub, étiquettes et jalons se créent dans l'onglet Issues, pas dans les réglages.
+
 **Supprimer une branche de la forge.** `git push origin --delete menu` (ou `git push origin :menu`) la supprime sur la forge, avec sa branche de suivi `origin/menu` ; la branche locale reste. Chez les camarades, `origin/menu` reste affichée jusqu'à `git fetch --prune` ; une branche locale qui la suivait est alors marquée `gone` par `git branch -vv`. La branche par défaut du projet ne se supprime pas (`remote rejected`).
 
 **Forcer un push.** `git push --force` remplace la branche de la forge par la vôtre, même si un camarade a poussé entre-temps : son travail disparaît de la branche. `git push --force-with-lease` ne force que si la forge en est restée là où `origin/…` la montre ; sinon il refuse (`stale info`), et il faut d'abord `git fetch` pour voir ce qui est arrivé.
@@ -159,7 +189,7 @@ Pendant le travail à deux, l'en-tête montre une pastille : **Serveur actif** c
 
 ## Scénarios
 
-**Scénarios…** ouvre le parcours : quinze scénarios de difficulté croissante, douze seul puis trois à deux, vérifiés sur demande, et les sujets d'exercice ou d'examen distribués par le formateur. Voir [Scénarios et examens](scenarios.md).
+**Scénarios…** ouvre le parcours : quinze scénarios de difficulté croissante, douze seul puis trois à deux, vérifiés sur demande, un parcours de huit étapes vers la [certification GitHub Foundations](scenarios.md#preparer-la-certification-github-foundations), et les sujets d'exercice ou d'examen distribués par le formateur. Voir [Scénarios et examens](scenarios.md).
 
 ## Fidèle au vrai Git
 

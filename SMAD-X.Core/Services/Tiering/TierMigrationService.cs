@@ -60,8 +60,9 @@ namespace SMADX.Services.Tiering
             var issues = new List<TierMigrationIssue>();
 
             bool Kept(string trustee) =>
-                !AttackPathService.AnyUserTrustees.Contains(trustee) && !DomainOwners.Contains(trustee)
-                && !modelGroups.Contains(trustee) && !TierModelCompliance.IsDefaultPrincipal(trustee) && before.Principal(trustee) != null;
+                before.BuiltIn.English(trustee) is var name
+                && !AttackPathService.AnyUserTrustees.Contains(name) && !DomainOwners.Contains(name)
+                && !modelGroups.Contains(trustee) && !TierModelCompliance.IsDefaultPrincipal(name) && before.Principal(trustee) != null;
 
             // Ce qu'il faut ranger, et qui en a la charge avant la migration (délégations, administration locale)
             var movable = TierModelCompliance.Movable(before)
@@ -170,7 +171,7 @@ namespace SMADX.Services.Tiering
                 .Where(h => h.Type is ADObjectType.OrganizationalUnit or ADObjectType.Container or ADObjectType.Domain)
                 .SelectMany(h => h.Delegations.Where(d => !d.IsInherited && d.Effective != RightCategory.Other).Select(d => d.TrusteeName))
                 .Concat(c.Objects.Where(x => x.Type == ADObjectType.Computer).SelectMany(x => c.Policies.LocalAdministrators(x).Select(a => a.Name)))
-                .Where(n => !AttackPathService.AnyUserTrustees.Contains(n) && !DomainOwners.Contains(n))
+                .Where(n => !AttackPathService.AnyUserTrustees.Contains(c.BuiltIn.English(n)) && !DomainOwners.Contains(c.BuiltIn.English(n)))
                 .ToHashSet(StringComparer.OrdinalIgnoreCase);
             var (role, tier, level, _) = Classify(o, c, administrators, privilegedFirst: true);
             if (Target(model, role, tier, level, AuditContext.IsEnabled(o) || !o.IsAccount) is not { } target

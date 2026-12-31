@@ -66,7 +66,8 @@ public sealed partial class ScenarioViewModel : ObservableObject
     /// <param name="sessionId">La session de travail, dont dérivent les identifiants de machine des postes (<see cref="SmagxWorkSession"/>) ; tirée au hasard si absente.</param>
     /// <param name="resumed">Copie reprise : son temps, ses indices et son nom.</param>
     /// <param name="recoveredFrom">Nom de la copie de secours reprise, noté dans la trace d'examen.</param>
-    public ScenarioViewModel(SmagxLab lab, ScenarioMode mode, Guid? sessionId = null, SmagxSubmission? resumed = null, string? recoveredFrom = null)
+    /// <param name="restarted">Le même scénario, que l'on recommence : ses réponses et leurs vérifications restent.</param>
+    public ScenarioViewModel(SmagxLab lab, ScenarioMode mode, Guid? sessionId = null, SmagxSubmission? resumed = null, string? recoveredFrom = null, ScenarioViewModel? restarted = null)
     {
         StartedOn = resumed?.StartedOn ?? _openedAt;
         _elapsedBefore = Math.Max(0, resumed?.ElapsedMinutes ?? 0);
@@ -78,7 +79,9 @@ public sealed partial class ScenarioViewModel : ObservableObject
         SessionId = sessionId ?? Guid.NewGuid();
         // Examen : la trace (ouverture notée sur le poste, horloge monotone, autres fenêtres) part dans chaque copie
         Trail = lab.Exam ? new ExamTrailRecorder(SmagxLabService.ExamKey(lab), SessionId, _openedAt, resumed?.Trail, recoveredFrom) : null;
-        Build();
+        var answers = resumed?.Answers ?? restarted?.Answers;
+        ResumeQuestions(answers, resumed?.QuestionChecksUsed ?? restarted?.QuestionChecksUsed ?? 0, restarted?._questionResults);
+        Build(answers);
         _clock.Tick += (_, _) => OnPropertyChanged(nameof(ElapsedLabel));
         _clock.Start();
     }
@@ -125,6 +128,7 @@ public sealed partial class ScenarioViewModel : ObservableObject
             Student = name, StudentId = string.IsNullOrWhiteSpace(studentId) ? null : studentId.Trim(),
             LabId = Lab.Id, SessionId = SessionId, StartedOn = StartedOn, SavedAt = now,
             ElapsedMinutes = Elapsed(now), Mode = Mode.ToString(), HintsUsed = HintsUsed,
+            Answers = Answers, QuestionChecksUsed = QuestionChecksUsed,
             Lab = Lab, Work = work, Trail = Trail?.Snapshot(name, now)
         };
     }
@@ -173,7 +177,7 @@ public sealed partial class ScenarioViewModel : ObservableObject
             return text.StartsWith("# ") && text.IndexOf('\n') is var end and > 0 ? text[(end + 1)..].TrimStart() : text;
         }
     }
-    public string StepLabel => Lab.Step > 0 ? Text.T($"Scénario {Lab.Step}", $"Scenario {Lab.Step}") : Text.T("Scénario", "Scenario");
+    public string StepLabel => Lab.Step > 0 && Lab.Track is { Length: > 0 } ? Text.T($"Certification, étape {Lab.Step}", $"Certification, step {Lab.Step}") : Lab.Step > 0 ? Text.T($"Scénario {Lab.Step}", $"Scenario {Lab.Step}") : Text.T("Scénario", "Scenario");
 
     public string LevelLabel => Lab.Level switch
     {
@@ -203,22 +207,29 @@ public sealed partial class ScenarioViewModel : ObservableObject
     public bool HasRoleBrief => RoleBrief.Length > 0;
     partial void OnRoleBriefChanged(string value) => OnPropertyChanged(nameof(HasRoleBrief));
 
-    public List<string> HintsUsed => Objectives.Where(o => o.HintSeen).Select(o => o.Objective.Id).Concat(_resumedHints).Distinct().ToList();
+    public List<string> HintsUsed => Objectives.Where(o => o.HintSeen).Select(o => o.Objective.Id).Concat(Questions.Where(q => q.HintSeen).Select(q => q.Id))
+        .Concat(_resumedHints).Distinct().ToList();
 
-    private void Build()
+    private void Build(IReadOnlyDictionary<string, LabAnswer>? answers)
     {
-        var seen = Objectives.Where(o => o.HintSeen).Select(o => o.Objective.Id).ToHashSet();
+        var seen = HintsUsed.ToHashSet();
         Objectives = Lab.Objectives.Select(o => new ScenarioObjectiveItem(o, Text.Culture, !Lab.Exam, Lab.IsPair) { HintSeen = seen.Contains(o.Id) }).ToList();
-        ScoreLabel = $"0 / {Lab.MaxPoints} points";
+        _objectiveResult = null;
         OnPropertyChanged(nameof(Objectives));
+        BuildQuestions(answers, seen);
+        RefreshScore();
     }
 
-    /// <summary>La langue a changé : les textes suivent, la vérification est à refaire.</summary>
+    /// <summary>
+    /// La langue a changé : les textes suivent. La vérification des objectifs est à refaire ; les réponses et leur dernière
+    /// vérification restent (le même résultat, dit dans la nouvelle langue, n'en est pas une de plus).
+    /// </summary>
     public void Relabel()
     {
-        Build();
-        IsCompleted = false;
-        foreach (var name in new[] { nameof(Title), nameof(Statement), nameof(StepLabel), nameof(LevelLabel), nameof(ModeLabel), nameof(DurationLabel), nameof(ElapsedLabel), nameof(ExamNotice) })
+        _questionResults = _questionResults?.Select(r => LabQuestionGrader.Grade(r.Question, r.Answer)).ToList();
+        Build(Answers);
+        foreach (var name in new[] { nameof(Title), nameof(Statement), nameof(StepLabel), nameof(LevelLabel), nameof(ModeLabel), nameof(DurationLabel), nameof(ElapsedLabel), nameof(ExamNotice),
+                     nameof(CheckLabel), nameof(QuestionChecksStatus), nameof(QuestionCheckConfirmation) })
             OnPropertyChanged(name);
     }
 
@@ -240,7 +251,7 @@ public sealed partial class ScenarioViewModel : ObservableObject
             item.Passed = r.Passed;
             item.Feedback = Lab.Exam || r.Passed == true ? "" : r.Feedback;
         }
-        ScoreLabel = $"{result.Score:0.##} / {result.MaxPoints} points";
-        IsCompleted = !Lab.Exam && result.Completed;
+        _objectiveResult = result with { Questions = [] };
+        RefreshScore();
     }
 }

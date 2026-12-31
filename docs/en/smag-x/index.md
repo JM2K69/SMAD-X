@@ -112,6 +112,36 @@ The window stays open alongside and is read again after each command. It shows w
 
 *Screenshot: the recipe book on the forge, with the branch Bob just sent.*
 
+### Issues, pull requests and protected branches
+
+The same window carries the shared work, in three other tabs. You act there with the account of the workstation shown; by two, each sees what the other does.
+
+![A project's issues](../assets/screens/smagx-issues.png)
+
+![A pull request to review](../assets/screens/smagx-pull-request.png)
+
+*Screenshots: a colleague's issues and pull request, on the documentation's recipe book.*
+
+- **Issues**: opening, commenting, closing and reopening an issue, giving it labels, a milestone and assignees.
+- **Pull requests** (**Merge requests** on GitLab): proposing a branch already pushed, reading its commits and changes, commenting, **approving** or **requesting changes**, then merging. You cannot approve your own pull request. Once merged, the branch is deleted in one click.
+- **Settings**: the **protected branches**, the labels and the milestones.
+
+![A project's settings](../assets/screens/smagx-reglages.png)
+
+**Closing an issue with a merge.** `Closes #2` (or `Fixes`, `Resolves`) in a pull request's description, or in a commit message, closes issue 2 when the pull request enters the default branch. A plain `#2` makes a reference and closes nothing.
+
+**Protecting a branch.** Nobody pushes straight to a protected branch: `git push` is refused (`GH006: Protected branch update failed` on GitHub). You enter it through a pull request, with the number of approvals required.
+
+GitLab and GitHub keep their differences:
+
+| | GitHub | GitLab |
+|---|---|---|
+| The word | pull request, `#3` | merge request, `!3` |
+| The numbers | shared by issues and pull requests | separate |
+| The merge | merge commit, squash or rebase | merge commit or squash |
+
+SMAG-X simulates neither roles and their permissions (any account may act on any project), nor the protection GitLab sets on `main` by itself, nor discussions, Actions, wikis and project boards. On GitHub, labels and milestones are created in the Issues tab, not in the settings.
+
 **Deleting a branch of the forge.** `git push origin --delete menu` (or `git push origin :menu`) deletes it on the forge, with its tracking branch `origin/menu`; the local branch stays. At the classmates' stations, `origin/menu` is still shown until `git fetch --prune`; a local branch that followed it is then marked `gone` by `git branch -vv`. The project's default branch cannot be deleted (`remote rejected`).
 
 **Forcing a push.** `git push --force` replaces the forge's branch with yours, even if a classmate pushed in the meantime: their work disappears from the branch. `git push --force-with-lease` only forces if the forge is still where `origin/…` shows it; otherwise it refuses (`stale info`), and you must first `git fetch` to see what arrived.
@@ -159,7 +189,7 @@ During pair work, the header shows a chip: **Server on** for the one who serves,
 
 ## Scenarios
 
-**Scenarios…** opens the path: fifteen scenarios of increasing difficulty, twelve alone then three by two, checked on request, and the lab or exam subjects handed out by the trainer. See [Scenarios and exams](scenarios.md).
+**Scenarios…** opens the path: fifteen scenarios of increasing difficulty, twelve alone then three by two, checked on request, an eight-step path towards the [GitHub Foundations certification](scenarios.md#preparing-for-the-github-foundations-certification), and the lab or exam subjects handed out by the trainer. See [Scenarios and exams](scenarios.md).
 
 ## Faithful to real Git
 

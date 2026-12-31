@@ -254,6 +254,17 @@ public static class SmagxClassGrader
             Add(LabIssueLevel.Warning, $"{absent} objectif(s) portent sur un poste qui n'est pas dans cette copie (joué sur l'autre SMAG-X) : non comptés.",
                 $"{absent} objective(s) concern a workstation not in this copy (played on the other SMAG-X): not counted.");
 
+        // Entraînement : le réglage des vérifications des questions, et pas plus de vérifications qu'il n'en permet
+        if (!lab.Exam && lab.Questions.Count > 0)
+        {
+            if (submission.Lab.QuestionCheckLimit != lab.QuestionCheckLimit)
+                Add(LabIssueLevel.Warning, "Le nombre de vérifications du QCM de l'exercice reçu n'est pas le vôtre : il a été modifié.",
+                    "The number of question checks in the lab received is not yours: it was changed.");
+            if (lab.QuestionCheckLimit is { } limit && submission.QuestionChecksUsed > limit)
+                Add(LabIssueLevel.Error, $"QCM vérifié {submission.QuestionChecksUsed} fois pour {limit} permises.",
+                    $"Questions checked {submission.QuestionChecksUsed} times, {limit} allowed.");
+        }
+
         // Les points donnés à la main, signés par le formateur, tant que la réponse notée est celle de la copie
         var read = marksKey != null ? SmagxMarksService.Load(path, submission, marksKey) : default;
         var marks = read.Marks;
@@ -365,9 +376,20 @@ public static class SmagxClassGrader
             sb.Append($"- **{T(culture, "Note provisoire", "Provisional grade")}** : {T(culture, $"{row.ToReview} réponse(s) reste(nt) à noter par le formateur.", $"{row.ToReview} answer(s) still to be graded by the trainer.")}\n");
         if (row.HintsUsed > 0 && !lab.Exam)
             sb.Append($"- **{T(culture, "Indices consultés", "Hints viewed")}** : {row.HintsUsed}\n");
+        if (row.Submission is { QuestionChecksUsed: > 0 and var used } && !lab.Exam)
+            sb.Append($"- **{T(culture, "Vérifications du QCM", "Question checks")}** : {used}{(lab.QuestionCheckLimit is { } most ? $" / {most}" : "")}\n");
 
-        sb.Append($"\n## {T(culture, "Objectifs", "Objectives")}\n\n");
-        sb.Append($"| | {T(culture, "Objectif", "Objective")} | {T(culture, "Points", "Points")} | {T(culture, "Commentaire", "Comment")} |\n|---|---|---|---|\n");
+        if (result.Topics(culture) is { Count: > 0 } topics)
+        {
+            sb.Append($"\n## {T(culture, "Bilan par domaine", "Result per domain")}\n\n| {T(culture, "Domaine", "Domain")} | {T(culture, "Questions réussies", "Right answers")} | Points |\n|---|---|---|\n");
+            foreach (var topic in topics)
+                sb.Append($"| {Cell(topic.Topic)} | {topic.Passed} / {topic.Count} | {Format(topic.Points, numbers)} / {topic.MaxPoints} |\n");
+        }
+        if (result.Objectives.Count > 0)
+        {
+            sb.Append($"\n## {T(culture, "Objectifs", "Objectives")}\n\n");
+            sb.Append($"| | {T(culture, "Objectif", "Objective")} | {T(culture, "Points", "Points")} | {T(culture, "Commentaire", "Comment")} |\n|---|---|---|---|\n");
+        }
         foreach (var o in result.Objectives.Where(o => !o.Objective.Guard || o.Passed == false))
         {
             var mark = o.Passed switch { true => "✔", false => "✘", _ => "?" };

@@ -193,7 +193,7 @@ namespace SMADX.Services.Audit
 
         /// <summary>Propriétaire légitime : un groupe d'administration, ou un mandataire privilégié du domaine.</summary>
         private static bool IsAdministrativeOwner(AuditContext c, string owner) =>
-            AdministrativeOwners.Contains(owner) || c.Principal(owner) is { } principal && c.IsPrivilegedPrincipal(principal);
+            AdministrativeOwners.Contains(c.BuiltIn.English(owner)) || c.Principal(owner) is { } principal && c.IsPrivilegedPrincipal(principal);
 
         /// <summary>Objets qui donnent le domaine à qui les contrôle : sa racine, AdminSDHolder, l'OU Domain Controllers et les DC.</summary>
         public static IEnumerable<ADObject> NamingContextObjects(AuditContext c) =>
@@ -203,7 +203,7 @@ namespace SMADX.Services.Audit
 
         /// <summary>Mandataire d'une ACE qui n'est pas déjà maître du domaine : tout utilisateur, ou un compte ou groupe non privilégié.</summary>
         public static bool IsUnprivilegedTrustee(AuditContext c, string trustee) =>
-            AttackPathService.AnyUserTrustees.Contains(trustee) || c.Principal(trustee) is { } principal && !c.IsPrivilegedPrincipal(principal);
+            AttackPathService.AnyUserTrustees.Contains(c.BuiltIn.English(trustee)) || c.Principal(trustee) is { } principal && !c.IsPrivilegedPrincipal(principal);
 
         /// <summary>
         /// Session exposée (TIER-04) : un compte privilégié sur une machine hors Tier 0, ou un compte d'un tier plus sensible
@@ -427,7 +427,7 @@ namespace SMADX.Services.Audit
             {
                 Id = "ACC-01", Severity = AuditSeverity.High, AnssiLevel = 2,
                 References = new[] { Anssi("vuln_guest", "Compte Invité actif"), NistAccountManagement, MitreDomainAccounts },
-                Evaluate = c => EnabledUsers(c).Where(o => o.Name == "Guest").Select(o => Finding(o))
+                Evaluate = c => EnabledUsers(c).Where(o => c.BuiltIn.Of(o) == "Guest").Select(o => Finding(o))
             },
             new()
             {

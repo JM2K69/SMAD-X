@@ -34,6 +34,18 @@ namespace SMADX.Models
         /// <summary>La question.</summary>
         public LocalizedText Title { get; set; } = new();
         public LocalizedText Hint { get; set; } = new();
+
+        /// <summary>
+        /// Pourquoi c'est la bonne réponse, montré à l'apprenant une fois la question réussie ou ses réponses figées. Fait
+        /// partie du corrigé : absent du sujet distribué.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public LocalizedText? Explanation { get; set; }
+
+        /// <summary>Le domaine de la question (« Collaborer »), pour le bilan par domaine d'un examen blanc ; null sans bilan.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public LocalizedText? Topic { get; set; }
+
         public LabQuestionKind Kind { get; set; } = LabQuestionKind.SingleChoice;
         public int Points { get; set; } = 1;
 

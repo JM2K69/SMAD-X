@@ -49,6 +49,9 @@ namespace SMADX.Services
             if (oldName == newName)
                 return null;
 
+            // Un objet intégré renommé reste ce qu'il est : son SID ne change pas
+            if (IsPrincipal(obj.Type) && BuiltInPrincipals.SidOf(oldName) != null)
+                BuiltInPrincipals.Identify(root);
             obj.Name = newName;
             obj.ModifiedDate = DateTime.Now;
             obj.UpdateDistinguishedNameTree();

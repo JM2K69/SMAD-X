@@ -171,6 +171,7 @@ public class ADDiffServiceTests
         [nameof(ADObject.ExportedAt)] = "origine du document",
         [nameof(ADObject.GpoLinksByPrecedence)] = "origine du document",
         [nameof(ADObject.GpoRegistry)] = "relevé de l'import, devenu GpoSettings à l'ouverture",
+        [nameof(ADObject.BuiltInSid)] = "identité de l'objet, fixée par AD : elle ne se modifie pas",
         [nameof(ADObject.Pseudonymized)] = "origine du document",
         [nameof(ADObject.TierModel)] = "le modèle appliqué se voit à ce qu'il a changé",
         [nameof(ADObject.TierModelVersion)] = "le modèle appliqué se voit à ce qu'il a changé"

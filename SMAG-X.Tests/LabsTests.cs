@@ -189,7 +189,7 @@ public class LabsTests
     private static SmagxLab Lab(string id) => SmagxBuiltInLabs.All().Single(l => l.Id == id);
 
     /// <summary>Le poste d'un rôle, comme l'application le crée : l'identité du rôle (« moi » : celle d'Alice Martin), ~/projet.</summary>
-    private static Workstation Station(SmagxRole role, IEnumerable<IForge> forges)
+    internal static Workstation Station(SmagxRole role, IEnumerable<IForge> forges)
     {
         var ws = new Workstation(role.Login ?? "alice", "poste")
         {
@@ -202,10 +202,10 @@ public class LabsTests
         return ws;
     }
 
-    private static List<SMAGX.Forge.Forge> Forges() =>
+    internal static List<SMAGX.Forge.Forge> Forges() =>
         [new SMAGX.Forge.Forge("gitlab.example"), new SMAGX.Forge.Forge("github.example", ForgeKind.GitHub)];
 
-    private static void Play(SmagxLab lab, string solution, IReadOnlyDictionary<string, Workstation> stations)
+    internal static void Play(SmagxLab lab, string solution, IReadOnlyDictionary<string, Workstation> stations)
     {
         var shells = stations.ToDictionary(s => s.Key, s => new Shell(s.Value));
         var role = lab.Roles[0].Id;

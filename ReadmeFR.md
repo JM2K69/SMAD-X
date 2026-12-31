@@ -20,7 +20,7 @@ Le nom de chaque simulateur ajoute une lettre à la racine **SMA** : **D** pour 
 |---|---|---|
 | 🛡️ **SMAD-X** | Le simulateur d'**Active Directory** : un domaine identique à une installation neuve de Windows Server 2019, 2022 ou 2025, audité selon l'ANSSI, le NIST, le CIS et MITRE ATT&CK, ses chemins d'attaque, le modèle en tiers, et 26 exercices corrigés | [SMAD-X](https://jm2k69.github.io/SMAD-X/smad-x/) |
 | 🔐 **SMAR-X** | Le simulateur des **droits d'accès aux fichiers**, sous Linux et sous Windows, sur le serveur et par un partage (SMB, Samba) : qui peut faire quoi, sur quoi, et pourquoi, étape par étape | [SMAR-X](https://jm2k69.github.io/SMAD-X/smar-x/) |
-| 🌿 **SMAG-X** | Le simulateur **Git** : un terminal aux vraies commandes, le graphe des commits, les trois zones, les forges GitLab et GitHub avec les clés SSH, quinze scénarios seul ou à deux, sur un ou deux ordinateurs | [SMAG-X](https://jm2k69.github.io/SMAD-X/smag-x/) |
+| 🌿 **SMAG-X** | Le simulateur **Git** : un terminal aux vraies commandes, le graphe des commits, les trois zones, les forges GitLab et GitHub avec les clés SSH, les issues et les pull requests, quinze scénarios seul ou à deux, sur un ou deux ordinateurs, et un parcours vers la certification GitHub Foundations | [SMAG-X](https://jm2k69.github.io/SMAD-X/smag-x/) |
 | 🧑‍🏫 **SMAD-X Studio** | L'outil du **formateur**, commun aux trois simulateurs : crée les exercices et les examens, écrit le sujet et la fiche formateur, corrige toute une classe | [Studio](https://jm2k69.github.io/SMAD-X/exercices/studio/) |
 
 > 📖 **Documentation** : [jm2k69.github.io/SMAD-X](https://jm2k69.github.io/SMAD-X/) (français) · [jm2k69.github.io/SMAD-X/en](https://jm2k69.github.io/SMAD-X/en/) (English)
@@ -167,9 +167,10 @@ Chaque logiciel est **un seul exécutable autonome**, avec les licences : rien �
 
 - **Terminal** aux vraies commandes (`init`, `add`, `commit`, `branch`, `switch`, `merge` et les conflits, `restore`, `reset`, `diff`, `show`, `tag`, `stash`, `revert`, `cherry-pick`, `rebase`, `reflog`, `remote`, `clone`, `fetch`, `pull`, `push`…, et `cp`, `mv` comme GNU coreutils), les sorties du vrai Git en couleur, la tabulation comme bash, et l'explication de chaque commande
 - **Graphe des commits**, les **trois zones** (répertoire de travail, index, dépôt) et les **fichiers** (dossiers vides, fichiers ignorés par `.gitignore`)
-- **Forges** `gitlab.example` et `github.example` : projets, dépôt distant, **clés SSH** (`ssh-keygen`, la page des clés, `ssh -T`, `known_hosts`)
+- **Forges** `gitlab.example` et `github.example` : projets, dépôt distant, **clés SSH** (`ssh-keygen`, la page des clés, `ssh -T`, `known_hosts`), **issues**, **pull requests** avec relecture, **branches protégées**
 - **Plusieurs postes** sur la même forge, ou **deux SMAG-X** reliés sur le réseau de la salle : l'un sert sa forge, l'autre la rejoint avec un code à six chiffres ; un seul binôme est accepté, cinq codes faux sont refusés, seules les adresses locales ont une réponse
 - **Scénarios** : un parcours de quinze cas réels, de difficulté croissante, douze seul puis trois à deux (une version à publier, un correctif urgent au milieu d'un travail, un commit publié par erreur, un commit perdu, une branche à rebaser…) ; **Vérifier** donne des constats sobres, les indices à part ; **mode examen** et **copies** scellées, corrigées dans SMAD-X Studio
+- **Certification GitHub Foundations** : sept étapes pratiques avec des questions expliquées, puis un examen blanc de quarante questions originales, avec le résultat par domaine (un parcours ni édité ni approuvé par GitHub)
 - **Fidèle** : 797 commandes rejouées sur le vrai Git 2.56.1, même sortie au caractère près, et mêmes identifiants de commit
 
 <p align="center">
@@ -183,7 +184,7 @@ Un exécutable réservé aux enseignants ([documentation](https://jm2k69.github.
 - **Un exercice SMAD-X à partir d'une recommandation** : une recette par règle d'audit / point de contrôle ANSSI, seule ou **plusieurs réunies** dans le même domaine, pour Windows Server 2019, 2022 ou 2025 ; Studio construit un domaine sain et peuplé, n'y injecte que ces manques, et produit le **domaine corrigé**, qui obtient tous les points
 - **Un exercice SMAD-X à partir d'un domaine** préparé dans SMAD-X ou importé d'un AD réel (Studio propose d'abord de le pseudonymiser), ou **converti** depuis un scénario
 - **Un exercice SMAR-X à partir d'une recette** : une entreprise, ses services et la plateforme ; les serveurs corrects sont la solution, une copie abîmée est le départ
-- **Un exercice ou un examen SMAG-X** à partir de l'un des quinze scénarios fournis : départ, objectifs vérifiés sur les postes et la forge
+- **Un exercice ou un examen SMAG-X** à partir de l'un des scénarios fournis : départ, objectifs vérifiés sur les postes et la forge, questions
 - **Un dossier par exercice**, rangé par rôle (exemplaire du formateur, sujet à distribuer, copies, résultats) ; chaque export va à sa place, et les exercices récents se rouvrent d'un clic
 - Éditeur d'énoncé Markdown avec aperçu, éditeur d'objectifs avec **suggestions** tirées de l'audit et des chemins d'attaque, et **gardes** contre les corrections brutales
 - **Questions de compréhension**, avec **crédit partiel**, un bouton **Renuméroter les paires** pour les associations, et le nombre de vérifications des réponses permises (2 par défaut, aucune, ou sans limite)

@@ -22,13 +22,17 @@ namespace SMADX.Services.Tiering
     public static class TierModelService
     {
         /// <summary>Propriétaire des objets créés : le script de déploiement tourne sous un administrateur du domaine.</summary>
-        private const string Owner = "Domain Admins";
+        private const string DomainAdmins = "Domain Admins";
 
         /// <param name="registerTiers">Ajouter les tiers propres au modèle à la configuration ; non pour une simulation.</param>
         public static TierModelReport Apply(ADObject domain, TierModelDefinition model, DateTime? now = null, bool registerTiers = true)
         {
             var date = now ?? DateTime.Now;
             var all = Flatten(domain).ToList();
+            // Le modèle nomme en anglais les groupes intégrés ; le domaine importé, comme son annuaire
+            var builtIn = new BuiltInNames(all);
+            var owner = builtIn.Local(DomainAdmins);
+            List<string>? Local(List<string>? names) => names?.Select(builtIn.Local).ToList();
             var principals = all.Where(o => o.IsAccount || o.Type == ADObjectType.Group)
                 .GroupBy(o => o.Name, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
             int ous = 0, groups = 0, accounts = 0, gpos = 0, links = 0, delegations = 0, memberships = 0, settings = 0;
@@ -49,7 +53,7 @@ namespace SMADX.Services.Tiering
                 }
                 Add(parent, new ADObject(parts[^1], ADObjectType.OrganizationalUnit)
                 {
-                    Tier = ou.Tier, Description = ou.Description, Owner = Owner, CreatedDate = date, ModifiedDate = date
+                    Tier = ou.Tier, Description = ou.Description, Owner = owner, CreatedDate = date, ModifiedDate = date
                 });
                 ous++;
             }
@@ -60,7 +64,7 @@ namespace SMADX.Services.Tiering
                 principals[g.Name] = Add(parent, new ADObject(g.Name, ADObjectType.Group)
                 {
                     Tier = g.Tier, Description = g.Description, GroupScope = g.Scope, GroupCategory = ADGroupCategory.Security,
-                    Owner = Owner, CreatedDate = date, ModifiedDate = date
+                    Owner = owner, CreatedDate = date, ModifiedDate = date
                 });
                 groups++;
             }
@@ -70,7 +74,7 @@ namespace SMADX.Services.Tiering
                 if (principals.ContainsKey(a.Name) || Ou(domain, a.Path) is not { } parent) continue;
                 principals[a.Name] = Add(parent, new ADObject(a.Name, ADObjectType.User)
                 {
-                    Tier = a.Tier, Description = a.Description, Owner = Owner,
+                    Tier = a.Tier, Description = a.Description, Owner = owner,
                     AccountFlags = a.Enabled ? ADAccountFlags.None : ADAccountFlags.AccountDisabled,
                     PwdLastSet = date, CreatedDate = date, ModifiedDate = date
                 });
@@ -80,7 +84,8 @@ namespace SMADX.Services.Tiering
             // Appartenances : celles des objets du modèle, puis les ajouts aux groupes qui existaient déjà
             var memberOf = model.Groups.Select(g => (g.Name, g.MemberOf)).Concat(model.Accounts.Select(a => (a.Name, a.MemberOf)))
                 .SelectMany(x => x.MemberOf.Select(group => (Member: x.Name, Group: group)))
-                .Concat(model.DefaultMembers.SelectMany(d => d.Members.Select(m => (Member: m, d.Group))));
+                .Concat(model.DefaultMembers.SelectMany(d => d.Members.Select(m => (Member: m, d.Group))))
+                .Select(x => (Member: builtIn.Local(x.Member), Group: builtIn.Local(x.Group)));
             foreach (var (member, group) in memberOf)
             {
                 if (!principals.TryGetValue(member, out var obj) || !principals.ContainsKey(group)
@@ -97,19 +102,19 @@ namespace SMADX.Services.Tiering
                 if (existingGpos.TryGetValue(gpo.Name, out var existing))
                 {
                     // La GPO existe : ses paramètres du modèle qui manquent sont rétablis
-                    settings += Merge(gpo.DenyInteractiveLogon, existing.GpoDenyInteractiveLogon, v => existing.GpoDenyInteractiveLogon = v)
-                              + Merge(gpo.DenyRemoteInteractiveLogon, existing.GpoDenyRemoteInteractiveLogon, v => existing.GpoDenyRemoteInteractiveLogon = v)
-                              + Merge(gpo.LocalAdmins, existing.GpoLocalAdmins, v => existing.GpoLocalAdmins = v);
+                    settings += Merge(Local(gpo.DenyInteractiveLogon), existing.GpoDenyInteractiveLogon, v => existing.GpoDenyInteractiveLogon = v)
+                              + Merge(Local(gpo.DenyRemoteInteractiveLogon), existing.GpoDenyRemoteInteractiveLogon, v => existing.GpoDenyRemoteInteractiveLogon = v)
+                              + Merge(Local(gpo.LocalAdmins), existing.GpoLocalAdmins, v => existing.GpoLocalAdmins = v);
                 }
                 else if (policies != null)
                 {
                     // Une GPO se modifie depuis le Tier 0 : ce sont ses administrateurs qui la contrôlent
                     Add(policies, new ADObject(gpo.Name, ADObjectType.Policy)
                     {
-                        Tier = "Tier 0", Owner = Owner, CreatedDate = date, ModifiedDate = date,
-                        GpoDenyInteractiveLogon = gpo.DenyInteractiveLogon is { } local ? new(local) : null,
-                        GpoDenyRemoteInteractiveLogon = gpo.DenyRemoteInteractiveLogon is { } remote ? new(remote) : null,
-                        GpoLocalAdmins = gpo.LocalAdmins is { } admins ? new(admins) : null,
+                        Tier = "Tier 0", Owner = owner, CreatedDate = date, ModifiedDate = date,
+                        GpoDenyInteractiveLogon = Local(gpo.DenyInteractiveLogon) is { } local ? new(local) : null,
+                        GpoDenyRemoteInteractiveLogon = Local(gpo.DenyRemoteInteractiveLogon) is { } remote ? new(remote) : null,
+                        GpoLocalAdmins = Local(gpo.LocalAdmins) is { } admins ? new(admins) : null,
                         GpoReplaceLocalAdmins = gpo.ReplaceLocalAdmins,
                         GpoComputerFilter = gpo.ComputerFilter
                     });
@@ -130,8 +135,8 @@ namespace SMADX.Services.Tiering
 
             foreach (var d in model.Delegations)
             {
-                if (Ou(domain, d.Target) is not { } target || !principals.TryGetValue(d.Trustee, out var trustee)
-                    || target.Delegations.Any(x => !x.IsInherited && string.Equals(x.TrusteeName, d.Trustee, StringComparison.OrdinalIgnoreCase)
+                if (Ou(domain, d.Target) is not { } target || !principals.TryGetValue(builtIn.Local(d.Trustee), out var trustee)
+                    || target.Delegations.Any(x => !x.IsInherited && string.Equals(x.TrusteeName, trustee.Name, StringComparison.OrdinalIgnoreCase)
                                                    && string.Equals(x.Right, d.Right, StringComparison.OrdinalIgnoreCase))) continue;
                 target.Delegations.Add(new ADDelegation
                 {
@@ -193,9 +198,9 @@ namespace SMADX.Services.Tiering
                                                          && context.IsMemberOfAny(o, context.ProtectedGroups)))
             {
                 o.AdminCount = true;
-                o.Owner = Owner;
-                Allow(o, "Domain Admins", "WriteDacl");
-                Allow(o, "Enterprise Admins", "WriteDacl");
+                o.Owner = context.BuiltIn.Local(DomainAdmins);
+                Allow(o, o.Owner, "WriteDacl");
+                Allow(o, context.BuiltIn.Local("Enterprise Admins"), "WriteDacl");
                 if (o.Type == ADObjectType.Group) Allow(o, "Everyone", "User-Change-Password", RightCategory.Other);
             }
         }

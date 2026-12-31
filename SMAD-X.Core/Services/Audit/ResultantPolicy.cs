@@ -180,7 +180,7 @@ namespace SMADX.Services.Audit
             var groups = _context.EffectiveGroups(account).AsEnumerable();
             if (_context.Group(primary) is { } group) groups = groups.Concat(_context.EffectiveGroups(group));
             var names = groups.Where(g => g.GroupCategory != ADGroupCategory.Distribution).Select(g => g.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
-            names.Add(primary);
+            names.Add(_context.BuiltIn.Local(primary));
             names.Add(account.Name);
             return names;
         }

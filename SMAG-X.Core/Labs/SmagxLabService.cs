@@ -35,6 +35,10 @@ public sealed class SmagxSubmission
 
     public List<string> HintsUsed { get; set; } = [];
     public Dictionary<string, LabAnswer> Answers { get; set; } = [];
+
+    /// <summary>Vérifications des questions déjà faites en entraînement ; les réponses de la copie sont celles de la dernière une fois la limite atteinte.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int QuestionChecksUsed { get; set; }
+
     public SmagxLab Lab { get; set; } = new();
     public SmagxWork Work { get; set; } = new();
 
@@ -71,7 +75,7 @@ public static class SmagxLabService
     /// <summary>L'exercice complet : l'exemplaire du formateur (vérifications, indices, corrigé des questions).</summary>
     public static string Serialize(SmagxLab lab)
     {
-        lab.FormatVersion = SmagxLab.CurrentFormatVersion;
+        lab.FormatVersion = lab.RequiredFormatVersion;
         lab.EngineVersion = EngineVersion;
         return JsonSerializer.Serialize(lab, Options);
     }
@@ -104,6 +108,7 @@ public static class SmagxLabService
         foreach (var question in node["Questions"]!.AsArray().OfType<JsonObject>())
         {
             question.Remove("AcceptedAnswers");
+            question.Remove("Explanation");
             foreach (var choice in question["Choices"]!.AsArray().OfType<JsonObject>())
                 choice.Remove("Correct");
             if (question["Prompts"] is JsonArray prompts)

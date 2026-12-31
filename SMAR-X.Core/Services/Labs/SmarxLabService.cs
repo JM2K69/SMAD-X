@@ -58,6 +58,7 @@ namespace SMARX.Services.Labs
             foreach (var question in node["Questions"]!.AsArray().OfType<JsonObject>())
             {
                 question.Remove("AcceptedAnswers");
+                question.Remove("Explanation");
                 foreach (var choice in question["Choices"]!.AsArray().OfType<JsonObject>())
                     choice.Remove("Correct");
                 if (question["Prompts"] is JsonArray prompts)

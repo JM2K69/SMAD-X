@@ -17,6 +17,18 @@ public static partial class SmagxBuiltInLabs
         PairWork(), PairConflict(), PairReview()
     ];
 
+    /// <summary>Le parcours vers la certification GitHub Foundations, à part : huit étapes, avec des questions (voir <see cref="CertificationTrack"/>).</summary>
+    public static IReadOnlyList<SmagxLab> Certification() =>
+    [
+        CertGitAndGitHub(), CertGitHubFlow(), CertRepository(), CertCollaborate(), CertProjects(), CertAutomate(), CertSecurity(), CertMockExam()
+    ];
+
+    /// <summary>La valeur de <see cref="SmagxLab.Track"/> des étapes du parcours de certification.</summary>
+    public const string CertificationTrack = "github-foundations";
+
+    /// <summary>Tous les scénarios fournis : le parcours Git, puis celui de la certification.</summary>
+    public static IReadOnlyList<SmagxLab> Everything() => [.. All(), .. Certification()];
+
     private static LocalizedText L(string fr, string en) => LocalizedText.Of(fr, en);
 
     private static SmagxObjective O(string id, int points, LocalizedText title, LocalizedText hint, SmagxCheck check, bool guard = false) =>

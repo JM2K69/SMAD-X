@@ -18,7 +18,8 @@ public sealed class ScenarioCard(SmagxLab lab)
         LabLevel.Beginner => Text.T("Débutant", "Beginner"),
         LabLevel.Intermediate => Text.T("Intermédiaire", "Intermediate"),
         _ => Text.T("Avancé", "Advanced")
-    }) + " · " + (Lab.IsPair ? Text.T("à deux", "by two") : Text.T("seul", "alone")) + $" · {Lab.DurationMinutes} min";
+    }) + " · " + (Lab.IsPair ? Text.T("à deux", "by two") : Text.T("seul", "alone")) + $" · {Lab.DurationMinutes} min"
+        + (Lab.Questions.Count > 0 ? Text.T($" · {Lab.Questions.Count} questions", $" · {Lab.Questions.Count} questions") : "");
 }
 
 /// <summary>
@@ -32,6 +33,8 @@ public sealed partial class ScenarioPickerViewModel : ObservableObject
     public ScenarioPickerViewModel(IReadOnlyList<SmagxLab> labs, bool joined)
     {
         Joined = joined;
+        Certification = labs.Where(l => l.Track == SmagxBuiltInLabs.CertificationTrack).OrderBy(l => l.Step).Select(l => new ScenarioCard(l)).ToList();
+        labs = labs.Where(l => l.Track is null).ToList();
         Solo = labs.Where(l => !l.IsPair).OrderBy(l => l.Step).Select(l => new ScenarioCard(l)).ToList();
         Pair = labs.Where(l => l.IsPair).OrderBy(l => l.Step).Select(l => new ScenarioCard(l)).ToList();
         _selected = Solo.FirstOrDefault() ?? Pair.FirstOrDefault();
@@ -39,6 +42,10 @@ public sealed partial class ScenarioPickerViewModel : ObservableObject
 
     public IReadOnlyList<ScenarioCard> Solo { get; }
     public IReadOnlyList<ScenarioCard> Pair { get; }
+
+    /// <summary>Le parcours vers la certification GitHub Foundations.</summary>
+    public IReadOnlyList<ScenarioCard> Certification { get; }
+    public bool HasCertification => Certification.Count > 0;
 
     /// <summary>Les sujets ouverts depuis un fichier (.smagx-lab.json), distribués par le formateur.</summary>
     public System.Collections.ObjectModel.ObservableCollection<ScenarioCard> Files { get; } = [];

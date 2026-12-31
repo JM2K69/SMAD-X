@@ -115,6 +115,27 @@ namespace SMADX.Studio.ViewModels
             set { Model.Hint[_culture()] = value; OnPropertyChanged(); }
         }
 
+        /// <summary>Pourquoi c'est la bonne réponse : montré à l'apprenant après correction, jamais dans le sujet. Vide : rien n'est écrit.</summary>
+        public string Explanation
+        {
+            get => Model.Explanation?.GetValueOrDefault(_culture()) ?? "";
+            set { Model.Explanation = With(Model.Explanation, value); OnPropertyChanged(); }
+        }
+
+        /// <summary>Le domaine de la question (« Sécurité ») : le résultat est aussi donné par domaine. Vide : pas de domaine.</summary>
+        public string Topic
+        {
+            get => Model.Topic?.GetValueOrDefault(_culture()) ?? "";
+            set { Model.Topic = With(Model.Topic, value.Trim()); OnPropertyChanged(); }
+        }
+
+        private LocalizedText? With(LocalizedText? text, string value)
+        {
+            text ??= new LocalizedText();
+            text[_culture()] = value;
+            return text.Values.All(string.IsNullOrWhiteSpace) ? null : text;
+        }
+
         public int Points
         {
             get => Model.Points;
@@ -303,7 +324,7 @@ namespace SMADX.Studio.ViewModels
         /// <summary>Après un changement de langue d'édition ou de numéro.</summary>
         public void Refresh()
         {
-            foreach (var name in new[] { nameof(Title), nameof(Hint), nameof(Summary), nameof(Id), nameof(KindChoice) })
+            foreach (var name in new[] { nameof(Title), nameof(Hint), nameof(Explanation), nameof(Topic), nameof(Summary), nameof(Id), nameof(KindChoice) })
                 OnPropertyChanged(name);
             foreach (var c in Choices) c.Refresh();
             foreach (var p in Pairs) p.Refresh();

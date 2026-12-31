@@ -93,7 +93,7 @@ namespace SMADX.Services.RealAd
             // ─── Une page par exercice ───
             for (var i = 0; i < sc.Labs.Count; i++)
             {
-                var lab = sc.Labs[i].Lab;
+                var lab = sc.Labs[i].Original;
                 L($"## {i + 1}. {lab.Title.Resolve(culture)}");
                 L();
                 // La série en tête (sa couleur colore la page) ; un exercice général n'en a pas
