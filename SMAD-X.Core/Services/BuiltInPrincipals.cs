@@ -132,6 +132,69 @@ namespace SMADX.Services
             }
         }
 
+        /// <summary>Le nom que Windows Server donne à cet objet, en anglais ou en français : personne ne l'a renommé.</summary>
+        public static bool IsWindowsName(string? sid, string name) =>
+            sid != null && (SidOf(name) == sid || SidsByFrenchName.GetValueOrDefault(name.Trim().Replace('’', '\'')) == sid);
+
+        /// <summary>
+        /// Donne aux objets intégrés leur nom anglais, celui d'un domaine fait dans SMAD-X, partout où le domaine les cite.
+        /// Un compte ordinaire qui porte déjà ce nom (un leurre appelé « Administrator ») en change. Rend les noms changés :
+        /// ancien nom → nouveau nom.
+        /// </summary>
+        public static IReadOnlyDictionary<string, string> UseEnglishNames(ADObject domain)
+        {
+            IdentifyFrenchExport(domain);
+            var all = Flatten(domain).ToList();
+            var accounts = all.Where(o => o.Type is ADObjectType.User or ADObjectType.Group or ADObjectType.Computer or ADObjectType.GMSA).ToList();
+            var builtIn = new Dictionary<string, ADObject>(StringComparer.OrdinalIgnoreCase);
+            foreach (var o in accounts)
+                if (NameOf(o.BuiltInSid) is { } english) builtIn.TryAdd(english, o);
+
+            var renamed = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            var used = accounts.Select(o => o.Name).Concat(builtIn.Keys).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var changes = new List<(ADObject Object, string Name)>();
+            foreach (var o in accounts)
+            {
+                if (NameOf(o.BuiltInSid) is { } own && builtIn[own] == o)
+                {
+                    if (!string.Equals(o.Name, own, StringComparison.OrdinalIgnoreCase)) changes.Add((o, own));
+                }
+                else if (builtIn.ContainsKey(o.Name))
+                {
+                    var i = 2;
+                    while (!used.Add($"{o.Name}-{i}")) i++;
+                    changes.Add((o, $"{o.Name}-{i}"));
+                }
+            }
+            if (changes.Count == 0) return renamed;
+            foreach (var (o, name) in changes) renamed.TryAdd(o.Name, name);
+            foreach (var (o, name) in changes)
+            {
+                o.Name = name;
+                o.UpdateDistinguishedNameTree();
+            }
+
+            string Map(string name) => renamed.GetValueOrDefault(name, name);
+            void MapAll(IList<string>? names)
+            {
+                for (var i = 0; i < names?.Count; i++) names[i] = Map(names[i]);
+            }
+            foreach (var o in all)
+            {
+                if (o.Owner != null) o.Owner = Map(o.Owner);
+                foreach (var d in o.Delegations) d.TrusteeName = Map(d.TrusteeName);
+                foreach (var names in new IList<string>?[] { o.MemberOf, o.PSOAppliesTo, o.GpoAppliesTo, o.GpoReadableBy, o.GpoDenyInteractiveLogon,
+                                                             o.GpoDenyRemoteInteractiveLogon, o.GpoLocalAdmins, o.LocalAdmins, o.Sessions })
+                    MapAll(names);
+                foreach (var silo in o.AuthenticationSilos ?? [])
+                {
+                    MapAll(silo.Members);
+                    MapAll(silo.Computers);
+                }
+            }
+            return renamed;
+        }
+
         private static IEnumerable<ADObject> Principals(ADObject domain) =>
             Flatten(domain).Where(o => o.Type is ADObjectType.User or ADObjectType.Group);
 

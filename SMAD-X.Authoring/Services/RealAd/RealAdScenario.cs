@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Linq;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using SMADX.Models;
 using SMADX.Services.AttackPaths;
@@ -16,7 +17,12 @@ namespace SMADX.Services.RealAd
     /// rendra une fois le script passé (dates du jour, ni session ni administrateur local hors du domaine, ni paramètre
     /// de GPO, ni silo).
     /// </summary>
-    public sealed record RealAdLab(LabDefinition Lab, ADObject Start, ADObject RealLike, IReadOnlyList<string> Gaps);
+    /// <param name="Lab">L'exercice, ses objets intégrés sous leur nom anglais : les scripts les retrouvent par leur SID.</param>
+    public sealed record RealAdLab(LabDefinition Lab, ADObject Start, ADObject RealLike, IReadOnlyList<string> Gaps)
+    {
+        /// <summary>L'exercice tel que l'enseignant l'a écrit : celui du sujet et de la fiche de travail.</summary>
+        public required LabDefinition Original { get; init; }
+    }
 
     /// <summary>
     /// Un objet du vrai domaine que le script crée ou modifie. <see cref="RelativeDn"/> est son DN sans le suffixe du
@@ -139,14 +145,15 @@ namespace SMADX.Services.RealAd
             var realLabs = new List<RealAdLab>();
             var fillers = 0;
 
-            var starts = labs.Select(l => (lab: l, start: service.PrepareStart(l, now).Domain)).ToList();
+            var starts = labs.Select(l => (original: l, lab: WithEnglishNames(l, warnings, french)))
+                .Select(l => (l.original, l.lab, start: service.PrepareStart(l.lab, now).Domain)).ToList();
             var versions = starts.Select(s => s.start.ServerVersion ?? WindowsServerProfile.DefaultVersion).Distinct().ToList();
             var version = versions.Max();
             if (versions.Count > 1)
                 warnings.Add(Tr($"Les exercices partent de versions différentes de Windows Server ({string.Join(", ", versions.Select(Year))}) : le domaine sera en {Year(version)}.",
                                 $"The labs start from different Windows Server versions ({string.Join(", ", versions.Select(Year))}): the domain will run {Year(version)}."));
 
-            foreach (var (lab, start) in starts)
+            foreach (var (original, lab, start) in starts)
             {
                 var labVersion = start.ServerVersion ?? WindowsServerProfile.DefaultVersion;
                 var baseline = new ADDataService().CreateFreshDomainStructure(start.Name, false, labVersion);
@@ -209,7 +216,7 @@ namespace SMADX.Services.RealAd
                     MergeObject(target, o, b, fqdn, lab, now, warnings, french);
                 }
 
-                realLabs.Add(new RealAdLab(lab, start, realLike, []));
+                realLabs.Add(new RealAdLab(lab, start, realLike, []) { Original = original });
             }
             if (fillers > 0)
                 warnings.Add(Tr($"{fillers} compte(s) sans rôle dans leur exercice portaient le nom d'un compte d'un autre exercice : un seul de chaque nom est créé.",
@@ -229,6 +236,48 @@ namespace SMADX.Services.RealAd
                 Policy = policy,
                 Warnings = warnings.Distinct().ToList()
             };
+        }
+
+        /// <summary>
+        /// L'exercice avec les noms anglais des objets intégrés, dans son domaine et dans ses objectifs. Tiré de l'export d'un
+        /// AD en français, il cite « Admins du domaine » : ce groupe serait créé à côté du vrai. Le script et la correction
+        /// désignent un objet intégré par son nom anglais et le retrouvent par son SID, quelle que soit la langue du vrai domaine.
+        /// </summary>
+        private static LabDefinition WithEnglishNames(LabDefinition lab, List<string> warnings, bool french)
+        {
+            var options = ADDataService.SerializerOptions;
+            var copy = JsonSerializer.Deserialize<LabDefinition>(JsonSerializer.Serialize(lab, options), options)!;
+            var domain = copy.Start.Domain;
+            ADDataService.RestoreParentReferences(domain, null);
+            var before = Flatten(domain).Select(o => (Object: o, o.Name)).ToList();
+            var renamed = BuiltInPrincipals.UseEnglishNames(domain);
+            if (renamed.Count == 0) return lab;
+
+            // Une OU peut porter le nom d'un groupe intégré (« Utilisateurs ») : une délégation vise l'OU, tout autre objectif le
+            // premier objet de ce nom, et du type demandé, comme la correction de SMAD-X
+            string? Map(string? name) => name != null ? renamed.GetValueOrDefault(name, name) : null;
+            IEnumerable<ADObject> Named(string? name) =>
+                before.Where(b => string.Equals(b.Name, name, StringComparison.OrdinalIgnoreCase)).Select(b => b.Object);
+            foreach (var check in copy.Objectives.Select(o => o.Check))
+            {
+                if (Named(check.Object).FirstOrDefault(o => check.ObjectType is null || o.Type == check.ObjectType) is not { } target || IsPrincipal(target.Type))
+                    check.Object = Map(check.Object);
+                if (check.Type != LabCheckType.DelegationExists || Named(check.Target).All(o => IsPrincipal(o.Type)))
+                    check.Target = Map(check.Target);
+                check.Group = Map(check.Group);
+                check.Trustee = Map(check.Trustee);
+            }
+
+            foreach (var (o, name) in before.Where(b => IsPrincipal(b.Object.Type) && b.Name != b.Object.Name))
+                if (BuiltInPrincipals.NameOf(o.BuiltInSid) != o.Name)
+                    warnings.Add(french
+                        ? $"{lab.Id} : « {name} » porte le nom d'un objet intégré sans en être un ; il est créé sous le nom « {o.Name} »."
+                        : $"{lab.Id}: « {name} » has the name of a built-in object without being one; it is created as « {o.Name} ».");
+                else if (!BuiltInPrincipals.IsWindowsName(o.BuiltInSid, name))
+                    warnings.Add(french
+                        ? $"{lab.Id} : « {name} » est l'objet intégré {o.Name} ; le script le retrouve par son SID et ne le renomme pas : il garde le nom que Windows lui donne."
+                        : $"{lab.Id}: « {name} » is the built-in object {o.Name}; the script finds it by its SID and does not rename it: it keeps the name Windows gives it.");
+            return copy;
         }
 
         /// <summary>Les noms qu'un exercice met en jeu : ses objectifs, les constats et les chemins d'attaque de son départ.</summary>

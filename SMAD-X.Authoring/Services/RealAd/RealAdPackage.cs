@@ -70,8 +70,8 @@ namespace SMADX.Services.RealAd
             var labs = new Labs.LabService();
             foreach (var lab in scenario.Labs)
             {
-                var subject = Path.Combine(handOut, RealAdWorksheet.SubjectFileName(scenario, lab.Lab));
-                labs.SaveSubject(lab.Lab, subject);
+                var subject = Path.Combine(handOut, RealAdWorksheet.SubjectFileName(scenario, lab.Original));
+                labs.SaveSubject(lab.Original, subject);
                 paths.Add(subject);
             }
             return paths;

@@ -5,6 +5,8 @@ using SMADX.Models;
 using SMADX.Services;
 using SMADX.Services.AttackPaths;
 using SMADX.Services.Audit;
+using SMADX.Services.Labs;
+using SMADX.Services.RealAd;
 using SMADX.Services.Tiering;
 using static SMADX.Tests.TestHelpers;
 
@@ -14,6 +16,7 @@ namespace SMADX.Tests;
 /// Un AD installé en français (« Admins du domaine ») donne le même audit et les mêmes chemins d'attaque que le même AD en
 /// anglais : ses objets intégrés se reconnaissent à leur SID. Le domaine de départ est l'export d'un vrai domaine.
 /// </summary>
+[Collection(StudioTextCollection.Name)]
 public class BuiltInSidTests
 {
     private static readonly DateTime Now = new(2026, 12, 31);
@@ -71,6 +74,8 @@ public class BuiltInSidTests
                 o.UpdateDistinguishedNameTree();
             }
             for (var i = 0; i < o.MemberOf.Count; i++) o.MemberOf[i] = T(o.MemberOf[i]);
+            foreach (var names in new[] { o.PSOAppliesTo, o.GpoAppliesTo, o.GpoReadableBy, o.GpoDenyInteractiveLogon, o.GpoDenyRemoteInteractiveLogon, o.GpoLocalAdmins, o.Sessions })
+                for (var i = 0; i < names?.Count; i++) names[i] = T(names[i]);
             foreach (var d in o.Delegations) d.TrusteeName = T(d.TrusteeName);
             if (o.Owner != null) o.Owner = !sids && o.Owner == "SYSTEM" ? "Système" : T(o.Owner);
             // L'ancien script écrivait les administrateurs locaux par défaut en anglais
@@ -193,6 +198,68 @@ public class BuiltInSidTests
             Assert.DoesNotContain(Flatten(french), o => o.MemberOf.Append(o.Owner ?? "").Concat(o.Delegations.Select(d => d.TrusteeName))
                 .Concat(o.GpoDenyInteractiveLogon ?? []).Concat(o.GpoLocalAdmins ?? []).Any(French.ContainsKey));
         }
+    }
+
+    /// <summary>L'exercice, comme tiré de l'export d'un AD en français : domaine et objectifs.</summary>
+    private static LabDefinition FrenchLab(LabDefinition source, bool sids)
+    {
+        var lab = JsonSerializer.Deserialize<LabDefinition>(JsonSerializer.Serialize(source, ADDataService.SerializerOptions), ADDataService.SerializerOptions)!;
+        ADDataService.RestoreParentReferences(lab.Start.Domain, null);
+        var principals = Flatten(lab.Start.Domain).Where(o => o.Type is ADObjectType.User or ADObjectType.Group).Select(o => o.Name).ToHashSet();
+        string? T(string? name) => name != null && principals.Contains(name) ? French.GetValueOrDefault(name, name) : name;
+        foreach (var c in lab.Objectives.Select(o => o.Check))
+            (c.Object, c.Target, c.Group, c.Trustee) = (T(c.Object), T(c.Target), T(c.Group), T(c.Trustee));
+        Translate(lab.Start.Domain, sids);
+        return lab;
+    }
+
+    /// <summary>
+    /// Studio, « Préparer un vrai domaine AD » : tiré d'un export en français, chaque exercice fourni donne le même script, la
+    /// même correction et le même domaine à distribuer qu'en anglais. Sans cela, « Admins du domaine » serait créé en double.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void RealAd_FromAFrenchExport_GivesTheSameScripts(bool sids)
+    {
+        foreach (var lab in new LabService().BuiltInLabs())
+        {
+            var english = RealAdScenario.Build([lab], Now, french: true);
+            var source = FrenchLab(lab, sids);
+            var french = RealAdScenario.Build([source], Now, french: true);
+
+            Assert.Equal(RealAdSetupScript.Generate(english), RealAdSetupScript.Generate(french));
+            Assert.Equal(RealAdPester.Tests(english), RealAdPester.Tests(french));
+            Assert.Equal(english.Warnings, french.Warnings);
+            Assert.Equal(english.Labs[0].Gaps, french.Labs[0].Gaps);
+            Assert.DoesNotContain(french.Objects, o => o.IsNew && French.ContainsValue(o.Name) && o.Type == ADObjectType.Group);
+            // Le sujet reste celui de l'enseignant, et l'exercice ouvert dans Studio ne change pas
+            Assert.Same(source, french.Labs[0].Original);
+            Assert.Contains(Flatten(source.Start.Domain), o => o.Name == "Admins du domaine");
+        }
+    }
+
+    /// <summary>Un compte intégré renommé et un leurre qui a pris son nom restent deux comptes, chacun avec ses droits.</summary>
+    [Fact]
+    public void RealAd_RenamedAdministratorAndDecoy_StayTwoAccounts()
+    {
+        var lab = FrenchLab(new LabService().BuiltInLabs().Single(l => l.Id == "chemin-13-dcsync"), sids: true);
+        var domain = lab.Start.Domain;
+        var real = Flatten(domain).First(o => o.BuiltInSid == "S-1-5-21-domain-500");
+        Assert.Null(ADDomainEditor.Rename(domain, real, "adm-secours", null, out _));
+        var decoy = new ADObject("Administrator", ADObjectType.User) { Parent = real.Parent, Owner = "Admins du domaine", PwdLastSet = Now };
+        decoy.MemberOf.Add("Opérateurs de compte");
+        real.Parent!.Children.Add(decoy);
+        decoy.UpdateDistinguishedNameTree();
+
+        var scenario = RealAdScenario.Build([lab], Now, french: true);
+
+        var created = Assert.Single(scenario.Objects, o => o.Name == "Administrator-2");
+        Assert.True(created.IsNew);
+        Assert.Equal(["Account Operators"], created.AddMemberOf);
+        Assert.DoesNotContain(scenario.Objects, o => o.Name == "adm-secours" || o.Name == "Administrator" && o.IsNew);
+        Assert.Contains(scenario.Warnings, w => w.Contains("adm-secours"));
+        Assert.Contains(scenario.Warnings, w => w.Contains("Administrator-2"));
     }
 
     /// <summary>Pseudonymisé, un compte intégré renommé perd le nom que l'organisation lui a donné et garde son SID ; l'audit ne change pas.</summary>
