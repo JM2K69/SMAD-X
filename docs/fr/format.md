@@ -27,6 +27,8 @@ Un fichier JSON lisible, qui se versionne bien dans Git :
 
 Les GPO et les OU ont des champs facultatifs, écrits seulement s'ils servent à la [stratégie résultante](strategie-resultante.md) : `BlockGpoInheritance` sur une OU ; `GpoAppliesTo` (filtrage de sécurité), `GpoReadableBy` (lecture seule) et `GpoSettings` (paramètres connus et leur valeur) sur une GPO.
 
+Un compte ou un groupe qu'AD crée lui-même porte, dans l'export d'un vrai AD, son SID (`BuiltInSid`) : `S-1-5-32-548`, ou `S-1-5-21-domain-512`, sans l'identifiant du domaine. SMAD-X le reconnaît ainsi quel que soit son nom (voir [Un AD en français, ou dans une autre langue](export.md#un-ad-en-francais-ou-dans-une-autre-langue)). Sans ce champ, il est reconnu à son nom anglais.
+
 Trois champs de l'objet domaine disent d'où il vient. Ils n'apparaissent que s'ils sont posés :
 
 | Champ du domaine | Contenu |
