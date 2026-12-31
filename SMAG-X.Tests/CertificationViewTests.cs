@@ -52,7 +52,7 @@ public sealed class CertificationViewTests : IDisposable
     }
 
     [Fact]
-    public async Task Collaborating_IsDoneEntirelyInTheProjectWindow()
+    public void Collaborating_IsDoneEntirelyInTheProjectWindow() => UiThread.Run(async () =>
     {
         var (vm, dialogs) = await Open("certification-collaborer");
         using var _ = vm;
@@ -108,10 +108,10 @@ public sealed class CertificationViewTests : IDisposable
         Assert.All(vm.Scenario!.Objectives, o => Assert.True(o.Passed, o.Title + " : " + o.Feedback));
         Assert.False(vm.Scenario.IsCompleted); // il reste les questions
         Assert.Equal("Certification, étape 4", vm.Scenario.StepLabel);
-    }
+    });
 
     [Fact]
-    public async Task AProtectedBranch_BlocksTheMerge_AndSaysWhy()
+    public void AProtectedBranch_BlocksTheMerge_AndSaysWhy() => UiThread.Run(async () =>
     {
         var (vm, dialogs) = await Open("certification-securite-et-administration");
         using var _ = vm;
@@ -129,10 +129,10 @@ public sealed class CertificationViewTests : IDisposable
         });
         await Type(vm, "git clone git@github.example:classe/association.git", "cd association", "git commit --allow-empty -m \"Direct\"", "git push");
         Assert.Contains("GH006", vm.Current.Blocks[^1].Output);
-    }
+    });
 
     [Fact]
-    public async Task Questions_HaveTwoChecks_ThenAreLocked_AndRestartingGivesNoneBack()
+    public void Questions_HaveTwoChecks_ThenAreLocked_AndRestartingGivesNoneBack() => UiThread.Run(async () =>
     {
         var (vm, dialogs) = await Open("certification-git-et-github");
         using var _ = vm;
@@ -173,10 +173,10 @@ public sealed class CertificationViewTests : IDisposable
         Assert.True(await vm.ResumeAsync(copy));
         Assert.True(vm.Scenario!.AnswersLocked);
         Assert.Equal(true, vm.Scenario.Questions[0].Passed);
-    }
+    });
 
     [Fact]
-    public async Task MockExam_GivesOneCheck_AndAResultPerDomain()
+    public void MockExam_GivesOneCheck_AndAResultPerDomain() => UiThread.Run(async () =>
     {
         var (vm, _) = await Open("certification-examen-blanc");
         using var __ = vm;
@@ -196,7 +196,7 @@ public sealed class CertificationViewTests : IDisposable
         Assert.Equal("11 / 11", scenario.Topics[0].Score);
         Assert.Equal("34 / 40 points", scenario.ScoreLabel);
         Assert.False(scenario.IsCompleted);
-    }
+    });
 
     [Fact]
     public void Picker_ShowsTheCertificationApart()
