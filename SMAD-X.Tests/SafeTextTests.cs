@@ -1,3 +1,4 @@
+using OfficeIMO;
 using OfficeIMO.Markdown;
 using SMADX.Services;
 
@@ -83,5 +84,5 @@ public class SafeTextTests
         Assert.Contains(address, html);
     }
 
-    private static string Html(string markdown) => MarkdownPdf.Parse(markdown).ToHtml(new MarkdownHtmlExportOptions { Kind = MarkdownHtmlKind.Fragment });
+    private static string Html(string markdown) => MarkdownPdf.Parse(markdown).ToHtml(new MarkdownHtmlExportOptions { DocumentOutput = { Shell = OfficeHtmlShell.Fragment } });
 }

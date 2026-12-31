@@ -43,13 +43,15 @@ namespace SMADX.Services
         /// Les options de rendu communes : le thème donné (Word par défaut), les polices de secours, et des ressources
         /// portables (aucune police système, aucune image distante ; une image en data URI est permise).
         /// </summary>
-        public static MarkdownPdfExportOptions NewOptions(MarkdownVisualTheme? theme = null) => new()
+        public static MarkdownPdfExportOptions NewOptions(MarkdownVisualTheme? theme = null)
         {
-            Theme = theme ?? MarkdownVisualTheme.WordLike(),
-            TextFallbacks = PdfTextFallbackFeatures.Default,
-            PdfOptions = NewPdfOptions(),
-            ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic()
-        };
+            // Depuis OfficeIMO 4, ces deux réglages sont ceux du PDF. Ils ne vont que dans les options du Markdown : une
+            // fiche composée (NewPdfOptions) prend, elle, les polices Arial et Consolas du poste.
+            var pdf = NewPdfOptions();
+            pdf.TextFallbacks = PdfTextFallbackFeatures.Default;
+            pdf.ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic();
+            return new() { Theme = theme ?? MarkdownVisualTheme.WordLike(), PdfOptions = pdf };
+        }
 
         /// <summary>
         /// Lit le Markdown sans listes de définitions : « Terme : définition » reste une phrase. En français, le deux-points

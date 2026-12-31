@@ -124,6 +124,9 @@ namespace SMARX.Services
 
         private static OfficeLength Pt(double points) => OfficeLength.Points(points);
 
+        /// <summary>Les marges intérieures d'un encadré : <paramref name="x"/> à gauche et à droite, <paramref name="y"/> en haut et en bas.</summary>
+        private static OfficeInsets Insets(double x, double y) => new(Pt(x), Pt(y), Pt(x), Pt(y));
+
         /// <summary>Une espace insécable : les espaces ordinaires en bord de segment ne s'impriment pas.</summary>
         private const string Nbsp = "\u00A0";
 
@@ -152,37 +155,39 @@ namespace SMARX.Services
             ];
 
             var document = PdfDocument.Create(MarkdownPdf.NewPdfOptions());
-            document.Meta(
-                title: T("Aide-mémoire de SMAR-X", "SMAR-X cheat sheet"),
-                author: $"SMAR-X {version}",
-                subject: T($"Extrait de la suite SMA-X : {RepositoryUrl}", $"Taken from the SMA-X suite: {RepositoryUrl}"),
-                keywords: "SMAR-X, SMA-X, icacls, WindowsAccessControl, PowerShell, chmod, setfacl, getfacl, Samba");
+            document.UpdateProperties(new PdfDocumentProperties
+            {
+                Title = T("Aide-mémoire de SMAR-X", "SMAR-X cheat sheet"),
+                Author = $"SMAR-X {version}",
+                Subject = T($"Extrait de la suite SMA-X : {RepositoryUrl}", $"Taken from the SMA-X suite: {RepositoryUrl}"),
+                Keywords = "SMAR-X, SMA-X, icacls, WindowsAccessControl, PowerShell, chmod, setfacl, getfacl, Samba"
+            });
             document.Compose(d => d.Page(page =>
             {
                 page.Size(Pt(PageWidth), Pt(PageHeight));
                 page.Margin(Pt(Side), Pt(Band + 34), Pt(Side), Pt(64));
                 page.DefaultTextStyle(new PdfTextStyle { Font = PdfStandardFont.Helvetica, FontSize = Pt(9.5), Color = Ink });
                 page.RegisterEmbeddedFontFallbacks(MarkdownPdf.FontFallbacks);
-                page.UseTextFallbacks();
+                page.TextFallbacks();
 
                 // Le bandeau en dégradé, un liseré bleu → violet dessous, un filet au-dessus du pied de page
-                page.BackgroundTopBand(Pt(Band), Navy, fillGradient: OfficeLinearGradient.Horizontal(OfficeColor.ParseHex("#0E1A3A"), OfficeColor.ParseHex("#2B2270")));
+                page.BackgroundTopBand(Pt(Band), Navy, fillGradient: OfficeLinearGradient.Horizontal(Hex("#0E1A3A"), Hex("#2B2270")));
                 page.BackgroundRectangle(Pt(0), Pt(PageHeight - Band - 3), Pt(PageWidth), Pt(3), Blue,
-                    fillGradient: OfficeLinearGradient.Horizontal(OfficeColor.ParseHex("#4C9AFF"), OfficeColor.ParseHex("#8250DF")));
+                    fillGradient: OfficeLinearGradient.Horizontal(Hex("#4C9AFF"), Hex("#8250DF")));
                 page.BackgroundRectangle(Pt(Side), Pt(46), Pt(ContentWidth), Pt(0.6), Rule);
 
                 page.Header(h => h.Content((PdfContentBuilder c) => c.Row(r =>
                 {
-                    r.FixedColumn(Pt(40), col => col.AddImage(logo, Pt(30), Pt(30)));
-                    r.RelativeColumn(col => col.AddParagraph(p => p.AddRuns(
+                    r.FixedColumn(Pt(40), col => col.Image(logo, Pt(30), Pt(30)));
+                    r.RelativeColumn(col => col.Paragraph(p => p.AddRuns(
                     [
-                        PdfTextRun.Bolded("SMAR-X", White, Pt(13)), PdfTextRun.LineBreak(),
-                        PdfTextRun.Normal(T("Aide-mémoire · suite SMA-X", "Cheat sheet · SMA-X suite"), BandText, Pt(8.5))
+                        PdfTextRun.Create("SMAR-X", White, Pt(13)).Bold(), PdfTextRun.LineBreak(),
+                        PdfTextRun.Create(T("Aide-mémoire · suite SMA-X", "Cheat sheet · SMA-X suite"), BandText, Pt(8.5))
                     ])));
-                    r.RelativeColumn(col => col.AddParagraph(p => p.AddRuns(
+                    r.RelativeColumn(col => col.Paragraph(p => p.AddRuns(
                     [
-                        PdfTextRun.Bolded(T("Droits Windows et Linux", "Windows and Linux permissions"), White, Pt(9)), PdfTextRun.LineBreak(),
-                        PdfTextRun.Normal(T($"Version {version} · {day}", $"Version {version} · {day}"), BandText, Pt(8))
+                        PdfTextRun.Create(T("Droits Windows et Linux", "Windows and Linux permissions"), White, Pt(9)).Bold(), PdfTextRun.LineBreak(),
+                        PdfTextRun.Create(T($"Version {version} · {day}", $"Version {version} · {day}"), BandText, Pt(8))
                     ]), OfficeAlignment.Right), 1.4);
                 }), Pt(17)));
 
@@ -206,17 +211,17 @@ namespace SMARX.Services
                     // D'où vient le document, en fin d'aide-mémoire : un cartouche insécable
                     c.Panel(panel =>
                     {
-                        panel.AddParagraph(p => p.AddRuns([PdfTextRun.Italicized(
+                        panel.Paragraph(p => p.AddRuns([PdfTextRun.Create(
                                 T($"Aide-mémoire extrait de SMAR-X {version}, suite SMA-X (Simuler, Modéliser, Auditer – eXpert), le {day}.",
-                                  $"Cheat sheet taken from SMAR-X {version}, SMA-X suite (Simulate, Model, Audit – eXpert), on {day}."), Muted, Pt(8))]),
-                            style: new PdfParagraphStyle { SpacingAfter = Pt(3), LineHeight = 1.3 });
+                                  $"Cheat sheet taken from SMAR-X {version}, SMA-X suite (Simulate, Model, Audit – eXpert), on {day}."), Muted, Pt(8)).Italic()]),
+                            style: new PdfParagraphStyle { SpacingAfter = Pt(3), LineSpacing = OfficeLineSpacing.Multiple(1.3) });
                         foreach (var (label, url) in new[] { (T("Code source et versions", "Source code and releases"), RepositoryUrl), ("Documentation", DocumentationUrl) })
-                            panel.AddParagraph(p => p.AddRuns([PdfTextRun.Bolded(label + T(" : ", ": "), Muted, Pt(8)), PdfTextRun.Link(url, url, Blue, false, fontSize: Pt(8))]),
-                                style: new PdfParagraphStyle { SpacingAfter = Pt(1), LineHeight = 1.3 });
+                            panel.Paragraph(p => p.AddRuns([PdfTextRun.Create(label + T(" : ", ": "), Muted, Pt(8)).Bold(), PdfTextRun.Link(url, url, Blue, false, fontSize: Pt(8))]),
+                                style: new PdfParagraphStyle { SpacingAfter = Pt(1), LineSpacing = OfficeLineSpacing.Multiple(1.3) });
                     }, new PdfPanelStyle
                     {
                         Background = Soft, BorderColor = Rule, BorderWidth = Pt(0.6), CornerRadius = Pt(4),
-                        PaddingX = Pt(12), PaddingY = Pt(9), SpacingBefore = Pt(14), KeepTogether = true
+                        Padding = Insets(12, 9), SpacingBefore = Pt(14), KeepTogether = true
                     });
                 });
             }));
@@ -230,32 +235,32 @@ namespace SMARX.Services
         private static void Cover(PdfContentBuilder c, string culture, string version, string day, IReadOnlyList<Part> parts)
         {
             string T(string fr, string en) => Text(culture, fr, en);
-            c.AddParagraph(p =>
+            c.Paragraph(p =>
             {
                 p.AddRuns(Pill(T("AIDE-MÉMOIRE", "CHEAT SHEET"), Navy));
-                foreach (var part in parts) p.AddRuns([PdfTextRun.Normal(Nbsp + Nbsp), .. Pill(part.Title.ToUpperInvariant(), part.Color)]);
+                foreach (var part in parts) p.AddRuns([PdfTextRun.Create(Nbsp + Nbsp), .. Pill(part.Title.ToUpperInvariant(), part.Color)]);
             }, style: new PdfParagraphStyle { SpacingAfter = Pt(12) });
-            c.AddParagraph(p => p.AddRuns([PdfTextRun.Bolded(T("Aide-mémoire de SMAR-X", "SMAR-X cheat sheet"), Navy, Pt(24))]),
-                style: new PdfParagraphStyle { LineHeight = 1.15, SpacingAfter = Pt(6) });
-            c.AddParagraph(p => p.AddRuns([PdfTextRun.Normal(T(
+            c.Paragraph(p => p.AddRuns([PdfTextRun.Create(T("Aide-mémoire de SMAR-X", "SMAR-X cheat sheet"), Navy, Pt(24)).Bold()]),
+                style: new PdfParagraphStyle { LineSpacing = OfficeLineSpacing.Multiple(1.15), SpacingAfter = Pt(6) });
+            c.Paragraph(p => p.AddRuns([PdfTextRun.Create(T(
                     "Les droits d'accès sous Windows et sous Linux, tels que les simule SMAR-X : les abréviations et les notations que l'on lit dans les outils, ce qu'elles veulent dire, et des commandes d'exemple pour les poser et les vérifier.",
                     "Access rights on Windows and on Linux, as SMAR-X simulates them: the abbreviations and notations the tools show, what they mean, and example commands to set and check them."),
                     Muted, Pt(10.5))]),
-                style: new PdfParagraphStyle { LineHeight = 1.4, SpacingAfter = Pt(16) });
+                style: new PdfParagraphStyle { LineSpacing = OfficeLineSpacing.Multiple(1.4), SpacingAfter = Pt(16) });
 
             // La fiche d'identité
-            c.AddKeyValueTable(
+            c.KeyValueTable(
             [
-                Fact(T("Logiciel", "Program"), [PdfTextRun.Normal($"SMAR-X {version}", Ink, Pt(9.5)),
-                    PdfTextRun.Normal(T(" · suite SMA-X (Simuler, Modéliser, Auditer – eXpert)", " · SMA-X suite (Simulate, Model, Audit – eXpert)"), Muted, Pt(9.5))]),
-                Fact(T("Extrait le", "Taken on"), [PdfTextRun.Normal(day, Ink, Pt(9.5))]),
+                Fact(T("Logiciel", "Program"), [PdfTextRun.Create($"SMAR-X {version}", Ink, Pt(9.5)),
+                    PdfTextRun.Create(T(" · suite SMA-X (Simuler, Modéliser, Auditer – eXpert)", " · SMA-X suite (Simulate, Model, Audit – eXpert)"), Muted, Pt(9.5))]),
+                Fact(T("Extrait le", "Taken on"), [PdfTextRun.Create(day, Ink, Pt(9.5))]),
                 Fact(T("Code source et versions", "Source code and releases"), [PdfTextRun.Link(RepositoryUrl, RepositoryUrl, Blue, false, fontSize: Pt(9.5))]),
                 Fact("Documentation", [PdfTextRun.Link(DocumentationUrl, DocumentationUrl, Blue, false, fontSize: Pt(9.5))])
             ], style: new PdfTableStyle
             {
                 BorderColor = Rule, BorderWidth = Pt(0.6), RowSeparatorColor = Rule, RowSeparatorWidth = Pt(0.6),
                 BodyColumnFills = [Soft, null], ColumnWidths = [Pt(150), null],
-                CellPaddingX = Pt(9), CellPaddingY = Pt(5.5), FontSize = Pt(9.5), SpacingAfter = Pt(6), RightAlignNumeric = false
+                CellPaddingLeft = Pt(9), CellPaddingRight = Pt(9), CellPaddingTop = Pt(5.5), CellPaddingBottom = Pt(5.5), FontSize = Pt(9.5), SpacingAfter = Pt(6), RightAlignNumeric = false
             });
 
             // Le sommaire : une colonne par partie, chaque section un lien vers sa page
@@ -266,74 +271,74 @@ namespace SMARX.Services
                 foreach (var part in parts)
                     r.RelativeColumn(col => col.Panel(panel =>
                     {
-                        panel.AddParagraph(p => p.AddRuns(
+                        panel.Paragraph(p => p.AddRuns(
                         [
-                            PdfTextRun.Bolded($"{part.Number}{Nbsp}·{Nbsp}{part.Title}", part.Dark, Pt(11))
+                            PdfTextRun.Create($"{part.Number}{Nbsp}·{Nbsp}{part.Title}", part.Dark, Pt(11)).Bold()
                         ]), style: new PdfParagraphStyle { SpacingAfter = Pt(6) });
                         var index = 0;
                         foreach (var section in part.Sections)
                         {
                             var number = $"{part.Number}.{++index}";
-                            panel.AddParagraph(p => p.AddRuns(
+                            panel.Paragraph(p => p.AddRuns(
                             [
-                                PdfTextRun.Bolded(number + Nbsp + Nbsp, part.Color, Pt(8.5)),
+                                PdfTextRun.Create(number + Nbsp + Nbsp, part.Color, Pt(8.5)).Bold(),
                                 PdfTextRun.LinkToBookmark(section.Title, Anchor(part, index), Ink, false, fontSize: Pt(9))
-                            ]), style: new PdfParagraphStyle { SpacingAfter = Pt(3.5), LineHeight = 1.25 });
+                            ]), style: new PdfParagraphStyle { SpacingAfter = Pt(3.5), LineSpacing = OfficeLineSpacing.Multiple(1.25) });
                         }
                     }, new PdfPanelStyle
                     {
                         Background = part.Tint, LeftBorder = new PdfPanelBorder { Color = part.Color, Width = Pt(3) },
-                        CornerRadius = Pt(3), PaddingX = Pt(12), PaddingY = Pt(10)
+                        CornerRadius = Pt(3), Padding = Insets(12, 10)
                     }));
             });
 
             // Comment lire les tableaux et les exemples
             Heading(c, T("Comment le lire", "How to read it"), Navy);
-            c.AddList(
+            c.List(
             [
                 Legend(T("Notation", "Notation"), T(" : ce que l'on tape, ou ce qu'affiche l'outil (icacls, ls -l, getfacl).", ": what you type, or what the tool shows (icacls, ls -l, getfacl).")),
                 Legend(T("Ce que cela veut dire", "What it means"), T(" : son nom, en gras, puis son effet.", ": its name, in bold, then its effect.")),
                 Legend(T("Valeur", "Value"), T(" : le masque d'accès sous Windows (0x1F01FF), le chiffre octal sous Linux (4, 2, 1).", ": the access mask on Windows (0x1F01FF), the octal digit on Linux (4, 2, 1).")),
                 Legend(T("Exemples", "Examples"), T(" : chaque commande suit la phrase qui dit ce qu'elle fait ; elles portent sur le serveur d'exemple de SMAR-X.",
                                                      ": each command follows the sentence that says what it does; they use the SMAR-X sample server."))
-            ], style: new PdfListStyle { LeftIndent = Pt(4), ItemSpacing = Pt(4), LineHeight = 1.35, MarkerColor = Violet, SpacingAfter = Pt(4) });
+            ], style: new PdfListStyle { IndentStart = Pt(4), ItemSpacing = Pt(4), LineSpacing = OfficeLineSpacing.Multiple(1.35), MarkerColor = Violet, SpacingAfter = Pt(4) });
         }
 
         private static PdfListItem Legend(string label, string text) =>
-            PdfListItem.Rich([PdfTextRun.Bolded(label, Ink, Pt(9.5)), PdfTextRun.Normal(text, Ink, Pt(9.5))]);
+            new PdfListItem([PdfTextRun.Create(label, Ink, Pt(9.5)).Bold(), PdfTextRun.Create(text, Ink, Pt(9.5))]);
 
         private static PdfKeyValueRow Fact(string label, IEnumerable<PdfTextRun> value) =>
-            PdfKeyValueRow.Rich([PdfTextRun.Bolded(label, Muted, Pt(8.5))], value);
+            PdfKeyValueRow.Rich([PdfTextRun.Create(label, Muted, Pt(8.5)).Bold()], value);
 
         /// <summary>Le nom de la destination d'une section, pour le lien du sommaire.</summary>
         private static string Anchor(Part part, int index) => $"smarx-{part.Number}-{index}";
 
         /// <summary>Une pastille : le texte en capitales, blanc et gras sur la couleur donnée.</summary>
         private static PdfTextRun[] Pill(string text, OfficeColor color) =>
-            [PdfTextRun.Bolded($"{Nbsp}{text}{Nbsp}", White, Pt(7.5), color)];
+            [PdfTextRun.Create($"{Nbsp}{text}{Nbsp}", White, Pt(7.5), color).Bold()];
 
         /// <summary>Un intertitre de la première page : petites capitales soulignées d'un filet, gardé avec ce qui le suit.</summary>
         private static void Heading(PdfContentBuilder c, string title, OfficeColor color) =>
-            c.Panel(panel => panel.AddParagraph(p => p.AddRuns([PdfTextRun.Bolded(title.ToUpperInvariant(), color, Pt(9))]),
+            c.Panel(panel => panel.Paragraph(p => p.AddRuns([PdfTextRun.Create(title.ToUpperInvariant(), color, Pt(9)).Bold()]),
                     style: new PdfParagraphStyle { SpacingAfter = Pt(0) }),
                 new PdfPanelStyle
                 {
                     BottomBorder = new PdfPanelBorder { Color = Rule, Width = Pt(0.8) },
-                    PaddingX = Pt(0), PaddingY = Pt(4), SpacingBefore = Pt(14), SpacingAfter = Pt(9), KeepTogether = true, KeepWithNext = true
+                    Padding = Insets(0, 4), SpacingBefore = Pt(14), SpacingAfter = Pt(9), KeepTogether = true, KeepWithNext = true
                 });
 
         /// <summary>Le titre d'une partie, en haut de sa page : son numéro, son nom et ce qu'elle couvre, sur un fond à sa couleur.</summary>
         private static void PartTitle(PdfContentBuilder c, string culture, Part part) =>
             c.Panel(panel =>
             {
-                panel.AddParagraph(p => p.AddRuns([PdfTextRun.Bolded(Text(culture, $"PARTIE {part.Number}", $"PART {part.Number}"), part.Color, Pt(8))]),
+                panel.Paragraph(p => p.AddRuns([PdfTextRun.Create(Text(culture, $"PARTIE {part.Number}", $"PART {part.Number}"), part.Color, Pt(8)).Bold()]),
                     style: new PdfParagraphStyle { SpacingAfter = Pt(2) });
-                panel.AddParagraph(p => p.AddRuns([PdfTextRun.Bolded(part.Title, part.Dark, Pt(20))]), style: new PdfParagraphStyle { SpacingAfter = Pt(3) });
-                panel.AddParagraph(p => p.AddRuns([PdfTextRun.Normal(part.Subtitle, Muted, Pt(9.5))]), style: new PdfParagraphStyle { LineHeight = 1.3 });
+                panel.Paragraph(p => p.AddRuns([PdfTextRun.Create(part.Title, part.Dark, Pt(20)).Bold()]), style: new PdfParagraphStyle { SpacingAfter = Pt(3) });
+                panel.Paragraph(p => p.AddRuns([PdfTextRun.Create(part.Subtitle, Muted, Pt(9.5))]), style: new PdfParagraphStyle { LineSpacing = OfficeLineSpacing.Multiple(1.3) });
             }, new PdfPanelStyle
             {
                 Background = part.Tint, LeftBorder = new PdfPanelBorder { Color = part.Color, Width = Pt(4) },
-                CornerRadius = Pt(3), PaddingX = Pt(16), PaddingY = Pt(12), SpacingAfter = Pt(6), KeepWithNext = true
+                CornerRadius = Pt(3), Padding = Insets(16, 12), SpacingAfter = Pt(6), KeepWithNext = true
             });
 
         /// <summary>
@@ -346,19 +351,19 @@ namespace SMARX.Services
             c.Bookmark(Anchor(part, index));
             c.Panel(panel =>
             {
-                panel.AddParagraph(p => p.AddRuns(
+                panel.Paragraph(p => p.AddRuns(
                 [
-                    PdfTextRun.Bolded($"{part.Number}.{index}{Nbsp}{Nbsp}", part.Color, Pt(12)),
-                    PdfTextRun.Bolded(section.Title, part.Dark, Pt(12))
+                    PdfTextRun.Create($"{part.Number}.{index}{Nbsp}{Nbsp}", part.Color, Pt(12)).Bold(),
+                    PdfTextRun.Create(section.Title, part.Dark, Pt(12)).Bold()
                 ]), style: new PdfParagraphStyle { SpacingAfter = Pt(0) });
             }, new PdfPanelStyle
             {
                 BottomBorder = new PdfPanelBorder { Color = Rule, Width = Pt(0.8) },
-                PaddingX = Pt(0), PaddingY = Pt(4), SpacingBefore = Pt(16), SpacingAfter = Pt(7), KeepTogether = true, KeepWithNext = true
+                Padding = Insets(0, 4), SpacingBefore = Pt(16), SpacingAfter = Pt(7), KeepTogether = true, KeepWithNext = true
             });
             if (section.Intro is { Length: > 0 } intro)
-                c.AddParagraph(p => p.AddRuns([PdfTextRun.Normal(intro, Muted, Pt(9.5))]),
-                    style: new PdfParagraphStyle { LineHeight = 1.38, SpacingAfter = Pt(8), KeepWithNext = true });
+                c.Paragraph(p => p.AddRuns([PdfTextRun.Create(intro, Muted, Pt(9.5))]),
+                    style: new PdfParagraphStyle { LineSpacing = OfficeLineSpacing.Multiple(1.38), SpacingAfter = Pt(8), KeepWithNext = true });
 
             if (section.HasRows)
             {
@@ -373,30 +378,33 @@ namespace SMARX.Services
                 foreach (var row in section.Rows)
                 {
                     var meaning = row.Name.Length > 0
-                        ? new[] { PdfTextRun.Bolded(row.Name, Ink, Pt(9)), PdfTextRun.Normal(T(" : ", ": ") + row.Meaning, Ink, Pt(9)) }
-                        : [PdfTextRun.Normal(row.Meaning, Ink, Pt(9))];
+                        ? new[] { PdfTextRun.Create(row.Name, Ink, Pt(9)).Bold(), PdfTextRun.Create(T(" : ", ": ") + row.Meaning, Ink, Pt(9)) }
+                        : [PdfTextRun.Create(row.Meaning, Ink, Pt(9))];
                     var cells = new List<PdfTableCell>
                     {
-                        PdfTableCell.RichTextCell([PdfTextRun.Bolded(row.Code, part.CodeInk, Pt(8.5), null, PdfStandardFont.Courier)]),
+                        PdfTableCell.RichTextCell([PdfTextRun.Create(row.Code, part.CodeInk, Pt(8.5), null, PdfStandardFont.Courier).Bold()]),
                         PdfTableCell.RichTextCell(meaning)
                     };
-                    if (values) cells.Add(PdfTableCell.RichTextCell([PdfTextRun.Normal(row.Value ?? "", Muted, Pt(8.5), null, PdfStandardFont.Courier)]));
+                    if (values) cells.Add(PdfTableCell.RichTextCell([PdfTextRun.Create(row.Value ?? "", Muted, Pt(8.5), null, PdfStandardFont.Courier)]));
                     rows.Add([.. cells]);
                 }
-                c.AddTable(rows, OfficeAlignment.Left, new PdfTableStyle
+                c.Table(rows, new PdfTableOptions
                 {
-                    HeaderRowCount = 1, RepeatHeaderRowCount = 1, HeaderFill = part.Dark, HeaderTextColor = White, HeaderBold = true, HeaderFontSize = Pt(8.5),
-                    RowStripeFill = Soft, BorderColor = Rule, BorderWidth = Pt(0.6), RowSeparatorColor = Rule, RowSeparatorWidth = Pt(0.6),
-                    ColumnWidths = values ? [Pt(notation), null, Pt(68)] : [Pt(notation), null],
-                    CellPaddingX = Pt(8), CellPaddingY = Pt(5), FontSize = Pt(9), LineHeight = 1.3, SpacingAfter = Pt(8), RightAlignNumeric = false
+                    Style = new PdfTableStyle
+                    {
+                        HeaderRowCount = 1, RepeatHeaderRowCount = 1, HeaderFill = part.Dark, HeaderTextColor = White, HeaderBold = true, HeaderFontSize = Pt(8.5),
+                        BandedRowFill = Soft, BorderColor = Rule, BorderWidth = Pt(0.6), RowSeparatorColor = Rule, RowSeparatorWidth = Pt(0.6),
+                        ColumnWidths = values ? [Pt(notation), null, Pt(68)] : [Pt(notation), null],
+                        CellPaddingLeft = Pt(8), CellPaddingRight = Pt(8), CellPaddingTop = Pt(5), CellPaddingBottom = Pt(5), FontSize = Pt(9), LineHeight = 1.3, SpacingAfter = Pt(8), RightAlignNumeric = false
+                    }
                 });
             }
 
             foreach (var command in section.CommandList)
                 c.Panel(block =>
                 {
-                    block.AddParagraph(p => p.AddRuns([PdfTextRun.Normal(command.Meaning, Ink, Pt(9.5))]),
-                        style: new PdfParagraphStyle { LineHeight = 1.35, SpacingAfter = Pt(4) });
+                    block.Paragraph(p => p.AddRuns([PdfTextRun.Create(command.Meaning, Ink, Pt(9.5))]),
+                        style: new PdfParagraphStyle { LineSpacing = OfficeLineSpacing.Multiple(1.35), SpacingAfter = Pt(4) });
                     block.Panel(code =>
                     {
                         if (command.Icacls is { } icacls)
@@ -409,20 +417,20 @@ namespace SMARX.Services
                     }, new PdfPanelStyle
                     {
                         Background = CodeBack, LeftBorder = new PdfPanelBorder { Color = part.Color, Width = Pt(2.5) },
-                        CornerRadius = Pt(2), PaddingX = Pt(10), PaddingY = Pt(7)
+                        CornerRadius = Pt(2), Padding = Insets(10, 7)
                     });
-                }, new PdfPanelStyle { PaddingX = Pt(0), PaddingY = Pt(0), SpacingAfter = Pt(9), KeepTogether = true });
+                }, new PdfPanelStyle { Padding = Insets(0, 0), SpacingAfter = Pt(9), KeepTogether = true });
         }
 
         private static PdfTableCell[] Header(IEnumerable<string> titles) =>
-            [.. titles.Select(t => PdfTableCell.RichTextCell([PdfTextRun.Bolded(t, White, Pt(8.5))]))];
+            [.. titles.Select(t => PdfTableCell.RichTextCell([PdfTextRun.Create(t, White, Pt(8.5)).Bold()]))];
 
         /// <summary>Les lignes d'une commande, en Courier, telles quelles.</summary>
         private static void CodeLines(PdfContentBuilder c, string code, OfficeColor color)
         {
             foreach (var line in code.Replace("\r\n", "\n").Split('\n'))
-                c.AddParagraph(p => p.AddRuns([PdfTextRun.Normal(line.Length == 0 ? Nbsp : line, color, Pt(8.5), null, PdfStandardFont.Courier)]),
-                    style: new PdfParagraphStyle { SpacingAfter = Pt(0), LineHeight = 1.3 });
+                c.Paragraph(p => p.AddRuns([PdfTextRun.Create(line.Length == 0 ? Nbsp : line, color, Pt(8.5), null, PdfStandardFont.Courier)]),
+                    style: new PdfParagraphStyle { SpacingAfter = Pt(0), LineSpacing = OfficeLineSpacing.Multiple(1.3) });
         }
     }
 }
