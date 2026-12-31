@@ -76,6 +76,7 @@ namespace SMADX.Services
                 RestoreParentReferences(document.Domain, null);
                 ApplyImportedWmiFilters(document.Domain);
                 OrderImportedGpoLinks(document);
+                BuiltInPrincipals.IdentifyFrenchExport(document.Domain);
                 return new DocumentLoadResult(DocumentLoadStatus.Loaded, document, fileVersion);
             }
             catch (DocumentTooNewException ex)

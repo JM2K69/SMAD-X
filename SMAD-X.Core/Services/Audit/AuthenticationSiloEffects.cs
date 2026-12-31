@@ -40,7 +40,7 @@ namespace SMADX.Services.Audit
         /// <summary>Silo appliqué qui interdit au compte de s'authentifier depuis cet ordinateur ; null s'il le peut.</summary>
         public ADAuthenticationSilo? LogonDeniedBy(ADObject account, ADObject computer) =>
             SiloOf(account) is { Enforced: true } silo && KerberosOnly(account)
-            && !silo.Computers.Any(AnyComputer.Contains) && !Includes(silo.Computers, computer)
+            && !silo.Computers.Any(n => AnyComputer.Contains(_context.BuiltIn.English(n))) && !Includes(silo.Computers, computer)
                 ? silo
                 : null;
 

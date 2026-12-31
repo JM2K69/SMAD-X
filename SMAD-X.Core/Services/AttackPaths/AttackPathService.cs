@@ -157,7 +157,7 @@ namespace SMADX.Services.AttackPaths
         }
 
         private AttackNode? Principal(string name) =>
-            AnyUserTrustees.Contains(name) ? AnyUser : _context.Principal(name) is { } obj ? Node(obj) : null;
+            AnyUserTrustees.Contains(_context.BuiltIn.English(name)) ? AnyUser : _context.Principal(name) is { } obj ? Node(obj) : null;
 
         // ─── Construction des arêtes ─────────────────────────────────────────────
 
@@ -173,7 +173,7 @@ namespace SMADX.Services.AttackPaths
                     if (_context.Group(groupName) is { } group)
                         yield return new AttackEdge(node, Node(group), AttackEdgeKind.MemberOf, string.Format(loc["AttackPath.Edge.MemberOf"], obj.Name, group.Name));
 
-                if (obj.Type == ADObjectType.Group && DomainControlGroups.Contains(obj.Name))
+                if (_context.ControlsDomain(obj))
                     yield return new AttackEdge(node, Target, AttackEdgeKind.PrivilegedGroup, string.Format(loc["AttackPath.Edge.PrivilegedGroup"], obj.Name));
 
                 if (AuditContext.IsDomainController(obj))

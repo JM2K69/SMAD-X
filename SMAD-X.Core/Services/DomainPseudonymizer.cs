@@ -243,6 +243,13 @@ namespace SMADX.Services
             var domain = document.Domain;
             var objects = Flatten(domain).ToList();
 
+            // Objet intégré qui n'a pas un nom de Windows connu ici (renommé, ou d'une autre langue) : son nom anglais. Un
+            // nom choisi par l'organisation ne doit pas rester, et l'objet doit se lire pour ce qu'il est
+            var names = objects.Select(o => o.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            foreach (var o in objects.Where(o => !IsKept(o.Name)))
+                if (BuiltInPrincipals.NameOf(o.BuiltInSid) is { } english && !names.Contains(english))
+                    _maps[Kind.Principal].TryAdd(o.Name, _keep == null ? english : o.Name);
+
             // Pseudonymes des objets, par catégorie, puis ceux des sites, de leurs liens et des silos
             foreach (var category in objects.Where(o => o != domain && !IsKept(o.Name)).GroupBy(Category))
                 Allocate(KindOf(category.First()), category.Key, category.Select(o => o.Name));

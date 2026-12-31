@@ -330,7 +330,7 @@ namespace SMADX.Services.Labs
                             gpo.GpoAppliesTo!.Add(target.Name);
                             break;
                         case GpoRefusal.ComputerCannotRead:
-                            (gpo.GpoReadableBy ??= new()).Add("Domain Computers");
+                            (gpo.GpoReadableBy ??= new()).Add(c.BuiltIn.Local("Domain Computers"));
                             break;
                         case GpoRefusal.WmiFilter:
                             gpo.GpoComputerFilter = null;
@@ -348,7 +348,7 @@ namespace SMADX.Services.Labs
                 if (wanted.Count > 0)
                 {
                     gpo.GpoAppliesTo = new(wanted.Select(w => w.MemberOf.FirstOrDefault(g => c.EffectiveGroups(target).All(x => !string.Equals(x.Name, g, StringComparison.OrdinalIgnoreCase))) ?? w.Name).Distinct(StringComparer.OrdinalIgnoreCase));
-                    if (wanted.Any(w => w.Type == ADObjectType.User) && gpo.GpoReadableBy == null) gpo.GpoReadableBy = ["Domain Computers"];
+                    if (wanted.Any(w => w.Type == ADObjectType.User) && gpo.GpoReadableBy == null) gpo.GpoReadableBy = [c.BuiltIn.Local("Domain Computers")];
                     return;
                 }
                 foreach (var link in Links(gpo).Where(l => l.Applies))
@@ -406,9 +406,9 @@ namespace SMADX.Services.Labs
                 case "KRB-01":
                     var removed = RemoveMemberships(o, g => c.ProtectedGroups.Contains(g) || c.IsMemberOfAny(g, c.ProtectedGroups), c);
                     o.AdminCount = false;
-                    return MoveToGmsa(o, now) || removed;
+                    return MoveToGmsa(o, c, now) || removed;
                 case "KRB-02":
-                    return MoveToGmsa(o, now);
+                    return MoveToGmsa(o, c, now);
                 case "KRB-03" or "KRB-04":
                     return ClearFlag(o, ADAccountFlags.DontRequirePreauth);
                 case "KRB-05" or "PWD-04":
@@ -465,18 +465,18 @@ namespace SMADX.Services.Labs
                     o.Tier = tier0;
                     return true;
                 case "ACL-01":
-                    o.Owner = "Domain Admins";
+                    o.Owner = c.BuiltIn.Local("Domain Admins");
                     return true;
                 // La première permission d'un chemin de contrôle : le propriétaire redevient Domain Admins, ou l'ACE est retirée
                 case "ACL-02" when finding.Args is [_, _, _, AttackPaths.AttackEdgeKind kind, string from, ..]:
                     if (kind == AttackPaths.AttackEdgeKind.Owner)
                     {
-                        if (string.Equals(o.Owner, "Domain Admins", StringComparison.OrdinalIgnoreCase)) return false;
-                        o.Owner = "Domain Admins";
+                        if (string.Equals(o.Owner, c.BuiltIn.Local("Domain Admins"), StringComparison.OrdinalIgnoreCase)) return false;
+                        o.Owner = c.BuiltIn.Local("Domain Admins");
                         return true;
                     }
                     return RemoveDelegations(o, d => AuditRules.ControlRights.Contains(d.Effective)
-                        && (from.Length == 0 ? AttackPaths.AttackPathService.AnyUserTrustees.Contains(d.TrusteeName) : string.Equals(d.TrusteeName, from, StringComparison.OrdinalIgnoreCase)));
+                        && (from.Length == 0 ? AttackPaths.AttackPathService.AnyUserTrustees.Contains(c.BuiltIn.English(d.TrusteeName)) : string.Equals(d.TrusteeName, from, StringComparison.OrdinalIgnoreCase)));
                 case "ACL-03" when finding.Args is [string trusteeName, string right, ..]:
                     return RemoveDelegations(o, d => string.Equals(d.TrusteeName, trusteeName, StringComparison.OrdinalIgnoreCase) && string.Equals(d.Right, right, StringComparison.OrdinalIgnoreCase)
                         || string.Equals(d.TrusteeName, trusteeName, StringComparison.OrdinalIgnoreCase) && d.Right.StartsWith("DS-Replication-Get-Changes", StringComparison.OrdinalIgnoreCase) && right.StartsWith("DS-Replication", StringComparison.OrdinalIgnoreCase));
@@ -593,12 +593,12 @@ namespace SMADX.Services.Labs
         /// Migration vers un gMSA : le service et ses SPN passent à un compte de service géré, l'ancien compte est
         /// désactivé (il sera supprimé quand l'application aura été vérifiée).
         /// </summary>
-        private static bool MoveToGmsa(ADObject account, DateTime now)
+        private static bool MoveToGmsa(ADObject account, AuditContext c, DateTime now)
         {
             if (account.ServicePrincipalNames.Count == 0 || account.Parent == null) return false;
             var gmsa = new ADObject("gmsa-" + account.Name, ADObjectType.GMSA)
             {
-                Tier = account.Tier, Owner = "Domain Admins", Description = account.Description,
+                Tier = account.Tier, Owner = c.BuiltIn.Local("Domain Admins"), Description = account.Description,
                 PwdLastSet = now.AddDays(-1), LastLogonTimestamp = now, CreatedDate = now.AddDays(-2), ModifiedDate = now.AddDays(-1)
             };
             gmsa.Parent = account.Parent;

@@ -109,6 +109,14 @@ namespace SMADX.Models
 
         // --- Attributs de sécurité (comptes et groupes) ---
 
+        /// <summary>
+        /// Pour un compte ou un groupe intégré à AD, importé d'un vrai domaine : son SID (S-1-5-32-548, ou S-1-5-21-domain-512
+        /// sans l'identifiant du domaine). SMAD-X le reconnaît ainsi quel que soit son nom : traduit par Windows ou renommé
+        /// (voir <see cref="Services.BuiltInPrincipals"/>). Null pour tout autre objet, et dans un domaine fait dans SMAD-X.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? BuiltInSid { get; set; }
+
         /// <summary>Pour User / Computer / GMSA : bits de userAccountControl liés à la sécurité.</summary>
         public ADAccountFlags AccountFlags { get; set; }
 

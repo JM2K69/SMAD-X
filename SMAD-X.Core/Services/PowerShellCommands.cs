@@ -46,6 +46,7 @@ namespace SMADX.Services
 
             private readonly bool _french;
             private readonly ADObject _after;
+            private readonly BuiltInNames _builtIn;
             private readonly List<(ADObject? Before, ADObject After)> _objects;
             private readonly List<ADObject> _removed;
             private readonly Dictionary<ADObject, Node> _nodes = [];
@@ -55,6 +56,7 @@ namespace SMADX.Services
             {
                 _french = french;
                 _after = after;
+                _builtIn = new BuiltInNames(ADDiffService.Flatten(after));
                 var (pairs, removed, _) = ADDiffService.Pair(ADDiffService.Flatten(before).ToList(), ADDiffService.Flatten(after).ToList());
                 _beforeOf = pairs.ToDictionary(p => p.After, p => p.Before);
                 _removed = removed;
@@ -357,10 +359,10 @@ namespace SMADX.Services
                 static string Names(IEnumerable<(string, ADObject Member)> members) => string.Join(", ", members.Select(m => m.Member.Name));
             }
 
-            private static bool IsPrimary(string group, ADObjectType type) => type switch
+            private bool IsPrimary(string group, ADObjectType type) => type switch
             {
-                ADObjectType.User => group.Equals("Domain Users", StringComparison.OrdinalIgnoreCase),
-                ADObjectType.Computer or ADObjectType.GMSA => group.Equals("Domain Computers", StringComparison.OrdinalIgnoreCase),
+                ADObjectType.User => _builtIn.English(group).Equals("Domain Users", StringComparison.OrdinalIgnoreCase),
+                ADObjectType.Computer or ADObjectType.GMSA => _builtIn.English(group).Equals("Domain Computers", StringComparison.OrdinalIgnoreCase),
                 _ => false
             };
 

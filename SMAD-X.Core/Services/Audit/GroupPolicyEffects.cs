@@ -92,11 +92,11 @@ namespace SMADX.Services.Audit
         {
             var name = principal[(principal.LastIndexOf('\\') + 1)..];
             if (Everyone.Contains(name) || string.Equals(name, account.Name, StringComparison.OrdinalIgnoreCase)) return true;
-            if (account.Type == ADObjectType.User && string.Equals(name, "Domain Users", StringComparison.OrdinalIgnoreCase)) return true;
+            if (account.Type == ADObjectType.User && string.Equals(_context.BuiltIn.English(name), "Domain Users", StringComparison.OrdinalIgnoreCase)) return true;
             var groups = _context.EffectiveGroups(account);
             if (groups.Any(g => string.Equals(g.Name, name, StringComparison.OrdinalIgnoreCase))) return true;
             // Sur un serveur membre ou un poste, « Administrators » est le groupe local de la machine
-            return string.Equals(name, "Administrators", StringComparison.OrdinalIgnoreCase) && !AuditContext.IsDomainController(computer)
+            return string.Equals(_context.BuiltIn.English(name), "Administrators", StringComparison.OrdinalIgnoreCase) && !AuditContext.IsDomainController(computer)
                    && LocalAdministrators(computer).Any(a => string.Equals(a.Name, account.Name, StringComparison.OrdinalIgnoreCase)
                                                             || groups.Any(g => string.Equals(g.Name, a.Name, StringComparison.OrdinalIgnoreCase)));
         }
