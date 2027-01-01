@@ -115,7 +115,8 @@ sealed class NoDialogs : IDialogs
 {
     public Task<string?> OpenFileAsync(string title, string typeName, string[] patterns) => Task.FromResult<string?>(null);
     public Task<IReadOnlyList<string>> OpenFilesAsync(string title, string typeName, string[] patterns) => Task.FromResult<IReadOnlyList<string>>([]);
-    public Task ShowClassAsync(SMAEX.Evaluation.EvaluationProject project) => Task.CompletedTask;
+    public Task ShowClassAsync(SMAEX.Evaluation.EvaluationProject project, Func<IDialogs, Task<SaveOutcome>> save) => Task.CompletedTask;
+    public Task<SMADX.Services.UnsavedChoice> AskUnsavedAsync(string message) => Task.FromResult(SMADX.Services.UnsavedChoice.Discard);
     public Task ShowFaultsAsync() => Task.CompletedTask;
     public Task<string?> SaveFileAsync(string title, string suggestedName, string typeName, string[] patterns) => Task.FromResult<string?>(null);
     public Task<string?> PickFolderAsync(string title) => Task.FromResult<string?>(null);

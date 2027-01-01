@@ -1,6 +1,7 @@
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using SMADX.Services.Labs;
 
 namespace SMAEX.Snapshots;
 
@@ -111,30 +112,36 @@ public sealed class Snapshot
     };
 
     /// <summary>Lit un instantané ; le script de collecte l'écrit en UTF-8, avec ou sans BOM.</summary>
-    /// <exception cref="InvalidDataException">Ce n'est pas un instantané de SMAE-X, ou il vient d'une version plus récente.</exception>
+    /// <exception cref="InvalidDataException">Ce n'est pas un instantané de SMAE-X, il est abîmé, ou il vient d'une version plus récente.</exception>
     public static Snapshot Parse(string json)
     {
-        Snapshot? snapshot;
         try
         {
-            snapshot = JsonSerializer.Deserialize<Snapshot>(json.TrimStart('\uFEFF'), JsonOptions);
+            return Read(json);
         }
-        catch (JsonException ex)
+        // Un fichier abîmé échoue de bien des façons (liste nulle, machine en double) : une seule erreur pour l'appelant
+        catch (Exception ex) when (ex is not InvalidDataException && !StrictJson.IsFatal(ex))
         {
             throw new InvalidDataException(ex.Message, ex);
         }
+    }
+
+    private static Snapshot Read(string json)
+    {
+        var snapshot = JsonSerializer.Deserialize<Snapshot>(json.TrimStart('\uFEFF'), JsonOptions);
         if (snapshot is null || snapshot.Format != FormatName)
             throw new InvalidDataException("not a SMAE-X snapshot");
         if (snapshot.Version > CurrentVersion)
             throw new InvalidDataException($"snapshot version {snapshot.Version} is newer than this SMAE-X ({CurrentVersion})");
         // Un fait incomplet (valeur nulle d'un vieux PowerShell) ne compte pas
-        snapshot.Facts = snapshot.Facts
+        snapshot.Facts = (snapshot.Facts ?? throw new InvalidDataException("the snapshot has no facts"))
             .Where(f => f is { Area: not null, Subject: not null, Property: not null, Value: not null })
             .Select(f => f with { Machine = f.Machine ?? "" })
             .ToList();
-        snapshot.AreasCollected ??= [];
+        snapshot.AreasCollected = (snapshot.AreasCollected ?? []).Where(a => a is not null).ToList();
         snapshot.Warnings = (snapshot.Warnings ?? []).Where(w => w is not null).ToList();
-        snapshot.Folders = new Dictionary<string, List<string>>(snapshot.Folders ?? [], StringComparer.OrdinalIgnoreCase);
+        snapshot.Folders = new Dictionary<string, List<string>>((snapshot.Folders ?? [])
+            .Select(f => KeyValuePair.Create(f.Key, (f.Value ?? []).Where(p => p is not null).ToList())), StringComparer.OrdinalIgnoreCase);
         return snapshot;
     }
 

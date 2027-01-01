@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Reflection;
 using System.Text;
+using SMADX.Services;
 using SMAEX.Evaluation;
 using SMAEX.Snapshots;
 
@@ -46,8 +47,8 @@ public static class SmaexScripts
         return sb.Append('\'').ToString();
     }
 
-    /// <summary>Le nom d'un test : Pester 5 remplace les &lt;…&gt; d'un nom par des données, il n'en faut pas.</summary>
-    internal static string TestName(string text) => text.Replace('<', '‹').Replace('>', '›').Replace('\n', ' ').Replace('\r', ' ');
+    /// <inheritdoc cref="ScriptText.TestName"/>
+    internal static string TestName(string text) => ScriptText.TestName(text);
 
     public static string Version =>
         typeof(SmaexScripts).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "";
@@ -224,8 +225,8 @@ public static class SmaexScripts
         L("#Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '5.0.0' }");
         L("<#");
         L(".SYNOPSIS");
-        L(T($"    Évaluation SMAE-X « {project.Title} » : un test Pester par vérification.",
-            $"    SMAE-X evaluation “{project.Title}”: one Pester test per check."));
+        L(T($"    Évaluation SMAE-X « {ScriptText.Comment(project.Title)} » : un test Pester par vérification.",
+            $"    SMAE-X evaluation “{ScriptText.Comment(project.Title)}”: one Pester test per check."));
         L();
         L(".DESCRIPTION");
         L(T($"    Écrit par SMAE-X {Version} le {now:yyyy-MM-dd}. RÉSERVÉ À L'ENSEIGNANT : les tests décrivent l'état attendu.",
@@ -260,7 +261,7 @@ public static class SmaexScripts
         L("        }");
         L("    }");
         L("    catch { $script:SmaexNames = @() }");
-        if (SnapshotNames.Machines(project.Final) is { Count: 1 } only && only.Contains(project.Final.CollectedOn))
+        if (SnapshotNames.Machines(project.Final) is { Count: 1 } only && project.Final.CollectedOn is { } collectedOn && only.Contains(collectedOn))
         {
             L(T("    # Une seule machine en jeu : celle où ce script se lance tient sa place, même sous un autre nom",
                 "    # Only one computer involved: the one running this script takes its place, even under another name"));
@@ -380,8 +381,8 @@ public static class SmaexScripts
         L("#Requires -Version 5.1");
         L("<#");
         L(".SYNOPSIS");
-        L(T($"    Évalue la VM de l'apprenant : « {title} ». Lance les tests Pester et compte les points.",
-            $"    Evaluates the learner's VM: “{title}”. Runs the Pester tests and adds up the points."));
+        L(T($"    Évalue la VM de l'apprenant : « {ScriptText.Comment(title)} ». Lance les tests Pester et compte les points.",
+            $"    Evaluates the learner's VM: “{ScriptText.Comment(title)}”. Runs the Pester tests and adds up the points."));
         L(".DESCRIPTION");
         L(T("    À lancer sur le contrôleur de domaine de la VM, en administrateur du domaine, à la fin de l'évaluation.",
             "    Run it on the VM's domain controller, as a domain administrator, at the end of the evaluation."));

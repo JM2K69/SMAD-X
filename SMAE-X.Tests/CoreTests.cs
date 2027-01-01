@@ -30,6 +30,8 @@ public class SnapshotTests
     [InlineData("{\"format\":\"autre\"}")]
     [InlineData("{\"format\":\"smae-x-snapshot\",\"version\":99}")]
     [InlineData("pas du json")]
+    [InlineData("{\"format\":\"smae-x-snapshot\",\"version\":1,\"facts\":null}")]
+    [InlineData("{\"format\":\"smae-x-snapshot\",\"version\":1,\"folders\":{\"SRV\":[],\"srv\":[]}}")]
     public void Parse_refuses_what_is_not_a_snapshot_it_can_read(string json) =>
         Assert.Throws<InvalidDataException>(() => Snapshot.Parse(json));
 

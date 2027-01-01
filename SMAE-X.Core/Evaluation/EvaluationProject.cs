@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using SMADX.Services.Labs;
 using SMAEX.Snapshots;
 
 namespace SMAEX.Evaluation;
@@ -62,6 +63,7 @@ public sealed class EvaluationProject
     /// <summary>2 : le barème par question et les décisions de l'enseignant.</summary>
     public const int CurrentVersion = 2;
     public const string Extension = ".smae-x-eval.json";
+    private const double MaxPoints = 100;
 
     [JsonPropertyName("format")] public string Format { get; set; } = FormatName;
     [JsonPropertyName("version")] public int Version { get; set; } = CurrentVersion;
@@ -95,21 +97,29 @@ public sealed class EvaluationProject
     /// <exception cref="InvalidDataException">Ce n'est pas une évaluation de SMAE-X, ou elle vient d'une version plus récente.</exception>
     public static EvaluationProject Parse(string json)
     {
-        EvaluationProject? project;
         try
         {
-            project = JsonSerializer.Deserialize<EvaluationProject>(json.TrimStart('﻿'), Snapshot.JsonOptions);
+            return Read(json);
         }
-        catch (JsonException ex)
+        catch (Exception ex) when (ex is not InvalidDataException && !StrictJson.IsFatal(ex))
         {
             throw new InvalidDataException(ex.Message, ex);
         }
+    }
+
+    private static EvaluationProject Read(string json)
+    {
+        var project = JsonSerializer.Deserialize<EvaluationProject>(json.TrimStart('﻿'), Snapshot.JsonOptions);
         if (project is null || project.Format != FormatName)
             throw new InvalidDataException("not a SMAE-X evaluation");
         if (project.Version > CurrentVersion)
             throw new InvalidDataException($"evaluation version {project.Version} is newer than this SMAE-X ({CurrentVersion})");
-        project.Questions ??= [];
-        project.Decisions ??= [];
+        project.Checks = (project.Checks ?? []).Where(c => c is { Area: not null, Machine: not null, Subject: not null, Property: not null }).DistinctBy(c => c.Key).ToList();
+        project.Questions = (project.Questions ?? []).Where(q => q is { Id: not null, Title: not null }).DistinctBy(q => q.Id).ToList();
+        // Les bornes de l'écran : au-delà, le barème ne pourrait pas s'afficher
+        foreach (var c in project.Checks) c.Points = Math.Clamp(c.Points, 0, MaxPoints);
+        foreach (var q in project.Questions) q.Points = Math.Clamp(q.Points, 0, MaxPoints);
+        project.Decisions = (project.Decisions ?? []).Where(d => d is { Learner: not null, Check: not null }).ToList();
         // Les instantanés passent par la même lecture qu'un fichier .smae-x.json
         project.Initial = Snapshot.Parse(project.Initial.Serialize());
         project.Final = Snapshot.Parse(project.Final.Serialize());
@@ -118,7 +128,8 @@ public sealed class EvaluationProject
 
     public static EvaluationProject Load(string path) => Parse(File.ReadAllText(path));
 
-    public void Save(string path) => File.WriteAllText(path, Serialize(), new System.Text.UTF8Encoding(false));
+    /// <summary>Remplace le fichier d'un coup : une écriture interrompue laisse l'évaluation précédente.</summary>
+    public void Save(string path) => SafeFile.WriteAllText(path, Serialize(), new System.Text.UTF8Encoding(false));
 }
 
 /// <summary>Ce que SMAE-X coche d'avance dans les différences ; l'enseignant décoche le reste du bruit.</summary>

@@ -31,11 +31,12 @@ public partial class App : Application
     public override void OnFrameworkInitializationCompleted()
     {
         ScreenFit.Install();
-        // Une erreur imprévue est écrite dans le journal au lieu de fermer SMAE-X avec les cases cochées
+        // Une erreur imprévue est écrite dans le journal, et montrée, au lieu de fermer SMAE-X avec les cases cochées
         Dispatcher.UIThread.UnhandledException += (_, e) =>
         {
             ErrorReporter.Log("SMAE-X UI", e.Exception);
             e.Handled = true;
+            _ = ShowErrorAsync(e.Exception);
         };
         TaskScheduler.UnobservedTaskException += (_, e) =>
         {
@@ -50,4 +51,26 @@ public partial class App : Application
         }
         base.OnFrameworkInitializationCompleted();
     }
+
+    private bool _showingError;
+
+    /// <summary>Une seule boîte à la fois : une erreur qui se répète (au dessin, par exemple) ne les empile pas.</summary>
+    private async Task ShowErrorAsync(Exception error)
+    {
+        if (_showingError || ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime desktop) return;
+        var owner = desktop.Windows.LastOrDefault(w => w.IsActive) ?? desktop.Windows.LastOrDefault(w => w.IsVisible);
+        if (owner is null) return;
+        _showingError = true;
+        try
+        {
+            var text = SmaexText.Instance;
+            await ChoiceDialog.ShowAsync(owner, text["Error.Title"], UnexpectedError(error), "OK");
+        }
+        catch (Exception ex) { ErrorReporter.Log("SMAE-X UI", ex); }
+        finally { _showingError = false; }
+    }
+
+    internal static string UnexpectedError(Exception error) => SmaexText.Instance.T(
+        $"La dernière action n'est pas allée au bout : {error.Message}\n\nVotre travail est toujours ouvert : enregistrez l'évaluation. Le détail est dans {ErrorReporter.CurrentLogFile}",
+        $"The last action did not finish: {error.Message}\n\nYour work is still open: save the evaluation. The details are in {ErrorReporter.CurrentLogFile}");
 }

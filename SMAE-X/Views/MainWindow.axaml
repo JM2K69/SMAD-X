@@ -60,6 +60,9 @@
             <Setter Property="Background" Value="{DynamicResource AccentSoft}"/>
             <Setter Property="Foreground" Value="{DynamicResource Accent}"/>
         </Style>
+        <Style Selector="TextBlock.failed">
+            <Setter Property="Foreground" Value="{theme:Themed '#FF7B72'}"/>
+        </Style>
     </Window.Styles>
 
     <DockPanel>
@@ -111,7 +114,7 @@
         <Border DockPanel.Dock="Bottom" Classes="footer" Padding="16,10">
             <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto">
                 <TextBlock Text="{Binding Summary}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,20,0"/>
-                <TextBlock Grid.Column="1" Classes="muted" Text="{Binding Status}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                <TextBlock Grid.Column="1" Classes="muted" Classes.failed="{Binding StatusIsError}" Text="{Binding Status}" VerticalAlignment="Center" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis"
                            ToolTip.Tip="{Binding Status}"/>
                 <Button Grid.Column="2" Classes="tool" Content="{DynamicResource Button.OpenFolder}" Command="{Binding OpenOutputFolderCommand}"
                         IsVisible="{Binding HasOutputFolder}" Margin="8,0"/>

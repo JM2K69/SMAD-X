@@ -108,6 +108,8 @@ public static class EvaluationPackage
         L();
         L(T($"3. Le résultat s'affiche : chaque vérification, ses points, puis le total et la note sur 20 (`-Sur 10` pour une note sur 10). Le rapport CSV garde une ligne par vérification.",
             $"3. The result shows each check and its points, then the total and the grade out of 20 (`-Scale 10` for a grade out of 10). The CSV report keeps one line per check."));
+        L(T($"4. Si la VM doit resservir à un apprenant, supprimez-en ces fichiers, corbeille comprise : `{tests}` décrit l'état attendu.",
+            $"4. If a learner will use the VM again, delete these files from it, recycle bin included: `{tests}` describes the expected state."));
         L();
         L(T($"Pester 5 est nécessaire ; Windows n'est livré qu'avec Pester 3.4. Avec un accès à Internet, `{runner} -{install}` l'installe. Sans Internet : sur un poste connecté, `Save-Module Pester -Path C:\\Temp`, puis copiez `C:\\Temp\\Pester` dans `C:\\Program Files\\WindowsPowerShell\\Modules` de la VM. Le mieux : l'installer dans la VM de base, avant son point de contrôle.",
             $"Pester 5 is required; Windows only ships Pester 3.4. With Internet access, `{runner} -{install}` installs it. Without Internet: on a connected computer, `Save-Module Pester -Path C:\\Temp`, then copy `C:\\Temp\\Pester` into `C:\\Program Files\\WindowsPowerShell\\Modules` on the VM. Best: install it in the base VM, before its checkpoint."));

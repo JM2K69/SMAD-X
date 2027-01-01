@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Text;
 using SMADX.Models;
@@ -13,8 +14,9 @@ namespace SMADX.Services.RealAd
     /// Le script PowerShell de l'enseignant qui met un vrai domaine dans l'état de départ d'un scénario : il crée les
     /// objets, les appartenances, les options des comptes, les GPO et les PSO, pose les délégations et les propriétaires.
     /// Il lit le domaine où il tourne (Get-ADDomain), trouve les groupes intégrés par leur SID (leurs noms sont traduits
-    /// sur un contrôleur français), saute ce qui existe déjà (on peut le relancer), accepte -WhatIf et demande de retaper
-    /// le nom du domaine. Il dit enfin ce qu'il n'a pas pu reproduire.
+    /// sur un contrôleur français), saute ce qui existe déjà (on peut le relancer), accepte -WhatIf et demande de taper
+    /// le nom du domaine. Il refuse une machine qui n'est pas un contrôleur de domaine virtuel, et un domaine déjà très
+    /// peuplé. Il dit enfin ce qu'il n'a pas pu reproduire.
     /// </summary>
     public static class RealAdSetupScript
     {
@@ -31,6 +33,9 @@ namespace SMADX.Services.RealAd
         {
             "Domain Admins", "Enterprise Admins", "SYSTEM", "Administrators", "ENTERPRISE DOMAIN CONTROLLERS", "Enterprise Domain Controllers", "CREATOR OWNER"
         };
+
+        /// <summary>Au-delà, en plus des comptes des exercices, ce n'est plus un domaine de TP : le script refuse.</summary>
+        public const int MaxUsers = 200;
 
         public static string Generate(RealAdScenario scenario, string? version = null)
         {
@@ -111,6 +116,7 @@ namespace SMADX.Services.RealAd
             private string ConfirmParam => T("Domaine", "Domain");
             private string NoLapsParam => T("SansLaps", "NoLaps");
             private string PasswordParam => T("MotDePasse", "Password");
+            private string PopulatedParam => T("DomaineDejaPeuple", "PopulatedDomain");
 
             public void Header(string? version)
             {
@@ -125,7 +131,7 @@ namespace SMADX.Services.RealAd
                 L(".DESCRIPTION");
                 L(T($"    Écrit par SMAD-X Studio{(version is null ? "" : " " + version)} le {sc.Now:yyyy-MM-dd} pour :",
                     $"    Written by SMAD-X Studio{(version is null ? "" : " " + version)} on {sc.Now:yyyy-MM-dd} for:"));
-                foreach (var lab in labs) L($"      - {lab}");
+                foreach (var lab in labs) L($"      - {ScriptText.Comment(lab)}");
                 L();
                 L(T("    RÉSERVÉ À L'ENSEIGNANT. Ce script affaiblit le domaine exprès : il y crée les failles que les",
                     "    FOR THE TEACHER ONLY. This script weakens the domain on purpose: it creates the weaknesses the"));
@@ -148,6 +154,10 @@ namespace SMADX.Services.RealAd
                 L($".PARAMETER {PasswordParam}");
                 L(T("    Mot de passe des comptes créés (SecureString). Sans lui, chacun reçoit un mot de passe aléatoire.",
                     "    Password of the accounts created (SecureString). Without it, each gets a random password."));
+                L();
+                L($".PARAMETER {PopulatedParam}");
+                L(T($"    Accepte un domaine de TP qui a déjà plus de {MaxUsers} comptes utilisateurs. Les autres refus restent.",
+                    $"    Accepts a training domain that already has more than {MaxUsers} user accounts. The other refusals remain."));
                 if (sc.NeedsLaps)
                 {
                     L();
@@ -165,21 +175,22 @@ namespace SMADX.Services.RealAd
                     "    What a real domain cannot reproduce, lab by lab:"));
                 foreach (var lab in sc.Labs)
                 {
-                    L($"      {lab.Lab.Id}");
+                    L($"      {ScriptText.Comment(lab.Lab.Id)}");
                     if (lab.Gaps.Count == 0) L(T("        rien : tout est reproduit.", "        nothing: everything is reproduced."));
-                    foreach (var gap in lab.Gaps) L($"        - {gap}");
+                    foreach (var gap in lab.Gaps) L($"        - {ScriptText.Comment(gap)}");
                 }
                 if (sc.Warnings.Count > 0)
                 {
                     L();
                     L(T("    Choix faits en réunissant les exercices :", "    Choices made when merging the labs:"));
-                    foreach (var w in sc.Warnings) L($"      - {w}");
+                    foreach (var w in sc.Warnings) L($"      - {ScriptText.Comment(w)}");
                 }
                 L("#>");
                 L("[CmdletBinding(SupportsShouldProcess = $true)]");
                 L("param(");
                 L($"    [string]${ConfirmParam},");
-                L($"    [System.Security.SecureString]${PasswordParam}{(sc.NeedsLaps ? "," : "")}");
+                L($"    [System.Security.SecureString]${PasswordParam},");
+                L($"    [switch]${PopulatedParam}{(sc.NeedsLaps ? "," : "")}");
                 if (sc.NeedsLaps) L($"    [switch]${NoLapsParam}");
                 L(")");
                 L();
@@ -198,23 +209,39 @@ namespace SMADX.Services.RealAd
             {
                 L("Set-StrictMode -Version 2.0");
                 L("$ErrorActionPreference = 'Stop'");
+                MachineGuard();
                 L("Import-Module ActiveDirectory");
                 if (sc.Objects.Any(o => o.Type == ADObjectType.Policy || o.AddGpoLinks.Count > 0 || o.EnforceGpoLinks.Count > 0 || o.GpoLinkOrder != null || o.BlockGpoInheritance)) L("Import-Module GroupPolicy");
                 L("$script:Cmdlet = $PSCmdlet");
-                L("$domain     = Get-ADDomain");
-                L("$DomainDN   = $domain.DistinguishedName");
-                L("$Fqdn       = $domain.DNSRoot");
-                L("$DomainSid  = $domain.DomainSID.Value");
+                L("$adDomain   = Get-ADDomain");
+                L("$DomainDN   = $adDomain.DistinguishedName");
+                L("$Fqdn       = $adDomain.DNSRoot");
+                L("$DomainSid  = $adDomain.DomainSID.Value");
                 L("$rootDse    = Get-ADRootDSE");
                 L("$SchemaNC   = $rootDse.schemaNamingContext");
                 L("$ConfigNC   = $rootDse.configurationNamingContext");
                 L(T("# Le contrôleur de domaine tient le rôle de DC01 des exercices", "# The domain controller plays the labs' DC01"));
-                L("$DcName     = ($domain.PDCEmulator -split '\\.')[0]");
+                L("$DcName     = ($adDomain.PDCEmulator -split '\\.')[0]");
                 L("$DcDn       = (Get-ADComputer -Identity $DcName).DistinguishedName");
                 L("$script:Done   = 0");
                 L("$script:Failed = New-Object System.Collections.Generic.List[string]");
                 L("$script:Principals = @{}");
                 L();
+            }
+
+            /// <summary>Ni le poste d'administration de l'enseignant, joint à un vrai domaine, ni un serveur physique ; même avec -WhatIf.</summary>
+            private void MachineGuard()
+            {
+                L(T("# Seulement sur un contrôleur de domaine, et seulement une machine virtuelle", "# Only on a domain controller, and only a virtual machine"));
+                // Avec -WhatIf, le chargement du module CimCmdlets annoncerait chacun de ses alias (vu sur un vrai contrôleur)
+                L("$machine = & { $WhatIfPreference = $false; Get-CimInstance -ClassName Win32_ComputerSystem }");
+                L(T("if ($machine.DomainRole -lt 4) { throw 'Cette machine n''est pas un contrôleur de domaine. Lancez ce script sur le contrôleur de domaine de la VM de TP. Rien n''a été changé.' }",
+                    "if ($machine.DomainRole -lt 4) { throw 'This computer is not a domain controller. Run this script on the domain controller of the training VM. Nothing was changed.' }"));
+                // Les mêmes noms que Assert-FaultLab, la bibliothèque des pannes de SMAE-X
+                L("if (\"$($machine.Manufacturer) $($machine.Model)\" -notmatch 'Virtual Machine|VMware|VirtualBox|innotek|KVM|QEMU|Xen|Parallels') {");
+                L(T("    throw \"Cette machine n'est pas une machine virtuelle ($($machine.Manufacturer) $($machine.Model)). Ce script ne s'utilise que sur une VM de TP. Rien n'a été changé.\"",
+                    "    throw \"This computer is not a virtual machine ($($machine.Manufacturer) $($machine.Model)). This script is only for a training VM. Nothing was changed.\""));
+                L("}");
             }
 
             private void Helpers()
@@ -286,16 +313,16 @@ namespace SMADX.Services.RealAd
                 L("function Add-SmadxAce([string]$Target, [string]$Trustee, [string]$Rights, [string]$ObjectType, [string]$Inheritance, [string]$InheritedObjectType) {");
                 L("    $sid = (Get-SmadxPrincipal $Trustee).objectSid");
                 L("    if ($sid -isnot [System.Security.Principal.SecurityIdentifier]) { $sid = New-Object System.Security.Principal.SecurityIdentifier($sid) }");
-                L("    $rights = [System.DirectoryServices.ActiveDirectoryRights]$Rights");
+                L("    $aceRights = [System.DirectoryServices.ActiveDirectoryRights]$Rights");
                 L("    $objectGuid = Get-SmadxGuid $ObjectType");
                 L("    $inheritedGuid = Get-SmadxGuid $InheritedObjectType");
-                L("    $inheritance = [System.DirectoryServices.ActiveDirectorySecurityInheritance]$Inheritance");
+                L("    $aceInheritance = [System.DirectoryServices.ActiveDirectorySecurityInheritance]$Inheritance");
                 L("    $acl = Get-Acl -Path \"AD:\\$Target\"");
                 L("    foreach ($r in $acl.GetAccessRules($true, $false, [System.Security.Principal.SecurityIdentifier])) {");
-                L("        if ($r.IdentityReference -eq $sid -and $r.ActiveDirectoryRights -eq $rights -and $r.ObjectType -eq $objectGuid -and");
-                L("            $r.InheritedObjectType -eq $inheritedGuid -and $r.InheritanceType -eq $inheritance -and $r.AccessControlType -eq 'Allow') { return }");
+                L("        if ($r.IdentityReference -eq $sid -and $r.ActiveDirectoryRights -eq $aceRights -and $r.ObjectType -eq $objectGuid -and");
+                L("            $r.InheritedObjectType -eq $inheritedGuid -and $r.InheritanceType -eq $aceInheritance -and $r.AccessControlType -eq 'Allow') { return }");
                 L("    }");
-                L("    $rule = New-Object System.DirectoryServices.ActiveDirectoryAccessRule($sid, $rights, 'Allow', $objectGuid, $inheritance, $inheritedGuid)");
+                L("    $rule = New-Object System.DirectoryServices.ActiveDirectoryAccessRule($sid, $aceRights, 'Allow', $objectGuid, $aceInheritance, $inheritedGuid)");
                 L("    $acl.AddAccessRule($rule)");
                 L("    Set-Acl -Path \"AD:\\$Target\" -AclObject $acl");
                 L("}");
@@ -345,16 +372,34 @@ namespace SMADX.Services.RealAd
 
             private void Confirmation()
             {
-                L(T("# Rien ne change sans le nom du domaine retapé (ou donné par -" + ConfirmParam + ") ; -WhatIf ne change rien",
-                    "# Nothing changes until the domain name is typed again (or given with -" + ConfirmParam + "); -WhatIf changes nothing"));
+                L(T("# Ce que contient le domaine ; les comptes des exercices ne comptent pas, pour pouvoir relancer le script",
+                    "# What the domain holds; the labs' accounts are not counted, so that the script can run again"));
+                var users = sc.Objects.Where(o => o.IsNew && o.Type == ADObjectType.User).Select(o => Q(RealAdScenario.SamAccountName(o, out _)));
+                L($"$labUsers = @({string.Join(", ", users)})");
+                L("$controllers = @(@($adDomain.ReplicaDirectoryServers) + @($adDomain.ReadOnlyReplicaDirectoryServers) | Where-Object { $_ }).Count");
+                L("$accounts = @(Get-ADUser -Filter *)");
+                L("$others = @($accounts | Where-Object { $labUsers -notcontains $_.SamAccountName }).Count");
+                L("$computers = @(Get-ADComputer -Filter *).Count");
+                L(T("Write-Host (\"{0} : {1} contrôleur(s) de domaine, {2} compte(s) utilisateur et {3} ordinateur(s) dans le domaine.\" -f $env:COMPUTERNAME, $controllers, $accounts.Count, $computers) -ForegroundColor Cyan",
+                    "Write-Host (\"{0}: {1} domain controller(s), {2} user account(s) and {3} computer(s) in the domain.\" -f $env:COMPUTERNAME, $controllers, $accounts.Count, $computers) -ForegroundColor Cyan"));
+                L($"if ($others -gt {MaxUsers} -and -not ${PopulatedParam}) {{");
+                L(T($"    throw \"Ce domaine a $others comptes utilisateurs qui ne viennent pas des exercices, plus que {MaxUsers} : il ne ressemble pas à un domaine de TP. Rien n'a été changé. Si c'en est bien un, relancez avec -{PopulatedParam}.\"",
+                    $"    throw \"This domain has $others user accounts that do not come from the labs, more than {MaxUsers}: it does not look like a training domain. Nothing was changed. If it is one, run again with -{PopulatedParam}.\""));
+                L("}");
+                L();
+                // La question ne montre pas le nom attendu : le recopier ne prouverait pas qu'on est sur la bonne machine
+                L(T("# Rien ne change sans le nom du domaine, tapé ou donné par -" + ConfirmParam + " ; -WhatIf ne change rien",
+                    "# Nothing changes without the domain name, typed or given with -" + ConfirmParam + "; -WhatIf changes nothing"));
                 L("if (-not $WhatIfPreference) {");
-                L(T("    Write-Warning \"Ce script affaiblit le domaine $Fqdn exprès, pour un exercice. Domaine de TP isolé seulement.\"",
-                    "    Write-Warning \"This script weakens the domain $Fqdn on purpose, for a lab. Isolated training domain only.\""));
+                L(T("    Write-Warning 'Ce script affaiblit exprès le domaine de cette machine, pour un exercice. Domaine de TP isolé seulement.'",
+                    "    Write-Warning 'This script weakens the domain of this computer on purpose, for a lab. Isolated training domain only.'"));
                 L($"    if (${ConfirmParam} -ne $Fqdn) {{");
-                L(T("        $answer = Read-Host \"Tapez le nom du domaine ($Fqdn) pour continuer\"",
-                    "        $answer = Read-Host \"Type the domain name ($Fqdn) to go on\""));
-                L(T("        if ($answer -ne $Fqdn) { Write-Warning 'Abandon : rien n''a été changé.'; return }",
-                    "        if ($answer -ne $Fqdn) { Write-Warning 'Stopped: nothing was changed.'; return }"));
+                L(T($"        if (${ConfirmParam}) {{ Write-Warning 'Le nom donné à -{ConfirmParam} n''est pas celui du domaine de cette machine.' }}",
+                    $"        if (${ConfirmParam}) {{ Write-Warning 'The name given to -{ConfirmParam} is not the one of this computer''s domain.' }}"));
+                L(T("        $answer = Read-Host 'Tapez le nom DNS de votre domaine de TP pour continuer'",
+                    "        $answer = Read-Host 'Type the DNS name of your training domain to go on'"));
+                L(T("        if ($answer -ne $Fqdn) { Write-Warning 'Abandon : ce n''est pas le domaine de cette machine. Rien n''a été changé.'; return }",
+                    "        if ($answer -ne $Fqdn) { Write-Warning 'Stopped: this is not the domain of this computer. Nothing was changed.'; return }"));
                 L("    }");
                 L("}");
                 L();
@@ -440,7 +485,7 @@ namespace SMADX.Services.RealAd
                     foreach (var o in users)
                     {
                         var sam = RealAdScenario.SamAccountName(o, out var changed);
-                        if (changed) L(T($"# « {o.Name} » n'est pas un nom d'ouverture de session valide : {sam}", $"# « {o.Name} » is not a valid logon name: {sam}"));
+                        if (changed) L("# " + ScriptText.Comment(T($"« {o.Name} » n'est pas un nom d'ouverture de session valide : {sam}", $"« {o.Name} » is not a valid logon name: {sam}")));
                         var enabled = (o.AddFlags & ADAccountFlags.AccountDisabled) == 0 ? "$true" : "$false";
                         L($"Invoke-Step {Q(T("Créer l'utilisateur ", "Create user ") + o.Name)} {{");
                         L($"    if (-not (Test-AdObject (Join-Dn {Q(o.RelativeDn)}))) {{");
@@ -457,7 +502,7 @@ namespace SMADX.Services.RealAd
                     foreach (var o in computers)
                     {
                         var sam = RealAdScenario.SamAccountName(o, out var changed);
-                        if (changed) L(T($"# « {o.Name} » dépasse 15 caractères : {sam}", $"# « {o.Name} » is longer than 15 characters: {sam}"));
+                        if (changed) L("# " + ScriptText.Comment(T($"« {o.Name} » dépasse 15 caractères : {sam}", $"« {o.Name} » is longer than 15 characters: {sam}")));
                         var enabled = (o.AddFlags & ADAccountFlags.AccountDisabled) == 0 ? "$true" : "$false";
                         L($"Invoke-Step {Q(T("Créer l'ordinateur ", "Create computer ") + o.Name)} {{");
                         L($"    if (-not (Test-AdObject (Join-Dn {Q(o.RelativeDn)}))) {{");
@@ -505,7 +550,7 @@ namespace SMADX.Services.RealAd
                         if (GpoSettings.Find(id) is { } setting)
                         {
                             var data = setting.ToRegistry(value);
-                            L($"Invoke-Step {Q($"{o.Name} : {setting.Name.Resolve(sc.French ? "fr-FR" : "en-US")}")} {{ [void](Set-GPRegistryValue -Name {Q(o.Name)} -Key {Q($@"{setting.Hive}\{setting.Key}")} -ValueName {Q(setting.ValueName)} -Type {setting.RegistryType} -Value {(setting.RegistryType == "DWord" ? data : Q(data))}) }}");
+                            L($"Invoke-Step {Q($"{o.Name} : {setting.Name.Resolve(sc.French ? "fr-FR" : "en-US")}")} {{ [void](Set-GPRegistryValue -Name {Q(o.Name)} -Key {Q($@"{setting.Hive}\{setting.Key}")} -ValueName {Q(setting.ValueName)} -Type {setting.RegistryType} -Value {(setting.RegistryType == "DWord" && int.TryParse(data, NumberStyles.None, CultureInfo.InvariantCulture, out _) ? data : Q(data))}) }}");
                         }
 
                 var psos = news.Where(o => o.Type == ADObjectType.PasswordSettingsObject).ToList();
@@ -529,7 +574,7 @@ namespace SMADX.Services.RealAd
                         if (window is > 0) args.Add($"-LockoutObservationWindow (New-TimeSpan -Minutes {window})");
                         if (o.Description is not null) args.Add($"-Description {Q(o.Description)}");
                         L($"Invoke-Step {Q(T("Créer la PSO ", "Create PSO ") + o.Name)} {{");
-                        L($"    if (-not (Get-ADFineGrainedPasswordPolicy -Filter \"Name -eq '{o.Name.Replace("'", "''").Replace("\"", "`\"")}'\")) {{");
+                        L($"    if (-not (Get-ADFineGrainedPasswordPolicy -Filter * | Where-Object {{ $_.Name -eq {Q(o.Name)} }})) {{");
                         L($"        New-ADFineGrainedPasswordPolicy {string.Join(" ", args)}");
                         L("    }");
                         L("}");
@@ -737,8 +782,12 @@ namespace SMADX.Services.RealAd
                         "Write-Host 'Not reproduced in a real domain (see the script''s help):' -ForegroundColor Yellow"));
                     foreach (var gap in gaps) L($"Write-Host {Q("  - " + gap)}");
                 }
-                L(T("Write-Host 'Prenez maintenant un point de contrôle de la VM : c''est l''état de départ à distribuer.'",
-                    "Write-Host 'Now take a checkpoint of the VM: it is the start state to hand out.'"));
+                L("if (-not $WhatIfPreference) {");
+                L(T("    Write-Warning 'Supprimez ce script de la VM, corbeille comprise : il décrit toutes les failles.'",
+                    "    Write-Warning 'Delete this script from the VM, recycle bin included: it describes every weakness.'"));
+                L(T("    Write-Host 'Prenez ensuite un point de contrôle de la VM : c''est l''état de départ à distribuer.'",
+                    "    Write-Host 'Then take a checkpoint of the VM: it is the start state to hand out.'"));
+                L("}");
             }
         }
     }

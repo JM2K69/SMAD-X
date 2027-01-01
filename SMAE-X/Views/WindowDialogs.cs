@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Platform.Storage;
+using SMADX.Services;
 using SMAEX.App.ViewModels;
 using SMAEX.Evaluation;
 
@@ -29,11 +30,17 @@ public sealed class WindowDialogs(Window owner) : IDialogs
         return files.Select(f => f.TryGetLocalPath()).OfType<string>().ToList();
     }
 
-    public Task ShowClassAsync(EvaluationProject project)
+    public Task ShowClassAsync(EvaluationProject project, Func<IDialogs, Task<SaveOutcome>> save)
     {
         var window = new ClassWindow();
-        window.DataContext = new ClassViewModel(project, new WindowDialogs(window));
+        window.DataContext = new ClassViewModel(project, new WindowDialogs(window), save);
         return window.ShowDialog(owner);
+    }
+
+    public Task<UnsavedChoice> AskUnsavedAsync(string message)
+    {
+        var text = SmaexText.Instance;
+        return ChoiceDialog.AskUnsavedAsync(owner, text["Unsaved.Title"], message, text["Unsaved.Save"], text["Unsaved.Discard"], text["Unsaved.Cancel"]);
     }
 
     public Task ShowFaultsAsync()

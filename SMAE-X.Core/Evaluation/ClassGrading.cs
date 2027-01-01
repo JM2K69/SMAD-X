@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using SMADX.Services;
+using SMADX.Services.Labs;
 using SMADX.Services.Moodle;
 using SMAEX.Snapshots;
 
@@ -40,18 +41,20 @@ public sealed record LearnerResult(string Learner, string File, string Fingerpri
 /// </summary>
 public static class ClassGrader
 {
+    /// <summary>La note d'un fichier. Quoi qu'il contienne, il ne donne que sa propre ligne « illisible » : les autres se corrigent.</summary>
     public static LearnerResult Grade(EvaluationProject project, string path)
     {
         var file = Path.GetFileName(path);
         try
         {
+            if (StrictJson.TooLarge(path, project.French ? "fr-FR" : "en-US") is { } reason) throw new InvalidDataException(reason);
             var bytes = File.ReadAllBytes(path);
             var snapshot = Snapshot.Parse(Encoding.UTF8.GetString(bytes));
             return Grade(project, snapshot, LearnerName(snapshot, path), file, Fingerprint(bytes));
         }
-        catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException)
+        catch (Exception ex) when (!StrictJson.IsFatal(ex))
         {
-            return new LearnerResult(LearnerName(null, path), file, "", [], [], ex.Message);
+            return new LearnerResult(LearnerName(null, path), file, "", [], [], (project.French ? "illisible : " : "unreadable: ") + ex.Message);
         }
     }
 

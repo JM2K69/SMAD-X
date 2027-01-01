@@ -84,13 +84,20 @@ Windows LAPS, which the script adds to the schema when the labs need it, require
     .\Setup.ps1 -Domain adventureworks.local
     ```
 
-3. Take a checkpoint of the virtual machine: it is the start state to hand out, or to restore between two groups.
+3. Delete `Setup.ps1` from the virtual machine, recycle bin included. This script describes every weakness, and the learner is an administrator of this machine. The PowerShell logs may keep traces of it.
+4. Then take a checkpoint of the virtual machine: it is the start state to hand out, or to restore between two groups.
+
+The script **refuses** to go on, even with `-WhatIf`, and changes nothing:
+
+- if the computer is not a domain controller;
+- if the computer is a physical one;
+- if the domain has more than 200 user accounts, not counting the labs' own. For a training domain that is already well filled, add `-PopulatedDomain`: this parameter only lifts this refusal.
 
 The script:
 
 - reads the domain it runs in (`Get-ADDomain`): its name, DN and controller, which plays the labs' `DC01`. The labs' SPNs and constrained delegation are rewritten for this domain;
 - finds built-in groups and accounts **by their SID**: on a French domain controller, `Domain Admins` is called `Admins du domaine`;
-- changes nothing until the domain name is typed again, or given with `-Domain` (to run without a question, through PowerShell Direct). `-WhatIf` shows each step without changing anything;
+- shows the number of controllers, accounts and computers in the domain, then asks for the domain name, without showing it: if it is not the one of this computer, nothing changes. `-Domain` gives it beforehand (to run without a question, through PowerShell Direct). `-WhatIf` shows each step without changing anything;
 - skips what already exists: it can run again. A failed step does not stop the others; the final summary lists them;
 - creates the OUs, the groups (scope and category), the users, the computer accounts, the group managed service accounts (with a KDS root key dated 10 hours back, usable at once), the GPOs (empty) and their links (enforced if the lab says so), the PSOs and their subjects;
 - sets the memberships, the account options (`userAccountControl`), the SPNs, `msDS-AllowedToDelegateTo`, `adminCount`, the domain password policy and `ms-DS-MachineAccountQuota`;

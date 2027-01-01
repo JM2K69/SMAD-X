@@ -60,6 +60,8 @@ SMAE-X coche d'avance ce que le TP demande d'habitude et laisse le bruit décoch
 
 L'option « Mot de passe non requis » d'un compte créé reste décochée : elle dépend de l'outil qui crée le compte.
 
+**Un nouvel instantané** peut remplacer l'un des deux à tout moment, par exemple pour un relevé refait. Les points, les questions et les cases que vous avez changées sont gardés pour les différences retrouvées. SMAE-X recalcule les cases que vous n'avez pas touchées. Le bas de la fenêtre dit ce qui a été ajouté, ce qui a été retiré, les cases cochées ou décochées d'office et les valeurs attendues qui ont changé.
+
 ![Les partages : autorisations ajoutées et retirées](../assets/screens/smaex-shares.png)
 
 ### Un barème par question
@@ -73,6 +75,8 @@ Sans autre réglage, chaque vérification rapporte ses points. Le **Barème par 
 ![Un barème par question](../assets/screens/smaex-questions.png)
 
 **Enregistrer l'évaluation...** écrit un fichier `.smae-x-eval.json` : les deux instantanés et les cases cochées avec leurs points. **Ouvrir une évaluation...** le rouvre, sur ce poste ou sur un autre.
+
+À la fermeture, SMAE-X demande s'il faut enregistrer ce qui a changé. Si l'enregistrement échoue (disque plein, clé USB retirée), un message rouge le dit, l'évaluation reste ouverte et l'ancien fichier n'est pas abîmé.
 
 ## 4. Générer la correction
 
@@ -95,6 +99,8 @@ C:\Evaluation\Evaluer.ps1 -Apprenant "Nom Prénom" -Rapport C:\Evaluation\nom.cs
 
 Le résultat donne chaque vérification et ses points, puis le total et la note sur 20 (`-Sur 10` pour une note sur 10). Le rapport CSV garde une ligne par vérification.
 
+Si la machine virtuelle doit resservir à un apprenant, supprimez-en ces fichiers ensuite, corbeille comprise : `Evaluation.Tests.ps1` décrit l'état attendu.
+
 !!! warning "Scripts générés avec la 0.24.0"
     `Evaluation.Tests.ps1` généré par SMAE-X 0.24.0 n'affiche pas la note. Régénérez-le avec la 0.24.1, à partir de la même évaluation.
 
@@ -112,7 +118,8 @@ La correction Pester se lance machine par machine. Pour une classe, un autre che
 
 *Capture : apprenants fictifs.*
 
-- **Non lu** : une machine injoignable ou un dossier interdit ne prouve pas que le travail manque. La vérification ne rapporte aucun point et s'affiche à part ; **Compter juste** ou **Compter faux** tranche. La décision est gardée dans l'évaluation : enregistrez-la.
+- **Non lu** : une machine injoignable ou un dossier interdit ne prouve pas que le travail manque. La vérification ne rapporte aucun point et s'affiche à part ; **Compter juste** ou **Compter faux** tranche. La décision est gardée dans l'évaluation : SMAE-X propose de l'enregistrer quand vous fermez la fenêtre.
+- **Illisible** : un fichier abîmé, ou de plus de 50 Mo, a sa ligne avec la raison. Les autres sont corrigés.
 - **Un autre nom de domaine** : un apprenant qui a créé `LAB` au lieu de `ATELIER` n'est pas pénalisé, les noms de son domaine sont remplacés par les vôtres. C'est vrai aussi pour le nom de la machine, chemins réseau (`\\SRV\Partage`) compris, s'il n'y en a qu'une de chaque côté.
 - **Réussite par vérification** montre ce que la classe a réussi, et ce qu'il faut reprendre.
 - **Tableau CSV...** et **Comptes rendus PDF...** écrivent les notes et un compte rendu par apprenant. **Pour Moodle** remplit la feuille d'évaluation de votre devoir et prépare le ZIP des comptes rendus, comme dans [Studio](studio.md#aller-retour-avec-moodle).

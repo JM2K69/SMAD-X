@@ -296,7 +296,7 @@ namespace SMADX.Services.RealAd
                 var scope = new Scope(audit, paths, context);
 
                 L();
-                L($"Describe {Q($"{lab.Lab.Id} — {lab.Lab.Title.Resolve(sc.Culture)}")} -Tag {Q("lab:" + lab.Lab.Id)} {{");
+                L($"Describe {Q(ScriptText.TestName($"{lab.Lab.Id} — {lab.Lab.Title.Resolve(sc.Culture)}"))} -Tag {Q("lab:" + lab.Lab.Id)} {{");
                 foreach (var objective in lab.Lab.Objectives)
                 {
                     var tags = new List<string> { "lab:" + lab.Lab.Id, "objective:" + objective.Id, "points:" + (objective.Guard ? 0 : objective.Points) };
@@ -308,7 +308,7 @@ namespace SMADX.Services.RealAd
                         if (cancelled.Count > 0) tags.Add("cancels:" + string.Join(",", cancelled));
                     }
                     var title = objective.Title.Resolve(sc.Culture) + (objective.Guard ? T(" (garde)", " (guard)") : $" ({objective.Points} pt{(objective.Points > 1 ? "s" : "")})");
-                    L($"    It {Q(title)} -Tag {string.Join(", ", tags.Select(Q))} {{");
+                    L($"    It {Q(ScriptText.TestName(title))} -Tag {string.Join(", ", tags.Select(Q))} {{");
                     string body;
                     try { body = Check(objective.Check, lab, context, audit, paths, objects, suffix); }
                     catch (Exception ex) { body = Skip(T("non traduit en test : ", "not translated into a test: ") + ex.Message); }

@@ -139,6 +139,56 @@ public class PowerShellTests
     }
 
     /// <summary>
+    /// Lus par PowerShell sans être exécutés : un titre piégé ne devient jamais une commande, et un nom de variable n'a
+    /// qu'une graphie par fonction (PowerShell confond $Domain et $domain).
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Shell.Engines), MemberType = typeof(Shell))]
+    public async Task A_title_never_becomes_a_command_and_no_variable_has_two_spellings(string shell)
+    {
+        var folder = Path.GetDirectoryName(Shell.Temp("x"))!;
+        string[] traps = ["A#>\nInvoke-Piege\n<#", "B#>Invoke-Piege;<#", "C\rInvoke-Piege\r", "D$(Invoke-Piege)", "E\"; Invoke-Piege; \"", "F’; Invoke-Piege; ‘", "G<x); Invoke-Piege; (1>"];
+        for (var i = 0; i < traps.Length; i++)
+            foreach (var french in new[] { true, false })
+            {
+                var project = Sample.Project(french);
+                project.Title = traps[i];
+                project.Questions.Add(new EvalQuestion { Id = "q1", Title = traps[i], Points = 2 });
+                project.Checks[0].Question = "q1";
+                project.Checks.Add(new EvalCheck { Area = "ad", Subject = "user:" + traps[i], Property = "exists", Expected = "true" });
+                Shell.Write(Path.Combine(folder, $"{i}.{french}.collecte.ps1"), SmaexScripts.Collector(french, project));
+                Shell.Write(Path.Combine(folder, $"{i}.{french}.tests.ps1"), SmaexScripts.Tests(project, DateTime.Now));
+                Shell.Write(Path.Combine(folder, $"{i}.{french}.lanceur.ps1"), SmaexScripts.Runner(project));
+            }
+        var check = Path.Combine(folder, "verifier.ps1");
+        Shell.Write(check, """
+            param([string]$Folder)
+            $files = @(Get-ChildItem $Folder -Filter '*.ps1' | Where-Object { $_.Name -ne 'verifier.ps1' })
+            foreach ($file in $files) {
+                $tokens = $null; $errors = $null
+                $ast = [System.Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref]$tokens, [ref]$errors)
+                foreach ($e in $errors) { "$($file.Name):$($e.Extent.StartLineNumber) $($e.Message)" }
+                foreach ($c in $ast.FindAll({ $args[0] -is [System.Management.Automation.Language.CommandAst] }, $true)) {
+                    if ($c.GetCommandName() -eq 'Invoke-Piege') { "$($file.Name):$($c.Extent.StartLineNumber) $($c.Extent.Text)" }
+                }
+                $seen = @{}
+                foreach ($v in $ast.FindAll({ $args[0] -is [System.Management.Automation.Language.VariableExpressionAst] }, $true)) {
+                    $scope = $v.Parent
+                    while ($scope.Parent -and $scope -isnot [System.Management.Automation.Language.FunctionDefinitionAst]) { $scope = $scope.Parent }
+                    $name = $v.VariablePath.UserPath -replace '^(script|global):', ''
+                    $key = "$($scope.Extent.StartOffset)|$name"
+                    if (-not $seen.ContainsKey($key)) { $seen[$key] = $name }
+                    elseif ($seen[$key] -cne $name) { "$($file.Name):$($v.Extent.StartLineNumber) `$$name et `$$($seen[$key])" }
+                }
+            }
+            "$($files.Count) fichiers lus"
+            """);
+        var (code, output, error) = await Shell.RunAsync(shell, "-File", check, "-Folder", folder);
+        Assert.True(code == 0, error);
+        Assert.Equal($"{traps.Length * 6} fichiers lus", output.Trim());
+    }
+
+    /// <summary>
     /// De bout en bout, sur un dossier de cette machine : le script de collecte relève l'état initial puis l'état final,
     /// SMAE-X compare, les tests générés passent sur l'état final et échouent quand on revient en arrière.
     /// </summary>

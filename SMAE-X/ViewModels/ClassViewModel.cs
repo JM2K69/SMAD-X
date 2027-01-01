@@ -51,11 +51,15 @@ public sealed partial class ClassViewModel : ObservableObject
 {
     private readonly EvaluationProject _project;
     private readonly IDialogs _dialogs;
+    private readonly Func<IDialogs, Task<SaveOutcome>>? _save;
+    private readonly string _decisionsBefore;
 
-    public ClassViewModel(EvaluationProject project, IDialogs dialogs)
+    public ClassViewModel(EvaluationProject project, IDialogs dialogs, Func<IDialogs, Task<SaveOutcome>>? save = null)
     {
         _project = project;
         _dialogs = dialogs;
+        _save = save;
+        _decisionsBefore = MainWindowViewModel.Content(project.Decisions);
         Refresh();
     }
 
@@ -69,6 +73,8 @@ public sealed partial class ClassViewModel : ObservableObject
     [ObservableProperty] private IReadOnlyList<SuccessLine> _success = [];
     [ObservableProperty] private string _summary = "";
     [ObservableProperty] private string? _status;
+    /// <summary>Le message dit un échec : il s'affiche en rouge.</summary>
+    [ObservableProperty] private bool _statusIsError;
     [ObservableProperty] private decimal? _scale = 20;
 
     public bool HasLearners => Learners.Count > 0;
@@ -77,6 +83,31 @@ public sealed partial class ClassViewModel : ObservableObject
     private List<LearnerResult> Results => Learners.Select(l => l.Result).ToList();
 
     private static string N(double value) => value.ToString("0.##", SmaexText.Instance.CurrentCulture);
+
+    partial void OnStatusChanged(string? value) => StatusIsError = false;
+
+    private void Fail(string message)
+    {
+        Status = message;
+        StatusIsError = true;
+    }
+
+    /// <summary>Des décisions prises ici ne sont pas enregistrées.</summary>
+    public bool HasChanges => _save is not null && MainWindowViewModel.Content(_project.Decisions) != _decisionsBefore;
+
+    /// <summary>Peut-on fermer ? Seulement si les décisions prises ici sont enregistrées, ou laissées de côté en le sachant.</summary>
+    public async Task<bool> ConfirmCloseAsync()
+    {
+        if (!HasChanges || _save is null) return true;
+        switch (await _dialogs.AskUnsavedAsync(Text["Unsaved.Decisions"]))
+        {
+            case UnsavedChoice.Discard: return true;
+            case UnsavedChoice.Cancel: return false;
+        }
+        var outcome = await _save(_dialogs);
+        if (!outcome.Saved && outcome.Message is { } message) Fail(message);
+        return outcome.Saved;
+    }
 
     // ─── Les copies ──────────────────────────────────────────────────────
 
@@ -89,7 +120,7 @@ public sealed partial class ClassViewModel : ObservableObject
     {
         if (await _dialogs.PickFolderAsync(Text["Class.AddFolder"].TrimEnd('…')) is not { } folder) return;
         try { Add(Directory.GetFiles(folder, "*" + Snapshot.Extension, SearchOption.AllDirectories).Order(StringComparer.CurrentCultureIgnoreCase).ToList()); }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Status = ex.Message; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Fail(ex.Message); }
     }
 
     [RelayCommand]
@@ -108,7 +139,7 @@ public sealed partial class ClassViewModel : ObservableObject
         }
         catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException)
         {
-            Status = Text.T($"Ce ZIP ne se lit pas : {ex.Message}", $"This ZIP cannot be read: {ex.Message}");
+            Fail(Text.T($"Ce ZIP ne se lit pas : {ex.Message}", $"This ZIP cannot be read: {ex.Message}"));
         }
         finally
         {
@@ -121,9 +152,11 @@ public sealed partial class ClassViewModel : ObservableObject
     {
         if (paths.Count == 0) return;
         var replaced = new List<string>();
+        var unreadable = 0;
         foreach (var path in paths)
         {
             var row = new LearnerRow(path) { Result = ClassGrader.Grade(_project, path) };
+            if (!row.Result.Graded) unreadable++;
             var same = Learners.FirstOrDefault(l => string.Equals(l.Name, row.Name, StringComparison.OrdinalIgnoreCase));
             if (same is null) { Learners.Add(row); continue; }
             if (same.Result.Fingerprint != row.Result.Fingerprint) replaced.Add(row.Name);
@@ -134,7 +167,8 @@ public sealed partial class ClassViewModel : ObservableObject
         var sorted = Learners.OrderBy(l => l.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
         Learners.Clear();
         foreach (var l in sorted) Learners.Add(l);
-        Status = Text.T($"{paths.Count} instantané(s) lu(s).", $"{paths.Count} snapshot(s) read.")
+        Status = Text.T($"{paths.Count - unreadable} instantané(s) lu(s).", $"{paths.Count - unreadable} snapshot(s) read.")
+            + (unreadable == 0 ? "" : Text.T($" {unreadable} illisible(s) : la raison est sur sa ligne.", $" {unreadable} unreadable: the reason is on its line."))
             + (replaced.Count == 0 ? "" : Text.T($" Plusieurs relevés pour {string.Join(", ", replaced.Distinct())} : le plus récent est gardé.",
                 $" Several snapshots for {string.Join(", ", replaced.Distinct())}: the most recent is kept."));
         Refresh();
@@ -235,7 +269,7 @@ public sealed partial class ClassViewModel : ObservableObject
             var count = WriteReports(folder).Count;
             Status = Text.T($"{count} compte(s) rendu(s) écrit(s) dans {folder}", $"{count} report(s) written to {folder}");
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Status = ex.Message; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Fail(ex.Message); }
     }
 
     private List<(LearnerRow Row, string File)> WriteReports(string folder)
@@ -280,7 +314,7 @@ public sealed partial class ClassViewModel : ObservableObject
         }
         catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException)
         {
-            Status = Text.T($"Ce n'est pas une feuille d'évaluation de Moodle : {ex.Message}", $"This is not a Moodle grading worksheet: {ex.Message}");
+            Fail(Text.T($"Ce n'est pas une feuille d'évaluation de Moodle : {ex.Message}", $"This is not a Moodle grading worksheet: {ex.Message}"));
         }
     }
 
@@ -309,6 +343,6 @@ public sealed partial class ClassViewModel : ObservableObject
             write(path);
             Status = Text.T($"Écrit : {path}", $"Written: {path}");
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Status = ex.Message; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Fail(ex.Message); }
     }
 }

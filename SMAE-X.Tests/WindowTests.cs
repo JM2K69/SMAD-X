@@ -1,3 +1,4 @@
+using SMADX.Services;
 using SMAEX.App;
 using SMAEX.App.ViewModels;
 using SMAEX.Evaluation;
@@ -12,7 +13,17 @@ internal sealed class FakeDialogs : IDialogs
     public string? Folder { get; set; }
     public Task<string?> OpenFileAsync(string title, string typeName, string[] patterns) => Task.FromResult(Files.Count > 0 ? Files.Dequeue() : null);
     public Task<IReadOnlyList<string>> OpenFilesAsync(string title, string typeName, string[] patterns) => Task.FromResult<IReadOnlyList<string>>([]);
-    public Task ShowClassAsync(SMAEX.Evaluation.EvaluationProject project) => Task.CompletedTask;
+    /// <summary>Ce que l'enseignant fait dans « Corriger une classe » avant de la fermer.</summary>
+    public Func<EvaluationProject, Func<IDialogs, Task<SaveOutcome>>, Task>? InClass { get; set; }
+    public Task ShowClassAsync(EvaluationProject project, Func<IDialogs, Task<SaveOutcome>> save) => InClass?.Invoke(project, save) ?? Task.CompletedTask;
+    /// <summary>La réponse à « non enregistré », et le nombre de fois où la question a été posée.</summary>
+    public UnsavedChoice Answer { get; set; }
+    public int Asked { get; private set; }
+    public Task<UnsavedChoice> AskUnsavedAsync(string message)
+    {
+        Asked++;
+        return Task.FromResult(Answer);
+    }
     public Task ShowFaultsAsync() => Task.CompletedTask;
     public Task<string?> SaveFileAsync(string title, string suggestedName, string typeName, string[] patterns) => Task.FromResult(Files.Count > 0 ? Files.Dequeue() : null);
     public Task<string?> PickFolderAsync(string title) => Task.FromResult(Folder);
@@ -101,6 +112,319 @@ public class WindowTests
         Assert.Equal(5, again.TotalPoints);
     }
 
+    /// <summary>Une fenêtre où les deux instantanés ont été choisis, comme à l'écran.</summary>
+    private static async Task<(MainWindowViewModel Window, FakeDialogs Dialogs, string Folder)> Chosen(string title = "")
+    {
+        SmaexText.Instance.SetLanguage("fr-FR");
+        var folder = Path.GetDirectoryName(Shell.Temp("x"))!;
+        File.WriteAllText(Path.Combine(folder, "initial.json"), Initial.Serialize());
+        File.WriteAllText(Path.Combine(folder, "final.json"), Final.Serialize());
+        var dialogs = new FakeDialogs();
+        var vm = new MainWindowViewModel(dialogs) { Title = title };
+        dialogs.Files.Enqueue(Path.Combine(folder, "initial.json"));
+        await vm.ChooseInitialCommand.ExecuteAsync(null);
+        dialogs.Files.Enqueue(Path.Combine(folder, "final.json"));
+        await vm.ChooseFinalCommand.ExecuteAsync(null);
+        return (vm, dialogs, folder);
+    }
+
+    private static PropertyRow Row(MainWindowViewModel vm, string subject, string property) =>
+        vm.Rows.OfType<PropertyRow>().Single(p => p.Parent.Change.Subject == subject && p.Change.Property == property);
+
+    [Fact]
+    public async Task Closing_asks_about_unsaved_work_and_only_then()
+    {
+        var (vm, dialogs, folder) = await Chosen();
+        Assert.True(await vm.ConfirmCloseAsync());
+        Assert.Equal(0, dialogs.Asked);
+
+        var disabled = Row(vm, "user:jdupont", "flag:ACCOUNTDISABLE");
+        disabled.Points = 3;
+        dialogs.Answer = UnsavedChoice.Cancel;
+        Assert.False(await vm.ConfirmCloseAsync());
+        dialogs.Answer = UnsavedChoice.Discard;
+        Assert.True(await vm.ConfirmCloseAsync());
+        // Enregistrer, puis renoncer au choix du fichier : rien n'est enregistré, la fenêtre reste ouverte
+        dialogs.Answer = UnsavedChoice.Save;
+        Assert.False(await vm.ConfirmCloseAsync());
+        var path = Path.Combine(folder, "a" + EvaluationProject.Extension);
+        dialogs.Files.Enqueue(path);
+        Assert.True(await vm.ConfirmCloseAsync());
+        Assert.Equal(3, EvaluationProject.Load(path).Checks.Single(c => c.Property == "flag:ACCOUNTDISABLE").Points);
+
+        var asked = dialogs.Asked;
+        vm.ToggleLanguageCommand.Execute(null); // la langue n'est pas un travail à enregistrer
+        disabled.Points = 2;
+        disabled.Points = 3;
+        Assert.True(await vm.ConfirmCloseAsync());
+        Assert.Equal(asked, dialogs.Asked);
+        vm.Title = "TP RH";
+        Assert.True(vm.HasChanges);
+
+        // Ouvrir une autre évaluation perdrait le même travail
+        dialogs.Answer = UnsavedChoice.Cancel;
+        dialogs.Files.Enqueue(path);
+        await vm.OpenEvaluationCommand.ExecuteAsync(null);
+        Assert.Equal("TP RH", vm.Title);
+        dialogs.Answer = UnsavedChoice.Discard;
+        dialogs.Files.Enqueue(path);
+        await vm.OpenEvaluationCommand.ExecuteAsync(null);
+        Assert.NotEqual("TP RH", vm.Title);
+        Assert.False(vm.HasChanges);
+    }
+
+    [Fact]
+    public async Task A_decision_changed_in_the_class_window_is_unsaved_work_even_with_the_same_count()
+    {
+        var (vm, dialogs, folder) = await Chosen();
+        var path = Path.Combine(folder, "a" + EvaluationProject.Extension);
+        var check = vm.BuildProject().Checks[0].Key;
+        void Decide(EvaluationProject project, bool accepted)
+        {
+            project.Decisions.Clear();
+            project.Decisions.Add(new EvalDecision { Learner = "Ada", Check = check, Accepted = accepted });
+        }
+        dialogs.InClass = (project, _) => { Decide(project, true); return Task.CompletedTask; };
+        await vm.GradeClassCommand.ExecuteAsync(null);
+        dialogs.Files.Enqueue(path);
+        await vm.SaveEvaluationCommand.ExecuteAsync(null);
+        Assert.False(vm.HasChanges);
+
+        dialogs.InClass = (project, _) => { Decide(project, false); return Task.CompletedTask; };
+        await vm.GradeClassCommand.ExecuteAsync(null);
+        Assert.True(vm.HasChanges);
+        Assert.Equal(vm.Text["Class.SaveReminder"], vm.Status);
+
+        // Enregistrée depuis la fenêtre de la classe : plus rien à rappeler
+        dialogs.InClass = async (project, save) =>
+        {
+            Decide(project, true);
+            dialogs.Files.Enqueue(path);
+            Assert.True((await save(dialogs)).Saved);
+        };
+        await vm.GradeClassCommand.ExecuteAsync(null);
+        Assert.False(vm.HasChanges);
+        Assert.Contains(path, vm.Status);
+        Assert.True(Assert.Single(EvaluationProject.Load(path).Decisions).Accepted);
+    }
+
+    [Fact]
+    public async Task Closing_the_class_window_asks_only_when_a_decision_was_taken()
+    {
+        SmaexText.Instance.SetLanguage("fr-FR");
+        var project = Loaded().BuildProject();
+        var file = Shell.Temp("Bob" + Snapshot.Extension);
+        File.WriteAllText(file, Initial.Serialize());
+        var dialogs = new FakeDialogs { Answer = UnsavedChoice.Cancel };
+        var outcome = new SaveOutcome(false, "disque plein");
+        var vm = new ClassViewModel(project, dialogs, _ => Task.FromResult(outcome));
+        vm.Add([file]);
+        Assert.True(await vm.ConfirmCloseAsync());
+        Assert.Equal(0, dialogs.Asked);
+
+        vm.AcceptCommand.Execute(vm.Details.OfType<CheckLine>().First());
+        Assert.False(await vm.ConfirmCloseAsync());
+        dialogs.Answer = UnsavedChoice.Discard;
+        Assert.True(await vm.ConfirmCloseAsync());
+        dialogs.Answer = UnsavedChoice.Save;
+        Assert.False(await vm.ConfirmCloseAsync());
+        Assert.Equal(("disque plein", true), (vm.Status, vm.StatusIsError));
+        outcome = new SaveOutcome(true, null);
+        Assert.True(await vm.ConfirmCloseAsync());
+        // Revenir au relevé annule la décision : plus rien à enregistrer
+        var asked = dialogs.Asked;
+        vm.UndecideCommand.Execute(vm.Details.OfType<CheckLine>().First(l => l.IsDecided));
+        Assert.True(await vm.ConfirmCloseAsync());
+        Assert.Equal(asked, dialogs.Asked);
+    }
+
+    [Fact]
+    public async Task A_failed_save_is_shown_and_the_evaluation_stays_unsaved()
+    {
+        var (vm, dialogs, folder) = await Chosen();
+        vm.Title = "TP RH";
+        var missing = Path.Combine(folder, "retiree", "a" + EvaluationProject.Extension);
+        dialogs.Files.Enqueue(missing);
+        await vm.SaveEvaluationCommand.ExecuteAsync(null);
+        Assert.True(vm.StatusIsError);
+        Assert.Contains("n'est pas enregistrée", vm.Status);
+        Assert.True(vm.HasChanges);
+        dialogs.Answer = UnsavedChoice.Save;
+        dialogs.Files.Enqueue(missing);
+        Assert.False(await vm.ConfirmCloseAsync());
+
+        dialogs.Files.Enqueue(Path.Combine(folder, "retiree", "Collecter.ps1"));
+        await vm.SaveCollectorCommand.ExecuteAsync(null);
+        Assert.True(vm.StatusIsError);
+        // Un fichier à la place du dossier où écrire la correction
+        dialogs.Folder = Path.Combine(folder, "initial.json");
+        await vm.GenerateCommand.ExecuteAsync(null);
+        Assert.True(vm.StatusIsError);
+        Assert.False(vm.HasOutputFolder);
+
+        dialogs.Files.Enqueue(Path.Combine(folder, "a" + EvaluationProject.Extension));
+        await vm.SaveEvaluationCommand.ExecuteAsync(null);
+        Assert.False(vm.StatusIsError);
+        Assert.False(vm.HasChanges);
+    }
+
+    [Fact]
+    public void A_save_cut_short_leaves_the_previous_file()
+    {
+        var path = Shell.Temp("a" + EvaluationProject.Extension);
+        var project = Loaded().BuildProject();
+        project.Save(path);
+        var before = File.ReadAllText(path);
+        // Un dossier à la place du fichier temporaire : l'écriture échoue avant le remplacement
+        Directory.CreateDirectory(path + ".tmp");
+        project.Title = "Autre";
+        Assert.ThrowsAny<Exception>(() => project.Save(path));
+        Assert.Equal(before, File.ReadAllText(path));
+        Directory.Delete(path + ".tmp");
+        project.Save(path);
+        Assert.Equal("Autre", EvaluationProject.Load(path).Title);
+        Assert.Equal([path], Directory.GetFiles(Path.GetDirectoryName(path)!));
+    }
+
+    [Fact]
+    public async Task A_new_snapshot_keeps_the_marking_of_what_it_finds_again()
+    {
+        var (vm, dialogs, folder) = await Chosen();
+        Row(vm, "user:jdupont", "flag:ACCOUNTDISABLE").Points = 3;
+        Row(vm, "user:old", "exists").IsChecked = false;
+        var file = Row(vm, @"C:\Partages\a.txt", "sha256");
+        vm.AssignQuestionCommand.Execute(file);
+        Assert.True(Row(vm, "group:GG-RH", "exists").IsChecked);
+
+        // Le nouvel état final n'a plus le groupe, a un compte de plus, et un autre contenu pour le fichier
+        var next = Make.Snap([.. Final.Facts.Where(f => f.Subject != "group:GG-RH").Select(f => f.Property == "sha256" ? f with { Value = "CC" } : f),
+            Make.F("ad", "", "user:neuf", "exists", "true")]);
+        var path = Path.Combine(folder, "final2.json");
+        File.WriteAllText(path, next.Serialize());
+        dialogs.Files.Enqueue(path);
+        await vm.ChooseFinalCommand.ExecuteAsync(null);
+
+        Assert.Equal(3, Row(vm, "user:jdupont", "flag:ACCOUNTDISABLE").Points);
+        Assert.False(Row(vm, "user:old", "exists").IsChecked);
+        Assert.Equal(Assert.Single(vm.Questions), Row(vm, @"C:\Partages\a.txt", "sha256").Question);
+        Assert.True(Row(vm, "user:neuf", "exists").IsChecked);
+        Assert.StartsWith("2 vérification(s) gardée(s)", vm.Status);
+        Assert.Contains("1 différence(s) ajoutée(s) : Utilisateur neuf", vm.Status);
+        Assert.Contains("1 vérification(s) retirée(s) : Groupe GG-RH", vm.Status);
+        Assert.Contains("1 valeur(s) attendue(s) changée(s) : ", vm.Status);
+        Assert.True(vm.HasChanges);
+
+        // Revenir au premier relevé retrouve aussi ce qui avait disparu
+        dialogs.Files.Enqueue(Path.Combine(folder, "final.json"));
+        await vm.ChooseFinalCommand.ExecuteAsync(null);
+        Assert.True(Row(vm, "group:GG-RH", "exists").IsChecked);
+        Assert.Equal(3, Row(vm, "user:jdupont", "flag:ACCOUNTDISABLE").Points);
+    }
+
+    [Fact]
+    public async Task A_wrong_snapshot_first_does_not_freeze_the_boxes_nobody_touched()
+    {
+        var (vm, dialogs, folder) = await Chosen();
+        Row(vm, "user:old", "exists").IsChecked = false;
+        var right = Make.Snap([.. Initial.Facts, Make.F("ad", "", "user:x", "exists", "true"), Make.F("ad", "", "user:x", "description", "avant")]);
+        var end = Make.Snap([.. Final.Facts, Make.F("ad", "", "user:x", "exists", "true"), Make.F("ad", "", "user:x", "description", "après")]);
+        foreach (var (name, snapshot) in new[] { ("right", right), ("end", end) })
+            File.WriteAllText(Path.Combine(folder, name + ".json"), snapshot.Serialize());
+        dialogs.Files.Enqueue(Path.Combine(folder, "end.json"));
+        await vm.ChooseFinalCommand.ExecuteAsync(null);
+        Assert.False(Row(vm, "user:x", "description").IsChecked); // x semble créé : sa description n'est pas cochée d'office
+
+        dialogs.Files.Enqueue(Path.Combine(folder, "right.json"));
+        await vm.ChooseInitialCommand.ExecuteAsync(null);
+        Assert.True(Row(vm, "user:x", "description").IsChecked); // x existait : sa description a été modifiée
+        Assert.Contains("1 case(s) cochée(s) d'office : Utilisateur x", vm.Status);
+        Assert.False(Row(vm, "user:old", "exists").IsChecked); // décochée à la main : gardée
+    }
+
+    [Fact]
+    public async Task A_title_written_before_the_snapshots_is_work_to_save()
+    {
+        var (vm, _, _) = await Chosen("Mon titre");
+        Assert.True(vm.HasChanges);
+        Assert.False((await Chosen()).Window.HasChanges);
+    }
+
+    [Fact]
+    public async Task Opening_the_file_just_saved_shows_what_was_saved()
+    {
+        var (vm, dialogs, folder) = await Chosen();
+        var path = Path.Combine(folder, "m" + EvaluationProject.Extension);
+        dialogs.Files.Enqueue(path);
+        await vm.SaveEvaluationCommand.ExecuteAsync(null);
+        vm.Title = "NOUVEAU";
+        dialogs.Answer = UnsavedChoice.Save;
+        dialogs.Files.Enqueue(path); // ouvrir
+        dialogs.Files.Enqueue(path); // enregistrer
+        await vm.OpenEvaluationCommand.ExecuteAsync(null);
+        Assert.Equal("NOUVEAU", vm.Title);
+        Assert.False(vm.HasChanges);
+    }
+
+    [Theory]
+    [InlineData("\"facts\": null")]
+    [InlineData("\"facts\": [], \"folders\": { \"SRV\": [], \"srv\": [] }")]
+    [InlineData("\"facts\": [")]
+    public async Task A_damaged_snapshot_has_its_line_and_the_class_is_graded(string damage)
+    {
+        SmaexText.Instance.SetLanguage("fr-FR");
+        var zip = Shell.Temp("travaux.zip");
+        using (var archive = System.IO.Compression.ZipFile.Open(zip, System.IO.Compression.ZipArchiveMode.Create))
+            foreach (var (name, json) in new[] { ("Alice_1", Final.Serialize()), ("Bob_2", "{\"format\": \"smae-x-snapshot\", \"version\": 1, " + damage + "}"), ("Chloé_3", Final.Serialize()) })
+            {
+                using var w = new StreamWriter(archive.CreateEntry(name + "_assignsubmission_file_/vm.smae-x.json").Open());
+                w.Write(json);
+            }
+        var dialogs = new FakeDialogs();
+        var vm = new ClassViewModel(Loaded().BuildProject(), dialogs);
+        dialogs.Files.Enqueue(zip);
+        await vm.AddMoodleZipCommand.ExecuteAsync(null);
+        Assert.Equal(["Alice", "Bob", "Chloé"], vm.Learners.Select(l => l.Name));
+        Assert.Equal([true, false, true], vm.Learners.Select(l => l.Result.Graded));
+        Assert.StartsWith("illisible : ", vm.Learners[1].Detail);
+        Assert.Contains("2 instantané(s) lu(s). 1 illisible(s)", vm.Status);
+    }
+
+    [Fact]
+    public void A_snapshot_too_large_is_refused_without_being_read()
+    {
+        var path = Shell.Temp("Bob" + Snapshot.Extension);
+        using (var stream = File.Create(path)) stream.SetLength(SMADX.Services.Labs.StrictJson.MaxFileBytes + 1);
+        Assert.StartsWith("illisible : fichier trop volumineux", ClassGrader.Grade(Loaded().BuildProject(), path).Error);
+    }
+
+    [Theory]
+    [InlineData("\"checks\": null, \"questions\": null, \"decisions\": [null]", true)]
+    [InlineData("\"initial\": null", false)]
+    [InlineData("\"checks\": [{\"area\":\"ad\",\"subject\":\"user:a\",\"property\":\"exists\",\"points\":1e300}, {\"area\":\"ad\",\"subject\":\"user:a\",\"property\":\"exists\"}]", true)]
+    [InlineData("\"questions\": [{\"id\":\"q1\",\"title\":\"A\",\"points\":1e300}, {\"id\":\"q1\",\"title\":\"B\"}]", true)]
+    public void A_damaged_evaluation_opens_or_is_refused_with_a_message(string damage, bool opens)
+    {
+        SmaexText.Instance.SetLanguage("fr-FR");
+        var path = Shell.Temp("a" + EvaluationProject.Extension);
+        File.WriteAllText(path, "{\"format\": \"smae-x-evaluation\", \"version\": 2, " + damage + "}");
+        var dialogs = new FakeDialogs();
+        dialogs.Files.Enqueue(path);
+        var vm = new MainWindowViewModel(dialogs);
+        vm.OpenEvaluationCommand.Execute(null);
+        Assert.Equal(opens, vm.HasComparison);
+        Assert.Equal(!opens, vm.StatusIsError);
+    }
+
+    [Fact]
+    public void An_unexpected_error_tells_what_to_do()
+    {
+        SmaexText.Instance.SetLanguage("fr-FR");
+        var message = SMAEX.App.App.UnexpectedError(new InvalidOperationException("boum"));
+        Assert.Contains("boum", message);
+        Assert.Contains("enregistrez l'évaluation", message);
+        Assert.Contains(ErrorReporter.CurrentLogFile, message);
+    }
+
     [Fact]
     public void Generate_writes_the_grading_folder()
     {
@@ -111,6 +435,7 @@ public class WindowTests
         vm.GenerateCommand.Execute(null);
         Assert.Equal(Path.Combine(parent, "evaluation-tp-rh-20261217-1030"), vm.OutputFolder);
         Assert.True(File.Exists(Path.Combine(vm.OutputFolder!, "Evaluer.ps1")));
+        Assert.Contains("supprimez-en ces fichiers, corbeille comprise", File.ReadAllText(Path.Combine(vm.OutputFolder!, "LISEZMOI.md")));
         vm.GenerateCommand.Execute(null);
         Assert.EndsWith("-1030-2", vm.OutputFolder);
     }

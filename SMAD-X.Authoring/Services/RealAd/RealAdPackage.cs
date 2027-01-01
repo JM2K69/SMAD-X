@@ -137,7 +137,7 @@ namespace SMADX.Services.RealAd
             L();
         }
 
-        private static string Notice(RealAdScenario sc, string? version)
+        internal static string Notice(RealAdScenario sc, string? version)
         {
             string T(string fr, string en) => sc.T(fr, en);
             var setup = SetupFileName(sc.French);
@@ -195,16 +195,20 @@ namespace SMADX.Services.RealAd
             L();
             L("   ```powershell");
             L($"   .\\{setup} -WhatIf");
-            L($"   .\\{setup} -{T("Domaine", "Domain")} {sc.DomainName}");
+            L($"   .\\{setup} -{T("Domaine", "Domain")} {(sc.DomainName.All(c => char.IsLetterOrDigit(c) || c is '.' or '-') ? sc.DomainName : PowerShellText.Quote(sc.DomainName))}");
             L("   ```");
             L();
             L(T($"   `-{T("Domaine", "Domain")}` évite la question de confirmation (PowerShell Direct). `-{T("MotDePasse", "Password")}` donne un même mot de passe aux comptes créés, pour que les apprenants puissent s'y connecter ; sans lui, chacun reçoit un mot de passe aléatoire.",
                 $"   `-{T("Domaine", "Domain")}` skips the confirmation question (PowerShell Direct). `-{T("MotDePasse", "Password")}` gives the accounts created one password, so that learners can log on with them; without it, each gets a random password."));
+            L(T($"   Le script refuse une machine qui n'est pas un contrôleur de domaine, une machine physique, et un domaine qui a plus de {RealAdSetupScript.MaxUsers} comptes utilisateurs en plus de ceux des exercices. Pour un domaine de TP déjà bien rempli, ajoutez `-{T("DomaineDejaPeuple", "PopulatedDomain")}` : seul ce dernier refus est levé.",
+                $"   The script refuses a computer that is not a domain controller, a physical computer, and a domain with more than {RealAdSetupScript.MaxUsers} user accounts besides the labs'. For a training domain that is already well filled, add `-{T("DomaineDejaPeuple", "PopulatedDomain")}`: only this last refusal is lifted."));
             if (sc.NeedsLaps)
                 L(T("   Le script étend le schéma pour Windows LAPS (`Update-LapsADSchema`) si besoin ; `-SansLaps` l'en empêche.",
                     "   The script extends the schema for Windows LAPS (`Update-LapsADSchema`) when needed; `-NoLaps` prevents it."));
-            L(T("3. Prenez un point de contrôle de la VM : c'est l'état de départ à distribuer (ou à rétablir entre deux groupes).",
-                "3. Take a checkpoint of the VM: it is the start state to hand out (or to restore between two groups)."));
+            L(T($"3. **Supprimez `{setup}` de la VM**, corbeille comprise : il décrit toutes les failles, et l'apprenant est administrateur de cette machine. Les journaux de PowerShell peuvent en garder des traces.",
+                $"3. **Delete `{setup}` from the VM**, recycle bin included: it describes every weakness, and the learner is an administrator of this machine. The PowerShell logs may keep traces of it."));
+            L(T("4. Prenez ensuite un point de contrôle de la VM : c'est l'état de départ à distribuer (ou à rétablir entre deux groupes).",
+                "4. Then take a checkpoint of the VM: it is the start state to hand out (or to restore between two groups)."));
             L();
             L(T("## Corriger", "## Grade"));
             L();

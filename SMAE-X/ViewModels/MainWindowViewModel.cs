@@ -2,8 +2,10 @@ using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Globalization;
 using System.Text;
+using System.Text.Json;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using SMADX.Services;
 using SMAEX.Evaluation;
 using SMAEX.PowerShell;
 using SMAEX.Snapshots;
@@ -16,11 +18,19 @@ public interface IDialogs
     Task<string?> OpenFileAsync(string title, string typeName, string[] patterns);
     Task<IReadOnlyList<string>> OpenFilesAsync(string title, string typeName, string[] patterns);
     Task<string?> SaveFileAsync(string title, string suggestedName, string typeName, string[] patterns);
-    /// <summary>Ouvre « Corriger une classe » et attend sa fermeture ; les décisions prises vont dans <paramref name="project"/>.</summary>
-    Task ShowClassAsync(EvaluationProject project);
+    /// <summary>
+    /// Ouvre « Corriger une classe » et attend sa fermeture ; les décisions prises vont dans <paramref name="project"/>, et
+    /// <paramref name="save"/> enregistre l'évaluation depuis cette fenêtre.
+    /// </summary>
+    Task ShowClassAsync(EvaluationProject project, Func<IDialogs, Task<SaveOutcome>> save);
+    /// <summary>« Enregistrer », « Ne pas enregistrer » ou « Annuler ».</summary>
+    Task<UnsavedChoice> AskUnsavedAsync(string message);
     Task ShowFaultsAsync();
     Task<string?> PickFolderAsync(string title);
 }
+
+/// <summary>Un enregistrement : fait ou non, et ce qu'il faut en dire (null : l'enseignant a renoncé).</summary>
+public sealed record SaveOutcome(bool Saved, string? Message);
 
 /// <summary>
 /// La fenêtre de SMAE-X : deux instantanés, leurs différences à cocher (avec des points), et l'évaluation qui en sort :
@@ -32,6 +42,12 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private readonly Func<DateTime> _clock;
     private List<SubjectRow> _subjects = [];
     private List<EvalDecision> _decisions = [];
+    /// <summary>Ce que l'enseignant a réglé sur chaque différence déjà vue : un nouvel instantané le retrouve.</summary>
+    private readonly Dictionary<string, (bool IsChecked, bool Touched, decimal? Points, QuestionRow? Question)> _known = [];
+    private EvaluationState? _clean;
+    private readonly EvaluationState _start;
+    /// <summary>L'évaluation vient d'un fichier, ou y a été enregistrée.</summary>
+    private bool _onDisk;
 
     public MainWindowViewModel(IDialogs dialogs, Func<DateTime>? clock = null)
     {
@@ -40,6 +56,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         Filters.Add(new AreaFilter(null));
         _selectedFilter = Filters[0];
         Relabel();
+        _start = State();
     }
 
     public SmaexText Text => SmaexText.Instance;
@@ -55,6 +72,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [ObservableProperty] private string _search = "";
     [ObservableProperty] private AreaFilter? _selectedFilter;
     [ObservableProperty] private string? _status;
+    /// <summary>Le message dit un échec : il s'affiche en rouge.</summary>
+    [ObservableProperty] private bool _statusIsError;
     [ObservableProperty, NotifyPropertyChangedFor(nameof(HasOutputFolder))] private string? _outputFolder;
     [ObservableProperty] private ObservableCollection<object> _rows = [];
 
@@ -157,6 +176,40 @@ public sealed partial class MainWindowViewModel : ObservableObject
             $"{s.CollectedOn} · {s.CollectedAt}{domain} · {facts} facts · {areas}");
     }
 
+    partial void OnStatusChanged(string? value) => StatusIsError = false;
+
+    private void Fail(string message)
+    {
+        Status = message;
+        StatusIsError = true;
+    }
+
+    // ─── Ce qui n'est pas enregistré ─────────────────────────────────────
+
+    /// <summary>Ce qu'un fichier garderait de l'évaluation ; la langue de l'interface n'est pas un travail à enregistrer.</summary>
+    private sealed record EvaluationState(Snapshot? Initial, Snapshot? Final, string Work);
+
+    private EvaluationState State()
+    {
+        var project = BuildProject();
+        return new EvaluationState(Initial, Final, JsonSerializer.Serialize(new { Title, project.Checks, project.Questions }) + Content(_decisions));
+    }
+
+    /// <summary>Les décisions dans un ordre fixe : revenir à la même décision n'est pas une modification.</summary>
+    internal static string Content(IEnumerable<EvalDecision> decisions) =>
+        JsonSerializer.Serialize(decisions.OrderBy(d => d.Learner, StringComparer.OrdinalIgnoreCase).ThenBy(d => d.Check, StringComparer.Ordinal));
+
+    /// <summary>Fermer perdrait du travail. Deux instantanés ouverts sans rien y changer n'en sont pas un.</summary>
+    public bool HasChanges => HasComparison && State() != _clean;
+
+    /// <summary>Peut-on fermer, ou remplacer cette évaluation ? Un enregistrement raté ou annulé la garde ouverte.</summary>
+    public async Task<bool> ConfirmCloseAsync() => !HasChanges || await _dialogs.AskUnsavedAsync(Text["Unsaved.Evaluation"]) switch
+    {
+        UnsavedChoice.Save => (await SaveAsync(_dialogs)).Saved,
+        UnsavedChoice.Discard => true,
+        _ => false
+    };
+
     // ─── Instantanés ─────────────────────────────────────────────────────
 
     [RelayCommand]
@@ -172,20 +225,35 @@ public sealed partial class MainWindowViewModel : ObservableObject
         try
         {
             var snapshot = Snapshot.Load(path);
+            // Un titre ou une question écrits avant les instantanés sont déjà du travail
+            var untouched = !_onDisk && State().Work == (_clean ?? _start).Work;
             if (initial) Initial = snapshot; else Final = snapshot;
             Status = null;
             Compare(null);
+            if (untouched) _clean = State();
         }
         catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException)
         {
-            Status = Text.T($"« {Path.GetFileName(path)} » n'est pas un instantané SMAE-X lisible : {ex.Message}",
-                $"“{Path.GetFileName(path)}” is not a readable SMAE-X snapshot: {ex.Message}");
+            Fail(Text.T($"« {Path.GetFileName(path)} » n'est pas un instantané SMAE-X lisible : {ex.Message}",
+                $"“{Path.GetFileName(path)}” is not a readable SMAE-X snapshot: {ex.Message}"));
         }
     }
 
-    /// <summary>Compare les deux instantanés ; les vérifications d'une évaluation rouverte remplacent les cases cochées d'avance.</summary>
+    /// <summary>
+    /// Compare les deux instantanés ; les vérifications d'une évaluation rouverte remplacent les cases cochées d'avance.
+    /// Un nouvel instantané, lui, garde les cases, les points et les questions des différences retrouvées.
+    /// </summary>
     internal void Compare(IReadOnlyList<EvalCheck>? checks)
     {
+        var previous = checks is null ? AllProperties.ToList() : [];
+        if (checks is not null) _known.Clear();
+        foreach (var p in previous)
+        {
+            // Une case laissée telle que SMAE-X l'avait mise n'est pas un choix : le nouvel instantané la recalcule
+            var touched = p.IsChecked != EvalDefaults.IsChecked(p.Parent.Change, p.Change)
+                          || _known.TryGetValue(p.Key, out var k) && k.Touched && k.IsChecked == p.IsChecked;
+            _known[p.Key] = (p.IsChecked, touched, p.Points, p.Question);
+        }
         RefreshWarnings();
         if (Initial is null || Final is null)
         {
@@ -194,15 +262,20 @@ public sealed partial class MainWindowViewModel : ObservableObject
             return;
         }
 
-        // De nouveaux instantanés gardent les questions : seul le rangement des vérifications est refait
         _subjects = SnapshotDiff.Compare(Initial, Final).Select(c => new SubjectRow(c)).ToList();
         var restored = checks?.ToDictionary(c => c.Key);
         foreach (var subject in _subjects)
         {
             foreach (var p in subject.Properties)
             {
-                if (restored is null) p.IsChecked = EvalDefaults.IsChecked(subject.Change, p.Change);
-                else if (restored.TryGetValue(p.Key, out var check))
+                if (restored is null && _known.TryGetValue(p.Key, out var known))
+                {
+                    p.IsChecked = known.Touched ? known.IsChecked : EvalDefaults.IsChecked(subject.Change, p.Change);
+                    p.Points = known.Points;
+                    p.Question = known.Question is { } q && Questions.Contains(q) ? q : null;
+                }
+                else if (restored is null) p.IsChecked = EvalDefaults.IsChecked(subject.Change, p.Change);
+                else if (restored!.TryGetValue(p.Key, out var check))
                 {
                     p.IsChecked = true;
                     p.Points = (decimal)check.Points;
@@ -222,6 +295,34 @@ public sealed partial class MainWindowViewModel : ObservableObject
         Relabel();
         Refresh();
         OutputFolder = null;
+        if (previous.Count > 0) Status = WhatChanged(previous);
+    }
+
+    /// <summary>Ce que le nouvel instantané a ajouté, retiré ou gardé.</summary>
+    private string WhatChanged(List<PropertyRow> previous)
+    {
+        var before = previous.ToDictionary(p => p.Key);
+        var now = AllProperties.ToDictionary(p => p.Key);
+        var kept = now.Values.Where(p => p.IsChecked && before.TryGetValue(p.Key, out var b) && b.IsChecked).ToList();
+        var parts = new List<string>
+        {
+            Text.T($"{kept.Count} vérification(s) gardée(s), avec leurs points et leur question.", $"{kept.Count} check(s) kept, with their points and question.")
+        };
+        // Les noms viennent ensuite : la ligne d'état se coupe, la bulle d'aide la montre entière
+        void Say(IEnumerable<PropertyRow> rows, string fr, string en)
+        {
+            var names = rows.Select(p => $"{p.Parent.Label}, {p.Label}").ToList();
+            if (names.Count == 0) return;
+            const int shown = 5;
+            var rest = names.Count > shown ? Text.T($" et {names.Count - shown} autre(s)", $" and {names.Count - shown} more") : "";
+            parts.Add($"{names.Count} {Text.T(fr, en)}{string.Join(" ; ", names.Take(shown))}{rest}.");
+        }
+        Say(now.Values.Where(p => !before.ContainsKey(p.Key)), "différence(s) ajoutée(s) : ", "difference(s) added: ");
+        Say(now.Values.Where(p => p.IsChecked && before.TryGetValue(p.Key, out var b) && !b.IsChecked), "case(s) cochée(s) d'office : ", "box(es) ticked automatically: ");
+        Say(now.Values.Where(p => !p.IsChecked && before.TryGetValue(p.Key, out var b) && b.IsChecked), "case(s) décochée(s) d'office : ", "box(es) unticked automatically: ");
+        Say(previous.Where(p => p.IsChecked && !now.ContainsKey(p.Key)), "vérification(s) retirée(s) : ", "check(s) removed: ");
+        Say(kept.Where(p => p.Change.After != before[p.Key].Change.After), "valeur(s) attendue(s) changée(s) : ", "expected value(s) changed: ");
+        return string.Join(" ", parts);
     }
 
     /// <summary>Les avertissements des deux relevés, dans la langue de l'interface.</summary>
@@ -315,9 +416,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private async Task GradeClass()
     {
         if (!CanGenerate) return;
-        var before = _decisions.Count;
-        await _dialogs.ShowClassAsync(BuildProject());
-        if (_decisions.Count != before) Status = Text["Class.SaveReminder"];
+        var before = Content(_decisions);
+        await _dialogs.ShowClassAsync(BuildProject(), SaveAsync);
+        if (Content(_decisions) != before && HasChanges) Status = Text["Class.SaveReminder"];
     }
 
     [RelayCommand]
@@ -338,6 +439,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
         try
         {
             var project = EvaluationProject.Load(path);
+            if (!await ConfirmCloseAsync()) return;
+            project = EvaluationProject.Load(path); // on vient peut-être d'enregistrer dans ce même fichier
             Title = project.Title;
             Initial = project.Initial;
             Final = project.Final;
@@ -346,25 +449,43 @@ public sealed partial class MainWindowViewModel : ObservableObject
             foreach (var q in project.Questions) AddQuestion(q);
             CurrentQuestion = Questions.FirstOrDefault();
             Compare(project.Checks);
+            _clean = State();
+            _onDisk = true;
             Status = null;
         }
         catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException)
         {
-            Status = Text.T($"« {Path.GetFileName(path)} » n'est pas une évaluation SMAE-X lisible : {ex.Message}",
-                $"“{Path.GetFileName(path)}” is not a readable SMAE-X evaluation: {ex.Message}");
+            Fail(Text.T($"« {Path.GetFileName(path)} » n'est pas une évaluation SMAE-X lisible : {ex.Message}",
+                $"“{Path.GetFileName(path)}” is not a readable SMAE-X evaluation: {ex.Message}"));
         }
     }
 
     [RelayCommand]
     private async Task SaveEvaluation()
     {
-        if (!HasComparison) return;
+        if (HasComparison) await SaveAsync(_dialogs);
+    }
+
+    /// <summary>Demande où enregistrer l'évaluation, au-dessus de la fenêtre de <paramref name="dialogs"/>.</summary>
+    private async Task<SaveOutcome> SaveAsync(IDialogs dialogs)
+    {
         var project = BuildProject();
-        var path = await _dialogs.SaveFileAsync(Text["Button.SaveEval"].TrimEnd('…'), EvaluationPackage.ProjectFileName(project),
+        var path = await dialogs.SaveFileAsync(Text["Button.SaveEval"].TrimEnd('…'), EvaluationPackage.ProjectFileName(project),
             Text["FileType.Eval"], ["*" + EvaluationProject.Extension]);
-        if (path is null) return;
-        project.Save(path);
+        if (path is null) return new SaveOutcome(false, null);
+        try
+        {
+            project.Save(path);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Fail(Text.T($"L'évaluation n'est pas enregistrée : {ex.Message}", $"The evaluation is not saved: {ex.Message}"));
+            return new SaveOutcome(false, Status);
+        }
+        _clean = State();
+        _onDisk = true;
         Status = Text.T($"Évaluation enregistrée : {path}", $"Evaluation saved: {path}");
+        return new SaveOutcome(true, Status);
     }
 
     [RelayCommand]
@@ -376,7 +497,16 @@ public sealed partial class MainWindowViewModel : ObservableObject
         var project = BuildProject();
         var now = _clock();
         var folder = EvaluationPackage.FreeFolder(Path.Combine(parent, EvaluationPackage.FolderName(project, now)));
-        EvaluationPackage.Write(project, folder, now);
+        try
+        {
+            EvaluationPackage.Write(project, folder, now);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            OutputFolder = null;
+            Fail(Text.T($"La correction n'est pas écrite en entier dans {folder} : {ex.Message}", $"The grading is not fully written to {folder}: {ex.Message}"));
+            return;
+        }
         OutputFolder = folder;
         Status = Text.T($"Correction écrite dans {folder} : {project.Checks.Count} vérifications, {project.TotalPoints.ToString("0.##", CultureInfo.InvariantCulture)} points.",
             $"Grading written to {folder}: {project.Checks.Count} checks, {project.TotalPoints.ToString("0.##", CultureInfo.InvariantCulture)} points.");
@@ -396,8 +526,16 @@ public sealed partial class MainWindowViewModel : ObservableObject
         var name = SmaexScripts.CollectorFileName(French);
         var path = await _dialogs.SaveFileAsync(Text["Button.Collector"].TrimEnd('…'), name, Text["FileType.Script"], ["*.ps1"]);
         if (path is null) return;
-        // UTF-8 avec BOM : Windows PowerShell 5.1 lit alors bien les accents
-        File.WriteAllText(path, SmaexScripts.Collector(French, HasComparison ? BuildProject() : null).Replace("\n", "\r\n"), new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
+        try
+        {
+            // UTF-8 avec BOM : Windows PowerShell 5.1 lit alors bien les accents
+            SafeFile.WriteAllText(path, SmaexScripts.Collector(French, HasComparison ? BuildProject() : null).Replace("\n", "\r\n"), new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Fail(Text.T($"Le script n'est pas enregistré : {ex.Message}", $"The script is not saved: {ex.Message}"));
+            return;
+        }
         Status = Text.T($"Script de collecte enregistré : {path}", $"Collection script saved: {path}");
     }
 

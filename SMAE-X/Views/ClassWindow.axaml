@@ -27,6 +27,9 @@
             <Setter Property="Padding" Value="8,2"/>
             <Setter Property="FontSize" Value="12"/>
         </Style>
+        <Style Selector="TextBlock.failed">
+            <Setter Property="Foreground" Value="{theme:Themed '#FF7B72'}"/>
+        </Style>
     </Window.Styles>
     <DockPanel>
         <Border DockPanel.Dock="Top" Classes="header" Padding="16,10">
@@ -57,7 +60,7 @@
         <Border DockPanel.Dock="Bottom" Classes="footer" Padding="16,10">
             <Grid ColumnDefinitions="Auto,*">
                 <TextBlock Text="{Binding Summary}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,20,0"/>
-                <TextBlock Grid.Column="1" Classes="muted" Text="{Binding Status}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Status}"/>
+                <TextBlock Grid.Column="1" Classes="muted" Classes.failed="{Binding StatusIsError}" Text="{Binding Status}" VerticalAlignment="Center" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Status}"/>
             </Grid>
         </Border>
 

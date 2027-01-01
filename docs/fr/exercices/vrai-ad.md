@@ -84,13 +84,20 @@ Windows LAPS, que le script ajoute au schéma quand les exercices en ont besoin,
     .\Mise-en-place.ps1 -Domaine atelier-boreal.local
     ```
 
-3. Prenez un point de contrôle de la machine virtuelle : c'est l'état de départ à distribuer, ou à rétablir entre deux groupes.
+3. Supprimez `Mise-en-place.ps1` de la machine virtuelle, corbeille comprise. Ce script décrit toutes les failles, et l'apprenant est administrateur de cette machine. Les journaux de PowerShell peuvent en garder des traces.
+4. Prenez ensuite un point de contrôle de la machine virtuelle : c'est l'état de départ à distribuer, ou à rétablir entre deux groupes.
+
+Le script **refuse** de continuer, même avec `-WhatIf`, et ne change rien :
+
+- si la machine n'est pas un contrôleur de domaine ;
+- si la machine est physique ;
+- si le domaine a plus de 200 comptes utilisateurs, sans compter ceux des exercices. Pour un domaine de TP déjà bien rempli, ajoutez `-DomaineDejaPeuple` : ce paramètre ne lève que ce refus.
 
 Le script :
 
 - lit le domaine où il tourne (`Get-ADDomain`) : son nom, son DN, son contrôleur, qui joue le `DC01` des exercices. Les SPN et la délégation contrainte des exercices sont réécrits pour ce domaine ;
 - trouve les groupes et les comptes intégrés **par leur SID** : sur un contrôleur en français, `Domain Admins` s'appelle `Admins du domaine` ;
-- ne change rien tant que le nom du domaine n'a pas été retapé, ou donné par `-Domaine` (pour un lancement sans question, par PowerShell Direct). `-WhatIf` montre chaque étape sans rien changer ;
+- montre le nombre de contrôleurs, de comptes et d'ordinateurs du domaine, puis demande le nom du domaine, sans l'afficher : si ce n'est pas celui de la machine, rien ne change. `-Domaine` le donne d'avance (pour un lancement sans question, par PowerShell Direct). `-WhatIf` montre chaque étape sans rien changer ;
 - saute ce qui existe déjà : on peut le relancer. Une étape qui échoue n'arrête pas les autres ; le bilan final les liste ;
 - crée les OU, les groupes (étendue et type), les utilisateurs, les comptes d'ordinateur, les comptes de service gérés (avec une clé racine KDS datée de 10 heures plus tôt, utilisable aussitôt), les GPO (vides) et leurs liens (« Enforced » si l'exercice le veut), les PSO et leurs cibles ;
 - pose les appartenances, les options des comptes (`userAccountControl`), les SPN, `msDS-AllowedToDelegateTo`, `adminCount`, la politique de mot de passe du domaine et `ms-DS-MachineAccountQuota` ;
