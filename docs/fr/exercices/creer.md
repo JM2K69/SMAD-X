@@ -186,8 +186,8 @@ Pour découvrir Active Directory, les vérifications `InContainer`, `GroupScopeI
 - **Un objet à créer** : un objectif peut nommer un objet absent du domaine de départ, par exemple l'OU ou le groupe que l'apprenant doit créer. La validation l'accepte avec un avertissement, pour signaler une faute de frappe éventuelle ; l'apprenant doit le créer sous ce nom exact. Une garde, elle, doit nommer un objet qui existe déjà.
 - **`Container`** désigne une OU, un conteneur ou le domaine par son nom (`Comptabilité`, `corp.local`). Si deux OU portent le même nom, la vérification les accepte toutes et la validation le signale : donnez alors le nom distinctif (`OU=Comptabilité,OU=Paris,DC=corp,DC=local`).
 - **Étendue et type** : un groupe dont l'étendue ou le type n'est pas renseigné compte comme global et de sécurité, comme SMAD-X l'affiche.
-- **Lié, pas hérité** : `GpoLinked` regarde les liens de l'OU nommée. Une GPO liée à une OU s'applique aussi à ses OU enfants, mais elle n'y est pas liée.
-- **Appliquée directement** : `PsoAppliesTo` regarde à qui la PSO est appliquée. Appliquée à un groupe, elle atteint ses membres, mais elle ne leur est pas appliquée directement.
+- **Lié, pas hérité** : `GpoLinked` regarde les liens de l'OU nommée. Une GPO liée à une OU s'applique aussi à ses OU enfants, mais elle n'y est pas liée. Un lien désactivé ne compte pas.
+- **Appliquée directement** : `PsoAppliesTo` regarde à qui la PSO est appliquée. Appliquée à un groupe, elle atteint ses membres, mais elle ne leur est pas appliquée directement. Le groupe doit être global et de sécurité, sinon AD ignore la PSO et l'objectif n'est pas atteint.
 - **Gardes** : ces vérifications peuvent servir de garde, par exemple pour qu'un utilisateur reste dans son OU pendant qu'on l'ajoute à un groupe.
 - **Format** : un exercice qui emploie l'une de ces vérifications est écrit au format v4. Les versions de SMAD-X antérieures à ces vérifications ne savent pas le lire et demandent d'être mises à jour. Les autres exercices restent au format v3, lisible par ces versions.
 

@@ -122,6 +122,8 @@ public class ADDiffServiceTests
         [nameof(ADObject.MemberOf)] = (ChangeCategory.MemberOf, o => o.MemberOf.Add("Domain Admins")),
         [nameof(ADObject.LinkedGPOs)] = (ChangeCategory.GPO, o => o.LinkedGPOs.Add("GPO")),
         [nameof(ADObject.EnforcedGPOs)] = (ChangeCategory.GPO, o => o.SetEnforced("Déjà liée", true)),
+        [nameof(ADObject.DisabledGPOs)] = (ChangeCategory.GPO, o => o.SetLinkDisabled("Déjà liée", true)),
+        [nameof(ADObject.GpoStatus)] = (ChangeCategory.GPO, o => o.GpoStatus = GpoStatus.AllSettingsDisabled),
         [nameof(ADObject.GpoDenyInteractiveLogon)] = (ChangeCategory.GPO, o => o.GpoDenyInteractiveLogon = ["Domain Admins"]),
         [nameof(ADObject.GpoDenyRemoteInteractiveLogon)] = (ChangeCategory.GPO, o => o.GpoDenyRemoteInteractiveLogon = ["Domain Admins"]),
         [nameof(ADObject.GpoLocalAdmins)] = (ChangeCategory.GPO, o => o.GpoLocalAdmins = ["Helpdesk"]),

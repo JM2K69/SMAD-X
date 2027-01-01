@@ -191,6 +191,8 @@ namespace SMADX.Services
         {
             if (obj.BlockGpoInheritance)
                 sb.AppendLine("- **Héritage des GPO :** bloqué");
+            if (obj.GpoStatus is { } status)
+                sb.AppendLine($"- **État de la GPO :** {LocalizationService.Instance[$"GpoStatus.{status}"]}");
             if (obj.GpoAppliesTo is { } appliesTo)
                 sb.AppendLine($"- **Filtrage de sécurité :** {(appliesTo.Count > 0 ? string.Join(", ", appliesTo) : "personne")}");
             if (obj.GpoReadableBy is { Count: > 0 } readers)

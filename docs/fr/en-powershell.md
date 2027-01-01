@@ -55,6 +55,7 @@ Elles se comportent comme les vraies là où l'on se trompe le plus :
 - Un compte créé sans mot de passe est désactivé ; un mot de passe trop faible est refusé.
 - Un groupe global ne peut pas contenir un groupe de domaine local.
 - Une OU neuve est protégée contre la suppression accidentelle.
+- Les groupes et comptes intégrés ont leur vrai SID (`S-1-5-32-544` pour Administrators, un SID en `-512` pour Domain Admins) et ne se suppriment pas. Dans l'export d'un AD en français, ils sont reconnus à ce SID : « Utilisateurs du domaine » est bien le groupe principal de chaque utilisateur.
 - `-WhatIf` et `-Confirm` fonctionnent, et une suppression demande confirmation.
 
 Les GPO, les PSO, les délégations et les comptes de service gérés ne sont pas simulés. Un mot de passe n'est jamais enregistré : seule sa conformité est vérifiée. Les propriétés que SMAD-X ne connaît pas (service, téléphone...) sont gardées pendant la session, mais pas dans le fichier. Le texte exact des messages peut différer de celui de votre version de Windows.

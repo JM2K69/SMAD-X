@@ -21,11 +21,11 @@ Un fichier JSON lisible, qui se versionne bien dans Git :
 | Champ | Contenu |
 |---|---|
 | `Version` | version du format, actuellement **3** |
-| `Domain` | l'arbre des objets : nom, type, DN, tier, description Markdown, appartenances, GPO liées (`LinkedGPOs`, la plus prioritaire d'abord ; `EnforcedGPOs`, celles dont le lien est « Enforced », s'il y en a), délégations, attributs de sécurité, enfants |
+| `Domain` | l'arbre des objets : nom, type, DN, tier, description Markdown, appartenances, GPO liées (`LinkedGPOs`, la plus prioritaire d'abord ; `EnforcedGPOs`, celles dont le lien est « Enforced », et `DisabledGPOs`, celles dont le lien est désactivé, s'il y en a), délégations, attributs de sécurité, enfants |
 | `SitesTopology` | sites, sous-réseaux, contrôleurs de domaine et liens de réplication |
 | `TierConfigurations` | les tiers personnalisés (noms, niveaux, couleurs), s'il y en a |
 
-Les GPO et les OU ont des champs facultatifs, écrits seulement s'ils servent à la [stratégie résultante](strategie-resultante.md) : `BlockGpoInheritance` sur une OU ; `GpoAppliesTo` (filtrage de sécurité), `GpoReadableBy` (lecture seule) et `GpoSettings` (paramètres connus et leur valeur) sur une GPO.
+Les GPO et les OU ont des champs facultatifs, écrits seulement s'ils servent à la [stratégie résultante](strategie-resultante.md) : `BlockGpoInheritance` sur une OU ; `GpoAppliesTo` (filtrage de sécurité), `GpoReadableBy` (lecture seule), `GpoStatus` (`UserSettingsDisabled`, `ComputerSettingsDisabled` ou `AllSettingsDisabled`) et `GpoSettings` (paramètres connus et leur valeur) sur une GPO.
 
 Un compte ou un groupe qu'AD crée lui-même porte, dans l'export d'un vrai AD, son SID (`BuiltInSid`) : `S-1-5-32-548`, ou `S-1-5-21-domain-512`, sans l'identifiant du domaine. SMAD-X le reconnaît ainsi quel que soit son nom (voir [Un AD en français, ou dans une autre langue](export.md#un-ad-en-francais-ou-dans-une-autre-langue)). Sans ce champ, il est reconnu à son nom anglais.
 

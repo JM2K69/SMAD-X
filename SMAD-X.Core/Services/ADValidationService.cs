@@ -50,6 +50,27 @@ namespace SMADX.Services
             return true;
         }
 
+        /// <summary>
+        /// Longueur maximale du nom, selon le type : 20 caractères pour le nom d'ouverture de session d'un utilisateur
+        /// (sAMAccountName), 15 pour un ordinateur ou un gMSA (nom NetBIOS), 64 pour les autres (attribut cn ou ou).
+        /// </summary>
+        public static int MaxNameLength(Models.ADObjectType type) => type switch
+        {
+            Models.ADObjectType.User => 20,
+            Models.ADObjectType.Computer or Models.ADObjectType.GMSA => 15,
+            _ => 64
+        };
+
+        /// <summary>Valide le nom d'un objet de ce type : les règles communes, et la longueur qu'AD accepte pour lui.</summary>
+        public bool ValidateName(Models.ADObjectType type, string name, out string? errorMessage)
+        {
+            if (!ValidateName(name, out errorMessage)) return false;
+            if (name.Length <= MaxNameLength(type)) return true;
+            errorMessage = string.Format(LocalizationService.Instance[type == Models.ADObjectType.User ? "Validation.Name.UserTooLong" : "Validation.Name.ComputerTooLong"],
+                                         name.Length, MaxNameLength(type));
+            return false;
+        }
+
         /// <summary>Conteneur des GPO : CN=Policies,CN=System.</summary>
         public static bool IsPoliciesContainer(Models.ADObject o) =>
             o is { Type: Models.ADObjectType.Container, Name: "Policies", Parent: { Type: Models.ADObjectType.Container, Name: "System" } };
@@ -147,8 +168,8 @@ namespace SMADX.Services
                 Models.ADObjectType.Container => baseName ?? "NewContainer",
                 Models.ADObjectType.User => baseName ?? $"user{timestamp}",
                 Models.ADObjectType.Group => baseName ?? $"group{timestamp}",
-                Models.ADObjectType.Computer => baseName ?? $"COMPUTER{timestamp}",
-                Models.ADObjectType.GMSA => baseName ?? $"svc-{timestamp}",
+                Models.ADObjectType.Computer => baseName ?? "PC-001",
+                Models.ADObjectType.GMSA => baseName ?? "gmsa-001",
                 Models.ADObjectType.Policy => baseName ?? "New Policy",
                 Models.ADObjectType.PasswordSettingsObject => baseName ?? "PSO-Default",
                 _ => baseName ?? $"Object{timestamp}"

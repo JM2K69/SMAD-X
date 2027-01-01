@@ -7,13 +7,14 @@
 | Référentiel | Microsoft Learn |
 | Mis à jour | 2025-07-04 |
 | Lien | [learn.microsoft.com/…](https://learn.microsoft.com/fr-fr/windows-server/identity/ad-ds/plan/security-best-practices/appendix-b--privileged-accounts-and-groups-in-active-directory) |
-| Cité par SMAD-X | PRIV-03 · PRIV-04 · PRIV-05 |
+| Cité par SMAD-X | PRIV-03 · PRIV-04 · PRIV-05 · PRIV-06 |
 
 ## Règles de SMAD-X qui le citent
 
 - **PRIV-03** : Groupe privilégié qui devrait être vide
 - **PRIV-04** : Membre non privilégié du groupe DnsAdmins
 - **PRIV-05** : Groupe protégé classé hors du Tier 0
+- **PRIV-06** : Tous les comptes du domaine dans un groupe privilégié
 
 ## Description de la page
 

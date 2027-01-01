@@ -403,7 +403,12 @@ public class SecurityPowerShellTests
             // Contrôle total des seules informations de récupération BitLocker ou des contacts : aucun compte, aucun groupe
             ("0xF01FF", None, "ea715d30-8f53-40d0-bd1e-6109186d782c", "GenericAll:msFVE-RecoveryInformation|Other"),
             ("0xF01FF", None, "5cb41ed0-0e4c-11d0-a286-00aa003049e2", "GenericAll:contact|Other"),
-            ("0xF01FF", None, "bf967aba-0de6-11d0-a285-00aa003049e2", "GenericAll|FullControl"),       // les utilisateurs
+            ("0xF01FF", None, "bf967aba-0de6-11d0-a285-00aa003049e2", "GenericAll:user|FullControl"),  // les utilisateurs, et eux seuls
+            ("0xF01FF", None, "bf967a9c-0de6-11d0-a285-00aa003049e2", "GenericAll:group|FullControl"),
+            ("0x20028", None, "bf967aba-0de6-11d0-a285-00aa003049e2", "GenericWrite:user|GenericWrite"),
+            ("0x40000", None, "bf967aba-0de6-11d0-a285-00aa003049e2", "WriteDacl:user|WriteDacl"),
+            ("0x80000", None, "bf967a9c-0de6-11d0-a285-00aa003049e2", "WriteOwner:group|WriteOwner"),
+            ("0x40000", None, "5cb41ed0-0e4c-11d0-a286-00aa003049e2", "WriteDacl:contact|Other"),
             ("0xF01FF", None, "bf967aa5-0de6-11d0-a285-00aa003049e2", "GenericAll|FullControl"),       // les OU filles, et ce qu'elles contiennent
             ("0x3", "5cb41ed0-0e4c-11d0-a286-00aa003049e2", None, "CreateChild:contact|Other"),
             // Réinitialiser le mot de passe LAPS : écrire sa date d'expiration (GUID propre à la forêt, lu dans le schéma)
@@ -744,7 +749,7 @@ public class SecurityPowerShellTests
             .AppendLine("function Get-ADComputer { param($Filter, $SearchBase, $Properties, $ErrorAction)")
             .AppendLine("    [pscustomobject]@{ operatingSystem = 'Windows Server 2022 Datacenter'; whenCreated = [datetime]'2024-03-01' }")
             .AppendLine("    [pscustomobject]@{ operatingSystem = 'Windows Server 2019 Standard'; whenCreated = [datetime]'2020-01-15' } }")
-            .AppendLine("function Get-GPOLinksForDN { param($dn, [switch]$Enforced) if ($Enforced) { 'GPO A' } else { 'GPO A', 'GPO B' } }")
+            .AppendLine("function Get-GPOLinksForDN { param($dn, [int]$Option) if ($Option -eq 2) { 'GPO A' } elseif ($Option -eq 1) { 'GPO B' } else { 'GPO A', 'GPO B' } }")
             .AppendLine("$gpoMap = @{}; $psoObjects = @()")
             .AppendLine(helpers)
             .AppendLine(builder)
@@ -760,11 +765,12 @@ public class SecurityPowerShellTests
         Assert.Equal(WindowsServerVersion.Server2019, domain.ServerVersion);
         Assert.Equal(["GPO A", "GPO B"], domain.LinkedGPOs);
         Assert.Equal(["GPO A"], domain.EnforcedGPOs);
+        Assert.Equal(["GPO B"], domain.DisabledGPOs);
     }
 
     /// <summary>
     /// gPLink écrit la GPO la plus prioritaire (ordre de lien 1) en dernier ; dans SMAD-X, elle est la première. Le lien
-    /// désactivé (option 1) n'est pas importé, le lien appliqué (option 2) l'est.
+    /// désactivé (option 1) et le lien appliqué (option 2) gardent leur état.
     /// </summary>
     [Theory]
     [MemberData(nameof(PowerShellRunner.Shells), MemberType = typeof(PowerShellRunner))]
@@ -785,11 +791,11 @@ public class SecurityPowerShellTests
             .AppendLine("$gpoMap = @{}")
             .AppendLine("foreach ($n in 'A', 'B', 'C', 'D', 'X', 'Y') { $gpoMap[\"cn={$n},cn=policies,cn=system,dc=contoso,dc=com\"] = \"GPO $n\" }")
             .AppendLine(function)
-            .AppendLine("(@(Get-GPOLinksForDN 'OU=Corp') -join ',') + '|' + (@(Get-GPOLinksForDN 'OU=Une') -join ',') + '|' + (@(Get-GPOLinksForDN 'OU=Corp' -Enforced) -join ',') + '|' + @(Get-GPOLinksForDN 'OU=Une' -Enforced).Count");
+            .AppendLine("(@(Get-GPOLinksForDN 'OU=Corp') -join ',') + '|' + (@(Get-GPOLinksForDN 'OU=Une') -join ',') + '|' + (@(Get-GPOLinksForDN 'OU=Corp' -Option 2) -join ',') + '|' + (@(Get-GPOLinksForDN 'OU=Corp' -Option 1) -join ',') + '|' + @(Get-GPOLinksForDN 'OU=Une' -Option 2).Count");
         var harnessPath = TempFile(".ps1");
         await File.WriteAllTextAsync(harnessPath, harness.ToString(), new UTF8Encoding(true));
 
-        Assert.Equal("GPO A,GPO B,GPO C,GPO D|GPO A|GPO B,GPO D|0", (await PowerShellRunner.RunAsync(shell, "-File", harnessPath)).Trim());
+        Assert.Equal("GPO A,GPO B,GPO Y,GPO X,GPO C,GPO D|GPO A|GPO B,GPO Y,GPO D|GPO Y,GPO X|0", (await PowerShellRunner.RunAsync(shell, "-File", harnessPath)).Trim());
         Assert.Contains("\"GpoLinksByPrecedence\":true", script);
     }
 

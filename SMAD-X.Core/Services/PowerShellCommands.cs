@@ -381,6 +381,13 @@ namespace SMADX.Services
                 }
                 if (now.Type != ADObjectType.Policy) return;
 
+                if (was?.GpoStatus != now.GpoStatus)
+                {
+                    var status = now.GpoStatus?.ToString() ?? "AllSettingsEnabled";
+                    Add($"État de {now.Name} : {LocalizationService.Instance[$"GpoStatus.{status}"]}", $"Status of {now.Name}: {LocalizationService.Instance[$"GpoStatus.{status}"]}",
+                        $"(Get-GPO -Name {Q(now.Name)}).GpoStatus = '{status}'");
+                }
+
                 foreach (var id in (was?.GpoSettings?.Keys ?? Enumerable.Empty<string>()).Union(now.GpoSettings?.Keys ?? Enumerable.Empty<string>()).Order(StringComparer.Ordinal))
                 {
                     var value = now.GpoSettings?.GetValueOrDefault(id);
@@ -440,8 +447,10 @@ namespace SMADX.Services
                 {
                     links.Add(gpo);
                     var enforced = now.IsEnforced(gpo) ? " -Enforced Yes" : "";
-                    Add($"Lier {gpo} à {now.Name}{(enforced.Length > 0 ? ", lien appliqué" : "")}", $"Link {gpo} to {now.Name}{(enforced.Length > 0 ? ", enforced" : "")}",
-                        $"New-GPLink -Name {Q(gpo)} {target}{enforced}");
+                    var disabled = now.IsLinkDisabled(gpo) ? " -LinkEnabled No" : "";
+                    Add($"Lier {gpo} à {now.Name}{(enforced.Length > 0 ? ", lien appliqué" : "")}{(disabled.Length > 0 ? ", lien désactivé" : "")}",
+                        $"Link {gpo} to {now.Name}{(enforced.Length > 0 ? ", enforced" : "")}{(disabled.Length > 0 ? ", link disabled" : "")}",
+                        $"New-GPLink -Name {Q(gpo)} {target}{enforced}{disabled}");
                 }
                 // L'ordre 1 est la GPO la plus prioritaire ; un lien neuf arrive en dernier
                 for (var i = 0; i < now.LinkedGPOs.Count && i < links.Count; i++)
@@ -452,12 +461,18 @@ namespace SMADX.Services
                     links.Insert(i, gpo);
                     Add($"{gpo} : ordre de lien {i + 1} sur {now.Name}", $"{gpo}: link order {i + 1} on {now.Name}", $"Set-GPLink -Name {Q(gpo)} {target} -Order {i + 1}");
                 }
-                var kept = (was?.LinkedGPOs ?? []).Where(g => now.LinkedGPOs.Contains(Now(g), StringComparer.OrdinalIgnoreCase));
+                var kept = (was?.LinkedGPOs ?? []).Where(g => now.LinkedGPOs.Contains(Now(g), StringComparer.OrdinalIgnoreCase)).ToList();
                 foreach (var gpo in kept.Where(g => was!.IsEnforced(g) != now.IsEnforced(Now(g))).Select(Now))
                 {
                     var on = now.IsEnforced(gpo);
                     Add($"Lien de {gpo} sur {now.Name} : {(on ? "appliqué" : "ordinaire")}", $"Link of {gpo} on {now.Name}: {(on ? "enforced" : "ordinary")}",
                         $"Set-GPLink -Name {Q(gpo)} {target} -Enforced {(on ? "Yes" : "No")}");
+                }
+                foreach (var gpo in kept.Where(g => was!.IsLinkDisabled(g) != now.IsLinkDisabled(Now(g))).Select(Now))
+                {
+                    var on = !now.IsLinkDisabled(gpo);
+                    Add($"Lien de {gpo} sur {now.Name} : {(on ? "activé" : "désactivé")}", $"Link of {gpo} on {now.Name}: {(on ? "enabled" : "disabled")}",
+                        $"Set-GPLink -Name {Q(gpo)} {target} -LinkEnabled {(on ? "Yes" : "No")}");
                 }
                 if ((was?.BlockGpoInheritance ?? false) != now.BlockGpoInheritance)
                     Add(now.BlockGpoInheritance ? $"Bloquer l'héritage des GPO sur {now.Name}" : $"Rétablir l'héritage des GPO sur {now.Name}",

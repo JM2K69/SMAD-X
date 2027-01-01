@@ -66,4 +66,12 @@ namespace SMADX.Models
         Servers,
         Workstations
     }
+
+    /// <summary>État d'une GPO dont une moitié au moins est désactivée, avec les noms et les valeurs (attribut flags) d'AD.</summary>
+    public enum GpoStatus
+    {
+        UserSettingsDisabled = 1,
+        ComputerSettingsDisabled = 2,
+        AllSettingsDisabled = 3
+    }
 }

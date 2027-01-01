@@ -55,6 +55,7 @@ They behave like the real ones where mistakes are most common:
 - An account created without a password is disabled; a password that is too weak is refused.
 - A global group cannot contain a domain local group.
 - A new OU is protected from accidental deletion.
+- Built-in groups and accounts have their real SID (`S-1-5-32-544` for Administrators, a SID ending in `-512` for Domain Admins) and cannot be deleted. In the export of an AD in another language, they are recognised by that SID: "Utilisateurs du domaine" is the primary group of every user.
 - `-WhatIf` and `-Confirm` work, and a deletion asks for confirmation.
 
 GPOs, PSOs, delegations and managed service accounts are not simulated. A password is never saved: only its compliance is checked. Properties SMAD-X does not know (department, phone...) are kept during the session, but not in the file. The exact text of the messages may differ from your version of Windows.

@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.Input;
 using SMADX.Models;
@@ -112,7 +113,10 @@ namespace SMADX.ViewModels
             var migration = result.WasMigrated
                 ? string.Format(Loc["Status.Loaded.Migrated"], result.FileVersion, ADRootDocument.CurrentVersion)
                 : string.Empty;
-            StatusMessage = string.Format(Loc["Status.Loaded"], path) + siteInfo + migration;
+            var refused = ADDomainEditor.RefusedNames(result.Document.Domain);
+            var names = refused.Count == 0 ? string.Empty
+                : string.Format(Loc["Status.Loaded.RefusedNames"], refused.Count, string.Join(", ", refused.Take(3).Select(o => o.Name)) + (refused.Count > 3 ? "…" : string.Empty));
+            StatusMessage = string.Format(Loc["Status.Loaded"], path) + siteInfo + migration + names;
         }
 
         [RelayCommand(CanExecute = nameof(CanSaveDomain))]

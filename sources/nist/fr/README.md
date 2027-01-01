@@ -13,8 +13,8 @@
 |---|---|---|
 | [AC-2](AC-2.md) | Account Management | PWD-06 · ACC-03 · ACC-01 · ACC-02 · PRIV-02 · TIER-07 · GRP-01 |
 | [AC-5](AC-5.md) | Separation of Duties | TIER-01 · TIER-04 · TIER-05 · TIER-08 · TIER-09 |
-| [AC-6](AC-6.md) | Least Privilege | DLG-01 · DLG-02 · DLG-03 · PRIV-04 · ACL-01 · ACL-02 · ACL-03 · TIER-01 · TIER-03 |
-| [AC-6(5)](AC-6%285%29.md) | Privileged Accounts | KRB-01 · KRB-03 · DLG-04 · PWD-01 · PWD-04 · PWD-09 · PRIV-01 · PRIV-03 · TIER-08 |
+| [AC-6](AC-6.md) | Least Privilege | DLG-01 · DLG-02 · DLG-03 · PRIV-04 · PRIV-06 · ACL-01 · ACL-02 · ACL-03 · TIER-01 · TIER-03 |
+| [AC-6(5)](AC-6%285%29.md) | Privileged Accounts | KRB-01 · KRB-03 · DLG-04 · PWD-01 · PWD-04 · PWD-09 · PRIV-01 · PRIV-03 · PRIV-06 · TIER-08 |
 | [IA-5](IA-5.md) | Authenticator Management | KRB-02 · KRB-04 · KRB-05 · PWD-01 · PWD-02 · PWD-03 · PWD-04 · PWD-05 · PWD-07 · PWD-08 · LAPS-01 |
 | [SP-800-63B](SP-800-63B.md) | NIST Special Publication 800-63B | PWD-01 · PWD-02 · PWD-08 · PWD-09 |
 

@@ -51,6 +51,58 @@ public sealed class SimulationModuleTests : IDisposable
         return output.Split('\n').Select(l => l.TrimEnd('\r', ' ')).Where(l => l.Length > 0).ToArray();
     }
 
+    /// <summary>
+    /// Export d'un AD en français : groupe principal, SID et protection des objets intégrés suivent le SID et non le nom,
+    /// pour les groupes du domaine comme pour ceux de Builtin.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Engines))]
+    public async Task AFrenchDomain_IsRecognisedByItsSids(string shell)
+    {
+        var domain = (await new ADDataService().LoadDocumentAsync(Path.Combine(AppContext.BaseDirectory, "Fidelity", "windows-server-2022.smad-x.json"))).Document!.Domain;
+        Add(Find(domain, "Users"), new ADObject("alice", ADObjectType.User));
+        Add(Find(domain, "Users"), new ADObject("Domain Admins", ADObjectType.Group)); // un homonyme anglais, sans rien d'intégré
+        BuiltInSidTests.Translate(domain, sids: true);
+        var twin = Flatten(domain).Where(o => o.BuiltInSid == "S-1-5-21-domain-512").Skip(1).Single();
+        twin.BuiltInSid = null;
+        twin.Name = "Domain Admins";
+        UpdateDns(domain);
+
+        Assert.Equal(
+        [
+            "Utilisateurs du domaine", "512", "S-1-5-32-544", "Administrateurs", "Admins du domaine", "True",
+            "ERR Access is denied", "ERR Access is denied", "removed"
+        ], await Play(shell, SaveDomain(domain, "fr.smad-x.json"), """
+            (Get-ADPrincipalGroupMembership alice).Name
+            ([string](Get-ADGroup 'Admins du domaine').SID -split '-')[-1]
+            [string](Get-ADGroup Administrateurs).SID
+            (Get-ADGroup 'S-1-5-32-544').Name
+            (Get-ADGroup "$((Get-ADDomain).DomainSID)-512").Name
+            [int]([string](Get-ADGroup 'Domain Admins').SID -split '-')[-1] -ge 1103
+            Try-It { Remove-ADGroup 'Admins du domaine' -Confirm:$false }
+            Try-It { Remove-ADGroup Administrateurs -Confirm:$false }
+            Try-It { Remove-ADGroup 'Domain Admins' -Confirm:$false; 'removed' }
+            """));
+    }
+
+    /// <summary>Un domaine fait dans SMAD-X n'écrit pas les SID : ses objets intégrés se reconnaissent à leur nom anglais, même renommés ensuite.</summary>
+    [Theory]
+    [MemberData(nameof(Engines))]
+    public async Task ABuiltInGroup_KeepsItsSid_WhenRenamed(string shell)
+    {
+        var path = SaveDomain(Domain("lab.local", ("alice", "Compta", false)), "r.smad-x.json");
+        Assert.Equal(["S-1-5-32-544", "Domain Users", "Tous", "513", "ERR Access is denied"], await Play(shell, path, $$"""
+            [string](Get-ADGroup Administrators).SID
+            Set-ADGroup 'Domain Users' -SamAccountName Tous
+            Save-SmadxDomain '{{path}}' -Force | Out-Null
+            Connect-SmadxDomain '{{path}}' -Language en -Quiet
+            (Get-ADPrincipalGroupMembership alice).Name
+            (Get-ADPrincipalGroupMembership alice).SamAccountName
+            ([string](Get-ADGroup Tous).SID -split '-')[-1]
+            Try-It { Remove-ADGroup Tous -Confirm:$false }
+            """));
+    }
+
     [Theory]
     [MemberData(nameof(Engines))]
     public async Task Commands_ReadAndFilter_LikeTheRealOnes(string shell)

@@ -101,7 +101,8 @@ namespace SMADX.Services.RealAd
                 L("    $Guid = @{");
                 L("        user = [guid]'bf967aba-0de6-11d0-a285-00aa003049e2'; computer = [guid]'bf967a86-0de6-11d0-a285-00aa003049e2'");
                 L("        group = [guid]'bf967a9c-0de6-11d0-a285-00aa003049e2'; inetOrgPerson = [guid]'4828cc14-1437-45bc-9b07-ad6f015e5f28'");
-                L("        gmsa = [guid]'7b8b558a-93a5-4af7-adca-c017e67f1057'");
+                L("        gmsa = [guid]'7b8b558a-93a5-4af7-adca-c017e67f1057'; msa = [guid]'ce206244-5827-4a86-ba1c-1c0c386c1b64'");
+                L("        ou = [guid]'bf967aa5-0de6-11d0-a285-00aa003049e2'; container = [guid]'bf967a8b-0de6-11d0-a285-00aa003049e2'");
                 L("        resetPwd = [guid]'00299570-246d-11d0-a768-00aa006e0529'; getChangesAll = [guid]'1131f6ad-9c07-11d1-f79f-00c04fc2dcd2'");
                 L("        lockoutTime = [guid]'28630ebf-41d5-11d1-a9c1-0000f80367c1'; member = [guid]'bf9679c0-0de6-11d0-a285-00aa003049e2'");
                 L("        keyCredentialLink = [guid]'5b47d60f-6090-40b2-9f37-2a4de88f3063'; allowedToAct = [guid]'3f78c3e5-f79a-46bd-a0b8-9d18116ddc79'");
@@ -171,8 +172,12 @@ namespace SMADX.Services.RealAd
                 L("    }");
                 L("    function Test-SmadxPrivileged([string]$Dn) {");
                 L("        if (-not $Dn) { return $false }");
-                L("        if ($ProtectedRids -contains [int](Get-SmadxAttribute $Dn 'primaryGroupID')) { return $true }");
-                L("        foreach ($g in $ProtectedDns) { if ($g -and (Test-SmadxMember $Dn $g -Effective)) { return $true } }");
+                L("        $rid = [int](Get-SmadxAttribute $Dn 'primaryGroupID')");
+                L("        if ($ProtectedRids -contains $rid) { return $true }");
+                L(T("        # memberOf ne cite pas le groupe principal : Domain Users placé dans Domain Admins rend pourtant tout le monde administrateur",
+                    "        # memberOf leaves the primary group out, yet Domain Users nested in Domain Admins makes everyone an administrator"));
+                L("        $primary = if ($rid) { [string](Get-ADObject -LDAPFilter \"(objectSid=$DomainSid-$rid)\").DistinguishedName }");
+                L("        foreach ($g in $ProtectedDns) { if ($g -and ((Test-SmadxMember $Dn $g -Effective) -or ($primary -and (Test-SmadxMember $primary $g -Effective)))) { return $true } }");
                 L("        $false");
                 L("    }");
                 L("    function Test-SmadxDelegatesToDc([string]$Dn) {");
@@ -189,11 +194,13 @@ namespace SMADX.Services.RealAd
                 L("        $rights = [int64]$Ace.ActiveDirectoryRights; $ot = $Ace.ObjectType; $iot = $Ace.InheritedObjectType");
                 L("        if ($LapsGuids -contains $ot -and ($rights -band 0x110) -ne 0) { return 'ReadLapsPassword' }");
                 L("        if (($rights -band 0xD016B) -eq 0) { return $null }");
+                L("        $otherClass = $iot -ne [guid]::Empty -and @($Guid.user, $Guid.group, $Guid.computer, $Guid.inetOrgPerson, $Guid.gmsa, $Guid.msa, $Guid.ou, $Guid.container) -notcontains $iot");
                 L("        if (($rights -band 0xF01FF) -eq 0xF01FF) {");
                 L("            if ($iot -eq $Guid.computer) { return 'ComputerManagement' }");
-                L("            if ($iot -ne [guid]::Empty -and @($Guid.user, $Guid.group, $Guid.computer, $Guid.inetOrgPerson, $Guid.gmsa) -notcontains $iot) { return 'Other' }");
+                L("            if ($otherClass) { return 'Other' }");
                 L("            return 'FullControl'");
                 L("        }");
+                L("        if ($otherClass -and (($rights -band 0xC0000) -or (($rights -band 0x20) -and $ot -eq [guid]::Empty))) { return 'Other' }");
                 L("        if ($rights -band 0x40000) { return 'WriteDacl' }");
                 L("        if ($rights -band 0x80000) { return 'WriteOwner' }");
                 L("        if ($rights -band 0x100) {");
@@ -476,6 +483,7 @@ namespace SMADX.Services.RealAd
                     "PRIV-02" => $"(Test-SmadxAdminCount {dn}) -and -not {privileged} -and -not (Test-SmadxIsDc {dn})",
                     "PRIV-03" => $"@(Get-SmadxAttribute {dn} 'member').Count -gt 0",
                     "PRIV-04" => $"(Test-SmadxMember {dn} (Get-SmadxCurrentDn 'DnsAdmins' 'Group' '')) -and -not {privileged}",
+                    "PRIV-06" => "(" + string.Join(" -or ", AuditRules.PrivilegedGroupsOf(context, f.Object).Select(g => $"(Test-SmadxMember {dn} {Dn(g, suffix)} -Effective)")) + ")",
                     "ACL-01" => $"-not (Test-SmadxAdministrativeOwner {dn})",
                     "ACL-03" when f.Args.Count >= 2 && f.Object.Delegations.FirstOrDefault(d => !d.IsInherited && d.TrusteeName == (string)f.Args[0] && d.Right == (string)f.Args[1]) is { } d =>
                         $"Test-SmadxAce {dn} {Q(d.TrusteeName)} @({Q(d.Effective.ToString())})",
@@ -556,7 +564,7 @@ namespace SMADX.Services.RealAd
                     case AttackEdgeKind.AdminSdHolder when to != null:
                         return $"Test-SmadxAdminCount {D(to)}";
                     case AttackEdgeKind.GpoLink when from != null && to != null:
-                        var containers = objects.Where(c => c.LinkedGPOs.Contains(from.Name, StringComparer.OrdinalIgnoreCase)
+                        var containers = objects.Where(c => c.IsLinkActive(from.Name)
                                                             && to.DistinguishedName.EndsWith("," + c.DistinguishedName, StringComparison.OrdinalIgnoreCase)).ToList();
                         return containers.Count == 0 ? "$false"
                             : string.Join(" -or ", containers.Select(c => $"((Test-SmadxGpoLink {D(c)} {Q(from.Name)}) -and (Test-SmadxUnder {D(to)} {D(c)}))"));

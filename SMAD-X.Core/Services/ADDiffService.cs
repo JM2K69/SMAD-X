@@ -61,6 +61,7 @@ namespace SMADX.Services
                 // LinkedGPOs delta, and the settings of a GPO
                 var gpoItems = DeltaStrings(before.LinkedGPOs, after.LinkedGPOs, "GPO");
                 gpoItems.AddRange(DeltaStrings(before.Enforced(), after.Enforced(), "GPO.Enforced"));
+                gpoItems.AddRange(DeltaStrings(before.DisabledLinks(), after.DisabledLinks(), "GPO.LinkDisabled"));
                 gpoItems.AddRange(DetectGpoSettingChanges(before, after, names));
                 if (gpoItems.Count > 0)
                     result.Add(Item(ChangeType.Modified, ChangeCategory.GPO, after, gpoItems));
@@ -223,6 +224,7 @@ namespace SMADX.Services
             c.AddRange(DeltaSetting(FollowedNames.Names(before.GpoDenyRemoteInteractiveLogon, names.Before), FollowedNames.Names(after.GpoDenyRemoteInteractiveLogon, names.After), "GPO.DenyRemoteInteractiveLogon"));
             c.AddRange(DeltaSetting(FollowedNames.Names(before.GpoLocalAdmins, names.Before), FollowedNames.Names(after.GpoLocalAdmins, names.After), "GPO.LocalAdmins"));
             Check(c, "GPO.BlockInheritance", before.BlockGpoInheritance.ToString(), after.BlockGpoInheritance.ToString());
+            Check(c, "GPO.Status", before.GpoStatus?.ToString() ?? "AllSettingsEnabled", after.GpoStatus?.ToString() ?? "AllSettingsEnabled");
             Check(c, "GPO.ReplaceLocalAdmins", before.GpoReplaceLocalAdmins.ToString(), after.GpoReplaceLocalAdmins.ToString());
             // Le filtre non fixé se lit dans la requête : un document ouvert et le même relu d'un exercice ne diffèrent pas
             CheckNullable(c, "GPO.ComputerFilter", ComputerFilter(before), ComputerFilter(after));

@@ -353,22 +353,27 @@
                         </Border>
 
                         <!-- En-têtes liste -->
-                        <Grid Grid.Row="1" ColumnDefinitions="180,*,110">
+                        <Grid Grid.Row="1" ColumnDefinitions="180,*,110,110">
                             <Border Grid.Column="0" Classes="RelHeader"><TextBlock Text="{Binding Source={StaticResource Loc}, Path=RelationsColTargetOU}" FontWeight="SemiBold"/></Border>
                             <Border Grid.Column="1" Classes="RelHeader"><TextBlock Text="{Binding Source={StaticResource Loc}, Path=RelationsColGpo}" FontWeight="SemiBold"/></Border>
                             <Border Grid.Column="2" Classes="RelHeader" ToolTip.Tip="{Binding Source={StaticResource Loc}, Path=RelationsEnforcedTip}"><TextBlock Text="{Binding Source={StaticResource Loc}, Path=RelationsColEnforced}" FontWeight="SemiBold"/></Border>
+                            <Border Grid.Column="3" Classes="RelHeader" ToolTip.Tip="{Binding Source={StaticResource Loc}, Path=RelationsLinkEnabledTip}"><TextBlock Text="{Binding Source={StaticResource Loc}, Path=RelationsColLinkEnabled}" FontWeight="SemiBold"/></Border>
                         </Grid>
 
                         <!-- Liste des liens existants -->
                         <ListBox Grid.Row="2" Classes="plain" ItemsSource="{Binding GpoLinks}" SelectedItem="{Binding SelectedGpoLink, Mode=TwoWay}">
                             <ListBox.ItemTemplate>
                                 <DataTemplate x:DataType="vm:GpoLinkEntry">
-                                    <Grid ColumnDefinitions="180,*,110">
+                                    <Grid ColumnDefinitions="180,*,110,110">
                                         <Border Grid.Column="0" Classes="RelRow"><TextBlock Text="{Binding Source}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/></Border>
                                         <Border Grid.Column="1" Classes="RelRow"><TextBlock Text="{Binding Target}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/></Border>
                                         <Border Grid.Column="2" Classes="RelRow">
                                             <CheckBox IsChecked="{Binding Enforced, Mode=TwoWay}" MinHeight="0" Padding="0" Margin="0,-8"
                                                       ToolTip.Tip="{Binding Source={StaticResource Loc}, Path=RelationsEnforcedTip}"/>
+                                        </Border>
+                                        <Border Grid.Column="3" Classes="RelRow">
+                                            <CheckBox IsChecked="{Binding LinkEnabled, Mode=TwoWay}" MinHeight="0" Padding="0" Margin="0,-8"
+                                                      ToolTip.Tip="{Binding Source={StaticResource Loc}, Path=RelationsLinkEnabledTip}"/>
                                         </Border>
                                     </Grid>
                                 </DataTemplate>

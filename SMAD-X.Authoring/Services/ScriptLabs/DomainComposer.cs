@@ -176,7 +176,7 @@ namespace SMADX.Services.ScriptLabs
         private string? Check(ADObjectType type, string name, ADObject place, ADObject? except)
         {
             if (name.Length == 0) return T("Donnez un nom à l'objet.", "Give the object a name.");
-            if (!new ADValidationService().ValidateName(name, out var error)) return error;
+            if (!new ADValidationService().ValidateName(type, name, out var error)) return error;
             if (DomainPseudonymizer.IsBuiltInName(name)) return T($"« {name} » est un nom de Windows : prenez-en un autre.", $"“{name}” is a Windows name: choose another one.");
             if (type == ADObjectType.OrganizationalUnit && place.Type == ADObjectType.Container)
                 return T("Une OU se place à la racine ou dans une autre OU, pas dans un conteneur.", "An OU goes at the root or in another OU, not in a container.");

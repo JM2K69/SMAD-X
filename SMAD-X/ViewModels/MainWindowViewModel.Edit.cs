@@ -137,7 +137,7 @@ namespace SMADX.ViewModels
                 return;
             }
 
-            var name = ADDomainEditor.UniqueChildName(SelectedNode.Data, type, _validationService.SuggestName(type));
+            var name = ADDomainEditor.FreeName(RootObject ?? SelectedNode.Data, SelectedNode.Data, type, _validationService.SuggestName(type));
             var newObject = new ADObject(name, type)
             {
                 Parent = SelectedNode.Data,
@@ -288,9 +288,9 @@ namespace SMADX.ViewModels
             }
 
             var clone = _clipboardNode.Data.Clone();
-            clone.Name = ADDomainEditor.UniqueChildName(SelectedNode.Data, clone.Type, clone.Name);
             clone.Parent = SelectedNode.Data;
             SelectedNode.Data.Children.Add(clone);
+            FreeNames(RootObject ?? clone, clone);
             clone.UpdateDistinguishedNameTree();
 
             var cloneNode = new ADTreeNode(clone)
@@ -307,6 +307,13 @@ namespace SMADX.ViewModels
             UpdateObjectCounts();
             RecordHistory();
             StatusMessage = string.Format(Loc["Status.Pasted"], clone.Name);
+        }
+
+        /// <summary>Donne à la copie d'un objet, et à ce qu'elle contient, des noms libres dans le domaine.</summary>
+        private static void FreeNames(ADObject root, ADObject copy)
+        {
+            copy.Name = ADDomainEditor.FreeName(root, copy.Parent!, copy.Type, copy.Name, copy);
+            foreach (var child in copy.Children) FreeNames(root, child);
         }
 
         /// <summary>

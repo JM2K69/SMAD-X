@@ -110,7 +110,7 @@ Each program is **a single self-contained executable**, with the licenses: nothi
 </p>
 
 ### 🔍 Audit and attack paths
-- **Security audit**: 40 rules sourced from the ANSSI AD checklist, NIST SP 800-53 and 800-63B, CIS Controls v8, MITRE ATT&CK and Microsoft, with a score and an estimated ANSSI level; each finding has a sheet (why it is dangerous, how to fix, references) and an `AUDIT` badge in the tree
+- **Security audit**: 41 rules sourced from the ANSSI AD checklist, NIST SP 800-53 and 800-63B, CIS Controls v8, MITRE ATT&CK and Microsoft, with a score and an estimated ANSSI level; each finding has a sheet (why it is dangerous, how to fix, references) and an `AUDIT` badge in the tree
 - **Source sheets**: for each rule, the sheet of each source it cites, with its provenance and licence
 - **Attack paths**: who can take control of the domain and through which steps (Kerberoasting, AS-REP roasting, ACLs and owners, GPOs, Kerberos delegation, DCSync, Shadow Credentials, RBCD, LAPS, local administrators and sessions, AdminSDHolder…)
 - **Before / after** comparison of score, ANSSI level and attack paths, and a **domain timeline** that compares two saved files (added, removed, modified objects, CSV export)
@@ -348,7 +348,7 @@ Every default object includes an in-app Markdown description with role and secur
 
 - [x] Complete default AD structure, faithful to fresh Windows Server 2019, 2022 and 2025 domains
 - [x] Force-directed relationship graph, readable on a large domain (filters, focus, names by zoom, list)
-- [x] Security audit (40 rules) and attack paths, with source sheets
+- [x] Security audit (41 rules) and attack paths, with source sheets
 - [x] Tiering models (Microsoft, HardenAD), tiering simulation and authentication silos
 - [x] Import from a real Active Directory (read-only PowerShell script), with pseudonymization
 - [x] AD sites topology, delegations viewer, domain timeline, documentation report (Markdown, DOCX, PDF)

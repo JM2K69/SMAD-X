@@ -261,8 +261,9 @@ namespace SMADX.Services.Labs
             if (FindOfType(context, check.Object, ADObjectType.Policy) is not { } gpo) return Fail("Lab.Feedback.Missing", check.Object!);
             var containers = FindContainers(context.Objects, check.Container);
             if (containers.Count == 0) return Fail("Lab.Feedback.Missing", check.Container!);
-            return containers.Any(c => c.LinkedGPOs.Contains(gpo.Name, StringComparer.OrdinalIgnoreCase))
-                ? Ok()
+            if (containers.Any(c => c.IsLinkActive(gpo.Name))) return Ok();
+            return containers.Any(c => c.IsLinkDisabled(gpo.Name))
+                ? Fail("Lab.Feedback.GpoLinkDisabled", gpo.Name, check.Container!)
                 : Fail("Lab.Feedback.GpoNotLinked", gpo.Name, check.Container!);
         }
 
@@ -270,9 +271,8 @@ namespace SMADX.Services.Labs
         {
             if (FindOfType(context, check.Object, ADObjectType.PasswordSettingsObject) is not { } pso) return Fail("Lab.Feedback.Missing", check.Object!);
             if (Find(context, check, check.Target) is not { } target) return Fail("Lab.Feedback.Missing", check.Target!);
-            return pso.PSOAppliesTo.Contains(target.Name, StringComparer.OrdinalIgnoreCase)
-                ? Ok()
-                : Fail("Lab.Feedback.PsoNotApplied", pso.Name, target.Name);
+            if (!pso.PSOAppliesTo.Contains(target.Name, StringComparer.OrdinalIgnoreCase)) return Fail("Lab.Feedback.PsoNotApplied", pso.Name, target.Name);
+            return target.Type == ADObjectType.Group && !AuditContext.ReceivesPso(target) ? Fail("Lab.Feedback.PsoNoEffect", pso.Name, target.Name) : Ok();
         }
 
         /// <summary>

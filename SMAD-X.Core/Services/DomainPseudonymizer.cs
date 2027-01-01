@@ -413,6 +413,7 @@ namespace SMADX.Services
             MapAll(o.MemberOf, MapPrincipal);
             MapAll(o.LinkedGPOs, MapPolicy);
             MapAll(o.EnforcedGPOs, MapPolicy);
+            MapAll(o.DisabledGPOs, MapPolicy);
             MapAll(o.PSOAppliesTo, MapPrincipal);
             if (o.SiteName != null) o.SiteName = MapName(Kind.Site, o.SiteName);
             foreach (var delegation in o.Delegations)
@@ -455,6 +456,7 @@ namespace SMADX.Services
                 MapAll(site.DomainControllers, MapDnsName);
                 MapAll(site.LinkedGPOs, MapPolicy);
                 MapAll(site.EnforcedGPOs, MapPolicy);
+                MapAll(site.DisabledGPOs, MapPolicy);
                 foreach (var subnet in site.Subnets)
                 {
                     subnet.Cidr = MapSubnet(subnet.Cidr);

@@ -1,6 +1,6 @@
 # Audit de sécurité
 
-**Analyse > Audit de sécurité** (`Ctrl+Shift+A`) passe le domaine au crible de **40 règles**. Chacune s'appuie sur des sources reconnues :
+**Analyse > Audit de sécurité** (`Ctrl+Shift+A`) passe le domaine au crible de **41 règles**. Chacune s'appuie sur des sources reconnues :
 
 - la [checklist Active Directory de l'ANSSI](https://cert.cyber.gouv.fr/uploads/ad_checklist.html), avec l'identifiant et le niveau officiels de chaque point de contrôle ;
 - le **NIST** : SP 800-53 (contrôles de sécurité) et SP 800-63B (authentification) ;
@@ -32,7 +32,7 @@ La capture montre le domaine d'exemple, avec une faiblesse ajoutée pour la docu
 | `DLG` | délégation | délégation non contrainte hors DC, délégation contrainte vers un DC, comptes privilégiés délégables |
 | `PWD` | mots de passe | expiration, mot de passe non requis, mots de passe inchangés (comptes privilégiés, DC, ordinateurs, comptes de service managés) |
 | `ACC` | comptes | Guest activé, comptes dormants |
-| `PRIV` | groupes privilégiés | groupes qui devraient rester vides, DnsAdmins, adminCount manquant ou orphelin, groupe protégé hors Tier 0 |
+| `PRIV` | groupes privilégiés | groupes qui devraient rester vides, DnsAdmins, adminCount manquant ou orphelin, tous les comptes du domaine dans un groupe privilégié, groupe protégé hors Tier 0 |
 | `ACL` | propriétaires et permissions | propriétaire non administratif d'un objet critique (GPO des DC comprises), permissions dangereuses sur le domaine, AdminSDHolder ou les DC (DCSync, Shadow Credentials, RBCD), chemin de contrôle par les permissions depuis un compte ordinaire |
 | `TIER` | cloisonnement | appartenance, GPO, délégation ou administration locale entre tiers, session d'un administrateur sur une machine moins sensible |
 | `LAPS` | postes et serveurs | ordinateur dont le mot de passe d'administrateur local n'est pas géré par LAPS |

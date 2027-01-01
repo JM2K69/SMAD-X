@@ -185,8 +185,8 @@ To discover Active Directory, the `InContainer`, `GroupScopeIs`, `GroupCategoryI
 - **An object to create**: an objective may name an object missing from the starting domain, such as the OU or group the learner must create. Validation accepts it with a warning, to flag a possible typo; the learner must create it with this exact name. A guard, however, must name an object that already exists.
 - **`Container`** names an OU, a container or the domain by its name (`Accounting`, `corp.local`). If two OUs share the name, the check accepts them all and validation reports it: then give the distinguished name (`OU=Accounting,OU=Paris,DC=corp,DC=local`).
 - **Scope and type**: a group whose scope or type is not set counts as global and security, as SMAD-X shows it.
-- **Linked, not inherited**: `GpoLinked` looks at the links of the named OU. A GPO linked to an OU also applies to its child OUs, but it is not linked to them.
-- **Applied directly**: `PsoAppliesTo` looks at whom the PSO is applied to. Applied to a group, it reaches its members, but it is not applied to them directly.
+- **Linked, not inherited**: `GpoLinked` looks at the links of the named OU. A GPO linked to an OU also applies to its child OUs, but it is not linked to them. A disabled link does not count.
+- **Applied directly**: `PsoAppliesTo` looks at whom the PSO is applied to. Applied to a group, it reaches its members, but it is not applied to them directly. The group must be a global security group; otherwise AD ignores the PSO and the objective is not met.
 - **Guards**: these checks can be guards, for instance so that a user stays in their OU while being added to a group.
 - **Format**: a lab that uses one of these checks is written in format v4. SMAD-X versions older than these checks cannot read it and ask to be updated. Other labs stay in format v3, which those versions read.
 

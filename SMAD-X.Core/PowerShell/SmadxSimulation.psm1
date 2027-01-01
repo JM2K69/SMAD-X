@@ -43,18 +43,41 @@ function Split-Dn([string]$Dn) {
 function Get-CommonName([string]$Dn) { ((Split-Dn $Dn)[0] -replace '^[^=]+=', '') -replace '\\(.)', '$1' }
 function Protect-Rdn([string]$Name) { ($Name -replace '([,+"\\<>;=])', '\$1') -replace '^#', '\#' }
 
+# Les objets qu'AD crée lui-même, avec leur SID, le même dans tous les domaines
+$script:BuiltIn = @{
+    'Enterprise Read-only Domain Controllers' = 'S-1-5-21-domain-498'; 'Administrator' = 'S-1-5-21-domain-500'; 'Guest' = 'S-1-5-21-domain-501'; 'krbtgt' = 'S-1-5-21-domain-502'
+    'Domain Admins' = 'S-1-5-21-domain-512'; 'Domain Users' = 'S-1-5-21-domain-513'; 'Domain Guests' = 'S-1-5-21-domain-514'; 'Domain Computers' = 'S-1-5-21-domain-515'
+    'Domain Controllers' = 'S-1-5-21-domain-516'; 'Cert Publishers' = 'S-1-5-21-domain-517'; 'Schema Admins' = 'S-1-5-21-domain-518'; 'Enterprise Admins' = 'S-1-5-21-domain-519'
+    'Group Policy Creator Owners' = 'S-1-5-21-domain-520'; 'Read-only Domain Controllers' = 'S-1-5-21-domain-521'; 'Cloneable Domain Controllers' = 'S-1-5-21-domain-522'
+    'Protected Users' = 'S-1-5-21-domain-525'; 'Key Admins' = 'S-1-5-21-domain-526'; 'Enterprise Key Admins' = 'S-1-5-21-domain-527'
+    'Administrators' = 'S-1-5-32-544'; 'Users' = 'S-1-5-32-545'; 'Guests' = 'S-1-5-32-546'; 'Account Operators' = 'S-1-5-32-548'; 'Server Operators' = 'S-1-5-32-549'
+    'Print Operators' = 'S-1-5-32-550'; 'Backup Operators' = 'S-1-5-32-551'; 'Replicator' = 'S-1-5-32-552'; 'Pre-Windows 2000 Compatible Access' = 'S-1-5-32-554'
+    'Remote Desktop Users' = 'S-1-5-32-555'; 'Network Configuration Operators' = 'S-1-5-32-556'; 'Incoming Forest Trust Builders' = 'S-1-5-32-557'
+    'Performance Monitor Users' = 'S-1-5-32-558'; 'Performance Log Users' = 'S-1-5-32-559'; 'Windows Authorization Access Group' = 'S-1-5-32-560'
+    'Terminal Server License Servers' = 'S-1-5-32-561'; 'Distributed COM Users' = 'S-1-5-32-562'; 'IIS_IUSRS' = 'S-1-5-32-568'; 'Cryptographic Operators' = 'S-1-5-32-569'
+    'Event Log Readers' = 'S-1-5-32-573'; 'Certificate Service DCOM Access' = 'S-1-5-32-574'; 'RDS Remote Access Servers' = 'S-1-5-32-575'; 'RDS Endpoint Servers' = 'S-1-5-32-576'
+    'RDS Management Servers' = 'S-1-5-32-577'; 'Hyper-V Administrators' = 'S-1-5-32-578'; 'Access Control Assistance Operators' = 'S-1-5-32-579'
+    'Remote Management Users' = 'S-1-5-32-580'; 'Storage Replica Administrators' = 'S-1-5-32-582'
+}
+
 function Add-Entry($Node, $Parent) {
     $dn = [string](Get-Field $Node 'DistinguishedName')
     $entry = [pscustomobject]@{
-        Node = $Node; Parent = $Parent; Type = [string]$Node.Type; Dn = $dn; Extra = @{}
+        Node = $Node; Parent = $Parent; Type = [string]$Node.Type; Dn = $dn; Extra = @{}; BuiltIn = ''
         # Les OU créées par la console ou par New-ADOrganizationalUnit sont protégées
         Protected = ([string]$Node.Type -eq 'OrganizationalUnit' -and $dn -notlike 'OU=Domain Controllers,*')
-        Rid = 0; Guid = $(if (Get-Field $Node 'Id') { [guid]$Node.Id } else { [guid]::NewGuid() })
+        Rid = 0; Sid = $null; Guid = $(if (Get-Field $Node 'Id') { [guid]$Node.Id } else { [guid]::NewGuid() })
     }
-    $known = @{ 'Administrator' = 500; 'Guest' = 501; 'krbtgt' = 502; 'Domain Admins' = 512; 'Domain Users' = 513; 'Domain Guests' = 514; 'Domain Computers' = 515
-        'Domain Controllers' = 516; 'Schema Admins' = 518; 'Enterprise Admins' = 519; 'Group Policy Creator Owners' = 520 }
     if ($entry.Type -in 'User', 'Group', 'Computer', 'GMSA') {
-        if ($known.ContainsKey([string]$Node.Name)) { $entry.Rid = $known[[string]$Node.Name] } else { $entry.Rid = $script:Domain.NextRid; $script:Domain.NextRid++ }
+        # Un objet intégré se reconnaît à son SID, quel que soit son nom (« Admins du domaine ») ; à son nom anglais dans un
+        # domaine fait dans SMAD-X, qui n'écrit pas les SID
+        $sid = [string](Get-Field $Node 'BuiltInSid')
+        if (-not $sid -and -not $script:Domain.HasSids -and $entry.Type -in 'User', 'Group') { $sid = [string]$script:BuiltIn[[string]$Node.Name] }
+        if ($sid -match '^S-1-5-21-domain-(\d+)$') { $entry.Rid = [int]$Matches[1] }
+        elseif ($sid) { $entry.Sid = $sid }
+        else { $entry.Rid = $script:Domain.NextRid; $script:Domain.NextRid++ }
+        if (-not $entry.Sid) { $entry.Sid = "$($script:Domain.Sid)-$($entry.Rid)" }
+        $entry.BuiltIn = $sid
     }
     $script:Domain.Entries.Add($entry)
     foreach ($child in (Get-List $Node 'Children')) { Add-Entry $child $entry }
@@ -70,9 +93,11 @@ function Connect-SmadxDomain {
     param([Parameter(Mandatory, Position = 0)][string]$Path, [ValidateSet('fr', 'en')][string]$Language, [switch]$Quiet)
     if ($Language) { $script:French = $Language -eq 'fr' }
     $file = (Resolve-Path -LiteralPath $Path -ErrorAction Stop).ProviderPath
-    $document = [System.IO.File]::ReadAllText($file) | ConvertFrom-Json -ErrorAction Stop
+    $json = [System.IO.File]::ReadAllText($file)
+    $document = $json | ConvertFrom-Json -ErrorAction Stop
     if (-not (Get-Field $document 'Domain')) { throw (T "« $file » n'est pas un domaine SMAD-X." "“$file” is not a SMAD-X domain.") }
     $script:Domain = [pscustomobject]@{ File = $file; Document = $document; Entries = New-Object System.Collections.Generic.List[object]; NextRid = 1103; Groups = $null
+        HasSids = $json -match '"BuiltInSid"\s*:\s*"'
         Sid = 'S-1-5-21-1004336348-1177238915-682003330' }
     Add-Entry $document.Domain $null
     if (-not $Quiet) {
@@ -158,19 +183,25 @@ function Get-Sam($Entry) {
 function Find-Group([string]$Name) {
     if ($null -eq $script:Domain.Groups) {
         $script:Domain.Groups = @{}
-        foreach ($e in $script:Domain.Entries) { if ($e.Type -eq 'Group' -and -not $script:Domain.Groups.ContainsKey([string]$e.Node.Name)) { $script:Domain.Groups[[string]$e.Node.Name] = $e } }
+        foreach ($e in $script:Domain.Entries) {
+            if ($e.Type -ne 'Group') { continue }
+            if (-not $script:Domain.Groups.ContainsKey([string]$e.Node.Name)) { $script:Domain.Groups[[string]$e.Node.Name] = $e }
+            # Les groupes principaux possibles, retrouvés par leur RID (« # » ne peut pas commencer un nom de groupe ordinaire)
+            if ($e.Rid -in 513, 514, 515, 516) { $script:Domain.Groups["#$($e.Rid)"] = $e }
+        }
     }
     $script:Domain.Groups[$Name]
 }
 
 function Get-PrimaryGroup($Entry) {
-    # Le groupe principal ne figure pas dans MemberOf, sur un vrai domaine non plus
-    $name = switch ($Entry.Type) {
-        'User' { if ($Entry.Rid -eq 501) { 'Domain Guests' } else { 'Domain Users' } }
-        'Computer' { if ($Entry.Dn -like '*,OU=Domain Controllers,DC=*') { 'Domain Controllers' } else { 'Domain Computers' } }
-        'GMSA' { 'Domain Computers' }
+    # Le groupe principal ne figure pas dans MemberOf, sur un vrai domaine non plus. Son RID le désigne : son nom dépend de la
+    # langue de Windows (« Utilisateurs du domaine »)
+    $rid = switch ($Entry.Type) {
+        'User' { if ($Entry.Rid -eq 501) { 514 } else { 513 } }
+        'Computer' { if ($Entry.Dn -like '*,OU=Domain Controllers,DC=*') { 516 } else { 515 } }
+        'GMSA' { 515 }
     }
-    if ($name) { Find-Group $name }
+    if ($rid) { $null = Find-Group ''; $script:Domain.Groups["#$rid"] }
 }
 function Get-Groups($Entry) {
     $primary = Get-PrimaryGroup $Entry
@@ -209,7 +240,7 @@ function Get-Attribute($Entry, [string]$Name) {
         'SamAccountName' { return (Get-Sam $Entry) }
         'ObjectClass' { return $script:Classes[$Entry.Type] }
         'ObjectGUID' { return $Entry.Guid }
-        'SID' { if ($Entry.Rid) { return "$($script:Domain.Sid)-$($Entry.Rid)" } else { return $null } }
+        'SID' { return $Entry.Sid }
         'Description' { $d = [string](Get-Field $node 'Description'); if ($d) { return $d } else { return $null } }
         'Enabled' { return -not (Test-Flag $Entry 'AccountDisabled') }
         'LockedOut' { return $false }
@@ -381,7 +412,7 @@ function Resolve-Entry($Identity, [string[]]$Types, $Cmdlet) {
     $key = [string]$key
     foreach ($e in $script:Domain.Entries) {
         if ($Types -and $e.Type -notin $Types) { continue }
-        if ($e.Dn -eq $key -or [string]$e.Guid -eq $key -or ($e.Rid -and "$($script:Domain.Sid)-$($e.Rid)" -eq $key)) { return $e }
+        if ($e.Dn -eq $key -or [string]$e.Guid -eq $key -or ($e.Sid -and $e.Sid -eq $key)) { return $e }
         # Le nom affiché ne suffit pas : c'est le nom d'ouverture de session. Le « $ » d'une machine peut s'omettre.
         # Get-ADObject et les commandes d'objet, d'OU n'acceptent que le DN ou le GUID.
         if ($Types -and $Types -notcontains 'OrganizationalUnit') {
@@ -600,6 +631,11 @@ function Set-Attributes($Entry, $Bound, $Cmdlet) {
         elseif ($key -eq 'SamAccountName') {
             $label = ([string]$value).TrimEnd('$')
             Assert-FreeSam $Entry.Type $label $Cmdlet $Entry
+            # Renommé, un objet intégré reste ce qu'il est : le fichier garde les SID, seul moyen de le reconnaître ensuite
+            if ($Entry.BuiltIn -and -not $script:Domain.HasSids) {
+                foreach ($e in $script:Domain.Entries) { if ($e.BuiltIn) { Set-Field $e.Node 'BuiltInSid' $e.BuiltIn } }
+                $script:Domain.HasSids = $true
+            }
             Update-Name ([string]$Entry.Node.Name) $label
             $Entry.Node.Name = $label
             $script:Domain.Groups = $null
@@ -738,7 +774,7 @@ function New-ADUser {
         Set-Flag $entry 'AccountDisabled' $true
         $entry.Extra['#NoPassword'] = $true
         $given = @{} + $PSBoundParameters
-        foreach ($name in 'Name', 'SamAccountName', 'Path', 'Description', 'Enabled', 'ServicePrincipalNames') { $given.Remove($name) }
+        foreach ($key in 'Name', 'SamAccountName', 'Path', 'Description', 'Enabled', 'ServicePrincipalNames') { $given.Remove($key) }
         Set-Attributes $entry $given $PSCmdlet
         if ($ServicePrincipalNames) { Set-Field $entry.Node 'ServicePrincipalNames' @($ServicePrincipalNames) }
         if ($PSBoundParameters.ContainsKey('AccountPassword')) {
@@ -939,7 +975,7 @@ function Remove-Entry($Entry, [bool]$Recursive, $Cmdlet) {
     if ($branch.Count -gt 1 -and -not $Recursive) {
         $Cmdlet.ThrowTerminatingError((New-Failure 'The directory service can perform the requested operation only on a leaf object' "ActiveDirectoryServer:8213" InvalidOperation $Entry.Dn))
     }
-    if ($Entry.Rid -and $Entry.Rid -lt 1000) {
+    if ($Entry.BuiltIn) {
         $Cmdlet.ThrowTerminatingError((New-Failure 'Access is denied' "ActiveDirectoryCmdlet:System.UnauthorizedAccessException" PermissionDenied $Entry.Dn))
     }
     Set-Field $Entry.Parent.Node 'Children' @(Get-List $Entry.Parent.Node 'Children' | Where-Object { -not [object]::ReferenceEquals($_, $Entry.Node) })

@@ -62,7 +62,7 @@ public class BuiltInSidTests
         });
     }
 
-    private static void Translate(ADObject domain, bool sids)
+    internal static void Translate(ADObject domain, bool sids)
     {
         string T(string name) => French.GetValueOrDefault(name, name);
         foreach (var o in Flatten(domain))

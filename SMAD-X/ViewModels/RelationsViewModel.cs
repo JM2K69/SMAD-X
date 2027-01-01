@@ -19,13 +19,24 @@ namespace SMADX.ViewModels
         public string RelationType { get; set; } = string.Empty;
     }
 
-    /// <summary>Lien d'une GPO vers le domaine, une OU ou un site ; la case « Enforced » de la liste agit sur le modèle.</summary>
+    /// <summary>Lien d'une GPO vers le domaine, une OU ou un site ; les cases « Enforced » et « Lien activé » de la liste agissent sur le modèle.</summary>
     public class GpoLinkEntry : RelationEntry
     {
         public required IGpoLinkHolder Holder { get; init; }
 
-        /// <summary>Prévenu quand la case change l'état du lien.</summary>
-        public System.Action<GpoLinkEntry>? Changed { get; init; }
+        /// <summary>Prévenu quand une case change l'état du lien, avec la clé du message.</summary>
+        public System.Action<GpoLinkEntry, string>? Changed { get; init; }
+
+        public bool LinkEnabled
+        {
+            get => !Holder.IsLinkDisabled(Target);
+            set
+            {
+                if (value == LinkEnabled) return;
+                Holder.SetLinkDisabled(Target, !value);
+                Changed?.Invoke(this, value ? "Relations.Msg.GpoLinkEnabled" : "Relations.Msg.GpoLinkDisabled");
+            }
+        }
 
         public bool Enforced
         {
@@ -34,7 +45,7 @@ namespace SMADX.ViewModels
             {
                 if (value == Enforced) return;
                 Holder.SetEnforced(Target, value);
-                Changed?.Invoke(this);
+                Changed?.Invoke(this, value ? "Relations.Msg.GpoEnforced" : "Relations.Msg.GpoNotEnforced");
             }
         }
     }
@@ -687,7 +698,7 @@ namespace SMADX.ViewModels
             SourceType = sourceType,
             Target = gpo,
             RelationType = Loc["Relation.GpoLink"],
-            Changed = e => StatusMessage = string.Format(Loc[e.Enforced ? "Relations.Msg.GpoEnforced" : "Relations.Msg.GpoNotEnforced"], e.Target, e.Source)
+            Changed = (e, message) => StatusMessage = string.Format(Loc[message], e.Target, e.Source)
         };
 
         [RelayCommand]
@@ -747,7 +758,8 @@ namespace SMADX.ViewModels
                 Target = PsoLinkTarget,
                 RelationType = Loc["Relation.PsoSubject"]
             });
-            StatusMessage = string.Format(Loc["Relations.Msg.PsoApplied"], PsoLinkPso, PsoLinkTarget);
+            var noEffect = FindObject(PsoLinkTarget) is { Type: ADObjectType.Group } group && !SMADX.Services.Audit.AuditContext.ReceivesPso(group);
+            StatusMessage = string.Format(Loc[noEffect ? "Relations.Msg.PsoNoEffect" : "Relations.Msg.PsoApplied"], PsoLinkPso, PsoLinkTarget);
             PsoLinkPsoObject = null;
             PsoLinkTargetObject = null;
             PsoLinkPso = string.Empty;

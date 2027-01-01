@@ -214,11 +214,14 @@ public class PowerShellCommandsTests
         ou.LinkedGPOs.Insert(0, "G3");
         ou.Unlink("G1");
         ou.SetEnforced("G2", true);
+        ou.SetLinkDisabled("G2", true);
+        Find(after, "G2").GpoStatus = GpoStatus.UserSettingsDisabled;
         ou.BlockGpoInheritance = true;
         const string target = "-Target 'OU=Services,DC=lab,DC=local'";
         Assert.Equal(
         [
             "New-GPO -Name 'G3'",
+            "(Get-GPO -Name 'G2').GpoStatus = 'UserSettingsDisabled'",
             @"Set-GPRegistryValue -Name 'G3' -Key 'HKCU\Software\Microsoft\Windows\CurrentVersion\Policies\Explorer' -ValueName 'NoRun' -Type DWord -Value 1",
             "Set-GPPermission -Name 'G3' -TargetName 'Authenticated Users' -TargetType Group -PermissionLevel GpoRead -Replace",
             "Set-GPPermission -Name 'G3' -TargetName 'GG_Compta' -TargetType Group -PermissionLevel GpoApply -Replace",
@@ -226,6 +229,7 @@ public class PowerShellCommandsTests
             $"New-GPLink -Name 'G3' {target}",
             $"Set-GPLink -Name 'G3' {target} -Order 1",
             $"Set-GPLink -Name 'G2' {target} -Enforced Yes",
+            $"Set-GPLink -Name 'G2' {target} -LinkEnabled No",
             $"Set-GPInheritance {target} -IsBlocked Yes"
         ], Commands(before, after));
     }

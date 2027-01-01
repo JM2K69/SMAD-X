@@ -99,7 +99,7 @@ The script:
 - finds built-in groups and accounts **by their SID**: on a French domain controller, `Domain Admins` is called `Admins du domaine`;
 - shows the number of controllers, accounts and computers in the domain, then asks for the domain name, without showing it: if it is not the one of this computer, nothing changes. `-Domain` gives it beforehand (to run without a question, through PowerShell Direct). `-WhatIf` shows each step without changing anything;
 - skips what already exists: it can run again. A failed step does not stop the others; the final summary lists them;
-- creates the OUs, the groups (scope and category), the users, the computer accounts, the group managed service accounts (with a KDS root key dated 10 hours back, usable at once), the GPOs (empty) and their links (enforced if the lab says so), the PSOs and their subjects;
+- creates the OUs, the groups (scope and category), the users, the computer accounts, the group managed service accounts (with a KDS root key dated 10 hours back, usable at once), the GPOs (empty) and their links (enforced or disabled if the lab says so), the PSOs and their subjects;
 - sets the memberships, the account options (`userAccountControl`), the SPNs, `msDS-AllowedToDelegateTo`, `adminCount`, the domain password policy and `ms-DS-MachineAccountQuota`;
 - sets the delegations as the delegation wizard does, with the ACEs the SMAD-X import reads back in the same category, then the owners;
 - empties `Schema Admins` and `Enterprise Admins`, as at the labs' start, after extending the schema when needed;

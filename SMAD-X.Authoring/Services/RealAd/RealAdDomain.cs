@@ -105,6 +105,8 @@ namespace SMADX.Services.RealAd
             if (change.Owner != null) target.Owner = change.Owner;
             foreach (var gpo in change.AddGpoLinks) AddDistinct(target.LinkedGPOs, gpo);
             foreach (var gpo in change.EnforceGpoLinks) target.SetEnforced(gpo, true);
+            foreach (var gpo in change.DisableGpoLinks) target.SetLinkDisabled(gpo, true);
+            if (change.GpoStatus != null) target.GpoStatus = change.GpoStatus;
             if (change.GpoLinkOrder is { } linkOrder)
                 target.LinkedGPOs = new ObservableCollection<string>(target.LinkedGPOs.OrderBy(g =>
                     linkOrder.FindIndex(x => x.Equals(g, StringComparison.OrdinalIgnoreCase)) is >= 0 and var i ? i : int.MaxValue));

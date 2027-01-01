@@ -46,7 +46,7 @@ namespace SMADX.Services.Audit
         public IReadOnlyList<ADObject> Applied(ADObject computer)
         {
             if (_applied.TryGetValue(computer, out var cached)) return cached;
-            return _applied[computer] = Links(computer, computer, computer, null, false, new HashSet<ADObject>())
+            return _applied[computer] = Links(computer, computer, computer, null, false, new HashSet<ADObject>(), GpoSettingSide.Computer)
                 .Where(l => l.Applies).Select(l => l.Gpo).ToList();
         }
 

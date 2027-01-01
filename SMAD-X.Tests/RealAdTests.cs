@@ -60,7 +60,10 @@ public class RealAdTests
     [Fact]
     public void Two_names_that_differ_only_by_case_in_one_lab_become_one_group_as_in_SMAD_X()
     {
-        var scenario = Scenario("03-delegation-support");
+        // Un fichier d'avant la 0.27 pouvait avoir ces deux groupes ; SMAD-X ne laisse plus en créer
+        var lab = Lab("03-delegation-support");
+        LabDomainBuilder.Add(RealAdScenario.Flatten(lab.Start.Domain).First(o => o.Name == "Users"), new ADObject("GG-HelpDesk", ADObjectType.Group));
+        var scenario = RealAdScenario.Build([lab], Now, french: true);
 
         Assert.Contains(scenario.Warnings, w => w.Contains("ne diffèrent que par la casse"));
         Assert.Single(scenario.Objects, o => o.IsNew && o.Type == ADObjectType.Group && o.Name.Equals("GG-Helpdesk", StringComparison.OrdinalIgnoreCase));
@@ -114,6 +117,9 @@ public class RealAdTests
         });
         domain.LinkedGPOs.Insert(0, "G-Neuve");
         Named("Domain Controllers").BlockGpoInheritance = true;
+        LabDomainBuilder.Add(policies, new ADObject("G-Coupee", ADObjectType.Policy) { GpoStatus = GpoStatus.UserSettingsDisabled });
+        domain.LinkedGPOs.Add("G-Coupee");
+        domain.SetLinkDisabled("G-Coupee", true);
 
         var scenario = RealAdScenario.Build([lab], Now, french: true);
         var setup = RealAdSetupScript.Generate(scenario);
@@ -125,6 +131,11 @@ public class RealAdTests
         Assert.Contains("Set-SmadxGpoPermission 'G-Neuve' 'Authenticated Users' 'None'", setup);
         Assert.Contains("Set-GPLink -Name 'G-Neuve' -Target (Get-SmadxDn '' 'contoso.local' 'Domain' -Builtin) -Order 1", setup);
         Assert.Contains("-IsBlocked Yes", setup);
+        Assert.Contains("(Get-GPO -Name 'G-Coupee').GpoStatus = 'UserSettingsDisabled'", setup);
+        Assert.Contains("Set-GPLink -Name 'G-Coupee' -Target (Get-SmadxDn '' 'contoso.local' 'Domain' -Builtin) -LinkEnabled No", setup);
+        var real = RealAdScenario.Flatten(scenario.Labs.Single().RealLike).ToList();
+        Assert.True(real.First(o => o.Type == ADObjectType.Domain).IsLinkDisabled("G-Coupee"));
+        Assert.Equal(GpoStatus.UserSettingsDisabled, real.First(o => o.Name == "G-Coupee").GpoStatus);
     }
 
     [Theory]

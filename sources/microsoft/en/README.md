@@ -12,7 +12,7 @@
 |---|---|---|
 | [privileged-access-access-model](privileged-access-access-model.md) | Securing privileged access Enterprise access model - Privileged access | PRIV-05 · TIER-01 · TIER-02 · TIER-04 · TIER-05 · TIER-06 · TIER-08 |
 | [ad-forest-recovery-reset-the-krbtgt-password](ad-forest-recovery-reset-the-krbtgt-password.md) | AD Forest Recovery - Reset the krbtgt password | KRB-05 |
-| [appendix-b--privileged-accounts-and-groups-in-active-directory](appendix-b--privileged-accounts-and-groups-in-active-directory.md) | Active Directory Privileged Accounts and Groups Guide | PRIV-03 · PRIV-04 · PRIV-05 |
+| [appendix-b--privileged-accounts-and-groups-in-active-directory](appendix-b--privileged-accounts-and-groups-in-active-directory.md) | Active Directory Privileged Accounts and Groups Guide | PRIV-03 · PRIV-04 · PRIV-05 · PRIV-06 |
 | [appendix-c--protected-accounts-and-groups-in-active-directory](appendix-c--protected-accounts-and-groups-in-active-directory.md) | Appendix C - Protected Accounts and Groups in Active Directory | PRIV-01 · PRIV-02 · ACL-03 |
 | [implementing-least-privilege-administrative-models](implementing-least-privilege-administrative-models.md) | Implementing Least-Privilege Administrative Models | ACL-02 · TIER-03 |
 | [laps-overview](laps-overview.md) | Windows LAPS Overview: Manage Admin Passwords | LAPS-01 |

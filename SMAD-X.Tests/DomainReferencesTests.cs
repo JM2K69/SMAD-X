@@ -36,10 +36,10 @@ public class DomainReferencesTests
             Delegations = [new ADDelegation { TrusteeName = "Cible" }],
             AllowedToDelegateTo = ["cifs/Cible.contoso.com:445", "cifs/Cible", "cifs/Cible.autre.com"],
             AuthenticationSilos = [new ADAuthenticationSilo { Name = "T0", Members = ["Cible"], Computers = ["Cible"] }],
-            LinkedGPOs = ["Cible"], EnforcedGPOs = ["Cible"]
+            LinkedGPOs = ["Cible"], EnforcedGPOs = ["Cible"], DisabledGPOs = ["Cible"]
         });
         var sites = new ADSitesTopology();
-        sites.Sites.Add(new ADSite { Name = "Paris", DomainControllers = ["Cible.contoso.com"], LinkedGPOs = ["Cible"], EnforcedGPOs = ["Cible"] });
+        sites.Sites.Add(new ADSite { Name = "Paris", DomainControllers = ["Cible.contoso.com"], LinkedGPOs = ["Cible"], EnforcedGPOs = ["Cible"], DisabledGPOs = ["Cible"] });
         return (domain, sites, target, holder);
     }
 
@@ -61,8 +61,10 @@ public class DomainReferencesTests
         ["ADAuthenticationSilo.Computers"] = (o, _) => o.AuthenticationSilos![0].Computers,
         ["ADObject.LinkedGPOs"] = (o, _) => o.LinkedGPOs,
         ["ADObject.EnforcedGPOs"] = (o, _) => o.EnforcedGPOs,
+        ["ADObject.DisabledGPOs"] = (o, _) => o.DisabledGPOs,
         ["ADSite.LinkedGPOs"] = (_, s) => s.LinkedGPOs,
         ["ADSite.EnforcedGPOs"] = (_, s) => s.EnforcedGPOs,
+        ["ADSite.DisabledGPOs"] = (_, s) => s.DisabledGPOs,
         ["ADSite.DomainControllers"] = (_, s) => s.DomainControllers
     };
 
@@ -87,8 +89,10 @@ public class DomainReferencesTests
     [InlineData("ADAuthenticationSilo.Computers", ADObjectType.Computer, "Neuf", "")]
     [InlineData("ADObject.LinkedGPOs", ADObjectType.Policy, "Neuf", "")]
     [InlineData("ADObject.EnforcedGPOs", ADObjectType.Policy, "Neuf", null)]
+    [InlineData("ADObject.DisabledGPOs", ADObjectType.Policy, "Neuf", null)]
     [InlineData("ADSite.LinkedGPOs", ADObjectType.Policy, "Neuf", "")]
     [InlineData("ADSite.EnforcedGPOs", ADObjectType.Policy, "Neuf", null)]
+    [InlineData("ADSite.DisabledGPOs", ADObjectType.Policy, "Neuf", null)]
     [InlineData("ADSite.DomainControllers", ADObjectType.Computer, "Neuf.contoso.com", "")]
     public void EachField_FollowsARename_AndADeletion(string field, ADObjectType type, string renamed, string? deleted)
     {

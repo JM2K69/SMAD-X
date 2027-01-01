@@ -8,7 +8,7 @@
 | Identifier | `SP 800-53 Rev. 5 AC-6` |
 | Version | 5.2.0 |
 | Link | [csrc.nist.gov/…](https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final) |
-| Cited by SMAD-X | DLG-01 · DLG-02 · DLG-03 · PRIV-04 · ACL-01 · ACL-02 · ACL-03 · TIER-01 · TIER-03 |
+| Cited by SMAD-X | DLG-01 · DLG-02 · DLG-03 · PRIV-04 · PRIV-06 · ACL-01 · ACL-02 · ACL-03 · TIER-01 · TIER-03 |
 
 ## SMAD-X rules that cite it
 
@@ -16,6 +16,7 @@
 - **DLG-02**: Constrained delegation with protocol transition to a domain controller
 - **DLG-03**: Constrained delegation to a domain controller
 - **PRIV-04**: Non-privileged member of the DnsAdmins group
+- **PRIV-06**: Every account of the domain in a privileged group
 - **ACL-01**: Critical object with an inappropriate owner
 - **ACL-02**: Control path to the domain through permissions
 - **ACL-03**: Dangerous permissions on the domain, AdminSDHolder or the domain controllers

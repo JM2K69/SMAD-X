@@ -195,6 +195,13 @@ namespace SMADX.Services.Audit
         private static bool IsAdministrativeOwner(AuditContext c, string owner) =>
             AdministrativeOwners.Contains(c.BuiltIn.English(owner)) || c.Principal(owner) is { } principal && c.IsPrivilegedPrincipal(principal);
 
+        /// <summary>Groupes dont tous les utilisateurs, ou tous les ordinateurs, sont membres sans qu'on les y ait mis (PRIV-06).</summary>
+        private static readonly string[] EveryoneGroups = { "Domain Users", "Domain Computers", "Domain Guests", "Authenticated Users", "Everyone" };
+
+        /// <summary>Groupes de ce groupe, directs ou par imbrication, qui donnent le contrôle du domaine.</summary>
+        public static IReadOnlyList<ADObject> PrivilegedGroupsOf(AuditContext c, ADObject group) =>
+            c.EffectiveGroups(group).Where(g => c.ProtectedGroups.Contains(g) || c.ControlsDomain(g)).OrderBy(g => g.Name, StringComparer.OrdinalIgnoreCase).ToList();
+
         /// <summary>Objets qui donnent le domaine à qui les contrôle : sa racine, AdminSDHolder, l'OU Domain Controllers et les DC.</summary>
         public static IEnumerable<ADObject> NamingContextObjects(AuditContext c) =>
             c.Objects.Where(o => o == c.Domain || o is { Type: ADObjectType.Container, Name: "AdminSDHolder" }
@@ -227,7 +234,7 @@ namespace SMADX.Services.Audit
             var namingContext = NamingContextObjects(c).ToHashSet();
             var critical = CriticalObjects(c).ToHashSet();
             bool ReportedElsewhere(AttackEdge e) =>
-                e.Kind != AttackEdgeKind.Owner && e.Holder != null && namingContext.Contains(e.Holder)
+                e.Kind != AttackEdgeKind.Owner && !e.OneClass && e.Holder != null && namingContext.Contains(e.Holder)
                 || e.Kind == AttackEdgeKind.Owner && e.Holder != null && critical.Contains(e.Holder)
                 || e.Holder != null && TierLevel(e.Holder) is { } holderTier && e.From.Object is { } trustee && TierLevel(trustee) is { } trusteeTier && trusteeTier > holderTier;
             bool ThroughExposedSession(AttackPath p) =>
@@ -447,8 +454,9 @@ namespace SMADX.Services.Audit
                 Id = "PRIV-01", Severity = AuditSeverity.High, AnssiLevel = 2,
                 References = new[] { Anssi("vuln_privileged_members_no_admincount", "Comptes membres de groupes privilégiés ayant un attribut adminCount vide ou valant 0"), MsProtectedAccounts, NistPrivilegedAccounts },
                 // SDProp ignore l'appartenance par le groupe principal : un DC, membre de Domain Controllers par ce seul
-                // biais, n'a jamais adminCount ; l'OU Domain Controllers le protège
-                Evaluate = c => c.PrivilegedAccounts.Where(o => !o.AdminCount && !IsDomainController(o)).Select(o => Finding(o))
+                // biais, n'a jamais adminCount ; l'OU Domain Controllers le protège. De même pour un utilisateur privilégié par
+                // Domain Users seulement : PRIV-06 le signale
+                Evaluate = c => c.PrivilegedAccounts.Where(o => !o.AdminCount && !IsDomainController(o) && c.IsPrivilegedByMembership(o)).Select(o => Finding(o))
             },
             new()
             {
@@ -484,6 +492,16 @@ namespace SMADX.Services.Audit
                     .Where(g => TierLevel(g) is > 0)
                     .Select(g => Finding(g, g.Tier!))
             },
+            new()
+            {
+                Id = "PRIV-06", Severity = AuditSeverity.Critical,
+                References = new[] { MsPrivilegedGroups, NistLeastPrivilege, NistPrivilegedAccounts, CisAdminAccounts },
+                Evaluate = c => EveryoneGroups
+                    .Select(c.Group).OfType<ADObject>()
+                    .Select(g => (g, privileged: PrivilegedGroupsOf(c, g)))
+                    .Where(x => x.privileged.Count > 0)
+                    .Select(x => Finding(x.g, string.Join(", ", x.privileged.Select(p => p.Name))))
+            },
 
             // Propriétaires et cloisonnement
             new()
@@ -517,7 +535,8 @@ namespace SMADX.Services.Audit
                 },
                 Evaluate = c => NamingContextObjects(c)
                     .SelectMany(o => o.Delegations.Where(d => !d.IsInherited).Select(d => (o, d)))
-                    .Where(x => NamingContextRights.Contains(x.d.Effective) && (x.d.Effective != RightCategory.Replication || x.o == c.Domain)
+                    // Limité à une classe, le droit n'atteint pas l'objet qui le porte : ses chemins relèvent d'ACL-02
+                    .Where(x => NamingContextRights.Contains(x.d.Effective) && x.d.TargetClass == null && (x.d.Effective != RightCategory.Replication || x.o == c.Domain)
                                 && IsUnprivilegedTrustee(c, x.d.TrusteeName))
                     .Select(x => Finding(x.o, x.d.TrusteeName, x.d.Right))
             },
@@ -537,7 +556,7 @@ namespace SMADX.Services.Audit
                 References = new[] { Anssi("vuln_permissions_gpo_priv", "Permissions dangereuses sur les objets de GPO s'appliquant aux membres des groupes privilégiés"), AnssiPa099, MitreGpoModification, MsAccessModel },
                 Evaluate = c => c.Objects
                     .Where(o => o.Type is ADObjectType.OrganizationalUnit or ADObjectType.Domain)
-                    .SelectMany(ou => ou.LinkedGPOs.Select(name => (ou, gpo: c.Objects.FirstOrDefault(p => p.Type == ADObjectType.Policy && p.Name == name))))
+                    .SelectMany(ou => ou.ActiveLinks().Select(name => (ou, gpo: c.Objects.FirstOrDefault(p => p.Type == ADObjectType.Policy && p.Name == name))))
                     .Where(x => x.gpo != null && TierLevel(x.ou) is { } ouTier && TierLevel(x.gpo) is { } gpoTier && gpoTier > ouTier)
                     .Select(x => Finding(x.gpo!, x.gpo!.Tier!, x.ou.Name, x.ou.Tier!))
             },

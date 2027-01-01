@@ -21,11 +21,11 @@ A readable JSON file that versions well in Git:
 | Field | Content |
 |---|---|
 | `Version` | format version, currently **3** |
-| `Domain` | the object tree: name, type, DN, tier, Markdown description, memberships, linked GPOs (`LinkedGPOs`, the highest precedence first; `EnforcedGPOs`, those whose link is enforced, if any), delegations, security attributes, children |
+| `Domain` | the object tree: name, type, DN, tier, Markdown description, memberships, linked GPOs (`LinkedGPOs`, the highest precedence first; `EnforcedGPOs`, those whose link is enforced, and `DisabledGPOs`, those whose link is disabled, if any), delegations, security attributes, children |
 | `SitesTopology` | sites, subnets, domain controllers and replication links |
 | `TierConfigurations` | custom tiers (names, levels, colors), if any |
 
-GPOs and OUs have optional fields, only written when the [resultant policy](resultant-policy.md) needs them: `BlockGpoInheritance` on an OU; `GpoAppliesTo` (security filtering), `GpoReadableBy` (read only) and `GpoSettings` (known settings and their value) on a GPO.
+GPOs and OUs have optional fields, only written when the [resultant policy](resultant-policy.md) needs them: `BlockGpoInheritance` on an OU; `GpoAppliesTo` (security filtering), `GpoReadableBy` (read only), `GpoStatus` (`UserSettingsDisabled`, `ComputerSettingsDisabled` or `AllSettingsDisabled`) and `GpoSettings` (known settings and their value) on a GPO.
 
 An account or group that AD creates itself carries its SID (`BuiltInSid`) in the export of a real AD: `S-1-5-32-548`, or `S-1-5-21-domain-512`, without the domain identifier. SMAD-X thus recognizes it whatever its name (see [An AD in another language](export.md#an-ad-in-another-language)). Without this field, it is recognized by its English name.
 

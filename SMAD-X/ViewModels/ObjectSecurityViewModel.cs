@@ -269,6 +269,23 @@ namespace SMADX.ViewModels
         public string GpoWmiQuery => _obj.GpoWmiQuery ?? string.Empty;
         public bool HasGpoWmiQuery => GpoWmiQuery.Length > 0;
 
+        private const string AllSettingsEnabled = "AllSettingsEnabled";
+
+        /// <summary>États d'une GPO, avec les noms d'AD : activée, ou désactivée pour l'une des moitiés ou les deux.</summary>
+        public static string[] GpoStatuses { get; } = [AllSettingsEnabled, .. Enum.GetNames<Models.GpoStatus>()];
+
+        public string GpoStatusChoice
+        {
+            get => _obj.GpoStatus?.ToString() ?? AllSettingsEnabled;
+            set
+            {
+                Models.GpoStatus? status = Enum.TryParse<Models.GpoStatus>(value, out var parsed) ? parsed : null;
+                if (_obj.GpoStatus == status) return;
+                _obj.GpoStatus = status;
+                Touch();
+            }
+        }
+
         /// <summary>Choix du filtre WMI : vide (tous les ordinateurs), Servers ou Workstations.</summary>
         public static string[] GpoComputerFilters { get; } = [string.Empty, nameof(Models.GpoComputerFilter.Servers), nameof(Models.GpoComputerFilter.Workstations)];
 

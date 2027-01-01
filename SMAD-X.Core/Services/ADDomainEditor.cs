@@ -31,21 +31,75 @@ namespace SMADX.Services
         }
 
         /// <summary>
-        /// Renomme un objet : nom valide et libre parmi ses frères, DN de tout son sous-arbre recalculés,
+        /// Compte ou groupe qui a déjà ce nom d'ouverture de session (sAMAccountName), unique dans tout le domaine et pas
+        /// seulement dans l'OU. Celui d'un ordinateur ou d'un gMSA finit par « $ » : il peut s'appeler comme un utilisateur.
+        /// </summary>
+        public static ADObject? AccountNameOwner(ADObject root, ADObjectType type, string name, ADObject? except = null) =>
+            !IsPrincipal(type) ? null
+            : Flatten(root).FirstOrDefault(o => o != except && IsPrincipal(o.Type) && Same(SamAccountName(o.Type, o.Name), SamAccountName(type, name)));
+
+        private static string SamAccountName(ADObjectType type, string name) => type is ADObjectType.Computer or ADObjectType.GMSA ? name + "$" : name;
+
+        /// <summary>
+        /// Ce nom peut-il être donné à un objet de ce type placé sous <paramref name="parent"/> ? Le message d'erreur, sinon.
+        /// </summary>
+        public static string? CheckName(ADObject root, ADObject? parent, ADObjectType type, string name, ADObject? except = null)
+        {
+            if (!new ADValidationService().ValidateName(type, name, out var error)) return error;
+            if (parent != null && HasSiblingConflict(parent, type, name, except)) return string.Format(Loc["Validation.Name.Duplicate"], name);
+            return AccountNameOwner(root, type, name, except) is { } owner
+                ? string.Format(Loc["Validation.Name.AccountTaken"], name, owner.Parent?.Name ?? root.Name)
+                : null;
+        }
+
+        /// <summary>
+        /// Nom libre, tiré de <paramref name="baseName"/>, pour un objet placé sous <paramref name="parent"/>. Pour un compte ou
+        /// un groupe, libre dans tout le domaine et assez court : « PC-001 » puis « PC-002 », « alice » puis « alice-2 ».
+        /// </summary>
+        public static string FreeName(ADObject root, ADObject parent, ADObjectType type, string baseName, ADObject? except = null)
+        {
+            if (!IsPrincipal(type)) return UniqueChildName(parent, type, baseName, except);
+            var max = ADValidationService.MaxNameLength(type);
+            var name = baseName.Length <= max ? baseName : baseName[..max].TrimEnd(' ', '-', '.', '(');
+            var taken = Flatten(root).Where(o => o != except && IsPrincipal(o.Type)).Select(o => SamAccountName(o.Type, o.Name)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            bool Free(string n) => !taken.Contains(SamAccountName(type, n)) && !HasSiblingConflict(parent, type, n, except);
+            if (Free(name)) return name;
+
+            var digits = name.Length - name.TrimEnd("0123456789".ToCharArray()).Length;
+            var numbered = digits is > 0 and < 9 && digits < name.Length;
+            var stem = numbered ? name[..^digits] : name + (type == ADObjectType.Group ? " " : "-");
+            for (var i = numbered ? int.Parse(name[^digits..]) + 1 : 2; ; i++)
+            {
+                var number = numbered ? i.ToString().PadLeft(digits, '0') : i.ToString();
+                var candidate = stem.Length + number.Length <= max ? stem + number : stem[..(max - number.Length - 1)].TrimEnd('-', ' ') + "-" + number;
+                if (Free(candidate)) return candidate;
+            }
+        }
+
+        /// <summary>
+        /// Comptes et groupes dont AD refuserait le nom : nom d'ouverture de session déjà pris, ou trop long. SMAD-X les
+        /// acceptait avant la 0.27 : à l'ouverture d'un ancien fichier, il les signale sans rien changer.
+        /// </summary>
+        public static IReadOnlyList<ADObject> RefusedNames(ADObject root)
+        {
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            return Flatten(root).Where(o => IsPrincipal(o.Type))
+                .Where(o => !seen.Add(SamAccountName(o.Type, o.Name)) | o.Name.Length > ADValidationService.MaxNameLength(o.Type)).ToList();
+        }
+
+        /// <summary>
+        /// Renomme un objet : nom valide et libre (parmi ses frères, et dans tout le domaine pour un compte ou un groupe), DN de tout son sous-arbre recalculés,
         /// références par nom réécrites. Renvoie le message d'erreur, ou null si le renommage est fait.
         /// </summary>
         public static string? Rename(ADObject root, ADObject obj, string newName, ADSitesTopology? sites, out int references)
         {
             references = 0;
             newName = newName.Trim();
-            if (!new ADValidationService().ValidateName(newName, out var error))
-                return error;
-            if (obj.Parent != null && HasSiblingConflict(obj.Parent, obj.Type, newName, obj))
-                return string.Format(Loc["Validation.Name.Duplicate"], newName);
-
             var oldName = obj.Name;
             if (oldName == newName)
                 return null;
+            if (CheckName(root, obj.Parent, obj.Type, newName, obj) is { } error)
+                return error;
 
             // Un objet intégré renommé reste ce qu'il est : son SID ne change pas
             if (IsPrincipal(obj.Type) && BuiltInPrincipals.SidOf(oldName) != null)

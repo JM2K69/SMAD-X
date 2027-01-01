@@ -48,7 +48,7 @@ SMAD-X construit un graphe « *X peut prendre le contrôle de Y* », à la mani�
 | **Délégation non contrainte** | serveur → domaine | un DC forcé à s'authentifier y laisse son TGT |
 | **Délégation contrainte vers un DC** | compte → DC | usurpation d'un administrateur auprès d'un service du DC |
 
-Les délégations accordées à **Domain Users**, **Authenticated Users** ou **Everyone** partent de « n'importe quel utilisateur ». Un compte désactivé n'est pas un point d'entrée.
+Les délégations accordées à **Domain Users**, **Authenticated Users** ou **Everyone** partent de « n'importe quel utilisateur ». L'appartenance aussi : si Domain Users entre dans un groupe, tout utilisateur y entre, par son groupe principal. Un compte désactivé n'est pas un point d'entrée.
 
 !!! info "Ce que AdminSDHolder empêche"
     Une délégation posée sur une OU ne s'applique pas aux objets protégés (`adminCount = 1`) : SDProp a désactivé leur héritage. Un mandataire qui peut réinitialiser les mots de passe d'une OU ne peut donc pas réinitialiser celui d'un membre de Domain Admins rangé dans cette OU. Mais qui contrôle l'OU peut y lier une GPO, qui atteint aussi les comptes protégés ; et qui contrôle AdminSDHolder contrôle tous les objets protégés. Tous les groupes sensibles ne sont pas protégés pour autant : vérifiez la liste des groupes protégés de votre version de Windows Server. Les contrôleurs de domaine ne le sont pas non plus : une délégation posée sur la racine du domaine ou sur l'OU Domain Controllers les atteint.

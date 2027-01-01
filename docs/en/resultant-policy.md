@@ -22,6 +22,8 @@ Choose a user, a computer and, when sites are described, the site. For the compu
 | Link order | on the same container, link 1 wins. **Move up** and **Move down** change it in the links window. |
 | Enforced link | goes before every ordinary link and passes through blocked inheritance. Between enforced links, the highest one wins. |
 | Blocked inheritance | the OU no longer gets the GPOs linked above it, except through an enforced link. |
+| Disabled link | the GPO stays linked but does not apply through this link, even an enforced one. |
+| GPO status | a GPO can be disabled as a whole, or only its user or computer settings: the disabled half applies nothing. |
 | Security filtering | the GPO only applies to the chosen accounts and groups. By default: Authenticated Users, computers included. |
 | Read by the computer | a user GPO filtered to a group must stay **readable by the computer**, otherwise it does not apply (since the MS16-072 update). |
 | WMI filter | all computers, servers, or workstations. |
@@ -29,11 +31,13 @@ Choose a user, a computer and, when sites are described, the site. For the compu
 
 ## Setting up a GPO
 
-Select a GPO in the tree. Its panel holds its security filtering, the accounts that may only read it, and a list of common settings: screen saver, wallpaper, firewall, command prompt, loopback processing... **Block inheritance** is a check box in the panel of an OU.
+Select a GPO in the tree. Its panel holds its **status** (enabled, user settings disabled, computer settings disabled, all disabled), its security filtering, the accounts that may only read it, and a list of common settings: screen saver, wallpaper, firewall, command prompt, loopback processing... **Block inheritance** is a check box in the panel of an OU; **Link enabled** is one in the list of links (**Relations**, GPO → OU tab).
 
-![The filtering and settings of a GPO](assets/screens/gpo-panel.png)
+![The filtering and status of a GPO](assets/screens/gpo-panel.png)
 
-On a real domain, the [import script](export.md#from-a-real-active-directory-the-import-script) also reads blocked inheritance, enforced links, filtering and those settings.
+![The settings of a GPO](assets/screens/gpo-settings.png)
+
+On a real domain, the [import script](export.md#from-a-real-active-directory-the-import-script) also reads blocked inheritance, enforced and disabled links, GPO status, filtering and those settings.
 
 ## Limits
 

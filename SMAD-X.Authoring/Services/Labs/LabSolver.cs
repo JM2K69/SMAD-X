@@ -55,7 +55,9 @@ namespace SMADX.Services.Labs
                 var context = new AuditContext(document.Domain, now);
                 var candidates = new ADSecurityAuditService().Run(document.Domain, now).Findings
                     .Where(f => !rejected.Contains(Key(f)))
-                    .OrderBy(f => f.Severity)
+                    // D'abord ce qui rend tout le monde privilégié : les constats qui en découlent n'ont alors plus à être corrigés
+                    .OrderBy(f => f.Rule.Id == "PRIV-06" ? 0 : 1)
+                    .ThenBy(f => f.Severity)
                     .ThenBy(f => f.Object.Type == ADObjectType.Group ? 0 : 1);
                 var applied = false;
                 foreach (var finding in candidates)
@@ -273,8 +275,8 @@ namespace SMADX.Services.Labs
                     g.GroupCategory = groupCategory;
                     return true;
                 case LabCheckType.GpoLinked when Find(check.Object, ADObjectType.Policy) is { } gpo && LabGrader.FindContainers(c.Objects, check.Container) is [var linkTo, ..] containers:
-                    if (containers.Any(x => x.LinkedGPOs.Contains(gpo.Name, StringComparer.OrdinalIgnoreCase))) return false;
-                    linkTo.LinkedGPOs.Add(gpo.Name);
+                    if (containers.Any(x => x.IsLinkActive(gpo.Name))) return false;
+                    (containers.FirstOrDefault(x => x.IsLinkDisabled(gpo.Name)) ?? linkTo).LinkActive(gpo.Name);
                     return true;
                 case LabCheckType.PsoAppliesTo when Find(check.Object, ADObjectType.PasswordSettingsObject) is { } pso && Find(check.Target) is { } appliesTo:
                     if (pso.PSOAppliesTo.Contains(appliesTo.Name, StringComparer.OrdinalIgnoreCase)) return false;
@@ -325,6 +327,12 @@ namespace SMADX.Services.Labs
                     {
                         case GpoRefusal.InheritanceBlocked:
                             links[0].Holder.SetEnforced(gpo.Name, true);
+                            break;
+                        case GpoRefusal.LinkDisabled:
+                            links[0].Holder.SetLinkDisabled(gpo.Name, false);
+                            break;
+                        case GpoRefusal.GpoDisabled:
+                            gpo.GpoStatus = null;
                             break;
                         case GpoRefusal.SecurityFiltering:
                             gpo.GpoAppliesTo!.Add(target.Name);
@@ -464,6 +472,9 @@ namespace SMADX.Services.Labs
                     if (o.Tier == tier0) return false;
                     o.Tier = tier0;
                     return true;
+                // Domain Users, Domain Computers… sortent du groupe qui leur donne le domaine, même s'il le fait par imbrication
+                case "PRIV-06":
+                    return RemoveMemberships(o, g => c.ProtectedGroups.Contains(g) || c.ControlsDomain(g) || AuditRules.PrivilegedGroupsOf(c, g).Count > 0, c);
                 case "ACL-01":
                     o.Owner = c.BuiltIn.Local("Domain Admins");
                     return true;

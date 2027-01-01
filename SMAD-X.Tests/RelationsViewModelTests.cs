@@ -47,11 +47,16 @@ public class RelationsViewModelTests
         Assert.Null(ou.EnforcedGPOs);
         Assert.Contains("ordinaire", vm.StatusMessage);
 
+        entry.LinkEnabled = false;
+        Assert.Equal(["Default Domain Policy"], ou.DisabledGPOs);
+        Assert.Contains("désactivé", vm.StatusMessage);
+
         entry.Enforced = true;
         vm.SelectedGpoLink = entry;
         vm.RemoveGpoLinkCommand.Execute(null);
         Assert.Empty(ou.LinkedGPOs);
         Assert.Null(ou.EnforcedGPOs);
+        Assert.Null(ou.DisabledGPOs);
 
         static IEnumerable<GpoTargetNode> Nodes(IEnumerable<GpoTargetNode> roots) => roots.SelectMany(n => Nodes(n.Children).Prepend(n));
     }

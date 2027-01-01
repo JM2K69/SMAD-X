@@ -74,7 +74,8 @@ namespace SMADX.Services.AttackPaths
     }
 
     /// <param name="Holder">Objet qui porte la permission (l'ACE, ou le propriétaire), là où elle se corrige ; null hors permission.</param>
-    public sealed record AttackEdge(AttackNode From, AttackNode To, AttackEdgeKind Kind, string Detail, ADObject? Holder = null);
+    /// <param name="OneClass">La permission n'atteint que les objets d'une classe (les utilisateurs d'une OU), pas celui qui la porte.</param>
+    public sealed record AttackEdge(AttackNode From, AttackNode To, AttackEdgeKind Kind, string Detail, ADObject? Holder = null, bool OneClass = false);
 
     /// <summary>
     /// Session impossible : une GPO interdit au compte d'ouvrir une session sur l'ordinateur, ni en local ni par le Bureau
@@ -164,6 +165,9 @@ namespace SMADX.Services.AttackPaths
         private IEnumerable<AttackEdge> BuildEdges()
         {
             var loc = LocalizationService.Instance;
+            // Tout utilisateur est dans Domain Users, son groupe principal : ce groupe placé dans un autre y fait entrer tout le monde
+            if (_context.Group("Domain Users") is { } domainUsers)
+                yield return new AttackEdge(AnyUser, Node(domainUsers), AttackEdgeKind.MemberOf, string.Format(loc["AttackPath.Edge.MemberOf"], AnyUser.Label, domainUsers.Name));
             foreach (var obj in _context.Objects)
             {
                 var node = Node(obj);
@@ -172,6 +176,11 @@ namespace SMADX.Services.AttackPaths
                 foreach (var groupName in obj.MemberOf)
                     if (_context.Group(groupName) is { } group)
                         yield return new AttackEdge(node, Node(group), AttackEdgeKind.MemberOf, string.Format(loc["AttackPath.Edge.MemberOf"], obj.Name, group.Name));
+
+                // Le groupe principal d'un ordinateur ou d'un gMSA ; celui d'un utilisateur part de « tout utilisateur »
+                if (obj.Type is ADObjectType.Computer or ADObjectType.GMSA && _context.PrimaryGroup(obj) is { } primary
+                    && !obj.MemberOf.Contains(primary.Name, StringComparer.OrdinalIgnoreCase))
+                    yield return new AttackEdge(node, Node(primary), AttackEdgeKind.MemberOf, string.Format(loc["AttackPath.Edge.MemberOf"], obj.Name, primary.Name));
 
                 if (_context.ControlsDomain(obj))
                     yield return new AttackEdge(node, Target, AttackEdgeKind.PrivilegedGroup, string.Format(loc["AttackPath.Edge.PrivilegedGroup"], obj.Name));
@@ -189,8 +198,9 @@ namespace SMADX.Services.AttackPaths
                 foreach (var edge in AccountEdges(obj, node))
                     yield return edge;
 
-                // GPO liée : quiconque contrôle la GPO exécute du code sur les objets de l'OU
-                foreach (var gpoName in obj.LinkedGPOs)
+                // GPO liée : quiconque contrôle la GPO exécute du code sur les objets de l'OU. Il ne peut pas réactiver un
+                // lien désactivé (l'attribut est sur l'OU), mais il peut réactiver une GPO désactivée (il est sur la GPO)
+                foreach (var gpoName in obj.ActiveLinks())
                 {
                     var gpo = _context.Objects.FirstOrDefault(o => o.Type == ADObjectType.Policy && o.Name == gpoName);
                     if (gpo == null) continue;
@@ -272,6 +282,20 @@ namespace SMADX.Services.AttackPaths
             {
                 if (Principal(d.TrusteeName) is not { } trustee) continue;
                 var name = d.TrusteeName;
+                // Limité à une classe (« gérer les comptes utilisateurs ») : il atteint ces objets, pas l'OU qui le porte, ni
+                // ses ordinateurs, ni ses groupes ; il ne permet pas non plus d'y lier une GPO
+                if (d.TargetClass != null)
+                {
+                    foreach (var target in Reached(d.Reaches))
+                        yield return d.Effective switch
+                        {
+                            RightCategory.FullControl => new AttackEdge(trustee, Node(target), AttackEdgeKind.FullControl, string.Format(loc["AttackPath.Edge.FullControlInherited"], name, holder.Name, target.Name), holder),
+                            RightCategory.GenericWrite => To(trustee, target, AttackEdgeKind.GenericWrite, name),
+                            RightCategory.WriteDacl => To(trustee, target, AttackEdgeKind.WriteDacl, name),
+                            _ => To(trustee, target, AttackEdgeKind.WriteOwner, name)
+                        } with { OneClass = true };
+                    continue;
+                }
                 switch (d.Effective)
                 {
                     case RightCategory.FullControl:

@@ -57,7 +57,7 @@ namespace SMADX.Models
                 {
                     OnPropertyChanged(nameof(TierColor));
                 }
-                if (e.PropertyName == nameof(ADObject.EnforcedGPOs))
+                if (e.PropertyName is nameof(ADObject.EnforcedGPOs) or nameof(ADObject.DisabledGPOs))
                 {
                     OnPropertyChanged(nameof(LinkedGPOsSummary));
                 }

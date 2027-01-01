@@ -214,6 +214,11 @@ Save("01-premier-audit", LabLevel.Beginner, 20,
     User(users, "alice", "Tier 2");
     User(users, "bob", "Tier 2");
     var support = Add(d, new ADObject("Support", ADObjectType.OrganizationalUnit) { Tier = "Tier 2", Owner = "Domain Admins" });
+    // Le domaine neuf a déjà un groupe de ce nom dans Users : un nom d'ouverture de session est unique dans tout le domaine
+    var freshHelpdesk = d.Children.SelectMany(c => c.Children).First(o => o.Type == ADObjectType.Group && o.Name == "GG-HelpDesk");
+    freshHelpdesk.Parent!.Children.Remove(freshHelpdesk);
+    foreach (var delegation in freshHelpdesk.Parent.Delegations.Where(x => x.TrusteeName == freshHelpdesk.Name).ToList())
+        freshHelpdesk.Parent.Delegations.Remove(delegation);
     var helpdesk = Add(support, new ADObject("GG-Helpdesk", ADObjectType.Group)
     { Tier = "Tier 2", GroupScope = ADGroupScope.Global, GroupCategory = ADGroupCategory.Security, Owner = "Domain Admins" });
     User(support, "tech1", "Tier 2").MemberOf.Add("GG-Helpdesk");

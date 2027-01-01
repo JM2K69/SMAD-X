@@ -53,6 +53,10 @@ namespace SMADX.Services.RealAd
         public List<string> AddGpoLinks { get; } = new();
         /// <summary>GPO dont le lien, ajouté ou déjà là, devient appliqué (« Enforced »).</summary>
         public List<string> EnforceGpoLinks { get; } = new();
+        /// <summary>GPO dont le lien, ajouté ou déjà là, est désactivé.</summary>
+        public List<string> DisableGpoLinks { get; } = new();
+        /// <summary>État de la GPO ; null : tous les paramètres sont activés.</summary>
+        public GpoStatus? GpoStatus { get; set; }
         /// <summary>Ordre des liens de l'exercice, du lien 1 au dernier, quand il n'est pas celui dans lequel ils s'ajoutent.</summary>
         public List<string>? GpoLinkOrder { get; set; }
         public bool BlockGpoInheritance { get; set; }
@@ -68,7 +72,7 @@ namespace SMADX.Services.RealAd
 
         public bool HasChanges =>
             IsNew || AddFlags != 0 || RemoveFlags != 0 || AddMemberOf.Count > 0 || RemoveMemberOf.Count > 0 || AddSpns.Count > 0
-            || AllowedToDelegateTo.Count > 0 || SetAdminCount || Owner != null || AddGpoLinks.Count > 0 || EnforceGpoLinks.Count > 0 || AddDelegations.Count > 0
+            || AllowedToDelegateTo.Count > 0 || SetAdminCount || Owner != null || AddGpoLinks.Count > 0 || EnforceGpoLinks.Count > 0 || DisableGpoLinks.Count > 0 || GpoStatus != null || AddDelegations.Count > 0
             || GpoLinkOrder != null || BlockGpoInheritance || GpoAppliesTo != null || GpoReadableBy.Count > 0 || GpoSettings.Count > 0
             || PsoAppliesTo.Count > 0 || LapsDays != null;
     }
@@ -368,6 +372,8 @@ namespace SMADX.Services.RealAd
 
             foreach (var gpo in o.LinkedGPOs.Except(b?.LinkedGPOs ?? [], StringComparer.OrdinalIgnoreCase)) AddDistinct(target.AddGpoLinks, gpo);
             foreach (var gpo in o.Enforced().Except(b?.Enforced() ?? [], StringComparer.OrdinalIgnoreCase)) AddDistinct(target.EnforceGpoLinks, gpo);
+            foreach (var gpo in o.DisabledLinks().Except(b?.DisabledLinks() ?? [], StringComparer.OrdinalIgnoreCase)) AddDistinct(target.DisableGpoLinks, gpo);
+            if (o.GpoStatus != b?.GpoStatus) target.GpoStatus ??= o.GpoStatus;
 
             var added = (b?.LinkedGPOs ?? []).Concat(o.LinkedGPOs.Except(b?.LinkedGPOs ?? [], StringComparer.OrdinalIgnoreCase));
             if (!o.LinkedGPOs.SequenceEqual(added.Where(g => o.LinkedGPOs.Contains(g, StringComparer.OrdinalIgnoreCase)), StringComparer.OrdinalIgnoreCase))

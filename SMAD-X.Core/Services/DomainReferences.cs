@@ -57,8 +57,10 @@ namespace SMADX.Services
                 (o, _, map) => (o.AuthenticationSilos ?? []).Sum(s => MapAll(s.Computers, n => map(ReferenceTarget.Principal, n)))),
             Names<ADObject>(nameof(ADObject.LinkedGPOs), ReferenceTarget.Policy, o => o.LinkedGPOs),
             Of<ADObject>($"{nameof(ADObject)}.{nameof(ADObject.EnforcedGPOs)}", UpdateEnforced),
+            Of<ADObject>($"{nameof(ADObject)}.{nameof(ADObject.DisabledGPOs)}", UpdateDisabled),
             Names<ADSite>(nameof(ADSite.LinkedGPOs), ReferenceTarget.Policy, s => s.LinkedGPOs),
             Of<ADSite>($"{nameof(ADSite)}.{nameof(ADSite.EnforcedGPOs)}", UpdateEnforced),
+            Of<ADSite>($"{nameof(ADSite)}.{nameof(ADSite.DisabledGPOs)}", UpdateDisabled),
             Of<ADSite>($"{nameof(ADSite)}.{nameof(ADSite.DomainControllers)}",
                 (s, _, map) => MapAll(s.DomainControllers, dc => MapPart(dc, 0, dc.Split('.')[0].Length, n => map(ReferenceTarget.DomainController, n))))
         ];
@@ -114,6 +116,14 @@ namespace SMADX.Services
         {
             if (MapAll(holder.EnforcedGPOs, n => map(ReferenceTarget.Policy, n)) > 0 && holder.EnforcedGPOs!.Count == 0)
                 holder.EnforcedGPOs = null;
+            return 0;
+        }
+
+        /// <summary>Comme l'état « appliqué », pour les liens désactivés.</summary>
+        private static int UpdateDisabled(IGpoLinkHolder holder, string domain, ReferenceMap map)
+        {
+            if (MapAll(holder.DisabledGPOs, n => map(ReferenceTarget.Policy, n)) > 0 && holder.DisabledGPOs!.Count == 0)
+                holder.DisabledGPOs = null;
             return 0;
         }
 

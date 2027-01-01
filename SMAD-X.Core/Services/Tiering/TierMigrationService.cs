@@ -72,7 +72,7 @@ namespace SMADX.Services.Tiering
             var reached = before.Objects
                 .Where(h => h.Type is ADObjectType.OrganizationalUnit or ADObjectType.Container or ADObjectType.Domain)
                 .SelectMany(h => h.Delegations.Where(d => !d.IsInherited && d.Effective != RightCategory.Other && Kept(d.TrusteeName))
-                    .SelectMany(d => Descendants(h).Where(t => movableSet.Contains(t) && Concerns(d.Effective, t)).Select(t => (d.TrusteeName, Category: d.Effective, Target: t))))
+                    .SelectMany(d => Descendants(h).Where(t => movableSet.Contains(t) && Concerns(d.Effective, t) && d.Reaches(t)).Select(t => (d.TrusteeName, Category: d.Effective, Target: t))))
                 .ToList();
             var oldAdmins = movable.Where(o => o.Type == ADObjectType.Computer)
                 .ToDictionary(o => o, o => before.Policies.LocalAdministrators(o).Select(a => a.Name).ToList());

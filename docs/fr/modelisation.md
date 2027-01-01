@@ -12,13 +12,13 @@ SMAD-X ne se contente pas de dessiner un annuaire : il en modélise les **attrib
 | **Utilisateur**, **Ordinateur**, **gMSA** | comptes | options de compte, SPN, délégation Kerberos ; pour un ordinateur, LAPS, administrateurs locaux et sessions |
 | **Groupe** | portée (domaine local, global, universel) et type (sécurité, distribution) | imbrication selon la portée |
 | **Stratégie (GPO)** | créée dans `CN=Policies,CN=System`, nulle part ailleurs | liée aux OU, au domaine ou aux sites |
-| **PSO** | stratégie de mot de passe affinée, créée dans le Password Settings Container | appliquée à des utilisateurs ou des groupes |
+| **PSO** | stratégie de mot de passe affinée, créée dans le Password Settings Container | appliquée à des utilisateurs ou à des groupes globaux de sécurité |
 
 Ces règles de placement sont celles du schéma d'AD : SMAD-X refuse une OU dans un conteneur, et les boutons **Stratégie** et **PSO** créent toujours l'objet dans son conteneur de System, quel que soit l'objet sélectionné.
 
 ## La politique de mot de passe
 
-Sélectionnez le **domaine** : la section **Politique de mot de passe** du panneau donne la politique par défaut (Default Domain Policy), qui s'applique à tous les comptes sans PSO. Un **PSO** a la même section, avec sa priorité. Comme dans AD, la politique effective d'un compte est le PSO de plus petite priorité appliqué au compte lui-même, sinon à l'un de ses groupes, sinon celle du domaine. Domain Users compte parmi les groupes de tout utilisateur : c'est son groupe principal, même si l'attribut `member` du groupe ne le cite pas.
+Sélectionnez le **domaine** : la section **Politique de mot de passe** du panneau donne la politique par défaut (Default Domain Policy), qui s'applique à tous les comptes sans PSO. Un **PSO** a la même section, avec sa priorité. Comme dans AD, la politique effective d'un compte est le PSO de plus petite priorité appliqué au compte lui-même, sinon à l'un de ses groupes, sinon celle du domaine. Seuls les groupes **globaux de sécurité** comptent : une PSO liée à un groupe de domaine local, universel ou de distribution n'a aucun effet, et SMAD-X le signale en créant le lien. Domain Users compte parmi les groupes de tout utilisateur : c'est son groupe principal, même si l'attribut `member` du groupe ne le cite pas.
 
 Le domaine porte aussi **ms-DS-MachineAccountQuota** : le nombre d'ordinateurs que tout utilisateur peut joindre au domaine (10 par défaut, à mettre à 0), et la version de Windows Server qui l'a promu, quand elle est connue.
 
@@ -77,7 +77,9 @@ Les options utilisent les vrais bits de `userAccountControl` : l'import PowerShe
 
 *Capture : la première GPO du domaine d'exemple est liée « Enforced ».*
 
-L'audit et les chemins d'attaque calculent l'**appartenance effective** : un compte membre d'un groupe lui-même membre de Domain Admins est administrateur du domaine.
+**Un lien peut aussi être désactivé** : décochez **Lien activé** dans la liste. Le lien reste, avec son ordre, mais la GPO ne s'applique plus par lui. SMAD-X écrit « (lien désactivé) » après son nom, et le graphe ne le dessine plus.
+
+L'audit et les chemins d'attaque calculent l'**appartenance effective** : un compte membre d'un groupe lui-même membre de Domain Admins est administrateur du domaine. Le **groupe principal** compte aussi, alors qu'il ne figure pas parmi les appartenances : Domain Users pour un utilisateur, Domain Guests pour Guest, Domain Computers pour un ordinateur ou un gMSA. Domain Users placé dans Domain Admins rend donc tout le monde administrateur, et la règle PRIV-06 le signale.
 
 Les imbrications suivent les portées d'AD (modèle AGDLP) : un groupe **global** ne contient que des comptes et des groupes globaux, un groupe **universel** accepte aussi des universels mais pas de domaine local, un groupe de **domaine local** accepte les trois. Une imbrication impossible est refusée avec son explication. Un gMSA peut être membre d'un groupe, comme un compte.
 

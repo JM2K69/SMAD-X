@@ -738,6 +738,25 @@
                                                     <CheckBox Content="{Binding SecurityGpoReplaceLocalAdmins}"
                                                               IsChecked="{Binding #MainWindowRoot.DataContext.SelectedSecurity.GpoReplaceLocalAdmins, Mode=TwoWay}"/>
                                                     <StackPanel Orientation="Horizontal" Spacing="8">
+                                                        <TextBlock Text="{Binding SecurityGpoStatus}" VerticalAlignment="Center"/>
+                                                        <ComboBox Width="280"
+                                                                  ItemsSource="{x:Static vm:ObjectSecurityViewModel.GpoStatuses}"
+                                                                  SelectedItem="{Binding #MainWindowRoot.DataContext.SelectedSecurity.GpoStatusChoice, Mode=TwoWay}">
+                                                            <ComboBox.ItemTemplate>
+                                                                <DataTemplate>
+                                                                    <TextBlock>
+                                                                        <TextBlock.Text>
+                                                                            <MultiBinding Converter="{StaticResource LocValue}" ConverterParameter="GpoStatus">
+                                                                                <Binding/>
+                                                                                <Binding Source="{StaticResource Loc}" Path="CurrentCulture"/>
+                                                                            </MultiBinding>
+                                                                        </TextBlock.Text>
+                                                                    </TextBlock>
+                                                                </DataTemplate>
+                                                            </ComboBox.ItemTemplate>
+                                                        </ComboBox>
+                                                    </StackPanel>
+                                                    <StackPanel Orientation="Horizontal" Spacing="8">
                                                         <TextBlock Text="{Binding SecurityGpoComputerFilter}" VerticalAlignment="Center"/>
                                                         <ComboBox Width="180"
                                                                   ItemsSource="{x:Static vm:ObjectSecurityViewModel.GpoComputerFilters}"

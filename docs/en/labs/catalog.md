@@ -60,5 +60,5 @@
 | Alpine Ski House: the forgotten synchronisation | Intermediate | 20 min | `alpineskihouse.local` | 4 (8 pts) |
 | Trey Research: the Windows Hello pilot | Advanced | 25 min | `treyresearch.local` | 5 (8 pts) |
 | Wide World Importers: the backup server | Advanced | 30 min | `wideworldimporters.local` | 6 (8 pts) |
-| Margie's Travel: the access portal | Intermediate | 35 min | `margiestravel.local` | 9 (10 pts) |
+| Margie's Travel: the access portal | Intermediate | 35 min | `margiestravel.local` | 10 (10 pts) |
 

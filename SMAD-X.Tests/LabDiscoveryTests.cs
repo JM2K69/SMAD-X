@@ -216,7 +216,7 @@ public class LabDiscoveryTests
         var lab = Lab(null,
             Objective("g1", new LabCheck { Type = LabCheckType.InContainer, Object = "alice", Container = "Paris" }, guard: true),
             Objective("o1", new LabCheck { Type = LabCheckType.InContainer, Object = "bob", Container = "Comptabilité", Effective = false }),
-            Objective("o2", new LabCheck { Type = LabCheckType.GroupScopeIs, Object = "GG-Compta", Scope = ADGroupScope.Universal }),
+            Objective("o2", new LabCheck { Type = LabCheckType.GroupScopeIs, Object = "DL-Imprimantes", Scope = ADGroupScope.Universal }),
             Objective("o3", new LabCheck { Type = LabCheckType.GroupCategoryIs, Object = "DL-Imprimantes", Category = ADGroupCategory.Distribution }),
             Objective("o4", new LabCheck { Type = LabCheckType.GpoLinked, Object = "GPO-Ecran", Container = "Comptabilité" }),
             Objective("o5", new LabCheck { Type = LabCheckType.PsoAppliesTo, Object = "PSO-Compta", Target = "GG-Compta" }));

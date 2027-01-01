@@ -74,7 +74,7 @@ namespace SMADX.Services.Tiering
                 foreach (var link in gpo.Links.Where(l => l.Enabled))
                 {
                     var target = link.Target.Length == 0 ? domain : TierModelService.Ou(domain, link.Target);
-                    if (target != null && !target.LinkedGPOs.Contains(gpo.Name, StringComparer.OrdinalIgnoreCase))
+                    if (target != null && !target.IsLinkActive(gpo.Name))
                         yield return Absent(target, "GroupPolicyLink", gpo.Name);
                 }
             }

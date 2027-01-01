@@ -1,7 +1,7 @@
 # Audit rules
 
 !!! info "Generated page"
-    This page is produced from the SMAD-X code (`tools/DocGenerator`): it lists exactly the 40 rules the application evaluates.
+    This page is produced from the SMAD-X code (`tools/DocGenerator`): it lists exactly the 41 rules the application evaluates.
 
 Each failed rule takes points off the score, once whatever the number of objects involved: **12** for a critical rule, **6** high, **3** medium, **1** low. The estimated ANSSI level is the level of the most critical failed control point (5 if none); it is not the official computation of ANSSI's ADS tool.
 
@@ -55,6 +55,7 @@ Each failed rule takes points off the score, once whatever the number of objects
 | **PRIV-03** Privileged group that should be empty | Medium | 3 | [ANSSI · warning_privileged_members_not_empty](https://cert.cyber.gouv.fr/uploads/ad_checklist.html)<br>[Microsoft · Microsoft Learn](https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/security-best-practices/appendix-b--privileged-accounts-and-groups-in-active-directory)<br>[NIST · SP 800-53 Rev. 5 AC-6(5)](https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final)<br>[CIS · CIS Controls v8 5.4](https://cas.docs.cisecurity.org/en/latest/source/Controls5/) |
 | **PRIV-04** Non-privileged member of the DnsAdmins group | Critical | 1 | [ANSSI · vuln_dnsadmins](https://cert.cyber.gouv.fr/uploads/ad_checklist.html)<br>[Microsoft · Microsoft Learn](https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/security-best-practices/appendix-b--privileged-accounts-and-groups-in-active-directory)<br>[NIST · SP 800-53 Rev. 5 AC-6](https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final) |
 | **PRIV-05** Protected group classified outside Tier 0 | Medium | — | [Microsoft · Microsoft Learn](https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/security-best-practices/appendix-b--privileged-accounts-and-groups-in-active-directory)<br>[ANSSI · ANSSI-PA-099](https://messervices.cyber.gouv.fr/guides/recommandations-pour-ladministration-securisee-des-si-reposant-sur-ad)<br>[Microsoft · Microsoft Learn](https://learn.microsoft.com/en-us/security/privileged-access-workstations/privileged-access-access-model) |
+| **PRIV-06** Every account of the domain in a privileged group | Critical | — | [Microsoft · Microsoft Learn](https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/security-best-practices/appendix-b--privileged-accounts-and-groups-in-active-directory)<br>[NIST · SP 800-53 Rev. 5 AC-6](https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final)<br>[NIST · SP 800-53 Rev. 5 AC-6(5)](https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final)<br>[CIS · CIS Controls v8 5.4](https://cas.docs.cisecurity.org/en/latest/source/Controls5/) |
 
 ## Owners and permissions
 

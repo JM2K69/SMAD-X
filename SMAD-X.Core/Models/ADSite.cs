@@ -38,6 +38,10 @@ namespace SMADX.Models
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public ObservableCollection<string>? EnforcedGPOs { get; set; }
 
+        /// <inheritdoc cref="IGpoLinkHolder.DisabledGPOs"/>
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public ObservableCollection<string>? DisabledGPOs { get; set; }
+
         /// <summary>Les GPO liées telles que les montre la fenêtre des sites, avec « (Enforced) » quand le lien est appliqué.</summary>
         [JsonIgnore]
         public IEnumerable<string> LinkedGpoLabels => LinkedGPOs.Select(this.LinkLabel);

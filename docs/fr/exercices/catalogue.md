@@ -60,5 +60,5 @@ Menu **Exercices > Chemins d'attaque**. Chaque exercice a son organisation et so
 | Cabinet Delorme : la synchronisation oubliée | Intermédiaire | 20 min | `cabinet-delorme.local` | 4 (8 pts) |
 | Laboratoire Hélios : le pilote Windows Hello | Avancé | 25 min | `laboratoire-helios.local` | 5 (8 pts) |
 | Lycée Jean-Moulin : le serveur de sauvegarde | Avancé | 30 min | `lycee-jean-moulin.local` | 6 (8 pts) |
-| Thermes du Val d'Ambre : le portail des accès | Intermédiaire | 35 min | `val-ambre.local` | 9 (10 pts) |
+| Thermes du Val d'Ambre : le portail des accès | Intermédiaire | 35 min | `val-ambre.local` | 10 (10 pts) |
 

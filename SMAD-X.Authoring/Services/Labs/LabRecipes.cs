@@ -291,6 +291,13 @@ namespace SMADX.Services.Labs
                 group.Tier = "Tier 1";
                 return [group];
             }),
+            new("PRIV-06", L("Une application « ne marchait pas » : le prestataire a ouvert les droits à tout le monde, le temps d'un essai.", "An application \"did not work\": the contractor opened the rights to everyone, for the time of a test."), (b, d) =>
+            {
+                var group = Find(d, "Domain Users", ADObjectType.Group);
+                group.MemberOf.Add("Domain Admins");
+                group.AdminCount = true;
+                return [group];
+            }),
             new("ACL-01", L("Un technicien a aidé à préparer l'annuaire lors de son installation.", "A technician helped prepare the directory when it was installed."), (b, d) =>
             {
                 var group = Find(d, "Domain Admins", ADObjectType.Group);
@@ -482,6 +489,12 @@ namespace SMADX.Services.Labs
             },
             ["PRIV-04"] = (b, d) => Find(d, b.T("tech-reseau", "network-tech"), ADObjectType.User).MemberOf.Remove("DnsAdmins"),
             ["PRIV-05"] = (b, d) => Find(d, "Backup Operators", ADObjectType.Group).Tier = "Tier 0",
+            ["PRIV-06"] = (b, d) =>
+            {
+                var group = Find(d, "Domain Users", ADObjectType.Group);
+                group.MemberOf.Remove("Domain Admins");
+                group.AdminCount = false;
+            },
             ["ACL-01"] = (b, d) => Find(d, "Domain Admins", ADObjectType.Group).Owner = "Domain Admins",
             ["TIER-01"] = (b, d) => FirstStaff(d).MemberOf.Remove(b.T("GG-Admins-Serveurs", "GG-Server-Admins")),
             // Une GPO de bureautique n'a rien à faire sur les contrôleurs de domaine

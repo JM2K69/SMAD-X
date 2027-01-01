@@ -125,9 +125,9 @@ namespace SMADX.Services.Tiering
                 {
                     var target = link.Target.Length == 0 ? domain : Ou(domain, link.Target);
                     if (target == null) continue;
-                    var linked = target.LinkedGPOs.Contains(gpo.Name, StringComparer.OrdinalIgnoreCase);
+                    var linked = target.IsLinkActive(gpo.Name);
                     if (linked && (!link.Enforced || target.IsEnforced(gpo.Name))) continue;
-                    if (!linked) target.LinkedGPOs.Add(gpo.Name);
+                    if (!linked) target.LinkActive(gpo.Name);
                     if (link.Enforced) target.SetEnforced(gpo.Name, true);
                     links++;
                 }

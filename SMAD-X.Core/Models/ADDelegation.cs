@@ -63,7 +63,7 @@ namespace SMADX.Models
         /// <summary>Distinguished name of the OU/Container on which the ACE is set.</summary>
         public string TargetDN { get; set; } = string.Empty;
 
-        /// <summary>Human-readable right, e.g. ResetPassword, CreateChild:computer.</summary>
+        /// <summary>Human-readable right, e.g. ResetPassword, CreateChild:computer, GenericAll:user.</summary>
         public string Right { get; set; } = string.Empty;
 
         public RightCategory RightCategory { get; set; }
@@ -89,6 +89,27 @@ namespace SMADX.Models
             RightCategory.Other when Is("DS-Replication-Get-Changes-All") => RightCategory.Replication,
             RightCategory.PasswordReset when Is("AllExtendedRights") => RightCategory.AllExtendedRights,
             _ => RightCategory
+        };
+
+        /// <summary>
+        /// Classe des objets que le droit atteint quand l'ACE n'est héritée que par elle : « user » pour « GenericAll:user »,
+        /// que pose l'assistant de délégation (« créer, supprimer et gérer les comptes d'utilisateurs »). Null : l'objet
+        /// lui-même et tout ce qu'il contient.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonIgnore]
+        public string? TargetClass =>
+            Effective is RightCategory.FullControl or RightCategory.GenericWrite or RightCategory.WriteDacl or RightCategory.WriteOwner
+            && Right.IndexOf(':') is > 0 and var i ? Right[(i + 1)..].Trim() : null;
+
+        /// <summary>Le droit atteint-il cet objet, d'après sa classe ? Toujours, s'il n'est pas limité à une classe.</summary>
+        public bool Reaches(ADObject target) => TargetClass?.ToLowerInvariant() switch
+        {
+            null => true,
+            "user" or "inetorgperson" => target.Type == ADObjectType.User,
+            "group" => target.Type == ADObjectType.Group,
+            "computer" => target.Type == ADObjectType.Computer,
+            "msds-groupmanagedserviceaccount" => target.Type == ADObjectType.GMSA,
+            _ => false
         };
 
         private bool Is(string right) => string.Equals(Right, right, System.StringComparison.OrdinalIgnoreCase);

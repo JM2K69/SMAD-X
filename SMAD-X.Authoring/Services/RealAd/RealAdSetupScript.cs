@@ -69,9 +69,9 @@ namespace SMADX.Services.RealAd
             {
                 case "GenericAll" when target is null: return new("GenericAll", null, all, null);
                 case "GenericAll": return new("GenericAll", null, below, On(target));
-                case "GenericWrite": return new("GenericWrite", null, all, null);
-                case "WriteDacl": return new("WriteDacl", null, all, null);
-                case "WriteOwner": return new("WriteOwner", null, all, null);
+                case "GenericWrite": return target is null ? new("GenericWrite", null, all, null) : new("GenericWrite", null, below, On(target));
+                case "WriteDacl": return target is null ? new("WriteDacl", null, all, null) : new("WriteDacl", null, below, On(target));
+                case "WriteOwner": return target is null ? new("WriteOwner", null, all, null) : new("WriteOwner", null, below, On(target));
                 case "ResetPassword": return new("ExtendedRight", "User-Force-Change-Password", below, On("user"));
                 case "AllExtendedRights": return new("ExtendedRight", null, holderType == ADObjectType.Domain ? "None" : all, null);
                 case "DS-Replication-Get-Changes" or "DS-Replication-Get-Changes-All" or "DS-Replication-Get-Changes-In-Filtered-Set":
@@ -211,7 +211,7 @@ namespace SMADX.Services.RealAd
                 L("$ErrorActionPreference = 'Stop'");
                 MachineGuard();
                 L("Import-Module ActiveDirectory");
-                if (sc.Objects.Any(o => o.Type == ADObjectType.Policy || o.AddGpoLinks.Count > 0 || o.EnforceGpoLinks.Count > 0 || o.GpoLinkOrder != null || o.BlockGpoInheritance)) L("Import-Module GroupPolicy");
+                if (sc.Objects.Any(o => o.Type == ADObjectType.Policy || o.AddGpoLinks.Count > 0 || o.EnforceGpoLinks.Count > 0 || o.DisableGpoLinks.Count > 0 || o.GpoLinkOrder != null || o.BlockGpoInheritance)) L("Import-Module GroupPolicy");
                 L("$script:Cmdlet = $PSCmdlet");
                 L("$adDomain   = Get-ADDomain");
                 L("$DomainDN   = $adDomain.DistinguishedName");
@@ -618,7 +618,15 @@ namespace SMADX.Services.RealAd
                     }
                 }
 
-                var links = sc.Objects.Where(o => o.AddGpoLinks.Count > 0 || o.EnforceGpoLinks.Count > 0 || o.GpoLinkOrder != null || o.BlockGpoInheritance).ToList();
+                var halved = sc.Objects.Where(o => o.Type == ADObjectType.Policy && o.GpoStatus != null).ToList();
+                if (halved.Count > 0)
+                {
+                    Section("État des GPO", "GPO status");
+                    foreach (var o in halved)
+                        L($"Invoke-Step {Q($"{o.Name} : {o.GpoStatus}")} {{ (Get-GPO -Name {Q(o.Name)}).GpoStatus = '{o.GpoStatus}' }}");
+                }
+
+                var links = sc.Objects.Where(o => o.AddGpoLinks.Count > 0 || o.EnforceGpoLinks.Count > 0 || o.DisableGpoLinks.Count > 0 || o.GpoLinkOrder != null || o.BlockGpoInheritance).ToList();
                 if (links.Count > 0)
                 {
                     Section("Liens des GPO", "GPO links");
@@ -635,6 +643,8 @@ namespace SMADX.Services.RealAd
                         }
                         foreach (var gpo in o.EnforceGpoLinks)
                             L($"Invoke-Step {Q($"{gpo} → {(o.RelativeDn == "" ? "domaine" : o.RelativeDn)} (Enforced)")} {{ [void](Set-GPLink -Name {Q(gpo)} -Target {Dn(o)} -Enforced Yes) }}");
+                        foreach (var gpo in o.DisableGpoLinks)
+                            L($"Invoke-Step {Q($"{gpo} → {(o.RelativeDn == "" ? "domaine" : o.RelativeDn)} ({T("lien désactivé", "link disabled")})")} {{ [void](Set-GPLink -Name {Q(gpo)} -Target {Dn(o)} -LinkEnabled No) }}");
                         var where = o.RelativeDn == "" ? T("domaine", "domain") : o.RelativeDn;
                         if (o.GpoLinkOrder is { } order)
                             for (var i = 0; i < order.Count; i++)

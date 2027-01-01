@@ -38,7 +38,7 @@ namespace SMADX.Models
                 : RequiredFormatVersion(lab.ChecksWithheld ? [] : lab.Objectives.Select(o => o.Check));
 
         private static bool HasPolicyDetails(ADObject? o) =>
-            o != null && (o.BlockGpoInheritance || o.GpoAppliesTo != null || o.GpoReadableBy != null || o.GpoSettings != null || o.Children.Any(HasPolicyDetails));
+            o != null && (o.BlockGpoInheritance || o.DisabledGPOs != null || o.GpoStatus != null || o.GpoAppliesTo != null || o.GpoReadableBy != null || o.GpoSettings != null || o.Children.Any(HasPolicyDetails));
 
         public string Format { get; set; } = "smadx-lab";
         public int FormatVersion { get; set; } = CurrentFormatVersion;

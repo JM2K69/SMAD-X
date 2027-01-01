@@ -27,7 +27,11 @@ namespace SMADX.Services.Audit
         /// <summary>Le filtre WMI ne vise pas l'ordinateur.</summary>
         WmiFilter,
         /// <summary>La même GPO s'applique déjà par un lien plus prioritaire.</summary>
-        AlreadyApplied
+        AlreadyApplied,
+        /// <summary>Le lien est désactivé.</summary>
+        LinkDisabled,
+        /// <summary>La GPO est désactivée, en entier ou pour cette moitié (ordinateur ou utilisateur).</summary>
+        GpoDisabled
     }
 
     /// <summary>
@@ -79,7 +83,7 @@ namespace SMADX.Services.Audit
         /// </summary>
         /// <param name="target">Celui dont la place dans l'annuaire donne les liens.</param>
         /// <param name="account">Celui que vise le filtrage de sécurité : la cible, ou l'utilisateur en traitement en boucle.</param>
-        private List<GpoLinkResult> Links(ADObject target, ADObject account, ADObject computer, ADSite? site, bool fromComputer, ISet<ADObject> applied)
+        private List<GpoLinkResult> Links(ADObject target, ADObject account, ADObject computer, ADSite? site, bool fromComputer, ISet<ADObject> applied, GpoSettingSide side)
         {
             var containers = new List<ADObject>();
             for (var container = target.Parent; container != null; container = container.Parent) containers.Add(container);
@@ -96,7 +100,9 @@ namespace SMADX.Services.Audit
                 {
                     var name = from.Holder.LinkedGPOs[i];
                     if (from.Holder.IsEnforced(name) != enforced || !_gpos.TryGetValue(name, out var gpo)) continue;
-                    var refusal = !enforced && from.Blocked ? GpoRefusal.InheritanceBlocked
+                    var refusal = from.Holder.IsLinkDisabled(name) ? GpoRefusal.LinkDisabled
+                        : !enforced && from.Blocked ? GpoRefusal.InheritanceBlocked
+                        : IsDisabled(gpo, side) ? GpoRefusal.GpoDisabled
                         : applied.Contains(gpo) ? GpoRefusal.AlreadyApplied
                         : !IsTarget(gpo.GpoAppliesTo, account) ? GpoRefusal.SecurityFiltering
                         : account != computer && !IsTarget(gpo.GpoAppliesTo, computer) && !IsReader(gpo, computer) ? GpoRefusal.ComputerCannotRead
@@ -112,6 +118,14 @@ namespace SMADX.Services.Audit
             return result;
         }
 
+        private static bool IsDisabled(ADObject gpo, GpoSettingSide side) => gpo.GpoStatus switch
+        {
+            GpoStatus.AllSettingsDisabled => true,
+            GpoStatus.UserSettingsDisabled => side == GpoSettingSide.User,
+            GpoStatus.ComputerSettingsDisabled => side == GpoSettingSide.Computer,
+            _ => false
+        };
+
         /// <summary>
         /// Jeu de stratégie résultant. La partie utilisateur suit la place de l'utilisateur ; le traitement en boucle, réglé
         /// dans la partie ordinateur, la remplace par celle de l'ordinateur (Remplacer) ou fait passer celle-ci devant (Fusionner).
@@ -119,7 +133,7 @@ namespace SMADX.Services.Audit
         /// <param name="site">Site de l'ordinateur, qui donne les liens de site ; null : liens de site ignorés.</param>
         public ResultantPolicyReport Resultant(ADObject computer, ADObject? user, ADSite? site = null)
         {
-            var computerLinks = Links(computer, computer, computer, site, false, new HashSet<ADObject>());
+            var computerLinks = Links(computer, computer, computer, site, false, new HashSet<ADObject>(), GpoSettingSide.Computer);
             var settings = Settle(computerLinks, GpoSettingSide.Computer);
             var loopback = settings.FirstOrDefault(s => s.Setting.Id == GpoSettings.LoopbackId)?.Value;
 
@@ -127,8 +141,8 @@ namespace SMADX.Services.Audit
             if (user != null)
             {
                 var applied = new HashSet<ADObject>();
-                if (loopback != null) userLinks.AddRange(Links(computer, user, computer, site, true, applied));
-                if (loopback != GpoSetting.Replace) userLinks.AddRange(Links(user, user, computer, site, false, applied));
+                if (loopback != null) userLinks.AddRange(Links(computer, user, computer, site, true, applied, GpoSettingSide.User));
+                if (loopback != GpoSetting.Replace) userLinks.AddRange(Links(user, user, computer, site, false, applied, GpoSettingSide.User));
                 settings.AddRange(Settle(userLinks, GpoSettingSide.User));
             }
             return new ResultantPolicyReport(computer, user, site, loopback, computerLinks, userLinks, settings);

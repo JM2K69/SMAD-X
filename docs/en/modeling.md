@@ -12,13 +12,13 @@ SMAD-X does not just draw a directory: it models its **security attributes**, th
 | **User**, **Computer**, **gMSA** | accounts | account options, SPNs, Kerberos delegation; for a computer, LAPS, local administrators and sessions |
 | **Group** | scope (domain local, global, universal) and type (security, distribution) | nesting according to scope |
 | **Policy (GPO)** | created in `CN=Policies,CN=System`, nowhere else | linked to OUs, the domain or sites |
-| **PSO** | fine-grained password policy, created in the Password Settings Container | applied to users or groups |
+| **PSO** | fine-grained password policy, created in the Password Settings Container | applied to users or to global security groups |
 
 These placement rules are those of the AD schema: SMAD-X refuses an OU in a container, and the **Policy** and **PSO** buttons always create the object in its System container, whatever object is selected.
 
 ## The password policy
 
-Select the **domain**: the **Password policy** section of the panel gives the default policy (Default Domain Policy), which applies to every account without a PSO. A **PSO** has the same section, with its precedence. As in AD, an account's effective policy is the PSO with the lowest precedence applied to the account itself, otherwise to one of its groups, otherwise the domain's. Domain Users counts among the groups of every user: it is their primary group, even though the group's `member` attribute does not list them.
+Select the **domain**: the **Password policy** section of the panel gives the default policy (Default Domain Policy), which applies to every account without a PSO. A **PSO** has the same section, with its precedence. As in AD, an account's effective policy is the PSO with the lowest precedence applied to the account itself, otherwise to one of its groups, otherwise the domain's. Only **global security** groups count: a PSO linked to a domain local, universal or distribution group has no effect, and SMAD-X says so when you create the link. Domain Users counts among the groups of every user: it is their primary group, even though the group's `member` attribute does not list them.
 
 The domain also holds **ms-DS-MachineAccountQuota**: the number of computers any user can join to the domain (10 by default, to be set to 0).
 
@@ -73,11 +73,13 @@ Options use the real `userAccountControl` bits: the PowerShell import carries th
 
 **A GPO link can be enforced.** Tick the **Enforced** box when adding the link, or later in the list. A GPO linked this way comes before every GPO whose link is ordinary, and an OU below can no longer override it: this is how a domain rule is imposed everywhere. SMAD-X writes "(Enforced)" after its name in the OU's details, the graph, the sites window and the reports (see [The order of GPOs](tiering.md#the-order-of-gpos)).
 
+**A link can also be disabled**: clear **Link enabled** in the list. The link stays, with its order, but the GPO no longer applies through it. SMAD-X writes "(link disabled)" after its name, and the graph no longer draws it.
+
 ![GPO links](assets/screens/gpo-links.png)
 
 *Screenshot: the first GPO of the sample domain is linked as enforced.*
 
-The audit and attack paths compute **effective membership**: an account that belongs to a group which is itself a member of Domain Admins is a domain administrator.
+The audit and attack paths compute **effective membership**: an account that belongs to a group which is itself a member of Domain Admins is a domain administrator. The **primary group** counts too, although it is not listed among the memberships: Domain Users for a user, Domain Guests for Guest, Domain Computers for a computer or a gMSA. Putting Domain Users in Domain Admins therefore makes everyone an administrator, and rule PRIV-06 reports it.
 
 Nesting follows AD scopes (AGDLP model): a **global** group only holds accounts and global groups, a **universal** group also accepts universal groups but not domain local ones, a **domain local** group accepts all three. An impossible nesting is refused with its explanation. A gMSA can be a group member, like an account.
 

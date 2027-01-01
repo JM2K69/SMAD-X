@@ -82,7 +82,30 @@ namespace SMADX.Services.Audit
         /// <summary>Groupe du domaine : par son nom, ou par le nom anglais d'un groupe intégré, que son SID retrouve.</summary>
         public ADObject? Group(string name) => _groupsByName.GetValueOrDefault(BuiltIn.Local(name));
 
-        /// <summary>Groupes dont l'objet est membre, directement ou par imbrication (sans boucle infinie).</summary>
+        /// <summary>
+        /// Groupe principal d'un compte (primaryGroupID) : Domain Users pour un utilisateur, Domain Guests pour Guest,
+        /// Domain Computers pour un ordinateur ou un gMSA. AD ne l'inscrit pas dans memberOf, et SMAD-X non plus. Null pour
+        /// un groupe, et pour un contrôleur de domaine, reconnu à son OU.
+        /// </summary>
+        public ADObject? PrimaryGroup(ADObject account) => account.Type switch
+        {
+            ADObjectType.User => Group(string.Equals(BuiltIn.Of(account), "Guest", StringComparison.OrdinalIgnoreCase) ? "Domain Guests" : "Domain Users"),
+            ADObjectType.Computer when IsDomainController(account) => null,
+            ADObjectType.Computer or ADObjectType.GMSA => Group("Domain Computers"),
+            _ => null
+        };
+
+        /// <summary>
+        /// Le compte est-il dans un groupe protégé par une appartenance inscrite, sans passer par son groupe principal ? SDProp
+        /// ne suit que celles-là : il ne protège pas un compte qui n'est privilégié que par Domain Users.
+        /// </summary>
+        public bool IsPrivilegedByMembership(ADObject account) =>
+            DirectGroups(account).Where(g => g != PrimaryGroup(account))
+                .Any(g => ProtectedGroups.Contains(g) || EffectiveGroups(g).Overlaps(ProtectedGroups));
+
+        /// <summary>
+        /// Groupes dont l'objet est membre, directement, par son groupe principal ou par imbrication (sans boucle infinie).
+        /// </summary>
         public IReadOnlySet<ADObject> EffectiveGroups(ADObject obj)
         {
             if (_effectiveGroups.TryGetValue(obj, out var cached))
@@ -90,6 +113,7 @@ namespace SMADX.Services.Audit
 
             var result = new HashSet<ADObject>();
             var pending = new Stack<ADObject>(DirectGroups(obj));
+            if (PrimaryGroup(obj) is { } primary) pending.Push(primary);
             while (pending.Count > 0)
             {
                 var group = pending.Pop();
@@ -132,29 +156,24 @@ namespace SMADX.Services.Audit
 
         /// <summary>
         /// Politique de mot de passe effective d'un compte, comme AD la calcule (msDS-ResultantPSO) : le PSO de plus
-        /// petite priorité appliqué au compte lui-même, sinon à l'un de ses groupes, sinon la politique du domaine.
+        /// petite priorité appliqué au compte lui-même, sinon à l'un de ses groupes globaux de sécurité (Domain Users, son
+        /// groupe principal, compris : vérifié sur un domaine 2022), sinon la politique du domaine.
         /// </summary>
         public ADObject EffectivePasswordPolicy(ADObject account)
         {
             var psos = Objects.Where(o => o.Type == ADObjectType.PasswordSettingsObject).ToList();
             var direct = psos.Where(p => p.PSOAppliesTo.Contains(account.Name, StringComparer.OrdinalIgnoreCase)).ToList();
-            var groups = PasswordPolicyGroups(account).Select(g => g.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var groups = EffectiveGroups(account).Where(ReceivesPso).Select(g => g.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
             var candidates = direct.Count > 0 ? direct : psos.Where(p => p.PSOAppliesTo.Any(groups.Contains)).ToList();
             return candidates.OrderBy(p => p.PSOPrecedence ?? int.MaxValue).FirstOrDefault() ?? Domain;
         }
 
         /// <summary>
-        /// Groupes dont un compte reçoit un PSO : ses groupes effectifs et, pour un utilisateur, Domain Users, son groupe
-        /// principal (primaryGroupID 513), avec les groupes qui le contiennent. AD les compte, vérifié sur un domaine 2022 ;
-        /// SMAD-X n'inscrit pas le groupe principal dans MemberOf.
+        /// Un PSO lié à ce groupe s'applique-t-il à ses membres ? Seulement si c'est un groupe global de sécurité : AD accepte
+        /// le lien vers un groupe de domaine local, universel ou de distribution, mais n'en tient pas compte.
         /// </summary>
-        private IEnumerable<ADObject> PasswordPolicyGroups(ADObject account)
-        {
-            var groups = EffectiveGroups(account);
-            return account.Type == ADObjectType.User && Group("Domain Users") is { } primaryGroup
-                ? groups.Append(primaryGroup).Concat(EffectiveGroups(primaryGroup))
-                : groups;
-        }
+        public static bool ReceivesPso(ADObject group) =>
+            group.Type == ADObjectType.Group && group.GroupScope is null or ADGroupScope.Global && group.GroupCategory != ADGroupCategory.Distribution;
 
         /// <summary>Âge en jours d'une date (null si inconnue).</summary>
         public int? AgeInDays(DateTime? date) => date is { } d ? (int)(Now - d).TotalDays : null;

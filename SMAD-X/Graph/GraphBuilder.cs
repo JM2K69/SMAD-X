@@ -111,7 +111,7 @@ namespace SMADX.Graph
                     && o.LinkedGPOs.Count > 0))
                 {
                     if (!_nodeMap.TryGetValue(container.Name, out var srcNode)) continue;
-                    foreach (var gpo in container.LinkedGPOs)
+                    foreach (var gpo in container.ActiveLinks())
                     {
                         if (_nodeMap.TryGetValue(gpo, out var tgtNode))
                             Edges.Add(new GraphEdge(srcNode, tgtNode, EdgeType.GpoLink) { Enforced = container.IsEnforced(gpo) });
@@ -127,7 +127,7 @@ namespace SMADX.Graph
                     o.Type == ADObjectType.Domain ||
                     (o.Type == ADObjectType.OrganizationalUnit && o.LinkedGPOs.Count > 0)))
                 {
-                    foreach (var gpoName in container.LinkedGPOs)
+                    foreach (var gpoName in container.ActiveLinks())
                     {
                         if (!_nodeMap.TryGetValue(gpoName, out var gpoNode)) continue;
                         PropagateGpoInheritance(container, gpoNode, gpoName, container.IsEnforced(gpoName));
@@ -292,7 +292,7 @@ namespace SMADX.Graph
                 {
                     if (!_nodeMap.TryGetValue(child.Name, out var childNode)) continue;
 
-                    bool hasDirectLink = child.LinkedGPOs.Contains(gpoName);
+                    bool hasDirectLink = child.IsLinkActive(gpoName);
                     if (!hasDirectLink) AddInheritance(childNode, gpoNode, gpoName, enforced);
 
                     // Propager dans la sous-OU (OUs imbriquées + objets enfants)

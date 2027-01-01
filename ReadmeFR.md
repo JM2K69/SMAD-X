@@ -110,7 +110,7 @@ Chaque logiciel est **un seul exécutable autonome**, avec les licences : rien �
 </p>
 
 ### 🔍 Audit et chemins d'attaque
-- **Audit de sécurité** : 40 règles sourcées (checklist AD de l'ANSSI, NIST SP 800-53 et 800-63B, CIS Controls v8, MITRE ATT&CK, Microsoft), avec un score et un niveau ANSSI estimé ; chaque constat a sa fiche (pourquoi c'est dangereux, comment corriger, références) et un badge `AUDIT` dans l'arborescence
+- **Audit de sécurité** : 41 règles sourcées (checklist AD de l'ANSSI, NIST SP 800-53 et 800-63B, CIS Controls v8, MITRE ATT&CK, Microsoft), avec un score et un niveau ANSSI estimé ; chaque constat a sa fiche (pourquoi c'est dangereux, comment corriger, références) et un badge `AUDIT` dans l'arborescence
 - **Fiches des sources** : pour chaque règle, la fiche de chaque source qu'elle cite, avec sa provenance et sa licence
 - **Chemins d'attaque** : qui peut prendre le contrôle du domaine, et par quelles étapes (Kerberoasting, AS-REP roasting, ACL et propriétaires, GPO, délégation Kerberos, DCSync, Shadow Credentials, RBCD, LAPS, administrateurs locaux et sessions, AdminSDHolder…)
 - Comparaison **avant / après** du score, du niveau ANSSI et des chemins d'attaque, et **évolution du domaine** entre deux fichiers enregistrés (objets ajoutés, supprimés, modifiés, export CSV)
@@ -348,7 +348,7 @@ Chaque objet par défaut dispose d'une description Markdown intégrée dans l'ap
 
 - [x] Structure AD par défaut complète, fidèle aux domaines neufs Windows Server 2019, 2022 et 2025
 - [x] Graphe de relations force-directed, lisible sur un grand domaine (filtres, focus, noms selon le zoom, liste)
-- [x] Audit de sécurité (40 règles) et chemins d'attaque, avec les fiches des sources
+- [x] Audit de sécurité (41 règles) et chemins d'attaque, avec les fiches des sources
 - [x] Modèles de cloisonnement (Microsoft, HardenAD), simulation du cloisonnement et silos d'authentification
 - [x] Import depuis un Active Directory réel (script PowerShell en lecture seule), avec pseudonymisation
 - [x] Topologie des sites AD, visualiseur de délégations, évolution du domaine, rapport de documentation (Markdown, DOCX, PDF)

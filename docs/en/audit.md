@@ -1,6 +1,6 @@
 # Security audit
 
-**Analysis > Security audit** (`Ctrl+Shift+A`) checks the domain against **40 rules**. Each one relies on recognised sources:
+**Analysis > Security audit** (`Ctrl+Shift+A`) checks the domain against **41 rules**. Each one relies on recognised sources:
 
 - the [ANSSI Active Directory checklist](https://cert.cyber.gouv.fr/uploads/ad_checklist.html), with each control point's official identifier and level;
 - **NIST**: SP 800-53 (security controls) and SP 800-63B (authentication);
@@ -32,7 +32,7 @@ The screenshot shows the sample domain with a weakness added for this documentat
 | `DLG` | delegation | unconstrained delegation outside DCs, constrained delegation to a DC, delegable privileged accounts |
 | `PWD` | passwords | expiry, password not required, unchanged passwords (privileged accounts, DCs, computers, managed service accounts) |
 | `ACC` | accounts | Guest enabled, dormant accounts |
-| `PRIV` | privileged groups | groups that should stay empty, DnsAdmins, missing or orphaned adminCount, protected group outside Tier 0 |
+| `PRIV` | privileged groups | groups that should stay empty, DnsAdmins, missing or orphaned adminCount, every domain account in a privileged group, protected group outside Tier 0 |
 | `ACL` | owners and permissions | non-administrative owner of a critical object (DC GPOs included), dangerous permissions on the domain, AdminSDHolder or the DCs (DCSync, Shadow Credentials, RBCD), control path through permissions from an ordinary account |
 | `TIER` | tiering | membership, GPO, delegation or local administration across tiers, administrator session on a less sensitive machine |
 | `LAPS` | workstations and servers | computer whose local administrator password is not managed by LAPS |

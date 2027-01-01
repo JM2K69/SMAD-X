@@ -16,6 +16,12 @@ namespace SMADX.Models
         /// quand il n'y en a pas.
         /// </summary>
         ObservableCollection<string>? EnforcedGPOs { get; set; }
+
+        /// <summary>
+        /// Parmi les GPO liées, celles dont le lien est désactivé (« Lien activé » décoché dans la console, option 1 de
+        /// gPLink) : le lien reste, la GPO ne s'applique pas par lui. Null quand il n'y en a pas.
+        /// </summary>
+        ObservableCollection<string>? DisabledGPOs { get; set; }
     }
 
     /// <summary>
@@ -31,20 +37,50 @@ namespace SMADX.Models
         /// <summary>Les GPO liées dont le lien est appliqué, de la plus prioritaire à la moins prioritaire.</summary>
         public static IEnumerable<string> Enforced(this IGpoLinkHolder holder) => holder.LinkedGPOs.Where(holder.IsEnforced);
 
-        /// <summary>« GPO » ou « GPO (Enforced) » : le nom affiché d'une GPO liée.</summary>
-        public static string LinkLabel(this IGpoLinkHolder holder, string gpo) => holder.IsEnforced(gpo) ? $"{gpo} (Enforced)" : gpo;
+        /// <summary>La GPO est-elle liée ici par un lien désactivé ?</summary>
+        public static bool IsLinkDisabled(this IGpoLinkHolder holder, string gpo) =>
+            holder.DisabledGPOs is { } disabled && disabled.Contains(gpo, StringComparer.OrdinalIgnoreCase)
+            && holder.LinkedGPOs.Contains(gpo, StringComparer.OrdinalIgnoreCase);
 
-        public static void SetEnforced(this IGpoLinkHolder holder, string gpo, bool enforced)
+        /// <summary>La GPO est-elle liée ici par un lien activé ?</summary>
+        public static bool IsLinkActive(this IGpoLinkHolder holder, string gpo) =>
+            holder.LinkedGPOs.Contains(gpo, StringComparer.OrdinalIgnoreCase) && !holder.IsLinkDisabled(gpo);
+
+        /// <summary>Les GPO liées dont le lien est activé, de la plus prioritaire à la moins prioritaire.</summary>
+        public static IEnumerable<string> ActiveLinks(this IGpoLinkHolder holder) => holder.LinkedGPOs.Where(g => !holder.IsLinkDisabled(g));
+
+        /// <summary>Les GPO liées dont le lien est désactivé.</summary>
+        public static IEnumerable<string> DisabledLinks(this IGpoLinkHolder holder) => holder.LinkedGPOs.Where(holder.IsLinkDisabled);
+
+        /// <summary>« GPO », « GPO (Enforced) », « GPO (lien désactivé) » : le nom affiché d'une GPO liée.</summary>
+        public static string LinkLabel(this IGpoLinkHolder holder, string gpo) =>
+            gpo + (holder.IsEnforced(gpo) ? " (Enforced)" : "") + (holder.IsLinkDisabled(gpo) ? $" ({Services.LocalizationService.Instance["Gpo.LinkDisabled"]})" : "");
+
+        public static void SetEnforced(this IGpoLinkHolder holder, string gpo, bool enforced) =>
+            holder.EnforcedGPOs = With(holder, holder.EnforcedGPOs, gpo, enforced);
+
+        public static void SetLinkDisabled(this IGpoLinkHolder holder, string gpo, bool disabled) =>
+            holder.DisabledGPOs = With(holder, holder.DisabledGPOs, gpo, disabled);
+
+        private static ObservableCollection<string>? With(IGpoLinkHolder holder, ObservableCollection<string>? current, string gpo, bool present)
         {
-            var names = (holder.EnforcedGPOs ?? []).Where(n => !Same(n, gpo)).ToList();
-            if (enforced && holder.LinkedGPOs.FirstOrDefault(n => Same(n, gpo)) is { } linked) names.Add(linked);
-            holder.EnforcedGPOs = names.Count > 0 ? new(names) : null;
+            var names = (current ?? []).Where(n => !Same(n, gpo)).ToList();
+            if (present && holder.LinkedGPOs.FirstOrDefault(n => Same(n, gpo)) is { } linked) names.Add(linked);
+            return names.Count > 0 ? new(names) : null;
         }
 
-        /// <summary>Retire le lien, et son état appliqué avec lui : une GPO liée de nouveau repart d'un lien ordinaire.</summary>
+        /// <summary>Lie la GPO par un lien activé : un lien désactivé qui existe déjà est réactivé.</summary>
+        public static void LinkActive(this IGpoLinkHolder holder, string gpo)
+        {
+            if (!holder.LinkedGPOs.Contains(gpo, StringComparer.OrdinalIgnoreCase)) holder.LinkedGPOs.Add(gpo);
+            holder.SetLinkDisabled(gpo, false);
+        }
+
+        /// <summary>Retire le lien, et ses états (appliqué, désactivé) avec lui : une GPO liée de nouveau repart d'un lien ordinaire.</summary>
         public static bool Unlink(this IGpoLinkHolder holder, string gpo)
         {
             holder.SetEnforced(gpo, false);
+            holder.SetLinkDisabled(gpo, false);
             var removed = false;
             for (var i = holder.LinkedGPOs.Count - 1; i >= 0; i--)
             {

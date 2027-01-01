@@ -139,6 +139,9 @@ namespace SMADX.Helpers
         public string SecurityGpoDenyRemoteInteractiveLogon => _localizationService["Security.GpoDenyRemoteInteractiveLogon"];
         public string SecurityGpoLocalAdmins => _localizationService["Security.GpoLocalAdmins"];
         public string SecurityGpoReplaceLocalAdmins => _localizationService["Security.GpoReplaceLocalAdmins"];
+        public string SecurityGpoStatus => _localizationService["Security.GpoStatus"];
+        public string RelationsColLinkEnabled => _localizationService["Relations.ColLinkEnabled"];
+        public string RelationsLinkEnabledTip => _localizationService["Relations.LinkEnabledTip"];
         public string SecurityGpoComputerFilter => _localizationService["Security.GpoComputerFilter"];
         public string SecurityGpoWmiQuery => _localizationService["Security.GpoWmiQuery"];
         public string SecurityGroupScope => _localizationService["Security.GroupScope"];

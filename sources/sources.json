@@ -738,6 +738,7 @@
         "DLG-02",
         "DLG-03",
         "PRIV-04",
+        "PRIV-06",
         "ACL-01",
         "ACL-02",
         "ACL-03",
@@ -763,6 +764,7 @@
         "PWD-09",
         "PRIV-01",
         "PRIV-03",
+        "PRIV-06",
         "TIER-08"
       ]
     },
@@ -834,7 +836,8 @@
       "Url": "https://cas.docs.cisecurity.org/en/latest/source/Controls5/",
       "UsedBy": [
         "KRB-01",
-        "PRIV-03"
+        "PRIV-03",
+        "PRIV-06"
       ]
     },
     {
@@ -1113,7 +1116,8 @@
       "UsedBy": [
         "PRIV-03",
         "PRIV-04",
-        "PRIV-05"
+        "PRIV-05",
+        "PRIV-06"
       ]
     },
     {

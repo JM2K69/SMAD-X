@@ -68,6 +68,16 @@ namespace SMADX.Models
             set => SetProperty(ref _enforcedGPOs, value);
         }
 
+        private ObservableCollection<string>? _disabledGPOs;
+
+        /// <inheritdoc cref="IGpoLinkHolder.DisabledGPOs"/>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public ObservableCollection<string>? DisabledGPOs
+        {
+            get => _disabledGPOs;
+            set => SetProperty(ref _disabledGPOs, value);
+        }
+
         /// <summary>
         /// Pour les contrôleurs de domaine (Computer) : nom du site AD auquel l'objet appartient.
         /// </summary>
@@ -258,6 +268,10 @@ namespace SMADX.Models
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         public bool GpoReplaceLocalAdmins { get; set; }
 
+        /// <summary>Pour Policy : moitiés désactivées (« État GPO » dans la console). Null = tous les paramètres sont activés.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public GpoStatus? GpoStatus { get; set; }
+
         /// <summary>Pour Policy : filtre WMI, ordinateurs auxquels la GPO s'applique. Null = tous.</summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public GpoComputerFilter? GpoComputerFilter { get; set; }
@@ -408,6 +422,7 @@ namespace SMADX.Models
                 MemberOf = new ObservableCollection<string>(MemberOf),
                 LinkedGPOs = new ObservableCollection<string>(LinkedGPOs),
                 EnforcedGPOs = EnforcedGPOs is { } enforced ? new ObservableCollection<string>(enforced) : null,
+                DisabledGPOs = DisabledGPOs is { } disabled ? new ObservableCollection<string>(disabled) : null,
                 BlockGpoInheritance = BlockGpoInheritance,
                 PSOAppliesTo = new ObservableCollection<string>(PSOAppliesTo),
                 Delegations = new ObservableCollection<ADDelegation>(Delegations.Select(d => new ADDelegation
@@ -442,6 +457,7 @@ namespace SMADX.Models
                 GpoDenyRemoteInteractiveLogon = GpoDenyRemoteInteractiveLogon is { } denyRemote ? new ObservableCollection<string>(denyRemote) : null,
                 GpoLocalAdmins = GpoLocalAdmins is { } gpoAdmins ? new ObservableCollection<string>(gpoAdmins) : null,
                 GpoReplaceLocalAdmins = GpoReplaceLocalAdmins,
+                GpoStatus = GpoStatus,
                 GpoComputerFilter = GpoComputerFilter,
                 GpoWmiQuery = GpoWmiQuery,
                 GpoAppliesTo = GpoAppliesTo is { } appliesTo ? new ObservableCollection<string>(appliesTo) : null,

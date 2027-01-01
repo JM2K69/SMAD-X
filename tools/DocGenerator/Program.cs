@@ -214,11 +214,15 @@ static void GroupPolicyScreens(string culture, Func<string, string> output)
     Select(vm, gpo.Name);
     main.Show();
     Pump(200);
-    foreach (var expander in main.GetVisualDescendants().OfType<Expander>().Where(e => e.Header is string h && h.EndsWith(": 2"))) expander.IsExpanded = true;
-    Pump(200);
-    var details = main.GetVisualDescendants().OfType<Expander>().First(e => e.IsExpanded && e.Header is string h && h.EndsWith(": 2"));
-    details.BringIntoView();
+    // Paramètres repliés : le filtrage, les effets sur les ordinateurs et l'état de la GPO tiennent dans la même image
+    main.GetVisualDescendants().OfType<ComboBox>().First(c => c.ItemsSource == (object)SMADX.ViewModels.ObjectSecurityViewModel.GpoStatuses)
+        .BringIntoView(new Rect(0, 0, 100, 120));
     Capture(main, output("gpo-panel"));
+    var settings = main.GetVisualDescendants().OfType<Expander>().First(e => e.Header is string h && h.EndsWith(": 2"));
+    settings.IsExpanded = true;
+    Pump(200);
+    settings.BringIntoView();
+    Capture(main, output("gpo-settings"));
     main.Close();
 
     // « En PowerShell » : trois gestes, et leurs commandes
