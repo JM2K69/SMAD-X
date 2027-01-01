@@ -15,12 +15,8 @@ public static partial class GitCli
         var stat = args.Remove("--stat");
         var nameOnly = args.Remove("--name-only");
         var nameStatus = args.Remove("--name-status");
-        args.RemoveAll(a => a is "-p" or "-u" or "--patch" or "--color" or "--color=always");
-        if (args.FirstOrDefault(a => a.StartsWith('-') && a != "--") is { } unknown)
-        {
-            c.Out.Error($"error: invalid option: {unknown}\n");
-            return 129;
-        }
+        var patch = args.RemoveAll(a => a is "-p" or "-u" or "--patch") > 0;
+        if (nameOnly && nameStatus) return c.Out.Fatal("options '--name-only', '--name-status', '--check', and '-s' cannot be used together");
         if (SplitRevisionsAndPaths(c, args) is not var (revs, paths)) return 128;
 
         Dictionary<string, DiffFile> before, after;
@@ -96,9 +92,11 @@ public static partial class GitCli
             c.Out.Write(string.Concat(lines.Select(l => l.Line + "\n")));
             return 0;
         }
+        if (stat && patch && combined.Count + unmerged.Count(Match) > 0)
+            return NotSimulated(c, c.Ws.T("git diff --stat -p (pendant un conflit)", "git diff --stat -p (during a conflict)"));
         if (stat)
         {
-            c.Out.Write(DiffOutput.Stat(pairs));
+            c.Out.Write(Body(stat, patch, () => DiffOutput.Stat(pairs), () => DiffOutput.Patches(pairs)));
             return 0;
         }
         var parts = pairs.Select(p => (Key: (p.New ?? p.Old)!.Path, Text: DiffOutput.Patch(p.Old, p.New)))
@@ -148,7 +146,17 @@ public static partial class GitCli
         return c.Ws.FileExists(absolute) || c.Ws.DirectoryExists(absolute);
     }
 
+    private const string SeparatorAdvice = "Use '--' to separate paths from revisions, like this:\n'git <command> [<revision>...] -- [<file>...]'\n";
+
+    /// <summary>« ambiguous argument » : un mot qui n'est ni une révision ni un fichier, code 128.</summary>
+    private static int Ambiguous(GitContext c, string arg)
+    {
+        c.Out.Error($"fatal: ambiguous argument '{arg}': unknown revision or path not in the working tree.\n" + SeparatorAdvice);
+        return 128;
+    }
+
     private static bool IsRevision(Repository repo, string arg) =>
+        arg.StartsWith('^') ? Resolve(repo, arg[1..]) is not null :
         RangeOf(arg) is var (l, r, _) ? (l.Length == 0 || Resolve(repo, l) is not null) && (r.Length == 0 || Resolve(repo, r) is not null) : Resolve(repo, arg) is not null;
 
     /// <summary>
@@ -168,7 +176,7 @@ public static partial class GitCli
             {
                 if (dashDash < 0 && PathExists(c, arg) && !arg.Contains(".."))
                 {
-                    c.Out.Error($"fatal: ambiguous argument '{arg}': both revision and filename\nUse '--' to separate paths from revisions, like this:\n'git <command> [<revision>...] -- [<file>...]'\n");
+                    c.Out.Error($"fatal: ambiguous argument '{arg}': both revision and filename\n" + SeparatorAdvice);
                     return null;
                 }
                 revs.Add(arg);
@@ -181,8 +189,7 @@ public static partial class GitCli
             else if (PathExists(c, arg) && c.InsideRepository(arg)) paths.Add(c.RepoPath(arg));
             else
             {
-                c.Out.Error($"fatal: ambiguous argument '{arg}': unknown revision or path not in the working tree.\n" +
-                            "Use '--' to separate paths from revisions, like this:\n'git <command> [<revision>...] -- [<file>...]'\n");
+                Ambiguous(c, arg);
                 return null;
             }
         }
@@ -205,11 +212,18 @@ public static partial class GitCli
     {
         var repo = c.Repo;
         var args = c.Args.ToList();
-        var stat = args.Remove("--stat");
         var oneline = args.Remove("--oneline");
-        var noPatch = args.Remove("-s") | args.Remove("--no-patch");
-        args.RemoveAll(a => a is "-p" or "--patch" or "--decorate");
-        var specs = args.Where(a => !a.StartsWith('-')).ToList();
+        // De -s et -p (ou --stat), le dernier l'emporte ; -q ne tait que le détail affiché par défaut (mesuré)
+        var patchAt = args.FindLastIndex(a => a is "-p" or "-u" or "--patch");
+        var silentAt = args.FindLastIndex(a => a is "-s" or "--no-patch");
+        var noPatch = silentAt > patchAt || patchAt < 0 && args.Contains("-q");
+        var stat = args.LastIndexOf("--stat") > silentAt;
+        var patch = !noPatch && (!stat || patchAt >= 0);
+        args.RemoveAll(a => a is "-p" or "-u" or "--patch" or "-s" or "--no-patch" or "-q" or "--stat");
+        // « git show commit -- fichier » : le reste du commit ne doit pas s'afficher comme si de rien n'était
+        var specs = args.TakeWhile(a => a != "--").ToList();
+        if (args.Count > specs.Count + 1 || specs.Any(s => !s.Contains(':') && ResolveObject(repo, s) is null && PathExists(c, s)))
+            return NotSimulated(c, c.Ws.T("git show (un seul fichier du commit)", "git show (a single file of the commit)"));
         if (specs.Count == 0) specs.Add("HEAD");
         var text = new StringBuilder();
         var first = true;
@@ -225,9 +239,7 @@ public static partial class GitCli
             if (ResolveObject(repo, spec) is not { } id || !repo.Objects.Contains(id))
             {
                 c.Out.Write(text.ToString());
-                c.Out.Error($"fatal: ambiguous argument '{spec}': unknown revision or path not in the working tree.\n" +
-                            "Use '--' to separate paths from revisions, like this:\n'git <command> [<revision>...] -- [<file>...]'\n");
-                return 128;
+                return Ambiguous(c, spec);
             }
             switch (repo.Objects.Get(id))
             {
@@ -238,11 +250,11 @@ public static partial class GitCli
                     text.Append($"Date:   {tag.Tagger.LogDate}\n\n");
                     text.Append(tag.Message.TrimEnd('\n')).Append("\n\n");
                     if (repo.CommitOf(id) is { } tagged)
-                        AppendCommit(repo, tagged, text, oneline, stat, patch: !noPatch && !stat, merges: true);
+                        AppendCommit(repo, tagged, text, oneline, stat, patch: patch, merges: true);
                     break;
                 case Commit:
                     if (!first && !oneline) text.Append('\n');
-                    AppendCommit(repo, id, text, oneline, stat, patch: !noPatch && !stat, merges: true);
+                    AppendCommit(repo, id, text, oneline, stat, patch, merges: true);
                     break;
                 case Blob blob:
                     text.Append(blob.Text);
@@ -304,7 +316,7 @@ public static partial class GitCli
     /// Un commit comme « git log » ou « git show » l'écrit : en-tête et message, puis son patch ou son diffstat contre
     /// son parent (une fusion : diff combiné en mode dense pour « show », rien pour « log »).
     /// </summary>
-    private static void AppendCommit(Repository repo, ObjectId id, StringBuilder text, bool oneline, bool stat, bool patch, bool merges, LogGraph? graph = null)
+    private static void AppendCommit(Repository repo, ObjectId id, StringBuilder text, bool oneline, bool stat, bool patch, bool merges, LogGraph? graph = null, Func<string, bool>? inPaths = null)
     {
         var commit = repo.GetCommit(id);
         // Avec --graph, les lignes du graphe précèdent l'en-tête, puis chaque ligne du message (graph_show_commit_msg)
@@ -331,17 +343,24 @@ public static partial class GitCli
             else graph.ShowCommitMessage(text, message.ToString());
         }
         if (!stat && !patch) return;
-        var parentFiles = repo.Files(commit.Parents.Count > 0 ? commit.Parents[0] : null);
-        var pairs = DiffOutput.Pairs(DiffOutput.Of(repo, parentFiles), DiffOutput.Of(repo, repo.Files(id)));
+        Dictionary<string, TreeEntry> Shown(ObjectId? of) => inPaths is null ? repo.Files(of)
+            : repo.Files(of).Where(f => inPaths(f.Key)).ToDictionary(f => f.Key, f => f.Value, StringComparer.Ordinal);
+        var pairs = DiffOutput.Pairs(DiffOutput.Of(repo, Shown(commit.Parents.Count > 0 ? commit.Parents[0] : null)), DiffOutput.Of(repo, Shown(id)));
         string body;
         if (commit.Parents.Count > 1)
         {
             if (!merges) return;
-            body = stat ? DiffOutput.Stat(pairs) : CombinedOfMerge(repo, id, commit);
+            body = Body(stat, patch, () => DiffOutput.Stat(pairs), () => CombinedOfMerge(repo, id, commit));
         }
-        else body = stat ? DiffOutput.Stat(pairs) : DiffOutput.Patches(pairs);
-        if (body.Length == 0) return;
-        if (!oneline) text.Append(graph?.PaddingLine()).Append('\n');
+        else body = Body(stat, patch, () => DiffOutput.Stat(pairs), () => DiffOutput.Patches(pairs));
+        if (body.Length == 0)
+        {
+            // « git show --oneline » d'une fusion sans conflit : Git écrit quand même la ligne vide du diff combiné
+            if (oneline && commit.Parents.Count > 1) text.Append('\n');
+            return;
+        }
+        // Résumé et patch ensemble : Git sépare le message par « --- », comme dans un courriel
+        if (!oneline || commit.Parents.Count > 1) text.Append(graph?.PaddingLine()).Append(stat && patch && commit.Parents.Count < 2 ? "---\n" : "\n");
         if (graph is null)
         {
             text.Append(body);
@@ -350,6 +369,14 @@ public static partial class GitCli
         // Chaque ligne du diff est précédée des colonnes du graphe (le préfixe de sortie de diff)
         foreach (var line in body.Split('\n').SkipLast(1))
             text.Append(graph.PaddingLine()).Append(line).Append('\n');
+    }
+
+    /// <summary>--stat, le patch, ou les deux séparés par une ligne vide.</summary>
+    private static string Body(bool stat, bool patch, Func<string> summary, Func<string> changes)
+    {
+        if (!stat) return changes();
+        var text = summary();
+        return patch && changes() is { Length: > 0 } detail ? text + "\n" + detail : text;
     }
 
     /// <summary>Le diff combiné d'une fusion : les fichiers qui diffèrent de tous les parents (une résolution de conflit).</summary>

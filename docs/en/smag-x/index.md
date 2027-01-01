@@ -31,12 +31,18 @@ The **terminal** fills the bottom of the window, across the whole width of the w
 
 | Family | Commands |
 |---|---|
-| Git | `init`, `config`, `status`, `add`, `commit` (`-m`, `-a`, `--amend`, `--no-edit`), `log` (`--oneline`, `--graph`, `--all`, `-p`, `--stat`, `v1.0..main`), `diff` (`--staged`, `--stat`, `--name-only`, `--name-status`, two versions, `a..b`, `a...b`), `show` (a commit, a tag, `commit:file`, `--stat`), `branch`, `switch`, `checkout`, `merge` (fast-forward, three-way merge, conflicts, `--abort`), `restore`, `reset`, `rm`, `tag` (lightweight, annotated with `-a -m`, `-l`, `-n`, `-d`, `-f`), `stash` (`push`, `-m`, `-u`, `list`, `show -p`, `pop`, `apply`, `drop`, `clear`), `revert`, `cherry-pick`, `rebase` (`--continue`, `--skip`, `--abort`), `reflog`, `remote`, `clone`, `fetch` (`--prune`), `pull`, `push` (`-u`, `--tags`, `--delete`, `--force`, `--force-with-lease`) |
+| Git | `init`, `config`, `status`, `add`, `commit` (`-m`, `-a`, `--amend`, `--no-edit`), `log` (`--oneline`, `--graph`, `--all`, `-p`, `--stat`, `v1.0..main`, `-- file`), `diff` (`--staged`, `--stat`, `--name-only`, `--name-status`, two versions, `a..b`, `a...b`), `show` (a commit, a tag, `commit:file`, `--stat`), `branch`, `switch`, `checkout`, `merge` (fast-forward, three-way merge, conflicts, `--abort`), `restore`, `reset`, `rm`, `tag` (lightweight, annotated with `-a -m`, `-l`, `-n`, `-d`, `-f`), `stash` (`push`, `-m`, `-u`, `list`, `show -p`, `pop`, `apply`, `drop`, `clear`), `revert`, `cherry-pick`, `rebase` (`--continue`, `--skip`, `--abort`), `reflog`, `remote`, `clone`, `fetch` (`--prune`), `pull`, `push` (`-u`, `--tags`, `--delete`, `--force`, `--force-with-lease`) |
 | SSH | `ssh-keygen`, `ssh -T` |
 | Workstation | `cd`, `pwd`, `ls`, `cat`, `mkdir`, `touch`, `rm`, `cp` (`-r` for a folder), `mv`, `echo` (and `>`, `>>`), `clear` |
 | Chaining | `a && b` (b only if a succeeds), `a \|\| b` (b only if a fails), `a ; b` (b in every case), like bash; the explanation is about the last command run |
 
-**What SMAG-X does not reproduce, it says.** An option of `git commit`, `push`, `pull`, `fetch` or `rebase` it does not know (`git rebase -i`, `git rebase --onto`, `git commit file`…), a pipe `|` or an `&` is never silently ignored: the command does not run, and the terminal answers "SMAG-X: "git rebase -i" is not reproduced by the simulator". The other messages are those of Git; that one, starting with SMAG-X, comes from the simulator.
+**What SMAG-X does not reproduce, it says.** An option of the real Git that the simulator does not have (`git rebase -i`, `git merge --squash`, `git log --author`, `git commit file`…), a pipe `|` or an `&` is never silently ignored. The command does not run, and the terminal answers "SMAG-X: "git rebase -i" is not reproduced by the simulator". The other messages are those of Git; that one, starting with SMAG-X, comes from the simulator.
+
+**An option that does not exist** gets the real Git's answer, with its exit code: ``error: unknown option `zut'`` for `git status --zut`. Nothing is done. The real Git then prints the list of all the command's options; SMAG-X stops at the first line. As in Git, the start of an option is enough when only one matches (`git commit --am` for `--amend`). A single dash before a full name is refused as in Git: `git commit -amend` answers ``error: did you mean `--amend` (with two dashes)?`` and creates no commit.
+
+A quoted pattern that matches no present file (`git log -- '*.md'`) is not simulated, and SMAG-X says so: it could refer to a file deleted since.
+
+A few options are accepted without changing anything on screen, because the SMAG-X terminal already shows what they ask for, or has nothing more to show: `--decorate`, `--color`, `--no-pager`, `--no-verify`. `-q` silences the result of a command that succeeds (`git switch -q`, `git commit -q`…), never an error; on `push`, `pull`, `fetch` and `rebase`, it is not reproduced.
 
 A typo gets the real Git's answer ("*The most similar command is* …"). An unknown command answers like bash (`ll: command not found`, as on Debian, where this alias is not active).
 
@@ -53,6 +59,8 @@ After `git init`, the prompt already shows `(master)`, or `(main)` if `init.defa
 - **Naming a commit.** Wherever Git expects a commit, you can give its identifier (even abbreviated), a branch, a tag, `HEAD~2` (two commits earlier), `HEAD^2` (the second parent of a merge), `HEAD@{1}` (the previous position of HEAD, read in the reflog), `stash@{0}` or `@{-1}` (the previous branch).
 - **`git diff`** compares your files to the index; `git diff --staged`, the index to the last commit; `git diff v1.0 main`, two versions. Like the real Git, it highlights in red the spaces added at the end of a line. During a conflict, it shows the file on two columns of `+` and `-`, one per side (`diff --cc`).
 - **`git log --graph`** draws the branches to the left of the commits, like the real Git: one column per open branch, `|\` where a merge joins two branches, `|/` where a branch joins another, one colour per column. The commits are put in topological order: a commit always comes after its children, and the commits of a merged branch follow the merge instead of mixing, by date, with those of the main branch. `--all` adds every branch; `-3` stops at the third commit.
+- **`git log -- file`** only keeps the commits that changed this file or folder; with `-p`, it shows what each one changed in it. With `--graph`, it is not reproduced.
+- **`git reset`** refuses a commit or a file it cannot find (`ambiguous argument 'HEAD~5': unknown revision…`) and then changes nothing. `--hard` and `--soft` act on the whole repository: with a file, they are refused (`Cannot do hard reset with paths`).
 - **`git tag`** places a tag: lightweight, it is just a name; annotated (`-a -m`), it is an object that keeps its author, its date and its message, which `git show` displays. `git push` does not send tags: `git push origin v1.0` sends one, `git push --tags` all of them. A tag already on the forge is not replaced (`rejected (already exists)`). `git fetch` and `git clone` get the tags of the commits they receive.
 - **`git stash`** stores the changes of tracked files, and untracked files with `-u`, then leaves clean files. `git stash pop` brings them back and deletes the stash; `git stash apply` brings them back and keeps it.
 - **`git revert`** creates the opposite commit without rewriting history: that is how you undo a commit already published. **`git cherry-pick`** replays a commit, or a series (`a..b`), on the branch you are on. **`git rebase`** replays the branch's commits on top of another one. All three stop on a conflict: `git status` tells where you stand, `--continue` resumes after `git add`, `--skip` drops the commit, `--abort` goes back to the start. The interactive rebase (`-i`) is not simulated.
@@ -181,6 +189,8 @@ Pair work is for two, and the server protects itself from the other computers in
 
 The exchanges are not encrypted, neither the code nor the files: a classmate who captures the room's traffic (with Wireshark, for instance) reads them. Pair work is for the classroom, not for the Internet. It is also a good opportunity to compare with SSH, which encrypts everything.
 
+During an **exam played alone**, pair work is closed: a classmate's forge would give their work away. See [Exam mode](scenarios.md#exam-mode).
+
 ![The Pair work window](../assets/screens/smagx-travail-a-deux.png)
 
 During pair work, the header shows a chip: **Server on** for the one who serves, **Connected** for the one who joined. On hover, it gives the addresses, the code and the connected classmates; a click reopens **Pair work…**. The main address is the one of the network card that has a gateway; the others (virtual cards, VPN) are offered below, if the first one does not answer.
@@ -197,7 +207,7 @@ SMAG-X's engine is not written "from memory": command scenarios are replayed on 
 
 | Real system | What is compared | Tool |
 |---|---|---|
-| Git 2.56.1 | 16 scenarios, 797 commands: repository, branches, branches deleted from the forge and forced pushes, undoing, errors and typos, detached HEAD, merges and conflicts, folders, pair work on a remote repository, renames, differences (`diff`, `show`, `log -p`), tags, `revert` and `reflog`, `stash`, `rebase` and `cherry-pick`, the `log --graph` graph and deleting tracked branches | `tools/SmagxGitCheck` |
+| Git 2.56.1 | 18 scenarios, 1006 commands: repository, branches, branches deleted from the forge and forced pushes, undoing, errors and typos, detached HEAD, merges and conflicts, folders, pair work on a remote repository, renames, differences (`diff`, `show`, `log -p`), tags, `revert` and `reflog`, `stash`, `rebase` and `cherry-pick`, the `log --graph` graph and deleting tracked branches, options accepted or refused, a file's history and `git reset` refusals | `tools/SmagxGitCheck` |
 | OpenSSH 10.3 (`ssh-keygen`, `ssh`) | the questions and messages, a key's fingerprint and drawing, reading real OpenSSH private keys | measurements frozen in `SMAG-X.Tests/Fidelity/ssh` |
 | bash and GNU coreutils 9.7 | 98 workstation commands, 47 of them `cp` and `mv`, and the `echo` redirections: messages, options, exit codes and resulting files | `tools/SmagxShellCheck` |
 

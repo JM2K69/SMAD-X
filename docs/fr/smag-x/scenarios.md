@@ -113,6 +113,7 @@ Un sujet marqué examen par le formateur se joue en **mode examen** :
 - ni indice, ni score ;
 - **Vérifier** n'apparaît que si le formateur l'a autorisé : il dit alors quels objectifs sont atteints, sans constat ni score. Sans lui, le sujet ne contient même pas les vérifications ;
 - **Recommencer** et **Quitter le scénario** disparaissent ; **Scénarios…**, **Identité…** et **Nouvelle session** sont désactivés : on ne sort pas de l'examen ;
+- **Travail à deux…** est fermé quand l'examen se joue sur un seul SMAG-X, et une connexion ouverte avant est coupée au départ. Un examen joué à deux, sur deux SMAG-X, garde cette fonction ;
 - le temps passé est mesuré, sur la durée prévue.
 
 ![Un examen en cours](../assets/screens/smagx-examen.png)
@@ -129,7 +130,7 @@ La copie contient le scénario reçu, le travail des postes de ce SMAG-X (leurs 
 
 On peut enregistrer sa copie à tout moment, et de nouveau plus tard, sur le même fichier : ne rendez que la dernière. Deux copies d'une même session de travail sont signalées à la correction comme la copie l'une de l'autre. Chaque poste du scénario a aussi son identifiant de machine (`/etc/machine-id`), dérivé de la session : des postes repris de la copie d'un camarade se repèrent à la correction, même sous un autre nom. En exercice aussi, le bouton est là, pour un travail à rendre.
 
-En examen, après chaque enregistrement, le panneau du scénario affiche un **code de remise** de huit caractères (`ABCD-EFGH`). Il change à chaque enregistrement : recopiez le dernier sur la feuille d'émargement avant de partir. Votre formateur le compare à celui de la copie qu'il reçoit. La copie garde aussi l'heure de l'ouverture et de chaque enregistrement, la durée mesurée, et les autres fenêtres de SMAD-X, SMAR-X ou SMAG-X ouvertes pendant l'examen : votre formateur les voit.
+En examen, après chaque enregistrement, le panneau du scénario affiche un **code de remise** de huit caractères (`ABCD-EFGH`). Il change à chaque enregistrement : recopiez le dernier sur la feuille d'émargement avant de partir. Votre formateur le compare à celui de la copie qu'il reçoit. La copie garde aussi l'heure de l'ouverture et de chaque enregistrement, la durée mesurée, les autres fenêtres de SMAD-X, SMAR-X ou SMAG-X ouvertes pendant l'examen et chaque serveur de forge démarré ou rejoint, avec son adresse et l'heure : votre formateur les voit.
 
 ### Reprendre son travail
 

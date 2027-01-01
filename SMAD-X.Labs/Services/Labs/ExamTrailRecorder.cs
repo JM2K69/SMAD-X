@@ -18,6 +18,7 @@ namespace SMADX.Services.Labs
         private readonly ExamTrail? _previous;
         private readonly IReadOnlyList<TrailOpening> _openings;
         private readonly InstanceWatch? _watch;
+        private readonly List<TrailConnection> _connections = [];
         private List<string>? _savedNames;
 
         /// <param name="examKey">Clé de l'examen dans le registre du poste : l'outil, l'identifiant et l'empreinte du départ.</param>
@@ -62,6 +63,10 @@ namespace SMADX.Services.Labs
         public int SittingMinutes(DateTime now) =>
             (int)Math.Ceiling(Math.Max(Math.Max(0, (now - OpenedAt).TotalMinutes), _clock.Elapsed.TotalMinutes));
 
+        /// <summary>SMAG-X : un serveur de forge a été démarré sur ce poste, ou celui d'un camarade rejoint.</summary>
+        public void RecordConnection(bool joined, string address, DateTime at) =>
+            _connections.Add(new TrailConnection { Joined = joined, Address = address, At = at });
+
         /// <summary>Trace à sceller dans la copie enregistrée maintenant au nom de <paramref name="student"/>.</summary>
         public ExamTrail Snapshot(string student, DateTime now)
         {
@@ -81,7 +86,14 @@ namespace SMADX.Services.Labs
             var seen = (_previous?.OtherInstances ?? []).Where(s => s != null).Concat(_watch?.SeenSince(OpenedAt) ?? [])
                 .GroupBy(s => s.Tool).Select(g => g.OrderBy(s => s.At).First()).OrderBy(s => s.At).ToList();
 
-            return new ExamTrail { Sittings = sittings, Openings = openings, Names = names, OtherInstances = seen };
+            var connections = (_previous?.Connections ?? []).Where(c => c != null).Concat(_connections)
+                .GroupBy(c => (c.Joined, c.Address)).Select(g => g.OrderBy(c => c.At).First()).OrderBy(c => c.At).ToList();
+
+            return new ExamTrail
+            {
+                Sittings = sittings, Openings = openings, Names = names, OtherInstances = seen,
+                Connections = connections.Count > 0 ? connections : null
+            };
         }
 
         /// <summary>

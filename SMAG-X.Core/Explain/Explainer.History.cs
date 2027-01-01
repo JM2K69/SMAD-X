@@ -85,7 +85,7 @@ public static partial class Explainer
                         "A rebase needs clean files: commit your changes (git commit) or put them aside (git stash).");
                 if (output.Contains("There is no tracking information"))
                     return T("Dites sur quelle branche rebaser, par exemple « git rebase main ».", "Say which branch to rebase onto, for example \"git rebase main\".");
-                if (err.Contains("No rebase in progress"))
+                if (err.Contains("no rebase in progress"))
                     return T("Aucun rebase n'est en cours.", "No rebase is in progress.");
                 if (output.Contains("CONFLICT"))
                     return T("Conflit pendant le rebase : le commit rejoué touche des lignes modifiées dans la branche de base. Corrigez le fichier, « git add », puis « git rebase --continue » ; « git rebase --skip » laisse ce commit de côté, « git rebase --abort » annule tout.",

@@ -70,26 +70,49 @@ public static partial class GitCli
 {
     public static int Run(Workstation ws, List<string> args, CommandResult r)
     {
+        // « -C dossier » ne vaut que pour cette commande
+        var cwd = ws.Cwd;
+        try { return r.ExitCode = RunIn(ws, args, r); }
+        finally { ws.Cwd = cwd; }
+    }
+
+    private static int RunIn(Workstation ws, List<string> args, CommandResult r)
+    {
         var i = 0;
-        while (i < args.Count && args[i].StartsWith('-'))
+        for (; i < args.Count && args[i].StartsWith('-'); i++)
         {
-            if (args[i] == "-c" && i + 1 < args.Count) i += 2;
-            else if (args[i] == "-C" && i + 1 < args.Count) { ws.Cwd = ws.Resolve(args[i + 1]); i += 2; }
-            else if (args[i] is "--version" or "-v") { r.Write("git version 2.56.1\n"); return 0; }
-            else break;
+            switch (args[i])
+            {
+                case "-C" when i + 1 < args.Count:
+                    if (!ws.DirectoryExists(ws.Resolve(args[++i]))) return r.Fatal($"cannot change to '{args[i]}': No such file or directory");
+                    ws.Cwd = ws.Resolve(args[i]);
+                    break;
+                case "-C": return UsageError(r, "no directory given for '-C' option");
+                // Un réglage pour cette commande : ceux de l'affichage ne changent rien ici, les autres seraient ignorés sans le dire
+                case "-c" when i + 1 < args.Count:
+                    if (!args[++i].StartsWith("color.") && !args[i].StartsWith("core.pager=") && !args[i].StartsWith("pager."))
+                        return NotSimulated(ws, r, "git -c " + args[i]);
+                    break;
+                case "-c": return UsageError(r, "-c expects a configuration string");
+                case "--no-pager" or "-P" or "--paginate" or "-p" or "--no-optional-locks": break;   // rien à voir ici
+                case "--version" or "-v": return Version(r);
+                default:
+                    return OtherGlobalOptions.Contains(args[i].Split('=')[0]) ? NotSimulated(ws, r, "git " + args[i]) : UsageError(r, "unknown option: " + args[i]);
+            }
         }
         if (i >= args.Count)
         {
             r.Write(Usage);
-            return r.ExitCode = 1;
+            return 1;
         }
         var command = args[i];
         var ctx = new GitContext(ws, r, args.Skip(i + 1).ToList());
         // Une commande inconnue se signale même hors d'un dépôt (mesuré)
-        if (!MainCommands.Contains(command)) return r.ExitCode = NotACommand(command, r);
+        if (!MainCommands.Contains(command)) return NotACommand(command, r);
         if (command is not ("init" or "clone" or "config" or "version" or "help") && !ctx.InRepository)
             return r.Fatal("not a git repository (or any of the parent directories): .git");
-        r.ExitCode = command switch
+        if (CheckOptions(ctx, command, out var quiet) is { } refused) return refused;
+        var code = command switch
         {
             "init" => Init(ctx),
             "config" => ConfigCommand(ctx),
@@ -120,24 +143,34 @@ public static partial class GitCli
             "version" => Version(r),
             _ => NotSimulated(ctx, "git " + command)
         };
-        return r.ExitCode;
+        // « --quiet » : une commande réussie n'écrit rien, sauf ses avertissements
+        if (quiet && code == 0) r.KeepWarnings();
+        return code;
+    }
+
+    /// <summary>Les options de « git » lui-même, avant la commande, qui ne sont pas reproduites.</summary>
+    private static readonly HashSet<string> OtherGlobalOptions =
+    [
+        "-h", "--help", "--exec-path", "--html-path", "--man-path", "--info-path", "--no-replace-objects", "--no-lazy-fetch", "--no-advice", "--bare",
+        "--git-dir", "--work-tree", "--namespace", "--config-env", "--attr-source", "--list-cmds", "--literal-pathspecs", "--glob-pathspecs",
+        "--noglob-pathspecs", "--icase-pathspecs"
+    ];
+
+    private static int UsageError(CommandResult r, string message)
+    {
+        r.Error(message + "\n" + Usage);
+        return 129;
     }
 
     /// <summary>Une vraie commande de Git que le simulateur ne reproduit pas (encore) : il le dit, dans la langue de l'élève.</summary>
-    private static int NotSimulated(GitContext c, string command)
+    private static int NotSimulated(GitContext c, string command) => NotSimulated(c.Ws, c.Out, command);
+
+    private static int NotSimulated(Workstation ws, CommandResult r, string command)
     {
-        c.Out.Error(c.Ws.T($"SMAG-X : « {command} » n'est pas reproduite par le simulateur. Rien n'a changé.\n",
+        r.Error(ws.T($"SMAG-X : « {command} » n'est pas reproduite par le simulateur. Rien n'a changé.\n",
                            $"SMAG-X: \"{command}\" is not reproduced by the simulator. Nothing changed.\n"));
         return 1;
     }
-
-    /// <summary>
-    /// Une option que la commande simulée ne connaît pas : la passer sous silence ferait autre chose que ce que l'élève a
-    /// demandé, sans le dire. Rend le code de retour, ou null si toutes sont connues (<paramref name="accepted"/>).
-    /// </summary>
-    private static int? UnknownOption(GitContext c, string command, List<string> args, params string[] accepted) =>
-        args.TakeWhile(a => a != "--").FirstOrDefault(a => a.Length > 1 && a.StartsWith('-') && !accepted.Contains(a)) is { } option
-            ? NotSimulated(c, $"git {command} {option}") : null;
 
     private const string Usage = "usage: git [-v | --version] [-h | --help] [-C <path>] [-c <name>=<value>]\n           <command> [<args>]\n";
 
@@ -252,31 +285,6 @@ public static partial class GitCli
         : refName.StartsWith("refs/remotes/") ? refName["refs/remotes/".Length..]
         : refName.StartsWith("refs/tags/") ? refName["refs/tags/".Length..]
         : refName;
-
-    /// <summary>Les options d'une commande : drapeaux courts regroupés (« -am » = « -a -m »), valeurs collées ou séparées.</summary>
-    private static List<string> SplitFlags(List<string> args, string flagsWithValue)
-    {
-        var result = new List<string>();
-        for (var i = 0; i < args.Count; i++)
-        {
-            var a = args[i];
-            if (a == "--") { result.AddRange(args.Skip(i)); break; }
-            if (a.Length > 2 && a[0] == '-' && a[1] != '-')
-            {
-                for (var k = 1; k < a.Length; k++)
-                {
-                    result.Add("-" + a[k]);
-                    if (flagsWithValue.Contains(a[k]))
-                    {
-                        if (k + 1 < a.Length) result.Add(a[(k + 1)..]);
-                        break;
-                    }
-                }
-            }
-            else result.Add(a);
-        }
-        return result;
-    }
 
     /// <summary>Le message nettoyé comme « git commit -m » (mode whitespace) : espaces de fin, lignes vides en trop, fin de ligne.</summary>
     public static string CleanMessage(string message)

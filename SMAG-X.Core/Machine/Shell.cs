@@ -34,6 +34,9 @@ public sealed class CommandResult
 
     public void Error(string text) { if (text.Length > 0) _chunks.Add((true, text)); }
 
+    /// <summary>Ne garde que les avertissements (« warning: … ») : l'option --quiet de Git.</summary>
+    internal void KeepWarnings() => _chunks.RemoveAll(c => !c.Error || !c.Text.StartsWith("warning:", StringComparison.OrdinalIgnoreCase));
+
     /// <summary>« fatal: … » sur la sortie d'erreur, code 128, comme Git.</summary>
     public int Fatal(string message)
     {

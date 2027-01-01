@@ -14,10 +14,8 @@ public static partial class GitCli
         string? dir = null;
         for (var i = 0; i < args.Count; i++)
         {
-            if (args[i] is "-b" or "--initial-branch" && i + 1 < args.Count) branch = args[++i];
-            else if (args[i].StartsWith("--initial-branch=")) branch = args[i]["--initial-branch=".Length..];
-            else if (args[i] == "--bare") { }
-            else if (!args[i].StartsWith('-')) dir = args[i];
+            if (args[i] == "-b") branch = args[++i];
+            else if (args[i] != "--") dir = args[i];
         }
         var root = dir is null ? c.Ws.Cwd : c.Ws.Resolve(dir);
         c.Ws.EnsureDirectory(root);
@@ -48,20 +46,31 @@ public static partial class GitCli
 
     private static int ConfigCommand(GitContext c)
     {
+        // Les options d'abord : ce qui suit le premier mot est une valeur, même « -s »
         var args = c.Args.ToList();
-        var global = args.Remove("--global");
-        args.Remove("--local");
+        var options = new HashSet<string>();
+        void TakeOptions()
+        {
+            for (; args.Count > 0 && args[0].StartsWith('-'); args.RemoveAt(0)) options.Add(args[0]);
+        }
+        TakeOptions();
         var verb = args.Count > 0 && args[0] is "set" or "get" or "unset" or "list" ? args[0] : null;
-        if (verb is not null) args.RemoveAt(0);
-        var list = verb == "list" || args.Remove("--list") || args.Remove("-l");
-        var unset = verb == "unset" || args.Remove("--unset");
-        args.Remove("--get");
+        if (verb is not null)
+        {
+            args.RemoveAt(0);
+            TakeOptions();
+        }
+        var global = options.Contains("--global");
+        var local = options.Contains("--local");
+        var list = verb == "list" || options.Contains("-l");
+        var unset = verb == "unset" || options.Contains("--unset");
+        var get = verb == "get" || options.Contains("--get");
 
         var repo = c.Ws.FindRepository(c.Ws.Cwd);
         if (list)
         {
             var text = new StringBuilder();
-            foreach (var (key, value) in c.Ws.GlobalConfig) text.Append(key).Append('=').Append(value).Append('\n');
+            if (!local) foreach (var (key, value) in c.Ws.GlobalConfig) text.Append(key).Append('=').Append(value).Append('\n');
             if (!global && repo is not null)
                 foreach (var (key, value) in repo.Config) text.Append(key).Append('=').Append(value).Append('\n');
             c.Out.Write(text.ToString());
@@ -76,12 +85,14 @@ public static partial class GitCli
         if (!name.Contains('.'))
         {
             c.Out.Error($"error: key does not contain a section: {name}\n");
-            return 2;
+            return 1;
         }
+        // Un mot de plus (« git config user.name Alice --global ») est pour Git un filtre sur l'ancienne valeur
+        if (args.Count > (get || unset ? 1 : 2)) return NotSimulated(c, "git config " + string.Join(' ', c.Args));
         Dictionary<string, string>? store = global ? c.Ws.GlobalConfig : repo?.Config;
         if (args.Count == 1 && !unset)
         {
-            var value = global ? c.Ws.GlobalConfig.GetValueOrDefault(name) : c.Ws.Config(repo, name);
+            var value = global ? c.Ws.GlobalConfig.GetValueOrDefault(name) : local ? repo?.Config.GetValueOrDefault(name) : c.Ws.Config(repo, name);
             if (value is null) return 1;
             c.Out.Write(value + "\n");
             return 0;
@@ -162,7 +173,7 @@ public static partial class GitCli
 
     private static int CommitCommand(GitContext c)
     {
-        var args = SplitFlags(c.Args, "m");
+        var args = c.Args;
         var messages = new List<string>();
         var paths = new List<string>();
         bool all = false, amend = false, allowEmpty = false, options = true, quiet = false;
@@ -172,19 +183,11 @@ public static partial class GitCli
             switch (args[i])
             {
                 case "--": options = false; break;
-                case "-m" or "--message" when i + 1 < args.Count: messages.Add(args[++i]); break;
-                case "-m": c.Out.Error("error: switch `m' requires a value\n"); return 129;
-                case "--message": c.Out.Error("error: option `message' requires a value\n"); return 129;
-                case "-a" or "--all": all = true; break;
+                case "-m": messages.Add(args[++i]); break;
+                case "-a": all = true; break;
                 case "--amend": amend = true; break;
                 case "--allow-empty": allowEmpty = true; break;
-                case "-q" or "--quiet": quiet = true; break;
-                // Sans effet ici : le message d'un --amend est gardé, et il n'y a pas de hook
-                case "--no-edit" or "--no-verify" or "-n": break;
-                default:
-                    if (!args[i].StartsWith("--message=")) return NotSimulated(c, "git commit " + args[i]);
-                    messages.Add(args[i]["--message=".Length..]);
-                    break;
+                case "-q": quiet = true; break;
             }
         }
         var repo = c.Repo;
@@ -428,18 +431,16 @@ public static partial class GitCli
         var allRefs = args.Remove("--all");
         var patch = args.Remove("-p") | args.Remove("-u") | args.Remove("--patch");
         var stat = args.Remove("--stat");
-        args.Remove("--decorate");
-        int? limit = null;
-        var revisions = new List<string>();
-        for (var i = 0; i < args.Count; i++)
-        {
-            var a = args[i];
-            if (a == "-n" && i + 1 < args.Count) limit = int.Parse(args[++i]);
-            else if (a.StartsWith("-n") && int.TryParse(a[2..], out var n1)) limit = n1;
-            else if (a.StartsWith("--max-count=") && int.TryParse(a["--max-count=".Length..], out var n2)) limit = n2;
-            else if (a.Length > 1 && a[0] == '-' && int.TryParse(a[1..], out var n3)) limit = n3;
-            else if (!a.StartsWith('-')) revisions.Add(a);
-        }
+        args.Remove("-q");   // « git log » n'affiche les changements que si on les demande : rien à taire (mesuré)
+        var limit = Limit(args);
+        // Un motif vise aussi les fichiers disparus, et « :/a.txt » part du haut du dépôt : les chercher à la lettre dirait « aucun commit »
+        var dash = args.IndexOf("--");
+        if (args.Where((a, i) => dash >= 0 && i > dash && a.StartsWith(':') || (dash < 0 || i > dash) && a.IndexOfAny(['*', '?', '[']) >= 0)
+                .FirstOrDefault(a => !PathExists(c, a)) is { } pattern)
+            return NotSimulated(c, "git log -- " + pattern);
+        if (SplitRevisionsAndPaths(c, args) is not var (revisions, paths)) return 128;
+        // Le graphe d'un fichier demande de relier les commits gardés entre eux (la réécriture des parents de Git)
+        if (graph && paths.Count > 0) return NotSimulated(c, c.Ws.T("git log --graph (d'un fichier)", "git log --graph (of a file)"));
 
         var starts = new List<ObjectId>();
         var excluded = new List<ObjectId>();
@@ -459,12 +460,7 @@ public static partial class GitCli
             var ids = new List<ObjectId>();
             foreach (var (spec, exclude) in parts)
             {
-                if (Resolve(repo, spec) is not { } id)
-                {
-                    c.Out.Error($"fatal: ambiguous argument '{rev}': unknown revision or path not in the working tree.\n" +
-                                "Use '--' to separate paths from revisions, like this:\n'git <command> [<revision>...] -- [<file>...]'\n");
-                    return 128;
-                }
+                if (Resolve(repo, spec) is not { } id) return Ambiguous(c, rev);
                 ids.Add(id);
                 if (exclude) excluded.Add(id);
                 else { starts.Add(id); positive = true; }
@@ -480,10 +476,11 @@ public static partial class GitCli
             return c.Out.Fatal($"your current branch '{repo.CurrentBranch}' does not have any commits yet");
 
         var hidden = excluded.Count > 0 ? repo.Ancestors(excluded) : [];
-        var commits = Walk(repo, starts).Where(id => !hidden.Contains(id)).ToList();
+        var inPaths = paths.Count == 0 ? null : (Func<string, bool>)(path => Under(path, paths));
+        var commits = (inPaths is null ? Walk(repo, starts) : WalkPaths(repo, starts, inPaths, hidden, excluded.Select(repo.CommitOf).OfType<ObjectId>().ToHashSet())).Where(id => !hidden.Contains(id)).ToList();
         // --graph range les commits dans l'ordre topologique (--topo-order) avant de les compter
         if (graph) commits = LogGraph.TopoOrder(repo, commits);
-        if (limit is { } max) commits = commits.Take(max).ToList();
+        if (limit is { } max and >= 0) commits = commits.Take(max).ToList();
         var drawing = graph ? new LogGraph(repo, id => !hidden.Contains(id)) : null;
         var text = new StringBuilder();
         var first = true;
@@ -492,14 +489,54 @@ public static partial class GitCli
             drawing?.Update(id);
             if (!first && !oneline) text.Append(drawing?.PaddingLine()).Append('\n');
             first = false;
-            AppendCommit(repo, id, text, oneline, stat, patch && !stat, merges: false, drawing);
+            AppendCommit(repo, id, text, oneline, stat, patch, merges: false, drawing, inPaths);
         }
         c.Out.Write(text.ToString());
         return 0;
     }
 
+    /// <summary>« -n 3 » retiré des arguments (log, reflog) : le nombre de commits demandé, ou null.</summary>
+    private static int? Limit(List<string> args)
+    {
+        int? limit = null;
+        for (var at = args.IndexOf("-n"); at >= 0 && at + 1 < args.Count && (args.IndexOf("--") is var end && (end < 0 || at < end)); at = args.IndexOf("-n"))
+        {
+            limit = int.Parse(args[at + 1]);
+            args.RemoveRange(at, 2);
+        }
+        return limit;
+    }
+
+    private static bool Under(string path, List<string> specs) =>
+        specs.Any(s => s.Length == 0 || path == s || path.StartsWith(s + "/", StringComparison.Ordinal));
+
+    /// <summary>
+    /// « git log -- fichier » : les commits qui changent ces chemins par rapport à leurs parents. Une fusion qui les reprend
+    /// tels quels d'un de ses parents n'apparaît pas, et seul ce parent est suivi (la simplification par défaut de Git).
+    /// Dans une plage, un parent exclu ne compte que s'il est une de ses bornes (relevant_commit de Git).
+    /// </summary>
+    private static List<ObjectId> WalkPaths(Repository repo, IEnumerable<ObjectId> starts, Func<string, bool> inPaths,
+        HashSet<ObjectId> hidden, HashSet<ObjectId> bounds)
+    {
+        string State(ObjectId id) => string.Concat(repo.Files(id).Where(f => inPaths(f.Key))
+            .OrderBy(f => f.Key, StringComparer.Ordinal).Select(f => $"{f.Key}\0{f.Value.Mode} {f.Value.Id.Hex}\n"));
+        var read = new Dictionary<ObjectId, (IReadOnlyList<ObjectId> Followed, bool Same)>();
+        (IReadOnlyList<ObjectId> Followed, bool Same) Simplify(ObjectId id)
+        {
+            if (read.TryGetValue(id, out var known)) return known;
+            var mine = State(id);
+            var parents = repo.GetCommit(id).Parents;
+            if (parents.Count == 0) return read[id] = (parents, mine.Length == 0);
+            var relevant = parents.Where(p => !hidden.Contains(p) || bounds.Contains(p)).ToList();
+            foreach (var parent in relevant)
+                if (State(parent) == mine) return read[id] = ([parent], true);
+            return read[id] = (parents, relevant.Count == 0 && parents.All(p => State(p) == mine));
+        }
+        return Walk(repo, starts, id => Simplify(id).Followed).Where(id => !Simplify(id).Same).ToList();
+    }
+
     /// <summary>Les commits accessibles, du plus récent au plus ancien (date du committeur, à égalité dans l'ordre de découverte), comme « git log ».</summary>
-    internal static List<ObjectId> Walk(Repository repo, IEnumerable<ObjectId> starts)
+    internal static List<ObjectId> Walk(Repository repo, IEnumerable<ObjectId> starts, Func<ObjectId, IReadOnlyList<ObjectId>>? parents = null)
     {
         var queue = new List<ObjectId>();
         var seen = new HashSet<ObjectId>();
@@ -518,7 +555,7 @@ public static partial class GitCli
             var id = queue[0];
             queue.RemoveAt(0);
             result.Add(id);
-            foreach (var parent in repo.GetCommit(id).Parents) Insert(parent);
+            foreach (var parent in parents?.Invoke(id) ?? repo.GetCommit(id).Parents) Insert(parent);
         }
         return result;
     }

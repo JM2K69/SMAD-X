@@ -34,11 +34,15 @@ public static partial class Explainer
 
         var err = result.Err;
         var output = result.Out + err;
-        var command = words.Skip(1).FirstOrDefault(w => !w.StartsWith('-')) ?? "";
-        var args = words.Skip(2).ToList();
+        // La commande vient après les options de git lui-même (« git -C dossier log ») ; ses arguments, sous leur forme courte
+        var at = 1;
+        while (at < words.Count && words[at].StartsWith('-')) at += words[at] is "-C" or "-c" ? 2 : 1;
+        var command = words.ElementAtOrDefault(at) ?? "";
+        var args = GitCli.CleanArguments(command, words.Skip(at + 1).ToList());
         var repo = ws.FindRepository(ws.Cwd);
 
         // Les erreurs courantes, quelle que soit la commande
+        if (result.ExitCode != 0 && OptionProblem(err, args, T) is { } option) return option;
         if (err.Contains("not a git repository"))
             return T("Il n'y a pas de dépôt Git dans ce dossier ni au-dessus. Créez-en un avec « git init », ou placez-vous dans un dépôt avec « cd ».",
                 "There is no Git repository in this folder or above. Create one with \"git init\", or move into a repository with \"cd\".");
@@ -68,6 +72,16 @@ public static partial class Explainer
             return T("Une fusion attend : des fichiers sont encore en conflit. Corrigez-les, retirez les marqueurs <<<<<<<, ======= et >>>>>>>, puis « git add » et « git commit ».",
                 "A merge is waiting: files are still in conflict. Fix them, remove the <<<<<<<, ======= and >>>>>>> markers, then \"git add\" and \"git commit\".");
 
+        if (command == "reset" && repo is { Head: null } && err.Contains("unknown revision"))
+            return T("Il n'y a encore aucun commit, donc rien à désigner par ce nom. Pour retirer un fichier de l'index : « git reset » seul, ou « git reset fichier ».",
+                "There is no commit yet, so this name points to nothing. To take a file out of the index: \"git reset\" alone, or \"git reset file\".");
+        if (command is "reset" or "log" && (err.Contains("unknown revision") || err.Contains("Failed to resolve") || err.Contains("bad revision")))
+            return T("Git ne trouve ni commit ni fichier de ce nom : rien n'a changé. « git log --oneline » montre vos commits ; HEAD~1 est le précédent, et HEAD~5 n'existe que s'il y en a au moins six.",
+                "Git finds no commit and no file with this name: nothing changed. \"git log --oneline\" shows your commits; HEAD~1 is the previous one, and HEAD~5 only exists if there are at least six.");
+        if (err.Contains("both revision and filename"))
+            return T("Ce nom est à la fois celui d'une branche (ou d'un commit) et celui d'un fichier. Placez « -- » avant le fichier, ou après la branche.",
+                "This name is both a branch (or a commit) and a file. Put \"--\" before the file, or after the branch.");
+
         switch (command)
         {
             case "init":
@@ -79,11 +93,15 @@ public static partial class Explainer
                         $"A repository is created: the hidden .git folder will keep the whole history. HEAD already points to branch \"{branch}\", hence \"({branch})\" in the prompt, but it has no commit yet: \"git branch\" only lists it after the first one. Nothing is tracked yet: \"git add\" picks the files.")
                       + (output.Contains("Using 'master'") ? T(" Git suggère de choisir le nom de la branche par défaut (souvent « main ») avec git config --global init.defaultBranch.", " Git suggests choosing the default branch name (often \"main\") with git config --global init.defaultBranch.") : "");
             case "config":
-                if (result.ExitCode != 0 || args.Count(a => !a.StartsWith('-')) < 2) return null;
                 var settings = args.Where(a => !a.StartsWith('-')).ToList();
+                // « git config set nom valeur » enregistre ; get, unset et list, non
+                if (settings.FirstOrDefault() == "set") settings.RemoveAt(0);
+                else if (settings.FirstOrDefault() is "get" or "unset" or "list" || args.Any(a => a is "--get" or "--unset" or "--list" or "-l")) return null;
+                if (result.ExitCode != 0 || settings.Count < 2) return null;
                 return T($"Réglage enregistré : {settings[0]} vaut « {settings[1]} »{(args.Contains("--global") ? ", pour tous vos dépôts (--global)" : ", pour ce dépôt")}.",
                     $"Setting saved: {settings[0]} is \"{settings[1]}\"{(args.Contains("--global") ? ", for all your repositories (--global)" : ", for this repository")}.");
             case "status":
+                if (result.ExitCode != 0) return null;
                 return T("« git status » compare les trois zones : le répertoire de travail, l'index et le dernier commit. En vert, ce qui partira dans le prochain commit ; en rouge, ce qui n'y partira pas (encore).",
                     "\"git status\" compares the three areas: the working directory, the index and the last commit. In green, what goes into the next commit; in red, what does not (yet).");
             case "add":
@@ -91,6 +109,9 @@ public static partial class Explainer
                     return output.Contains("ignored by one of your .gitignore")
                         ? T("Ce fichier est ignoré par .gitignore : Git ne le suivra pas, sauf avec « git add -f ».", "This file is ignored by .gitignore: Git will not track it, unless with \"git add -f\".")
                         : null;
+                if (err.Contains("Nothing specified"))
+                    return T("Rien n'est ajouté : dites quels fichiers, par exemple « git add a.txt », ou « git add . » pour tout le dossier.",
+                        "Nothing is added: say which files, for example \"git add a.txt\", or \"git add .\" for the whole folder.");
                 return T("Les fichiers passent dans l'index (la zone de préparation) : c'est cette version qui partira dans le prochain commit. Une modification faite après devra être ajoutée de nouveau.",
                     "The files go into the index (the staging area): this version goes into the next commit. A change made afterwards must be added again.");
             case "commit":
@@ -110,6 +131,15 @@ public static partial class Explainer
                         "Nothing to commit: the index matches the last commit. First pick the changes with \"git add\" (or \"git commit -a\" for files already tracked).");
                 return null;
             case "log":
+                if (err.Contains("does not have any commits yet"))
+                    return T("Il n'y a encore aucun commit à montrer : « git add » puis « git commit » créent le premier.",
+                        "There is no commit to show yet: \"git add\" then \"git commit\" create the first one.");
+                if (result.ExitCode != 0) return null;
+                if (args.SkipWhile(a => a != "--").Count() > 1)
+                    return result.Out.Length == 0
+                        ? T("Aucun commit n'a touché ce chemin : vérifiez son nom.", "No commit touched this path: check its name.")
+                        : T("« git log -- fichier » ne garde que les commits qui ont changé ce fichier, du plus récent au plus ancien. « -p » montre ce que chacun a changé.",
+                            "\"git log -- file\" only keeps the commits that changed this file, from newest to oldest. \"-p\" shows what each one changed.");
                 if (args.Contains("--graph"))
                     return T("« git log --graph » dessine les branches à gauche des commits : une colonne par branche, « |\\ » là où une fusion réunit deux branches, « |/ » là où une branche en rejoint une autre. Un commit vient toujours après ses enfants.",
                         "\"git log --graph\" draws the branches to the left of the commits: one column per branch, \"|\\\" where a merge joins two branches, \"|/\" where a branch joins another. A commit always comes after its children.");
@@ -168,6 +198,9 @@ public static partial class Explainer
                         "The file leaves the index: it will not go into the next commit, but its change stays in your files.")
                     : T("Le fichier reprend la version de l'index : vos modifications non ajoutées sont perdues.", "The file goes back to the index version: your unadded changes are lost.");
             case "reset":
+                if (err.Contains("reset with paths"))
+                    return T("« --hard » et « --soft » portent sur tout le dépôt, pas sur un fichier : rien n'a changé. Pour un seul fichier, « git restore fichier » annule ses modifications, et « git reset fichier » le retire de l'index.",
+                        "\"--hard\" and \"--soft\" act on the whole repository, not on one file: nothing changed. For a single file, \"git restore file\" discards its changes, and \"git reset file\" takes it out of the index.");
                 if (result.ExitCode != 0) return null;
                 if (args.Contains("--hard"))
                     return T("La branche se place sur ce commit, et l'index comme vos fichiers reprennent son contenu : les modifications non validées sont perdues.",
@@ -254,6 +287,27 @@ public static partial class Explainer
             default:
                 return null;
         }
+    }
+
+    // Une option refusée par Git : la commande n'a pas été lancée (codes 129, et 128 pour log et show)
+    private static string? OptionProblem(string err, List<string> args, Func<string, string, string> T)
+    {
+        if (err.Contains("requires a value") || err.Contains("requires an argument"))
+            return T("Il manque quelque chose après cette option : elle attend une valeur, par exemple « git commit -m \"Mon message\" ». Rien n'a été fait.",
+                "Something is missing after this option: it expects a value, for example: git commit -m \"My message\". Nothing was done.");
+        if (err.Contains("(with two dashes)"))
+            return T("Un nom d'option entier se tape avec deux tirets (--amend) ; un seul tiret, c'est une lettre (-m). Rien n'a été fait.",
+                "A full option name takes two dashes (--amend); a single dash is for one letter (-m). Nothing was done.");
+        if (err.Contains("ambiguous option"))
+            return T("Plusieurs options commencent ainsi : écrivez-la en entier. Rien n'a été fait.", "Several options start like this: write it in full. Nothing was done.");
+        if (err.Contains("takes no value"))
+            return T("Cette option ne prend pas de valeur : retirez le signe « = » et ce qui le suit. Rien n'a été fait.", "This option takes no value: remove the \"=\" sign and what follows it. Nothing was done.");
+        return err.Contains("unknown option") || err.Contains("unknown switch") || err.Contains("invalid option") || err.Contains("unrecognized argument")
+            // revert, cherry-pick et stash show n'affichent que leur mode d'emploi
+            || err.StartsWith("usage: git ") && args.Any(a => a.StartsWith('-'))
+            ? T("Git ne connaît pas cette option pour cette commande : vérifiez l'orthographe et le nombre de tirets (-m, mais --amend). Rien n'a été fait.",
+                "Git does not know this option for this command: check the spelling and the number of dashes (-m, but --amend). Nothing was done.")
+            : null;
     }
 
     // La première connexion à une forge : sa clé est maintenant dans known_hosts

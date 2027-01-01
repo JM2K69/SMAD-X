@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Net;
 using System.Net.Sockets;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -377,7 +378,33 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
     // ── Travail à deux ──────────────────────────────────────────────────────
 
     [RelayCommand]
-    private Task Collaborate() => _dialogs.CollaborateAsync(this);
+    private Task Collaborate() => PairWorkClosed ? Task.CompletedTask : _dialogs.CollaborateAsync(this);
+
+    private bool _openingExam;
+
+    /// <summary>
+    /// Un examen joué ici, sans autre SMAG-X : le travail à deux donnerait la forge d'un camarade. Un examen joué sur deux
+    /// SMAG-X le garde, pour se reconnecter.
+    /// </summary>
+    public bool PairWorkClosed => _openingExam || Scenario is { IsExam: true, Mode: ScenarioMode.Here };
+
+    /// <summary>Le départ d'un examen se prépare hors du fil de l'interface : le travail à deux est fermé dès maintenant.</summary>
+    private void OpeningExam(bool value)
+    {
+        _openingExam = value;
+        NetworkChanged();
+    }
+
+    /// <summary>L'adresse que le serveur écoute : toutes celles du poste, ou la boucle locale seule (tests).</summary>
+    public IPAddress? ServerBind { get; init; }
+
+    /// <summary>En examen, le serveur démarré ou rejoint est noté dans la trace de la copie.</summary>
+    private void RecordConnection()
+    {
+        if (Scenario?.Trail is not { } trail) return;
+        if (Serving) trail.RecordConnection(false, ServerAddress, DateTime.Now);
+        if (Joined) trail.RecordConnection(true, JoinedAt, DateTime.Now);
+    }
 
     [ObservableProperty] private bool _serving;
     /// <summary>L'adresse à donner au camarade : celle de la carte réseau qui a une passerelle (le réseau de la salle).</summary>
@@ -400,8 +427,8 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
 
     /// <summary>Un camarade est connecté : « Libérer » permet d'en accepter un autre.</summary>
     public bool HasVisitors => _visitors.Count > 0;
-    public bool CanServe => !Joined;
-    public bool CanJoin => !Serving && !Joined && !Joining;
+    public bool CanServe => !Joined && !PairWorkClosed;
+    public bool CanJoin => !Serving && !Joined && !Joining && !PairWorkClosed;
 
     private string JoinedAt => _joined is [var j, ..] ? (j.Port == ForgeServer.DefaultPort ? j.Address : $"{j.Address}:{j.Port}") : "";
 
@@ -443,7 +470,7 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
 
     private void NetworkChanged()
     {
-        foreach (var name in new[] { nameof(Joined), nameof(CanServe), nameof(CanJoin), nameof(ForgeOrigin), nameof(HasForgeOrigin),
+        foreach (var name in new[] { nameof(Joined), nameof(PairWorkClosed), nameof(CanServe), nameof(CanJoin), nameof(ForgeOrigin), nameof(HasForgeOrigin),
                      nameof(NetworkStatus), nameof(HasNetworkStatus), nameof(NetworkDetails), nameof(JoinedText), nameof(ForgeIntro), nameof(HasVisitors) })
             OnPropertyChanged(name);
         if (Serving) ServerVisitors = _visitors.Count == 0 ? Text.T("Personne ne s'est encore connecté.", "Nobody has connected yet.")
@@ -460,7 +487,7 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private void StartServer()
     {
-        if (_server is not null || Joined) return;
+        if (_server is not null || Joined || PairWorkClosed) return;
         ServerError = "";
         ServerWarning = "";
         _refused.Clear();
@@ -472,7 +499,7 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
                 if (_visitors.Add(address)) NetworkChanged();
             });
             server.Refused += (address, reason) => Dispatcher.UIThread.Post(() => OnRefused(address, reason));
-            server.Start();
+            server.Start(bind: ServerBind);
             _server = server;
         }
         catch (SocketException e)
@@ -487,6 +514,7 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
         ServerCode = _server.Code;
         _visitors.Clear();
         Serving = true;
+        RecordConnection();
     }
 
     [RelayCommand]
@@ -532,6 +560,7 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private async Task Join()
     {
+        if (PairWorkClosed) return;
         JoinError = "";
         var text = JoinAddress.Trim();
         var port = ForgeServer.DefaultPort;
@@ -574,7 +603,8 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
         {
             Joining = false;
         }
-        if (remotes.Count == 0) return;
+        // Un examen a pu s'ouvrir pendant la connexion
+        if (remotes.Count == 0 || PairWorkClosed) return;
         _joined = remotes;
         foreach (var station in Stations) station.UseForges(remotes);
         // Les forges du camarade changent sans prévenir : la carte est relue régulièrement
@@ -582,6 +612,7 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
         _poll.Tick += (_, _) => _ = RefreshForgeAsync();
         _poll.Start();
         NetworkChanged();
+        RecordConnection();
         await RefreshForgeAsync();
     }
 
@@ -610,6 +641,7 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(InScenario));
         OnPropertyChanged(nameof(InExam));
         OnPropertyChanged(nameof(CanLeaveScenario));
+        NetworkChanged();
     }
 
     /// <summary>Un examen : on n'en sort pas (ni autre scénario, ni nouvelle session) ; on rend sa copie.</summary>
@@ -668,6 +700,21 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
     public async Task StartScenarioAsync(SmagxLab lab, ScenarioMode mode, ScenarioViewModel? restarted = null)
     {
         if (mode == ScenarioMode.Join && !Joined) return;
+        OpeningExam(lab.Exam && mode == ScenarioMode.Here);
+        try
+        {
+            await PrepareScenarioAsync(lab, mode, restarted);
+        }
+        finally
+        {
+            OpeningExam(false);
+        }
+        await RefreshForgeAsync();
+        MarkSaved();
+    }
+
+    private async Task PrepareScenarioAsync(SmagxLab lab, ScenarioMode mode, ScenarioViewModel? restarted)
+    {
         if (mode != ScenarioMode.Join)
         {
             StopServer();
@@ -696,8 +743,6 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
         await Task.Run(() => SmagxLabSetup.Apply(lab, stations, forges, DateTimeOffset.Now.AddHours(-2)));
         foreach (var station in Stations) station.Refresh();
         ShowScenario(lab, new ScenarioViewModel(lab, mode, sessionId, restarted: restarted));
-        await RefreshForgeAsync();
-        MarkSaved();
     }
 
     private void ShowScenario(SmagxLab lab, ScenarioViewModel scenario)
@@ -705,6 +750,7 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
         // La carte Forge montre celle du scénario
         GitHubShown = lab.Setup.Contains("github.example") || lab.Objectives.Any(o => o.Check.Host == "github.example");
         Scenario = scenario;
+        RecordConnection();
         Current = Stations[0];
         Scenario.ShowRole(Current.RoleId);
     }

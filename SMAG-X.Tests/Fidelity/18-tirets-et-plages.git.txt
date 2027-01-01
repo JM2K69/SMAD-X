@@ -1,0 +1,501 @@
+$ git config --global user.name Alice
+= 0
+$ git config --global user.email alice@lycee.example
+= 0
+$ git init -q -b main
+= 0
+$ git add .
+= 0
+$ git reset
+= 0
+$ git status -s
+1 \e[31m??\e[m a.txt
+= 0
+$ git add .
+= 0
+$ git reset --soft
+= 0
+$ git status -s
+1 \e[32mA\e[m  a.txt
+= 0
+$ git reset -q
+= 0
+$ git add .
+= 0
+$ git reset HEAD
+2 fatal: ambiguous argument 'HEAD': unknown revision or path not in the working tree.
+2 Use '--' to separate paths from revisions, like this:
+2 'git <command> [<revision>...] -- [<file>...]'
+= 128
+$ git reset --hard HEAD~1
+2 fatal: ambiguous argument 'HEAD~1': unknown revision or path not in the working tree.
+2 Use '--' to separate paths from revisions, like this:
+2 'git <command> [<revision>...] -- [<file>...]'
+= 128
+$ git reset --hard
+= 0
+$ git status -s
+= 0
+$ git add .
+= 0
+$ git commit -qm "Un"
+= 0
+$ git commit -amend
+2 error: did you mean `--amend` (with two dashes)?
+= 129
+$ git commit -no-verify
+2 error: did you mean `--no-verify` (with two dashes)?
+= 129
+$ git reset -hard HEAD
+2 error: did you mean `--hard` (with two dashes)?
+= 129
+$ git push -force
+2 error: did you mean `--force` (with two dashes)?
+= 129
+$ git status -short
+2 error: did you mean `--short` (with two dashes)?
+= 129
+$ git diff -stat
+2 error: did you mean `--stat` (with two dashes)?
+= 129
+$ git log -stat
+2 error: did you mean `--stat` (with two dashes)?
+= 129
+$ git log -patch
+2 error: did you mean `--patch` (with two dashes)?
+= 129
+$ git log -oneline
+2 fatal: unrecognized argument: -oneline
+= 128
+$ git log -graph
+2 fatal: unrecognized argument: -graph
+= 128
+$ git show -stat
+2 error: did you mean `--stat` (with two dashes)?
+= 129
+$ git branch -delete essai
+2 error: did you mean `--delete` (with two dashes)?
+= 129
+$ git merge -abort
+2 error: did you mean `--abort` (with two dashes)?
+= 129
+$ git rm -cached a.txt
+2 error: did you mean `--cached` (with two dashes)?
+= 129
+$ git config -global x.y z
+2 error: did you mean `--global` (with two dashes)?
+= 129
+$ git add -all
+2 error: did you mean `--all` (with two dashes)?
+= 129
+$ git remote -verbose
+2 error: did you mean `--verbose` (with two dashes)?
+= 129
+$ git revert -abort
+2 error: did you mean `--abort` (with two dashes)?
+= 129
+$ git cherry-pick -abort
+2 error: did you mean `--abort` (with two dashes)?
+= 129
+$ git rebase -abort
+2 error: did you mean `--abort` (with two dashes)?
+= 129
+$ git fetch -all
+2 error: did you mean `--all` (with two dashes)?
+= 129
+$ git pull -no-rebase
+2 error: did you mean `--no-rebase` (with two dashes)?
+= 129
+$ git tag -list
+2 error: did you mean `--list` (with two dashes)?
+= 129
+$ git checkout -detach
+2 error: did you mean `--detach` (with two dashes)?
+= 129
+$ git status -s
+1  \e[31mM\e[m a.txt
+= 0
+$ git commit -qam "Deux"
+= 0
+$ git log -p --stat
+1 \e[33mcommit fe2a6fd30dcbbbb9d36ba900adc6af17d21262c7\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m
+1 Author: Alice <alice@lycee.example>
+1 Date:   Fri Nov 27 10:42:00 2026 +0100
+1 
+1     Deux
+1 ---
+1  a.txt | 1 \e[32m+\e[m
+1  1 file changed, 1 insertion(+)
+1 
+1 \e[1mdiff --git a/a.txt b/a.txt\e[m
+1 \e[1mindex 49fd79f..25973d3 100644\e[m
+1 \e[1m--- a/a.txt\e[m
+1 \e[1m+++ b/a.txt\e[m
+1 \e[36m@@ -1 +1,2 @@\e[m
+1  un\e[m
+1 \e[32m+\e[m\e[32mdeux\e[m
+1 
+1 \e[33mcommit a6a718cc76d1a1f5649ffed84800e3d28a23e074\e[m
+1 Author: Alice <alice@lycee.example>
+1 Date:   Fri Nov 27 10:16:00 2026 +0100
+1 
+1     Un
+1 ---
+1  a.txt | 1 \e[32m+\e[m
+1  1 file changed, 1 insertion(+)
+1 
+1 \e[1mdiff --git a/a.txt b/a.txt\e[m
+1 \e[1mnew file mode 100644\e[m
+1 \e[1mindex 0000000..49fd79f\e[m
+1 \e[1m--- /dev/null\e[m
+1 \e[1m+++ b/a.txt\e[m
+1 \e[36m@@ -0,0 +1 @@\e[m
+1 \e[32m+\e[m\e[32mun\e[m
+= 0
+$ git log --stat -p --oneline -1
+1 \e[33mfe2a6fd\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m Deux
+1  a.txt | 1 \e[32m+\e[m
+1  1 file changed, 1 insertion(+)
+1 
+1 \e[1mdiff --git a/a.txt b/a.txt\e[m
+1 \e[1mindex 49fd79f..25973d3 100644\e[m
+1 \e[1m--- a/a.txt\e[m
+1 \e[1m+++ b/a.txt\e[m
+1 \e[36m@@ -1 +1,2 @@\e[m
+1  un\e[m
+1 \e[32m+\e[m\e[32mdeux\e[m
+= 0
+$ git log --graph --stat -p
+1 * \e[33mcommit fe2a6fd30dcbbbb9d36ba900adc6af17d21262c7\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m
+1 \e[31m|\e[m Author: Alice <alice@lycee.example>
+1 \e[31m|\e[m Date:   Fri Nov 27 10:42:00 2026 +0100
+1 \e[31m|\e[m 
+1 \e[31m|\e[m     Deux
+1 \e[31m|\e[m ---
+1 \e[31m|\e[m  a.txt | 1 \e[32m+\e[m
+1 \e[31m|\e[m  1 file changed, 1 insertion(+)
+1 \e[31m|\e[m 
+1 \e[31m|\e[m \e[1mdiff --git a/a.txt b/a.txt\e[m
+1 \e[31m|\e[m \e[1mindex 49fd79f..25973d3 100644\e[m
+1 \e[31m|\e[m \e[1m--- a/a.txt\e[m
+1 \e[31m|\e[m \e[1m+++ b/a.txt\e[m
+1 \e[31m|\e[m \e[36m@@ -1 +1,2 @@\e[m
+1 \e[31m|\e[m  un\e[m
+1 \e[31m|\e[m \e[32m+\e[m\e[32mdeux\e[m
+1 \e[31m|\e[m 
+1 * \e[33mcommit a6a718cc76d1a1f5649ffed84800e3d28a23e074\e[m
+1   Author: Alice <alice@lycee.example>
+1   Date:   Fri Nov 27 10:16:00 2026 +0100
+1   
+1       Un
+1   ---
+1    a.txt | 1 \e[32m+\e[m
+1    1 file changed, 1 insertion(+)
+1   
+1   \e[1mdiff --git a/a.txt b/a.txt\e[m
+1   \e[1mnew file mode 100644\e[m
+1   \e[1mindex 0000000..49fd79f\e[m
+1   \e[1m--- /dev/null\e[m
+1   \e[1m+++ b/a.txt\e[m
+1   \e[36m@@ -0,0 +1 @@\e[m
+1   \e[32m+\e[m\e[32mun\e[m
+= 0
+$ git show --stat -p
+1 \e[33mcommit fe2a6fd30dcbbbb9d36ba900adc6af17d21262c7\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m
+1 Author: Alice <alice@lycee.example>
+1 Date:   Fri Nov 27 10:42:00 2026 +0100
+1 
+1     Deux
+1 ---
+1  a.txt | 1 \e[32m+\e[m
+1  1 file changed, 1 insertion(+)
+1 
+1 \e[1mdiff --git a/a.txt b/a.txt\e[m
+1 \e[1mindex 49fd79f..25973d3 100644\e[m
+1 \e[1m--- a/a.txt\e[m
+1 \e[1m+++ b/a.txt\e[m
+1 \e[36m@@ -1 +1,2 @@\e[m
+1  un\e[m
+1 \e[32m+\e[m\e[32mdeux\e[m
+= 0
+$ git show -p --stat --oneline
+1 \e[33mfe2a6fd\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m Deux
+1  a.txt | 1 \e[32m+\e[m
+1  1 file changed, 1 insertion(+)
+1 
+1 \e[1mdiff --git a/a.txt b/a.txt\e[m
+1 \e[1mindex 49fd79f..25973d3 100644\e[m
+1 \e[1m--- a/a.txt\e[m
+1 \e[1m+++ b/a.txt\e[m
+1 \e[36m@@ -1 +1,2 @@\e[m
+1  un\e[m
+1 \e[32m+\e[m\e[32mdeux\e[m
+= 0
+$ git show --stat -s -p --oneline
+1 \e[33mfe2a6fd\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m Deux
+1 \e[1mdiff --git a/a.txt b/a.txt\e[m
+1 \e[1mindex 49fd79f..25973d3 100644\e[m
+1 \e[1m--- a/a.txt\e[m
+1 \e[1m+++ b/a.txt\e[m
+1 \e[36m@@ -1 +1,2 @@\e[m
+1  un\e[m
+1 \e[32m+\e[m\e[32mdeux\e[m
+= 0
+$ git show -p --stat -s --oneline
+1 \e[33mfe2a6fd\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m Deux
+= 0
+$ git diff --stat -p HEAD~1
+1  a.txt | 1 \e[32m+\e[m
+1  1 file changed, 1 insertion(+)
+1 
+1 \e[1mdiff --git a/a.txt b/a.txt\e[m
+1 \e[1mindex 49fd79f..25973d3 100644\e[m
+1 \e[1m--- a/a.txt\e[m
+1 \e[1m+++ b/a.txt\e[m
+1 \e[36m@@ -1 +1,2 @@\e[m
+1  un\e[m
+1 \e[32m+\e[m\e[32mdeux\e[m
+= 0
+$ git diff --name-only --name-status HEAD~1
+2 fatal: options '--name-only', '--name-status', '--check', and '-s' cannot be used together
+= 128
+$ git log --oneline --all --oneline
+1 \e[33mfe2a6fd\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m Deux
+1 \e[33ma6a718c\e[m Un
+= 0
+$ git log -p -p -1
+1 \e[33mcommit fe2a6fd30dcbbbb9d36ba900adc6af17d21262c7\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m
+1 Author: Alice <alice@lycee.example>
+1 Date:   Fri Nov 27 10:42:00 2026 +0100
+1 
+1     Deux
+1 
+1 \e[1mdiff --git a/a.txt b/a.txt\e[m
+1 \e[1mindex 49fd79f..25973d3 100644\e[m
+1 \e[1m--- a/a.txt\e[m
+1 \e[1m+++ b/a.txt\e[m
+1 \e[36m@@ -1 +1,2 @@\e[m
+1  un\e[m
+1 \e[32m+\e[m\e[32mdeux\e[m
+= 0
+$ git log --stat --stat --oneline
+1 \e[33mfe2a6fd\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m Deux
+1  a.txt | 1 \e[32m+\e[m
+1  1 file changed, 1 insertion(+)
+1 \e[33ma6a718c\e[m Un
+1  a.txt | 1 \e[32m+\e[m
+1  1 file changed, 1 insertion(+)
+= 0
+$ git log --graph --oneline --no-graph
+1 \e[33mfe2a6fd\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m Deux
+1 \e[33ma6a718c\e[m Un
+= 0
+$ git log --no-show-signature --oneline
+1 \e[33mfe2a6fd\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m Deux
+1 \e[33ma6a718c\e[m Un
+= 0
+$ git branch -a -a
+1 * \e[32mmain\e[m
+= 0
+$ git remote -v -v
+= 0
+$ git status -s -s
+= 0
+$ git switch --detach
+2 HEAD is now at fe2a6fd Deux
+= 0
+$ git switch main
+2 Switched to branch 'main'
+= 0
+$ git checkout --detach HEAD~1
+2 HEAD is now at a6a718c Un
+= 0
+$ git switch main
+2 Previous HEAD position was a6a718c Un
+2 Switched to branch 'main'
+= 0
+$ git switch -qc menu
+= 0
+$ git add .
+= 0
+$ git commit -qm "Menu"
+= 0
+$ git switch -q main
+= 0
+$ git commit -qam "Trois"
+= 0
+$ git switch -q menu
+= 0
+$ git merge -q --no-edit main
+= 0
+$ git switch -q main
+= 0
+$ git commit -qam "Quatre"
+= 0
+$ git log --oneline main..menu -- a.txt
+1 \e[33m08485db\e[m\e[33m (\e[m\e[1;32mmenu\e[m\e[33m)\e[m Merge branch 'main' into menu
+= 0
+$ git log --oneline menu..main -- a.txt
+1 \e[33mb11e399\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m Quatre
+= 0
+$ git log --oneline main...menu -- a.txt
+1 \e[33mb11e399\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m Quatre
+= 0
+$ git log --oneline main..menu -- b.txt
+1 \e[33m8f7e8cf\e[m Menu
+= 0
+$ git log --oneline ^main menu -- a.txt b.txt
+1 \e[33m08485db\e[m\e[33m (\e[m\e[1;32mmenu\e[m\e[33m)\e[m Merge branch 'main' into menu
+1 \e[33m8f7e8cf\e[m Menu
+= 0
+$ git log --oneline menu -- a.txt
+1 \e[33md6f8a6b\e[m Trois
+1 \e[33mfe2a6fd\e[m Deux
+1 \e[33ma6a718c\e[m Un
+= 0
+$ git merge --no-ff --no-ff --no-edit menu
+1 Merge made by the 'ort' strategy.
+1  b.txt | 1 \e[32m+\e[m
+1  1 file changed, 1 insertion(+)
+1  create mode 100644 b.txt
+= 0
+$ git log --oneline HEAD~1.. -- a.txt
+= 0
+$ git log --oneline HEAD~1.. -- b.txt
+1 \e[33m8f7e8cf\e[m Menu
+= 0
+$ git log --oneline menu~1..main -- a.txt
+1 \e[33mb11e399\e[m Quatre
+1 \e[33md6f8a6b\e[m Trois
+= 0
+$ git show --stat -p
+1 \e[33mcommit 9dad5124b2adf9c54a6434478993d3b4fe5c6372\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m
+1 Merge: b11e399 08485db
+1 Author: Alice <alice@lycee.example>
+1 Date:   Fri Nov 27 11:19:00 2026 +0100
+1 
+1     Merge branch 'menu'
+1 
+1  b.txt | 1 \e[32m+\e[m
+1  1 file changed, 1 insertion(+)
+= 0
+$ git show --stat -p --oneline
+1 \e[33m9dad512\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m Merge branch 'menu'
+1 
+1  b.txt | 1 \e[32m+\e[m
+1  1 file changed, 1 insertion(+)
+= 0
+$ git show --stat --oneline
+1 \e[33m9dad512\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m Merge branch 'menu'
+1 
+1  b.txt | 1 \e[32m+\e[m
+1  1 file changed, 1 insertion(+)
+= 0
+$ git show --oneline
+1 \e[33m9dad512\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m Merge branch 'menu'
+1 
+= 0
+$ git switch -qc gauche
+= 0
+$ git commit -qam "Gauche"
+= 0
+$ git switch -q main
+= 0
+$ git commit -qam "Droite"
+= 0
+$ git merge gauche
+1 Auto-merging a.txt
+1 CONFLICT (content): Merge conflict in a.txt
+1 Automatic merge failed; fix conflicts and then commit the result.
+= 1
+$ git add .
+= 0
+$ git commit -qm "Réunis"
+= 0
+$ git show --stat -p
+1 \e[33mcommit 88f8998990f0b10117fe9c390d982aa3a6be1b92\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m
+1 Merge: f8ca995 685ba75
+1 Author: Alice <alice@lycee.example>
+1 Date:   Fri Nov 27 11:33:00 2026 +0100
+1 
+1     Réunis
+1 
+1  a.txt | 2 \e[32m+\e[m\e[31m-\e[m
+1  1 file changed, 1 insertion(+), 1 deletion(-)
+1 
+1 \e[1mdiff --cc a.txt\e[m
+1 \e[1mindex 6ac5a02,f79843d..4c9e996\e[m
+1 \e[1m--- a/a.txt\e[m
+1 \e[1m+++ b/a.txt\e[m
+1 \e[36m@@@ -1,1 -1,1 +1,1 @@@\e[m
+1 \e[31m- droite\e[m
+1 \e[31m -gauche\e[m
+1 \e[32m++les deux\e[m
+= 0
+$ git show --stat -p --oneline
+1 \e[33m88f8998\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m Réunis
+1 
+1  a.txt | 2 \e[32m+\e[m\e[31m-\e[m
+1  1 file changed, 1 insertion(+), 1 deletion(-)
+1 
+1 \e[1mdiff --cc a.txt\e[m
+1 \e[1mindex 6ac5a02,f79843d..4c9e996\e[m
+1 \e[1m--- a/a.txt\e[m
+1 \e[1m+++ b/a.txt\e[m
+1 \e[36m@@@ -1,1 -1,1 +1,1 @@@\e[m
+1 \e[31m- droite\e[m
+1 \e[31m -gauche\e[m
+1 \e[32m++les deux\e[m
+= 0
+$ git show --stat --oneline
+1 \e[33m88f8998\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m Réunis
+1 
+1  a.txt | 2 \e[32m+\e[m\e[31m-\e[m
+1  1 file changed, 1 insertion(+), 1 deletion(-)
+= 0
+$ git show --stat -p --oneline HEAD~1
+1 \e[33mf8ca995\e[m Droite
+1  a.txt | 5 \e[32m+\e[m\e[31m----\e[m
+1  1 file changed, 1 insertion(+), 4 deletions(-)
+1 
+1 \e[1mdiff --git a/a.txt b/a.txt\e[m
+1 \e[1mindex 628ffa8..6ac5a02 100644\e[m
+1 \e[1m--- a/a.txt\e[m
+1 \e[1m+++ b/a.txt\e[m
+1 \e[36m@@ -1,4 +1 @@\e[m
+1 \e[31m-un\e[m
+1 \e[31m-deux\e[m
+1 \e[31m-trois\e[m
+1 \e[31m-quatre\e[m
+1 \e[32m+\e[m\e[32mdroite\e[m
+= 0
+$ git show -p --oneline
+1 \e[33m88f8998\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m Réunis
+1 
+1 \e[1mdiff --cc a.txt\e[m
+1 \e[1mindex 6ac5a02,f79843d..4c9e996\e[m
+1 \e[1m--- a/a.txt\e[m
+1 \e[1m+++ b/a.txt\e[m
+1 \e[36m@@@ -1,1 -1,1 +1,1 @@@\e[m
+1 \e[31m- droite\e[m
+1 \e[31m -gauche\e[m
+1 \e[32m++les deux\e[m
+= 0
+$ git stash -q
+= 0
+$ git stash show -p --stat
+1  a.txt | 1 \e[32m+\e[m
+1  1 file changed, 1 insertion(+)
+1 
+1 \e[1mdiff --git a/a.txt b/a.txt\e[m
+1 \e[1mindex 4c9e996..c8bc801 100644\e[m
+1 \e[1m--- a/a.txt\e[m
+1 \e[1m+++ b/a.txt\e[m
+1 \e[36m@@ -1 +1,2 @@\e[m
+1  les deux\e[m
+1 \e[32m+\e[m\e[32mde plus\e[m
+= 0
+$ git stash show --stat
+1  a.txt | 1 \e[32m+\e[m
+1  1 file changed, 1 insertion(+)
+= 0

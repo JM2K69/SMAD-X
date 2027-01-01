@@ -229,6 +229,7 @@ Each row gives the grade (to the hundredth with partial credit; followed by `*` 
 | hand grades not signed by your Studio | the grade file beside the submission has no valid signature: grades from an earlier version of Studio, edited ones, or put there by someone else. They do not count (see [Grading by hand and commenting](#grading-by-hand-and-commenting)) |
 | time exceeded | the learner spent more than the planned duration (nothing was blocked) |
 | another SMAD-X (SMAR-X, SMAG-X) window was open during the exam | the learner could use it for help, for instance a second SMAD-X in free mode with the audit; the time it was seen is given (warning). Two SMAG-X open on one computer for pair work trigger it too |
+| forge server started, or another SMAG-X's server joined, during the exam | SMAG-X: the address and the time are given. In an exam played on two SMAG-X, this is the expected connection, mentioned without an alert: compare the address with the one in the classmate's copy. Otherwise, a warning: SMAG-X closes pair work in an exam played alone |
 | exam opened *n* times on this computer, including other sessions | the subject was opened and closed without a submission before this one (read, prepared elsewhere, then done again), or the computer is shared; the time of the first opening is given (warning) |
 | the computer's clock changed during the sitting | the computer's clock and the internal clock do not give the same duration, or the submission is dated before its start: the clock was set back or forward (warning) |
 | name changed in the same session | the submission was saved under one name, then under another: it may have passed from one learner to another |
@@ -249,7 +250,8 @@ In an exam, SMAD-X, SMAR-X and SMAG-X write into each submission, under the seal
 - the **sittings**: opening and last save, by the computer's clock, and the duration measured by an internal clock that setting the time does not change. The time spent counts the longer of the two: setting the computer's clock back does not shorten it;
 - the **openings** of this exam on the computer, written to the user's profile as soon as it opens, even if the learner closes without saving;
 - the learner's successive **names** in the session, and the resume of a **recovery copy**, with the name of whoever wrote it;
-- **other windows** of SMAD-X, SMAR-X or SMAG-X seen open during the work (checked every 30 seconds, whatever the name of the executable).
+- **other windows** of SMAD-X, SMAR-X or SMAG-X seen open during the work (checked every 30 seconds, whatever the name of the executable);
+- for SMAG-X, the **forge servers** started or joined, with their address and the time.
 
 Studio turns it into the remarks of the table above. None blocks anything: a shared computer, a crash or a recovery copy explain many cases. It is up to you to judge, with the learner.
 

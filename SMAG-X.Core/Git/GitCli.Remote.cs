@@ -160,6 +160,7 @@ public static partial class GitCli
                 c.Out.Write(repo.Config[$"remote.{args[1]}.url"] + "\n");
                 return 0;
             default:
+                if (args[0] is not ("add" or "remove" or "rm" or "set-url" or "get-url")) c.Out.Error($"error: unknown subcommand: `{args[0]}'\n");
                 c.Out.Error("usage: git remote [-v | --verbose]\n   or: git remote add <name> <url>\n   or: git remote remove <name>\n   or: git remote set-url <name> <newurl>\n");
                 return 129;
         }
@@ -169,7 +170,7 @@ public static partial class GitCli
 
     private static int Clone(GitContext c)
     {
-        var args = c.Args.Where(a => !a.StartsWith('-')).ToList();
+        var args = c.Args.Where(a => a != "--").ToList();
         if (args.Count == 0)
         {
             c.Out.Error("fatal: You must specify a repository to clone.\n\nusage: git clone [<options>] [--] <repo> [<dir>]\n");
@@ -225,14 +226,17 @@ public static partial class GitCli
         var repo = c.Repo;
         var args = c.Args.ToList();
         var prune = args.Remove("--prune") | args.Remove("-p");
-        if (UnknownOption(c, "fetch", args, "--all", "--tags") is { } refused) return refused;
+        var tags = args.Remove("--tags") | args.Remove("-t");
+        // « --all » : tous les dépôts distants ; avec un seul, c'est le cas par défaut
+        if (args.Remove("--all") && repo.Config.Keys.Count(k => k.StartsWith("remote.") && k.EndsWith(".url")) > 1)
+            return NotSimulated(c, c.Ws.T("git fetch --all (plusieurs dépôts distants)", "git fetch --all (several remotes)"));
         var name = args.FirstOrDefault(a => !a.StartsWith('-'))
                    ?? (repo.CurrentBranch is { } b && Upstream(repo, b) is { } up ? up.Remote : "origin");
-        return FetchRemote(c, name, prune, out _);
+        return FetchRemote(c, name, prune, out _, tags);
     }
 
     /// <summary>Récupère les objets et les branches d'un dépôt distant, met à jour les branches de suivi et écrit les lignes de Git.</summary>
-    private static int FetchRemote(GitContext c, string name, bool prune, out (RemoteUrl Url, Repository Repository)? fetched)
+    private static int FetchRemote(GitContext c, string name, bool prune, out (RemoteUrl Url, Repository Repository)? fetched, bool allTags = false)
     {
         fetched = null;
         var repo = c.Repo;
@@ -270,11 +274,11 @@ public static partial class GitCli
             else lines.Add(('+', $"{old.Value.Short}...{id.Short}", branch, $"{name}/{branch}", "  (forced update)"));
             repo.UpdateRef(tracking, id, who, old is null ? "fetch: storing head" : "fetch: fast-forward");
         }
-        // Les étiquettes qui mènent à un commit désormais présent, et qu'on n'a pas encore, suivent (auto-follow)
+        // Les étiquettes qui mènent à un commit désormais présent, et qu'on n'a pas encore, suivent (auto-follow) ; « --tags » : toutes
         foreach (var (refName, id) in remote.Remote.Refs.Where(r => r.Key.StartsWith("refs/tags/")))
         {
             if (repo.Refs.ContainsKey(refName) || remote.Remote.CommitOf(id) is not { } tagged) continue;
-            if (!repo.Refs.Where(r => r.Key.StartsWith($"refs/remotes/{name}/")).Any(r => repo.IsAncestor(tagged, r.Value))) continue;
+            if (!allTags && !repo.Refs.Where(r => r.Key.StartsWith($"refs/remotes/{name}/")).Any(r => repo.IsAncestor(tagged, r.Value))) continue;
             repo.Refs[refName] = id;
             var tag = refName["refs/tags/".Length..];
             lines.Add(('*', "[new tag]", tag, tag, ""));
@@ -310,13 +314,12 @@ public static partial class GitCli
     private static int Push(GitContext c)
     {
         var repo = c.Repo;
-        var args = SplitFlags(c.Args, "o");
+        var args = c.Args.ToList();
         var setUpstream = args.Remove("-u") | args.Remove("--set-upstream");
         var force = args.Remove("-f") | args.Remove("--force");
         var lease = args.Remove("--force-with-lease");
         var tags = args.Remove("--tags");
         var delete = args.Remove("-d") | args.Remove("--delete");
-        if (UnknownOption(c, "push", args, "--no-verify") is { } unknown) return unknown;
         var positional = args.Where(a => !a.StartsWith('-')).ToList();
         if (delete && positional.Count < 2) return c.Out.Fatal("--delete doesn't make sense without any refs");
         if (delete && positional.Skip(1).Any(p => p.Contains(':') || p.StartsWith('+'))) return c.Out.Fatal("--delete only accepts plain target ref names");
@@ -596,12 +599,10 @@ public static partial class GitCli
         var args = c.Args.ToList();
         var noRebase = args.Remove("--no-rebase");
         var ffOnly = args.Remove("--ff-only");
-        if (args.Remove("--rebase") || args.Remove("-r"))
-        {
-            return NotSimulated(c, "git pull --rebase");
-        }
+        // « --ff » dit comment réunir des branches qui ont divergé, comme --no-rebase
+        var ff = args.Remove("--ff");
+        var noEdit = args.Remove("--no-edit");
         var prune = args.Remove("--prune") | args.Remove("-p");
-        if (UnknownOption(c, "pull", args, "--no-edit", "--ff") is { } unknown) return unknown;
         if (repo.CurrentBranch is not { } branch)
             return c.Out.Fatal("You are not currently on a branch.\nPlease specify which branch you want to merge with.\nSee git-pull(1) for details.\n\n    git pull <remote> <branch>\n");
         var positional = args.Where(a => !a.StartsWith('-')).ToList();
@@ -646,7 +647,7 @@ public static partial class GitCli
         }
         var diverged = head is { } hd && !repo.IsAncestor(hd, theirs);
         var mode = c.Config("pull.rebase");
-        var ffConfig = c.Config("pull.ff");
+        var ffConfig = ff ? "true" : c.Config("pull.ff");
         if (diverged && (ffOnly || ffConfig == "only"))
             return c.Out.Fatal("Not possible to fast-forward, aborting.");
         if (diverged && !noRebase && mode is null && ffConfig is null)
@@ -665,6 +666,6 @@ public static partial class GitCli
         }
         // Comme « git merge FETCH_HEAD » : le marqueur de conflit porte l'identifiant du commit récupéré
         var message = $"Merge branch '{trackingRef[(trackingRef.LastIndexOf('/') + 1)..]}' of {url!.FromDisplay}\n";
-        return Merge(new GitContext(c.Ws, c.Out, ["--pull-message=" + message, theirs.Hex]));
+        return Merge(new GitContext(c.Ws, c.Out, ["--pull-message=" + message, theirs.Hex, .. noEdit ? ["--no-edit"] : Array.Empty<string>()]));
     }
 }

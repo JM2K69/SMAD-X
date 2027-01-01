@@ -81,7 +81,7 @@
                     </StackPanel>
                     <!-- Le travail à deux en cours : l'icône du serveur, deux mots ; les adresses et le code au survol, la fenêtre au clic -->
                     <Button Classes="header" Margin="16,0,0,0" VerticalAlignment="Center" Padding="10,5"
-                            IsVisible="{Binding HasNetworkStatus}" Command="{Binding CollaborateCommand}"
+                            IsVisible="{Binding HasNetworkStatus}" Command="{Binding CollaborateCommand}" IsEnabled="{Binding !PairWorkClosed}"
                             ToolTip.Tip="{Binding NetworkDetails}">
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <PathIcon Data="{StaticResource NetworkIcon}" Width="14" Height="14" Foreground="{theme:Themed '#3FB950'}"/>
@@ -93,7 +93,7 @@
                     <!-- Une version plus récente de la suite : rouvre la fenêtre de mise à jour -->
                     <suite:UpdateBadge/>
                     <Button Classes="header" Content="{DynamicResource Button.Scenarios}" Command="{Binding ChooseScenarioCommand}" IsEnabled="{Binding !InExam}"/>
-                    <Button Classes="header" Content="{DynamicResource Button.Collaborate}" Command="{Binding CollaborateCommand}"/>
+                    <Button Classes="header" Content="{DynamicResource Button.Collaborate}" Command="{Binding CollaborateCommand}" IsEnabled="{Binding !PairWorkClosed}"/>
                     <Button Classes="header" Content="{DynamicResource Button.Identity}" Command="{Binding ChangeIdentityCommand}"
                             IsEnabled="{Binding !InScenario}"/>
                     <Button Classes="header" Content="{DynamicResource Button.NewSession}" Command="{Binding StartSessionCommand}" IsEnabled="{Binding !InExam}"/>

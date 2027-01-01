@@ -152,6 +152,25 @@ public static class SmagxClassGrader
     }
 
     /// <summary>
+    /// Les serveurs démarrés ou rejoints pendant l'examen, d'après sa trace. À deux sur deux SMAG-X, la connexion prévue est
+    /// citée sans alerte (son adresse se compare à celle de la copie du camarade) ; toute autre est un avertissement.
+    /// </summary>
+    private static IEnumerable<LabIssue> ConnectionIssues(SmagxSubmission submission, string culture)
+    {
+        var connections = submission.Trail?.Connections?.Where(c => c != null).ToList() ?? [];
+        var servers = connections.Where(c => c.Joined).Select(c => c.Address).Distinct().Count();
+        foreach (var c in connections)
+        {
+            var expected = c.Joined ? submission.Mode == "Join" && servers == 1 : submission.Mode == "Serve";
+            var at = c.At.ToString(culture.StartsWith("en", StringComparison.OrdinalIgnoreCase) ? "HH:mm" : "H' h 'mm", CultureInfo.InvariantCulture);
+            var address = SafeText.Name(c.Address);
+            yield return new LabIssue(expected ? LabIssueLevel.Ok : LabIssueLevel.Warning, c.Joined
+                ? T(culture, $"Serveur d'un autre SMAG-X rejoint pendant l'examen : {address}, à {at}.", $"Another SMAG-X's server joined during the exam: {address}, at {at}.")
+                : T(culture, $"Serveur de la forge démarré pendant l'examen : {address}, à {at}.", $"Forge server started during the exam: {address}, at {at}."));
+        }
+    }
+
+    /// <summary>
     /// Le départ d'un scénario est préparé deux heures avant son ouverture (<c>SmagxLabSetup</c>) : ses commits sont
     /// datés de là. Les commits de l'élève viennent ensuite, à l'heure réelle.
     /// </summary>
@@ -228,6 +247,7 @@ public static class SmagxClassGrader
         // Examen : copie faite hors mode examen, réglages modifiés, exemplaire au lieu du sujet, indices, temps, et la trace
         // d'examen (autres fenêtres, ouvertures sur le poste, heure changée, nom changé)
         issues.AddRange(ExamIntegrity.CheckTrail(lab.Exam, submission.Trail, submission.SessionId, submission.StartedOn, submission.SavedAt, culture));
+        if (lab.Exam) issues.AddRange(ConnectionIssues(submission, culture));
         // Chaque commit porte l'heure réelle : en examen, ceux d'avant le départ ou d'après l'enregistrement viennent d'ailleurs
         if (lab.Exam && submission.Mode == "Here" && CommitsOutsideSitting(submission) is { Count: > 0 } outside)
         {

@@ -162,13 +162,21 @@ public partial class MainWindowViewModel
                 Text.T("Cette copie n'a pas pu être relue : ", "This copy could not be read: ") + e.Message);
             return false;
         }
-        StopServer();
-        if (Joined) await Leave();
-        UseForges(forges);
-        Scenario = null;
-        Stations.Clear();
-        foreach (var station in stations) Add(station);
-        ShowScenario(copy.Lab, new ScenarioViewModel(copy.Lab, ScenarioMode.Here, copy.SessionId, copy, recoveredFrom));
+        OpeningExam(copy.Lab.Exam);
+        try
+        {
+            StopServer();
+            if (Joined) await Leave();
+            UseForges(forges);
+            Scenario = null;
+            Stations.Clear();
+            foreach (var station in stations) Add(station);
+            ShowScenario(copy.Lab, new ScenarioViewModel(copy.Lab, ScenarioMode.Here, copy.SessionId, copy, recoveredFrom));
+        }
+        finally
+        {
+            OpeningExam(false);
+        }
         await RefreshForgeAsync();
         MarkSaved();
         return true;

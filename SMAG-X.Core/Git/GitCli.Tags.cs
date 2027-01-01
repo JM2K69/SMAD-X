@@ -10,7 +10,7 @@ public static partial class GitCli
     private static int TagCommand(GitContext c)
     {
         var repo = c.Repo;
-        var args = SplitFlags(c.Args, "mn");
+        var args = c.Args;
         var delete = false;
         var list = false;
         var annotate = false;
@@ -23,26 +23,18 @@ public static partial class GitCli
             var a = args[i];
             switch (a)
             {
-                case "-d" or "--delete": delete = true; break;
-                case "-l" or "--list": list = true; break;
-                case "-a" or "--annotate": annotate = true; break;
-                case "-f" or "--force": force = true; break;
-                case "-m" or "--message" when i + 1 < args.Count:
+                case "-d": delete = true; break;
+                case "-l": list = true; break;
+                case "-a": annotate = true; break;
+                case "-f": force = true; break;
+                case "-m":
                     messages.Add(args[++i]);
                     annotate = true;
                     break;
-                case "-n":
-                    if (i + 1 < args.Count && int.TryParse(args[i + 1], out var n)) { lines = n; i++; }
-                    else lines = 1;
-                    break;
+                // « -n » : la première ligne ; « -n3 », collé : trois lignes (dans « -n 3 », 3 est un motif)
+                case "-n": lines = 1; break;
                 default:
-                    if (a.StartsWith("--message=")) { messages.Add(a["--message=".Length..]); annotate = true; }
-                    else if (a.StartsWith("-n") && int.TryParse(a[2..], out var m)) lines = m;
-                    else if (a.StartsWith('-') && a != "--")
-                    {
-                        c.Out.Error($"error: unknown option `{a.TrimStart('-')}'\n");
-                        return 129;
-                    }
+                    if (a.StartsWith("-n") && int.TryParse(a[2..], out var m)) lines = m;
                     else if (a != "--") positional.Add(a);
                     break;
             }

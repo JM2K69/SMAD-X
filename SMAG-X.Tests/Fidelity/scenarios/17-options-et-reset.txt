@@ -1,0 +1,119 @@
+# Options acceptées, options refusées, git reset qui échoue et l'historique d'un fichier. Les options inconnues dont Git
+# affiche ensuite le mode d'emploi (code 129) sont vérifiées à part : OptionGuardTests
+forge classe/projet
+$ git config --global user.name Alice
+$ git config --global user.email alice@lycee.example
+$ git init -q -b main
+$ git remote add origin git@gitlab.example:classe/projet.git
+$ git log --oneline
+write a.txt un\n
+write b.txt b\n
+mkdir d
+write d/c.txt c\n
+$ git add --al
+$ git commit -qm "Un"
+append a.txt deux\n
+$ git commit -m "Deux" -m "Le détail" --all
+$ git push -u origin main
+$ git branch essai
+$ git switch -qc autre
+append b.txt autre\n
+$ git commit -nam "Trois"
+$ git tag -am "Version 1" v1
+$ git switch -q main
+append a.txt trois\n
+# git reset : ni révision ni fichier, ou --hard avec un fichier, et rien ne change
+$ git reset --hard HEAD~5
+$ git reset HEAD~5
+$ git reset --hard origin/absente
+$ git reset --soft zut
+$ git reset zut a.txt
+$ git reset zut -- a.txt
+$ git reset HEAD~5 --
+$ git reset --hard a.txt
+$ git reset --hard HEAD a.txt
+$ git reset --soft -- a.txt
+$ git reset --hard v1 -- a.txt
+$ git reset ../dehors
+$ git reset -- ../dehors
+$ git status
+$ git add .
+$ git reset a.txt
+$ git add .
+$ git reset .
+$ git add .
+$ git reset --mixed a.txt
+$ git add .
+$ git reset -q
+$ git reset -- absent
+$ git reset HEAD absent
+$ git add .
+$ git reset -q HEAD -- a.txt
+$ git status -s
+$ git stash -q
+$ git stash list --zut
+$ git reset --hard -q HEAD~1
+$ git log --oneline
+$ git reset --har HEAD@{1}
+$ git reset --hard --soft HEAD~1
+$ git status -s
+$ git reset --soft --hard origin/main
+$ git stash pop -q
+# L'historique d'un fichier, et les options de git log
+$ git log -- a.txt
+$ git log --oneline a.txt
+$ git log --oneline --all -- b.txt
+$ git log --oneline main autre -- b.txt d
+$ git log --oneline -- .
+$ git log --oneline -- absent
+$ git log --oneline absent -- a.txt
+$ git log --oneline absent
+$ git log -p -- a.txt
+$ git log --stat autre -- b.txt
+$ git log --oneline main..autre -- b.txt
+$ git log --oneline ^main autre
+$ git log --zut
+$ git log -Z
+$ git log --onel
+$ git log --oneline=3
+$ git log -n
+$ git log -n x
+$ git log -3x
+$ git log --max-count
+$ git log -n1 --oneline
+$ git log --max-count 1 --oneline
+$ git --no-pager log --oneline --decorate --color
+$ git -C d log --oneline -q
+$ git log -q -p -1
+$ git show --zut
+$ git show -q --oneline autre
+$ git show -s -p --oneline autre
+$ git show -p -s --oneline autre
+$ git reflog --zut
+$ git reflog show -n 2
+$ git diff -- -p
+$ git diff -pu --color
+$ git revert --zut
+$ git cherry-pick -Z autre
+$ git checkout -q -- a.txt
+$ git checkout -d autre
+$ git checkout -q -
+$ git branch -qD essai
+$ git restore --sour HEAD~1 a.txt
+$ git commit -qam "Le début"
+$ git merge -q --no-edit autre
+$ git log --oneline -- b.txt
+$ git log --oneline -- a.txt
+$ git log --oneline
+$ git log -p -- b.txt
+$ git rm -q --cach b.txt
+$ git rm -rq d
+$ git tag -n1
+$ git tag -n 3
+$ git fetch --all --tags
+$ git push --no-verify
+$ git config alias.st -s
+$ git config alias.st
+$ git config --local user.name
+$ git config zut
+$ git rebase --con

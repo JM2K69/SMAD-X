@@ -10,19 +10,22 @@ public static partial class GitCli
     private static int Merge(GitContext c)
     {
         var repo = c.Repo;
-        var args = SplitFlags(c.Args, "m");
+        var args = c.Args.ToList();
         if (args.Remove("--abort")) return MergeAbort(c);
         if (args.Remove("--continue")) return CommitCommand(new GitContext(c.Ws, c.Out, []));
         var noFf = args.Remove("--no-ff");
         var pullMessage = args.FirstOrDefault(a => a.StartsWith("--pull-message="));
         if (pullMessage is not null) args.Remove(pullMessage);
         var ffOnly = args.Remove("--ff-only");
-        args.Remove("--no-edit");
-        args.Remove("--edit");
+        var noEdit = args.Remove("--no-edit");
         string? message = null;
-        var m = args.IndexOf("-m");
-        if (m >= 0 && m + 1 < args.Count) { message = args[m + 1]; args.RemoveRange(m, 2); }
+        for (var m = args.IndexOf("-m"); m >= 0 && m + 1 < args.Count; m = args.IndexOf("-m"))
+        {
+            message = message is null ? args[m + 1] : message + "\n\n" + args[m + 1];
+            args.RemoveRange(m, 2);
+        }
         if (args.Count == 0) return c.Out.Fatal("No remote for the current branch.");
+        if (args.Count > 1) return NotSimulated(c, "git merge " + string.Join(' ', args));
         var name = args[0];
 
         if (repo.MergeHead is not null)
@@ -87,7 +90,7 @@ public static partial class GitCli
         }
 
         var commitMessage = message is not null ? CleanMessage(message) : defaultMessage;
-        if (message is null && c.Ws.Editor is { } editor && editor(defaultMessage) is { } edited)
+        if (message is null && !noEdit && c.Ws.Editor is { } editor && editor(defaultMessage) is { } edited)
             commitMessage = CleanMessage(StripComments(edited));
         var tree = repo.WriteTree(result.Select(r => (r.Key, r.Value.Mode, r.Value.Id)));
         var commit = new Commit(tree, [head.Value, theirs], who, who, commitMessage);
@@ -270,43 +273,72 @@ public static partial class GitCli
     private static int Reset(GitContext c)
     {
         var repo = c.Repo;
-        var args = c.Args.Where(a => a != "--").ToList();
-        var hard = args.Remove("--hard");
-        var soft = args.Remove("--soft");
-        args.Remove("--mixed");
+        // Les options viennent avant « -- » ; de --hard, --soft et --mixed, la dernière l'emporte
+        var options = c.Args.TakeWhile(a => a != "--").Where(a => a is "-q" or "--hard" or "--soft" or "--mixed").ToList();
+        var args = c.Args.TakeWhile(a => a != "--").Where(a => !options.Contains(a)).ToList();
+        var dashDash = c.Args.Contains("--");
+        var afterDash = c.Args.SkipWhile(a => a != "--").Skip(1).ToList();
+        var quiet = options.Contains("-q");
+        var mode = options.LastOrDefault(o => o != "-q");
+        var hard = mode == "--hard";
+        var soft = mode == "--soft";
         var who = c.Identity() ?? Fallback(c);
 
+        // Sans « -- », le premier mot est une révision ou un fichier qui existe, jamais les deux (parse_args de Git)
+        string? revision = null;
+        if (args.Count > 0)
+        {
+            var known = Resolve(repo, args[0]) is not null;
+            if (!dashDash && known && PathExists(c, args[0]))
+            {
+                c.Out.Error($"fatal: ambiguous argument '{args[0]}': both revision and filename\n" + SeparatorAdvice);
+                return 128;
+            }
+            if (!dashDash && !known && args[0].IndexOfAny(['*', '?', '[']) >= 0) return NotSimulated(c, "git reset " + args[0]);
+            if (!dashDash && !known && !PathExists(c, args[0])) return Ambiguous(c, args[0]);
+            if (dashDash && !known) return c.Out.Fatal($"Failed to resolve '{args[0]}' as a valid {(afterDash.Count > 0 ? "tree" : "revision")}.");
+            if (known)
+            {
+                revision = args[0];
+                args.RemoveAt(0);
+            }
+        }
+        List<string> paths = [.. args, .. afterDash];
+        if (paths.FirstOrDefault(p => !c.InsideRepository(p)) is { } outside)
+            return c.Out.Fatal($"{outside}: '{outside}' is outside repository at '{repo.Root}'");
+        if (paths.Count > 0 && (hard || soft)) return c.Out.Fatal($"Cannot do {mode![2..]} reset with paths.");
         // « git reset fichier » : retire le fichier de l'index
-        var revision = args.Count > 0 && Resolve(repo, args[0]) is not null ? args[0] : null;
-        var paths = revision is null ? args : args.Skip(1).ToList();
         if (paths.Count > 0)
         {
+            if (mode is not null) c.Out.Error("warning: --mixed with paths is deprecated; use 'git reset -- <paths>' instead.\n");
             var source = repo.Files(revision is null ? repo.Head : Resolve(repo, revision));
             foreach (var typed in paths)
             {
                 var spec = c.RepoPath(typed);
-                bool Match(string p) => p == spec || p.StartsWith(spec + "/", StringComparison.Ordinal);
+                bool Match(string p) => spec.Length == 0 || p == spec || p.StartsWith(spec + "/", StringComparison.Ordinal);
                 foreach (var path in repo.Index.Entries.Select(e => e.Path).Concat(source.Keys).Where(Match).Distinct().ToList())
                 {
                     if (source.TryGetValue(path, out var e)) repo.Index.Set(new IndexEntry(path, e.Mode, e.Id));
                     else repo.Index.Remove(path);
                 }
             }
-            UnstagedAfterReset(c);
+            if (!quiet) UnstagedAfterReset(c);
             return 0;
         }
 
         var target = revision is null ? repo.Head : Resolve(repo, revision);
-        if (target is null) return c.Out.Fatal("Failed to resolve 'HEAD' as a valid ref.");
         if (hard) ResetHard(c, target);
         else if (!soft)
         {
             repo.Index.Clear();
             foreach (var (path, entry) in repo.Files(target)) repo.Index.Set(new IndexEntry(path, entry.Mode, entry.Id));
         }
+        // Avant le premier commit, HEAD vaut un arbre vide : l'index se vide, et aucune branche ne bouge
+        if (target is null) return 0;
         MoveHead(repo, target.Value, who, $"reset: moving to {revision ?? "HEAD"}");
         repo.MergeHead = null;
         repo.MergeMessage = null;
+        if (quiet) return 0;
         if (hard) c.Out.Write($"HEAD is now at {target.Value.Short} {repo.GetCommit(target.Value).Subject}\n");
         else if (!soft) UnstagedAfterReset(c);
         return 0;
@@ -330,7 +362,7 @@ public static partial class GitCli
     private static int Remove(GitContext c)
     {
         var repo = c.Repo;
-        var args = SplitFlags(c.Args.Where(a => a != "--").ToList(), "");
+        var args = c.Args.Where(a => a != "--").ToList();
         var cached = args.Remove("--cached");
         var force = args.Remove("-f") | args.Remove("--force");
         var recursive = args.Remove("-r");

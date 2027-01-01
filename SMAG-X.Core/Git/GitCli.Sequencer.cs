@@ -69,8 +69,7 @@ public static partial class GitCli
             repo.Sequencer = null;
             return 0;
         }
-        args.RemoveAll(a => a is "--no-edit" or "--edit" or "-e");
-        var specs = args.Where(a => !a.StartsWith('-')).ToList();
+        var specs = args.Where(a => a != "--").ToList();
         if (specs.Count == 0)
         {
             c.Out.Error(kind == SequencerKind.Revert ? RevertUsage : CherryPickUsage);
@@ -271,7 +270,7 @@ public static partial class GitCli
         foreach (var action in new[] { "--continue", "--abort", "--skip", "--quit" })
         {
             if (!args.Remove(action)) continue;
-            if (!inProgress) return c.Out.Fatal("No rebase in progress?");
+            if (!inProgress) return c.Out.Fatal("no rebase in progress");
             return action switch
             {
                 "--continue" => RebaseContinue(c),
@@ -287,7 +286,6 @@ public static partial class GitCli
                         "and run me again.  I am stopping in case you still have something\nvaluable there.\n\n");
             return 128;
         }
-        if (UnknownOption(c, "rebase", args) is { } unknown) return unknown;
         var positional = args.Where(a => !a.StartsWith('-')).ToList();
         if (positional.Count > 1) return NotSimulated(c, "git rebase " + string.Join(' ', positional));
         string upstreamSpec;

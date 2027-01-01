@@ -229,6 +229,7 @@ Chaque ligne donne la note (au centième près avec le crédit partiel ; suivie 
 | notes à la main non signées par votre Studio | le fichier de notes à côté de la copie n'a pas de signature valide : notes d'une version précédente de Studio, retouchées, ou posées là par quelqu'un d'autre. Elles ne comptent pas (voir [Noter à la main et apprécier](#noter-a-la-main-et-apprecier)) |
 | temps dépassé | l'apprenant a passé plus que la durée prévue (rien n'a été bloqué) |
 | une autre fenêtre SMAD-X (SMAR-X, SMAG-X) était ouverte pendant l'examen | l'apprenant pouvait s'en servir pour s'aider, par exemple un second SMAD-X en mode libre avec l'audit ; l'heure où elle a été vue est donnée (avertissement). Deux SMAG-X ouverts sur un même poste pour le travail à deux la déclenchent aussi |
+| serveur de la forge démarré, ou serveur d'un autre SMAG-X rejoint, pendant l'examen | SMAG-X : l'adresse et l'heure sont données. Dans un examen joué sur deux SMAG-X, c'est la connexion prévue, citée sans alerte : comparez l'adresse à celle de la copie du camarade. Sinon, avertissement : SMAG-X ferme le travail à deux dans un examen joué seul |
 | examen ouvert *n* fois sur ce poste, dont d'autres sessions | le sujet a été ouvert puis refermé sans copie avant celle-ci (lu, préparé ailleurs, puis refait), ou le poste est partagé ; l'heure de la première ouverture est donnée (avertissement) |
 | l'heure du poste a changé pendant la séance | l'heure du poste et l'horloge interne ne donnent pas la même durée, ou la copie est datée d'avant son début : l'heure a été reculée ou avancée (avertissement) |
 | nom changé dans la même session | la copie a été enregistrée sous un nom, puis sous un autre : elle est peut-être passée d'un apprenant à l'autre |
@@ -249,7 +250,8 @@ En examen, SMAD-X, SMAR-X et SMAG-X écrivent dans chaque copie, sous le sceau, 
 - les **séances** : l'ouverture et le dernier enregistrement, à l'heure du poste, et la durée mesurée par une horloge interne que le réglage de l'heure ne change pas. Le temps passé compte la plus longue des deux : reculer l'heure du poste ne le raccourcit pas ;
 - les **ouvertures** de cet examen sur le poste, notées dans le profil de l'utilisateur dès l'ouverture, même si l'apprenant ferme sans enregistrer ;
 - les **noms** successifs de l'apprenant dans la session, et la reprise d'une **copie de secours**, au nom de qui l'avait écrite ;
-- les **autres fenêtres** de SMAD-X, SMAR-X ou SMAG-X vues ouvertes pendant le travail (regardé toutes les 30 secondes, quel que soit le nom de l'exécutable).
+- les **autres fenêtres** de SMAD-X, SMAR-X ou SMAG-X vues ouvertes pendant le travail (regardé toutes les 30 secondes, quel que soit le nom de l'exécutable) ;
+- pour SMAG-X, les **serveurs de forge** démarrés ou rejoints, avec leur adresse et l'heure.
 
 Studio en tire les remarques du tableau ci-dessus. Aucune ne bloque : un poste partagé, un plantage ou une copie de secours expliquent bien des cas. C'est à vous de juger, avec l'apprenant.
 

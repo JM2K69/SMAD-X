@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Text.Json.Serialization;
 
 namespace SMADX.Models
 {
@@ -25,6 +26,12 @@ namespace SMADX.Models
 
         /// <summary>Autres instances de SMAD-X, SMAR-X ou SMAG-X vues ouvertes pendant le travail.</summary>
         public List<TrailSighting> OtherInstances { get; set; } = [];
+
+        /// <summary>
+        /// SMAG-X : serveurs de forge démarrés ou rejoints pendant l'examen. Null (et absent du fichier) sans connexion, et
+        /// dans les copies plus anciennes.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public List<TrailConnection>? Connections { get; set; }
     }
 
     /// <summary>Une séance : ouverture et dernier enregistrement à l'heure du poste, durée à l'horloge monotone.</summary>
@@ -47,6 +54,18 @@ namespace SMADX.Models
         public Guid SessionId { get; set; }
 
         public DateTime OpenedAt { get; set; }
+    }
+
+    /// <summary>Un serveur de forge démarré ici ou rejoint chez un camarade, la première fois.</summary>
+    public sealed class TrailConnection
+    {
+        /// <summary>Vrai : le serveur d'un camarade, rejoint ; faux : celui de ce poste, démarré.</summary>
+        public bool Joined { get; set; }
+
+        /// <summary>L'adresse du serveur, et son port s'il n'est pas celui par défaut.</summary>
+        public string Address { get; set; } = string.Empty;
+
+        public DateTime At { get; set; }
     }
 
     /// <summary>Une autre instance vue ouverte, la première fois.</summary>

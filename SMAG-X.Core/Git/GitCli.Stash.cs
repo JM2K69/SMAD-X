@@ -21,7 +21,7 @@ public static partial class GitCli
         return sub switch
         {
             "push" => StashPush(c, args),
-            "save" => StashPush(c, args.Count > 0 && !args[^1].StartsWith('-') ? [.. args[..^1], "-m", args[^1]] : args),
+            "save" => StashPush(c, StashSaveArguments(args)),
             "list" => StashList(c),
             "show" => StashShow(c, args),
             "pop" => StashApply(c, args, pop: true),
@@ -32,21 +32,27 @@ public static partial class GitCli
         };
     }
 
+    /// <summary>« git stash save un message » : les mots libres forment le message.</summary>
+    private static List<string> StashSaveArguments(List<string> args)
+    {
+        var words = args.Where((a, i) => !a.StartsWith('-') && (i == 0 || args[i - 1] != "-m")).ToList();
+        return words.Count == 0 ? args : [.. args.Where(a => !words.Contains(a)), "-m", string.Join(' ', words)];
+    }
+
     private static int StashPush(GitContext c, List<string> args)
     {
         var repo = c.Repo;
-        args = SplitFlags(args, "m");
         string? message = null;
         var untracked = false;
         for (var i = 0; i < args.Count; i++)
         {
             switch (args[i])
             {
-                case "-m" or "--message" when i + 1 < args.Count: message = args[++i]; break;
-                case "-u" or "--include-untracked": untracked = true; break;
-                default:
-                    if (args[i].StartsWith("--message=")) message = args[i]["--message=".Length..];
-                    break;
+                case "-m": message = args[++i]; break;
+                case "-u": untracked = true; break;
+                case "--": break;
+                // Ranger un seul fichier : le simulateur rangerait tout, il le dit plutôt
+                default: return NotSimulated(c, "git stash push " + args[i]);
             }
         }
         if (repo.Head is not { } head)
@@ -143,12 +149,12 @@ public static partial class GitCli
     private static int StashShow(GitContext c, List<string> args)
     {
         var repo = c.Repo;
-        var patch = args.Remove("-p") | args.Remove("--patch") | args.Remove("-u");
-        args.Remove("--stat");
+        var patch = args.Remove("-p") | args.Remove("--patch");
+        var stat = args.Remove("--stat") || !patch;
         if (StashEntry(c, args, out var code) is not var (_, stash, _)) return code;
         var commit = repo.GetCommit(stash);
         var pairs = DiffOutput.Pairs(DiffOutput.Of(repo, repo.Files(commit.Parents[0])), DiffOutput.Of(repo, repo.Files(stash)));
-        c.Out.Write(patch ? DiffOutput.Patches(pairs) : DiffOutput.Stat(pairs));
+        c.Out.Write(Body(stat, patch, () => DiffOutput.Stat(pairs), () => DiffOutput.Patches(pairs)));
         return 0;
     }
 

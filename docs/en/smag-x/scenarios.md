@@ -112,6 +112,7 @@ A subject marked as an exam by the trainer is played in **exam mode**:
 - no hint, no score;
 - **Check** shows only if the trainer allowed it: it then tells which objectives are reached, with no finding and no score. Without it, the subject does not even hold the checks;
 - **Restart** and **Leave the scenario** disappear; **Scenarios…**, **Identity…** and **New session** are disabled: you do not leave the exam;
+- **Pair work…** is closed when the exam is played on a single SMAG-X, and a connection opened before is cut at the start. An exam played by two, on two SMAG-X, keeps it;
 - the time spent is measured, against the planned duration.
 
 ![An exam in progress](../assets/screens/smagx-examen.png)
@@ -128,7 +129,7 @@ The copy holds the scenario received, the work of this SMAG-X's workstations (th
 
 You can save your copy at any time, and again later, on the same file: hand in only the last one. Two copies of the same work session are flagged at grading as copies of each other. Each workstation of the scenario also has its machine ID (`/etc/machine-id`), derived from the session: workstations taken from a classmate's copy are spotted at grading, even under another name. In a lab too, the button is there, for work to hand in.
 
-In an exam, after each save, the scenario panel shows an eight-character **hand-in code** (`ABCD-EFGH`). It changes at each save: copy the last one onto the attendance sheet before leaving. Your trainer compares it with the code of the copy they receive. The copy also keeps the time of the opening and of each save, the measured duration, and the other SMAD-X, SMAR-X or SMAG-X windows open during the exam: your trainer sees them.
+In an exam, after each save, the scenario panel shows an eight-character **hand-in code** (`ABCD-EFGH`). It changes at each save: copy the last one onto the attendance sheet before leaving. Your trainer compares it with the code of the copy they receive. The copy also keeps the time of the opening and of each save, the measured duration, the other SMAD-X, SMAR-X or SMAG-X windows open during the exam, and each forge server started or joined, with its address and the time: your trainer sees them.
 
 ### Resuming your work
 

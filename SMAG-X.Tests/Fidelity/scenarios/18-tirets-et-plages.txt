@@ -1,0 +1,121 @@
+# Un tiret au lieu de deux, git reset avant le premier commit, résumé et patch ensemble, options répétées, et
+# l'historique d'un fichier dans une plage qui contient des fusions
+$ git config --global user.name Alice
+$ git config --global user.email alice@lycee.example
+$ git init -q -b main
+write a.txt un\n
+# Avant le premier commit, git reset vide l'index
+$ git add .
+$ git reset
+$ git status -s
+$ git add .
+$ git reset --soft
+$ git status -s
+$ git reset -q
+$ git add .
+$ git reset HEAD
+$ git reset --hard HEAD~1
+$ git reset --hard
+$ git status -s
+write a.txt un\n
+$ git add .
+$ git commit -qm "Un"
+append a.txt deux\n
+# Un seul tiret devant un nom entier
+$ git commit -amend
+$ git commit -no-verify
+$ git reset -hard HEAD
+$ git push -force
+$ git status -short
+$ git diff -stat
+$ git log -stat
+$ git log -patch
+$ git log -oneline
+$ git log -graph
+$ git show -stat
+$ git branch -delete essai
+$ git merge -abort
+$ git rm -cached a.txt
+$ git config -global x.y z
+$ git add -all
+$ git remote -verbose
+$ git revert -abort
+$ git cherry-pick -abort
+$ git rebase -abort
+$ git fetch -all
+$ git pull -no-rebase
+$ git tag -list
+$ git checkout -detach
+$ git status -s
+$ git commit -qam "Deux"
+# Le résumé et le patch ensemble
+$ git log -p --stat
+$ git log --stat -p --oneline -1
+$ git log --graph --stat -p
+$ git show --stat -p
+$ git show -p --stat --oneline
+$ git show --stat -s -p --oneline
+$ git show -p --stat -s --oneline
+$ git diff --stat -p HEAD~1
+$ git diff --name-only --name-status HEAD~1
+# Des options répétées
+$ git log --oneline --all --oneline
+$ git log -p -p -1
+$ git log --stat --stat --oneline
+$ git log --graph --oneline --no-graph
+$ git log --no-show-signature --oneline
+$ git branch -a -a
+$ git remote -v -v
+$ git status -s -s
+# HEAD détachée sur le même commit, puis sur un autre
+$ git switch --detach
+$ git switch main
+$ git checkout --detach HEAD~1
+$ git switch main
+# Des fusions dans une plage
+$ git switch -qc menu
+write b.txt menu\n
+$ git add .
+$ git commit -qm "Menu"
+$ git switch -q main
+append a.txt trois\n
+$ git commit -qam "Trois"
+$ git switch -q menu
+$ git merge -q --no-edit main
+$ git switch -q main
+append a.txt quatre\n
+$ git commit -qam "Quatre"
+$ git log --oneline main..menu -- a.txt
+$ git log --oneline menu..main -- a.txt
+$ git log --oneline main...menu -- a.txt
+$ git log --oneline main..menu -- b.txt
+$ git log --oneline ^main menu -- a.txt b.txt
+$ git log --oneline menu -- a.txt
+$ git merge --no-ff --no-ff --no-edit menu
+$ git log --oneline HEAD~1.. -- a.txt
+$ git log --oneline HEAD~1.. -- b.txt
+$ git log --oneline menu~1..main -- a.txt
+$ git show --stat -p
+$ git show --stat -p --oneline
+$ git show --stat --oneline
+$ git show --oneline
+# Une fusion résolue à la main : résumé, puis diff combiné
+$ git switch -qc gauche
+write a.txt gauche\n
+$ git commit -qam "Gauche"
+$ git switch -q main
+write a.txt droite\n
+$ git commit -qam "Droite"
+$ git merge gauche
+write a.txt les deux\n
+$ git add .
+$ git commit -qm "Réunis"
+$ git show --stat -p
+$ git show --stat -p --oneline
+$ git show --stat --oneline
+$ git show --stat -p --oneline HEAD~1
+$ git show -p --oneline
+append a.txt de plus\n
+$ git stash -q
+$ git stash show -p --stat
+$ git stash show --stat

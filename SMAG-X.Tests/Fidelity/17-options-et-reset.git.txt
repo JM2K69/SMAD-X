@@ -1,0 +1,498 @@
+$ git config --global user.name Alice
+= 0
+$ git config --global user.email alice@lycee.example
+= 0
+$ git init -q -b main
+= 0
+$ git remote add origin git@gitlab.example:classe/projet.git
+= 0
+$ git log --oneline
+2 fatal: your current branch 'main' does not have any commits yet
+= 128
+$ git add --al
+= 0
+$ git commit -qm "Un"
+= 0
+$ git commit -m "Deux" -m "Le détail" --all
+1 [main 4d092fd] Deux
+1  1 file changed, 1 insertion(+)
+= 0
+$ git push -u origin main
+1 branch 'main' set up to track 'origin/main'.
+2 To gitlab.example:classe/projet.git
+2  * [new branch]      main -> main
+= 0
+$ git branch essai
+= 0
+$ git switch -qc autre
+= 0
+$ git commit -nam "Trois"
+1 [autre 7fb20d8] Trois
+1  1 file changed, 1 insertion(+)
+= 0
+$ git tag -am "Version 1" v1
+= 0
+$ git switch -q main
+= 0
+$ git reset --hard HEAD~5
+2 fatal: ambiguous argument 'HEAD~5': unknown revision or path not in the working tree.
+2 Use '--' to separate paths from revisions, like this:
+2 'git <command> [<revision>...] -- [<file>...]'
+= 128
+$ git reset HEAD~5
+2 fatal: ambiguous argument 'HEAD~5': unknown revision or path not in the working tree.
+2 Use '--' to separate paths from revisions, like this:
+2 'git <command> [<revision>...] -- [<file>...]'
+= 128
+$ git reset --hard origin/absente
+2 fatal: ambiguous argument 'origin/absente': unknown revision or path not in the working tree.
+2 Use '--' to separate paths from revisions, like this:
+2 'git <command> [<revision>...] -- [<file>...]'
+= 128
+$ git reset --soft zut
+2 fatal: ambiguous argument 'zut': unknown revision or path not in the working tree.
+2 Use '--' to separate paths from revisions, like this:
+2 'git <command> [<revision>...] -- [<file>...]'
+= 128
+$ git reset zut a.txt
+2 fatal: ambiguous argument 'zut': unknown revision or path not in the working tree.
+2 Use '--' to separate paths from revisions, like this:
+2 'git <command> [<revision>...] -- [<file>...]'
+= 128
+$ git reset zut -- a.txt
+2 fatal: Failed to resolve 'zut' as a valid tree.
+= 128
+$ git reset HEAD~5 --
+2 fatal: Failed to resolve 'HEAD~5' as a valid revision.
+= 128
+$ git reset --hard a.txt
+2 fatal: Cannot do hard reset with paths.
+= 128
+$ git reset --hard HEAD a.txt
+2 fatal: Cannot do hard reset with paths.
+= 128
+$ git reset --soft -- a.txt
+2 fatal: Cannot do soft reset with paths.
+= 128
+$ git reset --hard v1 -- a.txt
+2 fatal: Cannot do hard reset with paths.
+= 128
+$ git reset ../dehors
+2 fatal: ambiguous argument '../dehors': unknown revision or path not in the working tree.
+2 Use '--' to separate paths from revisions, like this:
+2 'git <command> [<revision>...] -- [<file>...]'
+= 128
+$ git reset -- ../dehors
+2 fatal: ../dehors: '../dehors' is outside repository at '/home/alice/projet'
+= 128
+$ git status
+1 On branch main
+1 Your branch is up to date with 'origin/main'.
+1 
+1 Changes not staged for commit:
+1   (use "git add <file>..." to update what will be committed)
+1   (use "git restore <file>..." to discard changes in working directory)
+1 \t\e[31mmodified:   a.txt\e[m
+1 
+1 no changes added to commit (use "git add" and/or "git commit -a")
+= 0
+$ git add .
+= 0
+$ git reset a.txt
+1 Unstaged changes after reset:
+1 M\ta.txt
+= 0
+$ git add .
+= 0
+$ git reset .
+1 Unstaged changes after reset:
+1 M\ta.txt
+= 0
+$ git add .
+= 0
+$ git reset --mixed a.txt
+1 Unstaged changes after reset:
+1 M\ta.txt
+2 warning: --mixed with paths is deprecated; use 'git reset -- <paths>' instead.
+= 0
+$ git add .
+= 0
+$ git reset -q
+= 0
+$ git reset -- absent
+1 Unstaged changes after reset:
+1 M\ta.txt
+= 0
+$ git reset HEAD absent
+1 Unstaged changes after reset:
+1 M\ta.txt
+= 0
+$ git add .
+= 0
+$ git reset -q HEAD -- a.txt
+= 0
+$ git status -s
+1  \e[31mM\e[m a.txt
+= 0
+$ git stash -q
+= 0
+$ git stash list --zut
+2 fatal: unrecognized argument: --zut
+= 128
+$ git reset --hard -q HEAD~1
+= 0
+$ git log --oneline
+1 \e[33meb7a65f\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m Un
+= 0
+$ git reset --har HEAD@{1}
+1 HEAD is now at 4d092fd Deux
+= 0
+$ git reset --hard --soft HEAD~1
+= 0
+$ git status -s
+1 \e[32mM\e[m  a.txt
+= 0
+$ git reset --soft --hard origin/main
+1 HEAD is now at 4d092fd Deux
+= 0
+$ git stash pop -q
+= 0
+$ git log -- a.txt
+1 \e[33mcommit 4d092fd5da5597e051692c3b658dc654fa508c17\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m, \e[m\e[1;31morigin/main\e[m\e[33m, \e[m\e[1;32messai\e[m\e[33m)\e[m
+1 Author: Alice <alice@lycee.example>
+1 Date:   Fri Nov 27 10:07:00 2026 +0100
+1 
+1     Deux
+1     
+1     Le détail
+1 
+1 \e[33mcommit eb7a65fb330b23364fe9cba9822b829d980f52a1\e[m
+1 Author: Alice <alice@lycee.example>
+1 Date:   Fri Nov 27 10:06:00 2026 +0100
+1 
+1     Un
+= 0
+$ git log --oneline a.txt
+1 \e[33m4d092fd\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m, \e[m\e[1;31morigin/main\e[m\e[33m, \e[m\e[1;32messai\e[m\e[33m)\e[m Deux
+1 \e[33meb7a65f\e[m Un
+= 0
+$ git log --oneline --all -- b.txt
+1 \e[33m7fb20d8\e[m\e[33m (\e[m\e[1;33mtag: \e[m\e[1;33mv1\e[m\e[33m, \e[m\e[1;32mautre\e[m\e[33m)\e[m Trois
+1 \e[33meb7a65f\e[m Un
+= 0
+$ git log --oneline main autre -- b.txt d
+1 \e[33m7fb20d8\e[m\e[33m (\e[m\e[1;33mtag: \e[m\e[1;33mv1\e[m\e[33m, \e[m\e[1;32mautre\e[m\e[33m)\e[m Trois
+1 \e[33meb7a65f\e[m Un
+= 0
+$ git log --oneline -- .
+1 \e[33m4d092fd\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m, \e[m\e[1;31morigin/main\e[m\e[33m, \e[m\e[1;32messai\e[m\e[33m)\e[m Deux
+1 \e[33meb7a65f\e[m Un
+= 0
+$ git log --oneline -- absent
+= 0
+$ git log --oneline absent -- a.txt
+2 fatal: bad revision 'absent'
+= 128
+$ git log --oneline absent
+2 fatal: ambiguous argument 'absent': unknown revision or path not in the working tree.
+2 Use '--' to separate paths from revisions, like this:
+2 'git <command> [<revision>...] -- [<file>...]'
+= 128
+$ git log -p -- a.txt
+1 \e[33mcommit 4d092fd5da5597e051692c3b658dc654fa508c17\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m, \e[m\e[1;31morigin/main\e[m\e[33m, \e[m\e[1;32messai\e[m\e[33m)\e[m
+1 Author: Alice <alice@lycee.example>
+1 Date:   Fri Nov 27 10:07:00 2026 +0100
+1 
+1     Deux
+1     
+1     Le détail
+1 
+1 \e[1mdiff --git a/a.txt b/a.txt\e[m
+1 \e[1mindex 49fd79f..25973d3 100644\e[m
+1 \e[1m--- a/a.txt\e[m
+1 \e[1m+++ b/a.txt\e[m
+1 \e[36m@@ -1 +1,2 @@\e[m
+1  un\e[m
+1 \e[32m+\e[m\e[32mdeux\e[m
+1 
+1 \e[33mcommit eb7a65fb330b23364fe9cba9822b829d980f52a1\e[m
+1 Author: Alice <alice@lycee.example>
+1 Date:   Fri Nov 27 10:06:00 2026 +0100
+1 
+1     Un
+1 
+1 \e[1mdiff --git a/a.txt b/a.txt\e[m
+1 \e[1mnew file mode 100644\e[m
+1 \e[1mindex 0000000..49fd79f\e[m
+1 \e[1m--- /dev/null\e[m
+1 \e[1m+++ b/a.txt\e[m
+1 \e[36m@@ -0,0 +1 @@\e[m
+1 \e[32m+\e[m\e[32mun\e[m
+= 0
+$ git log --stat autre -- b.txt
+1 \e[33mcommit 7fb20d89a8c0e9cf083205abc8233e33c4b4d7ee\e[m\e[33m (\e[m\e[1;33mtag: \e[m\e[1;33mv1\e[m\e[33m, \e[m\e[1;32mautre\e[m\e[33m)\e[m
+1 Author: Alice <alice@lycee.example>
+1 Date:   Fri Nov 27 10:11:00 2026 +0100
+1 
+1     Trois
+1 
+1  b.txt | 1 \e[32m+\e[m
+1  1 file changed, 1 insertion(+)
+1 
+1 \e[33mcommit eb7a65fb330b23364fe9cba9822b829d980f52a1\e[m
+1 Author: Alice <alice@lycee.example>
+1 Date:   Fri Nov 27 10:06:00 2026 +0100
+1 
+1     Un
+1 
+1  b.txt | 1 \e[32m+\e[m
+1  1 file changed, 1 insertion(+)
+= 0
+$ git log --oneline main..autre -- b.txt
+1 \e[33m7fb20d8\e[m\e[33m (\e[m\e[1;33mtag: \e[m\e[1;33mv1\e[m\e[33m, \e[m\e[1;32mautre\e[m\e[33m)\e[m Trois
+= 0
+$ git log --oneline ^main autre
+1 \e[33m7fb20d8\e[m\e[33m (\e[m\e[1;33mtag: \e[m\e[1;33mv1\e[m\e[33m, \e[m\e[1;32mautre\e[m\e[33m)\e[m Trois
+= 0
+$ git log --zut
+2 fatal: unrecognized argument: --zut
+= 128
+$ git log -Z
+2 fatal: unrecognized argument: -Z
+= 128
+$ git log --onel
+2 fatal: unrecognized argument: --onel
+= 128
+$ git log --oneline=3
+2 fatal: unrecognized argument: --oneline=3
+= 128
+$ git log -n
+2 error: -n requires an argument
+= 128
+$ git log -n x
+2 fatal: 'x': not an integer
+= 128
+$ git log -3x
+2 fatal: '3x': not an integer
+= 128
+$ git log --max-count
+2 fatal: Option '--max-count' requires a value
+= 128
+$ git log -n1 --oneline
+1 \e[33m4d092fd\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m, \e[m\e[1;31morigin/main\e[m\e[33m, \e[m\e[1;32messai\e[m\e[33m)\e[m Deux
+= 0
+$ git log --max-count 1 --oneline
+1 \e[33m4d092fd\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m, \e[m\e[1;31morigin/main\e[m\e[33m, \e[m\e[1;32messai\e[m\e[33m)\e[m Deux
+= 0
+$ git --no-pager log --oneline --decorate --color
+1 \e[33m4d092fd\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m, \e[m\e[1;31morigin/main\e[m\e[33m, \e[m\e[1;32messai\e[m\e[33m)\e[m Deux
+1 \e[33meb7a65f\e[m Un
+= 0
+$ git -C d log --oneline -q
+1 \e[33m4d092fd\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m, \e[m\e[1;31morigin/main\e[m\e[33m, \e[m\e[1;32messai\e[m\e[33m)\e[m Deux
+1 \e[33meb7a65f\e[m Un
+= 0
+$ git log -q -p -1
+1 \e[33mcommit 4d092fd5da5597e051692c3b658dc654fa508c17\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m, \e[m\e[1;31morigin/main\e[m\e[33m, \e[m\e[1;32messai\e[m\e[33m)\e[m
+1 Author: Alice <alice@lycee.example>
+1 Date:   Fri Nov 27 10:07:00 2026 +0100
+1 
+1     Deux
+1     
+1     Le détail
+1 
+1 \e[1mdiff --git a/a.txt b/a.txt\e[m
+1 \e[1mindex 49fd79f..25973d3 100644\e[m
+1 \e[1m--- a/a.txt\e[m
+1 \e[1m+++ b/a.txt\e[m
+1 \e[36m@@ -1 +1,2 @@\e[m
+1  un\e[m
+1 \e[32m+\e[m\e[32mdeux\e[m
+= 0
+$ git show --zut
+2 fatal: unrecognized argument: --zut
+= 128
+$ git show -q --oneline autre
+1 \e[33m7fb20d8\e[m\e[33m (\e[m\e[1;33mtag: \e[m\e[1;33mv1\e[m\e[33m, \e[m\e[1;32mautre\e[m\e[33m)\e[m Trois
+= 0
+$ git show -s -p --oneline autre
+1 \e[33m7fb20d8\e[m\e[33m (\e[m\e[1;33mtag: \e[m\e[1;33mv1\e[m\e[33m, \e[m\e[1;32mautre\e[m\e[33m)\e[m Trois
+1 \e[1mdiff --git a/b.txt b/b.txt\e[m
+1 \e[1mindex 6178079..ba1afc1 100644\e[m
+1 \e[1m--- a/b.txt\e[m
+1 \e[1m+++ b/b.txt\e[m
+1 \e[36m@@ -1 +1,2 @@\e[m
+1  b\e[m
+1 \e[32m+\e[m\e[32mautre\e[m
+= 0
+$ git show -p -s --oneline autre
+1 \e[33m7fb20d8\e[m\e[33m (\e[m\e[1;33mtag: \e[m\e[1;33mv1\e[m\e[33m, \e[m\e[1;32mautre\e[m\e[33m)\e[m Trois
+= 0
+$ git reflog --zut
+2 fatal: unrecognized argument: --zut
+= 128
+$ git reflog show -n 2
+1 \e[33m4d092fd\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m, \e[m\e[1;31morigin/main\e[m\e[33m, \e[m\e[1;32messai\e[m\e[33m)\e[m HEAD@{0}: reset: moving to origin/main
+1 \e[33meb7a65f\e[m HEAD@{1}: reset: moving to HEAD~1
+= 0
+$ git diff -- -p
+= 0
+$ git diff -pu --color
+1 \e[1mdiff --git a/a.txt b/a.txt\e[m
+1 \e[1mindex 25973d3..3d5dd13 100644\e[m
+1 \e[1m--- a/a.txt\e[m
+1 \e[1m+++ b/a.txt\e[m
+1 \e[36m@@ -1,2 +1,3 @@\e[m
+1  un\e[m
+1  deux\e[m
+1 \e[32m+\e[m\e[32mtrois\e[m
+= 0
+$ git revert --zut
+2 usage: git revert [--[no-]edit] [-n] [-m <parent-number>] [-s] [-S[<keyid>]] <commit>...
+2    or: git revert (--continue | --skip | --abort | --quit)
+2 
+2     --quit                end revert or cherry-pick sequence
+2     --continue            resume revert or cherry-pick sequence
+2     --abort               cancel revert or cherry-pick sequence
+2     --skip                skip current commit and continue
+2     --[no-]cleanup <mode> how to strip spaces and #comments from message
+2     -n, --no-commit       don't automatically commit
+2     --commit              opposite of --no-commit
+2     -e, --[no-]edit       edit the commit message
+2     -s, --[no-]signoff    add a Signed-off-by trailer
+2     -m, --[no-]mainline <parent-number>
+2                           select mainline parent
+2     --[no-]rerere-autoupdate
+2                           update the index with reused conflict resolution if possible
+2     --[no-]strategy <strategy>
+2                           merge strategy
+2     -X, --[no-]strategy-option <option>
+2                           option for merge strategy
+2     -S, --[no-]gpg-sign[=<key-id>]
+2                           GPG sign commit
+2     --[no-]reference      use the 'reference' format to refer to commits
+2 
+= 129
+$ git cherry-pick -Z autre
+2 usage: git cherry-pick [--edit] [-n] [-m <parent-number>] [-s] [-x] [--ff]
+2                        [-S[<keyid>]] <commit>...
+2    or: git cherry-pick (--continue | --skip | --abort | --quit)
+2 
+2     --quit                end revert or cherry-pick sequence
+2     --continue            resume revert or cherry-pick sequence
+2     --abort               cancel revert or cherry-pick sequence
+2     --skip                skip current commit and continue
+2     --[no-]cleanup <mode> how to strip spaces and #comments from message
+2     -n, --no-commit       don't automatically commit
+2     --commit              opposite of --no-commit
+2     -e, --[no-]edit       edit the commit message
+2     -s, --[no-]signoff    add a Signed-off-by trailer
+2     -m, --[no-]mainline <parent-number>
+2                           select mainline parent
+2     --[no-]rerere-autoupdate
+2                           update the index with reused conflict resolution if possible
+2     --[no-]strategy <strategy>
+2                           merge strategy
+2     -X, --[no-]strategy-option <option>
+2                           option for merge strategy
+2     -S, --[no-]gpg-sign[=<key-id>]
+2                           GPG sign commit
+2     -x                    append commit name
+2     --[no-]ff             allow fast-forward
+2     --[no-]allow-empty    preserve initially empty commits
+2     --[no-]allow-empty-message
+2                           allow commits with empty messages
+2     --[no-]keep-redundant-commits
+2                           deprecated: use --empty=keep instead
+2     --empty (stop|drop|keep)
+2                           how to handle commits that become empty
+2 
+= 129
+$ git checkout -q -- a.txt
+= 0
+$ git checkout -d autre
+2 HEAD is now at 7fb20d8 Trois
+= 0
+$ git checkout -q -
+= 0
+$ git branch -qD essai
+= 0
+$ git restore --sour HEAD~1 a.txt
+= 0
+$ git commit -qam "Le début"
+= 0
+$ git merge -q --no-edit autre
+= 0
+$ git log --oneline -- b.txt
+1 \e[33m7fb20d8\e[m\e[33m (\e[m\e[1;33mtag: \e[m\e[1;33mv1\e[m\e[33m, \e[m\e[1;32mautre\e[m\e[33m)\e[m Trois
+1 \e[33meb7a65f\e[m Un
+= 0
+$ git log --oneline -- a.txt
+1 \e[33m03c7604\e[m Le début
+1 \e[33m4d092fd\e[m\e[33m (\e[m\e[1;31morigin/main\e[m\e[33m)\e[m Deux
+1 \e[33meb7a65f\e[m Un
+= 0
+$ git log --oneline
+1 \e[33m6935390\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m Merge branch 'autre'
+1 \e[33m03c7604\e[m Le début
+1 \e[33m7fb20d8\e[m\e[33m (\e[m\e[1;33mtag: \e[m\e[1;33mv1\e[m\e[33m, \e[m\e[1;32mautre\e[m\e[33m)\e[m Trois
+1 \e[33m4d092fd\e[m\e[33m (\e[m\e[1;31morigin/main\e[m\e[33m)\e[m Deux
+1 \e[33meb7a65f\e[m Un
+= 0
+$ git log -p -- b.txt
+1 \e[33mcommit 7fb20d89a8c0e9cf083205abc8233e33c4b4d7ee\e[m\e[33m (\e[m\e[1;33mtag: \e[m\e[1;33mv1\e[m\e[33m, \e[m\e[1;32mautre\e[m\e[33m)\e[m
+1 Author: Alice <alice@lycee.example>
+1 Date:   Fri Nov 27 10:11:00 2026 +0100
+1 
+1     Trois
+1 
+1 \e[1mdiff --git a/b.txt b/b.txt\e[m
+1 \e[1mindex 6178079..ba1afc1 100644\e[m
+1 \e[1m--- a/b.txt\e[m
+1 \e[1m+++ b/b.txt\e[m
+1 \e[36m@@ -1 +1,2 @@\e[m
+1  b\e[m
+1 \e[32m+\e[m\e[32mautre\e[m
+1 
+1 \e[33mcommit eb7a65fb330b23364fe9cba9822b829d980f52a1\e[m
+1 Author: Alice <alice@lycee.example>
+1 Date:   Fri Nov 27 10:06:00 2026 +0100
+1 
+1     Un
+1 
+1 \e[1mdiff --git a/b.txt b/b.txt\e[m
+1 \e[1mnew file mode 100644\e[m
+1 \e[1mindex 0000000..6178079\e[m
+1 \e[1m--- /dev/null\e[m
+1 \e[1m+++ b/b.txt\e[m
+1 \e[36m@@ -0,0 +1 @@\e[m
+1 \e[32m+\e[m\e[32mb\e[m
+= 0
+$ git rm -q --cach b.txt
+= 0
+$ git rm -rq d
+= 0
+$ git tag -n1
+1 v1              Version 1
+= 0
+$ git tag -n 3
+= 0
+$ git fetch --all --tags
+= 0
+$ git push --no-verify
+2 To gitlab.example:classe/projet.git
+2    4d092fd..6935390  main -> main
+= 0
+$ git config alias.st -s
+= 0
+$ git config alias.st
+1 -s
+= 0
+$ git config --local user.name
+= 1
+$ git config zut
+2 error: key does not contain a section: zut
+= 1
+$ git rebase --con
+2 fatal: no rebase in progress
+= 128

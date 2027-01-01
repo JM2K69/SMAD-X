@@ -10,9 +10,8 @@ public static partial class GitCli
     private static int Branch(GitContext c)
     {
         var repo = c.Repo;
-        var args = SplitFlags(c.Args, "");
-        var verbose = args.Count(a => a is "-v" or "--verbose") + args.Count(a => a == "-vv") * 2;
-        args.RemoveAll(a => a is "-v" or "-vv" or "--verbose");
+        var args = c.Args.ToList();
+        var verbose = args.RemoveAll(a => a == "-v");
         var all = args.Remove("-a") | args.Remove("--all");
         var remotes = args.Remove("-r") | args.Remove("--remotes");
         var delete = args.Remove("-d") | args.Remove("--delete");
@@ -211,6 +210,7 @@ public static partial class GitCli
         }
         if (create is not null)
             return SwitchToNewBranch(c, create, args.FirstOrDefault(), forceCreate, "switch");
+        if (args.Count == 0 && detach) args.Add("HEAD");
         if (args.Count == 0) return c.Out.Fatal("missing branch or commit argument");
         var target = args[0] == "-" ? repo.PreviousBranch ?? "" : args[0];
         if (args[0] == "-" && repo.PreviousBranch is null) return c.Out.Fatal("invalid reference: @{-1}");
@@ -302,7 +302,7 @@ public static partial class GitCli
         if (!SwitchTree(c, repo.Files(repo.Head), repo.Files(target), "checkout")) return 1;
         var who = c.Identity() ?? new Signature(c.Ws.User, $"{c.Ws.User}@{c.Ws.Host}", c.Ws.Clock());
         var from = repo.CurrentBranch ?? repo.Head?.Hex;
-        if (repo.HeadRef is null && repo.DetachedHead is { } detached)
+        if (repo.HeadRef is null && repo.DetachedHead is { } detached && !detached.Equals(target))
         {
             if (!LeavingCommits(c, detached))
                 c.Out.Error($"Previous HEAD position was {detached.Short} {repo.GetCommit(detached).Subject}\n");
@@ -482,7 +482,8 @@ public static partial class GitCli
             if (args[i] is "-b" or "-B" && i + 1 < args.Count)
                 return SwitchToNewBranch(c, args[i + 1], args.Skip(i + 2).FirstOrDefault(), args[i] == "-B", "checkout");
         }
-        var detach = args.Remove("--detach");
+        var detach = args.Remove("-d");
+        if (args.Count == 0 && detach) args.Add("HEAD");
         if (args.Count == 0) return c.Out.Fatal("You are on a branch yet to be born");
         var target = args[0] == "-" ? repo.PreviousBranch ?? "" : args[0];
         if (!detach && repo.Refs.ContainsKey("refs/heads/" + target)) return SwitchToBranch(c, target);
@@ -490,7 +491,7 @@ public static partial class GitCli
         if (Resolve(repo, target) is { } commit)
         {
             if (args.Count > 1) return CheckoutPaths(c, target, args.Skip(1).ToList());
-            return SwitchToCommit(c, commit, advice: true, target);
+            return SwitchToCommit(c, commit, advice: !detach, target);
         }
         // « git checkout fichier » : restaure depuis l'index
         if (c.Ws.FileExists(c.Ws.Resolve(target)) || repo.Index.Contains(c.RepoPath(target)))
