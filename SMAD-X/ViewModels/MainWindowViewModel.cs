@@ -117,7 +117,12 @@ namespace SMADX.ViewModels
                     // Mettre à jour les descriptions des objets existants
                     if (RootObject != null)
                     {
+                        // Traduire n'est pas un travail à enregistrer
+                        var unsaved = HasUnsavedChanges;
+                        var domainSaved = SerializeDocument() == _savedState?.Domain;
                         _dataService.UpdateDescriptionsForCurrentLanguage(RootObject);
+                        if (!unsaved) MarkSaved();
+                        else if (domainSaved) MarkDomainSaved();
 
                         // Forcer le rafraîchissement de l'affichage si un objet est sélectionné
                         if (SelectedNode != null)
@@ -127,7 +132,7 @@ namespace SMADX.ViewModels
             };
 
             // Créer une structure d'exemple au démarrage
-            InitializeSampleData();
+            ShowSample();
         }
 
         private void RefreshAvailableTiers()
@@ -198,7 +203,8 @@ namespace SMADX.ViewModels
             }
             set
             {
-                if (SelectedNode?.Data != null)
+                // La liste déroulante suit la sélection : changer d'objet n'est pas changer son tier
+                if (SelectedNode?.Data != null && value != SelectedObjectTierIndex)
                 {
                     var newTier = value <= 0 || value >= AvailableTiers.Count
                         ? null

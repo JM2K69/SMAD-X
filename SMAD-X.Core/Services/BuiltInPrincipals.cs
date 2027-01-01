@@ -144,8 +144,7 @@ namespace SMADX.Services
         public static IReadOnlyDictionary<string, string> UseEnglishNames(ADObject domain)
         {
             IdentifyFrenchExport(domain);
-            var all = Flatten(domain).ToList();
-            var accounts = all.Where(o => o.Type is ADObjectType.User or ADObjectType.Group or ADObjectType.Computer or ADObjectType.GMSA).ToList();
+            var accounts = Flatten(domain).Where(o => o.Type is ADObjectType.User or ADObjectType.Group or ADObjectType.Computer or ADObjectType.GMSA).ToList();
             var builtIn = new Dictionary<string, ADObject>(StringComparer.OrdinalIgnoreCase);
             foreach (var o in accounts)
                 if (NameOf(o.BuiltInSid) is { } english) builtIn.TryAdd(english, o);
@@ -174,24 +173,8 @@ namespace SMADX.Services
                 o.UpdateDistinguishedNameTree();
             }
 
-            string Map(string name) => renamed.GetValueOrDefault(name, name);
-            void MapAll(IList<string>? names)
-            {
-                for (var i = 0; i < names?.Count; i++) names[i] = Map(names[i]);
-            }
-            foreach (var o in all)
-            {
-                if (o.Owner != null) o.Owner = Map(o.Owner);
-                foreach (var d in o.Delegations) d.TrusteeName = Map(d.TrusteeName);
-                foreach (var names in new IList<string>?[] { o.MemberOf, o.PSOAppliesTo, o.GpoAppliesTo, o.GpoReadableBy, o.GpoDenyInteractiveLogon,
-                                                             o.GpoDenyRemoteInteractiveLogon, o.GpoLocalAdmins, o.LocalAdmins, o.Sessions })
-                    MapAll(names);
-                foreach (var silo in o.AuthenticationSilos ?? [])
-                {
-                    MapAll(silo.Members);
-                    MapAll(silo.Computers);
-                }
-            }
+            // Une GPO qui porterait le nom d'un de ces comptes garde le sien
+            DomainReferences.Update(domain, null, (target, name) => target == ReferenceTarget.Policy ? name : renamed.GetValueOrDefault(name, name));
             return renamed;
         }
 

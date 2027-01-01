@@ -260,7 +260,7 @@ namespace SMADX.Services.Audit
                 Id = "KRB-01", Severity = AuditSeverity.Critical, AnssiLevel = 1,
                 References = new[] { Anssi("vuln_spn_priv", "Comptes privilégiés avec SPN"), MitreKerberoasting, NistPrivilegedAccounts, CisAdminAccounts, MsGmsa },
                 Evaluate = c => EnabledUsers(c)
-                    .Where(o => o.Name != "krbtgt" && o.ServicePrincipalNames.Count > 0 && c.IsPrivileged(o))
+                    .Where(o => c.BuiltIn.Of(o) != "krbtgt" && o.ServicePrincipalNames.Count > 0 && c.IsPrivileged(o))
                     .Select(o => Finding(o, string.Join(", ", o.ServicePrincipalNames)))
             },
             new()
@@ -268,7 +268,7 @@ namespace SMADX.Services.Audit
                 Id = "KRB-02", Severity = AuditSeverity.Medium,
                 References = new[] { Anssi("info_spn_present", "Comptes utilisateurs avec SPN"), MitreKerberoasting, NistAuthenticators, CisServiceAccounts, MsGmsa },
                 Evaluate = c => EnabledUsers(c)
-                    .Where(o => o.Name != "krbtgt" && o.ServicePrincipalNames.Count > 0 && !c.IsPrivileged(o))
+                    .Where(o => c.BuiltIn.Of(o) != "krbtgt" && o.ServicePrincipalNames.Count > 0 && !c.IsPrivileged(o))
                     .Select(o => Finding(o, string.Join(", ", o.ServicePrincipalNames)))
             },
             new()
@@ -292,7 +292,7 @@ namespace SMADX.Services.Audit
                 Id = "KRB-05", Severity = AuditSeverity.High, AnssiLevel = 2,
                 References = new[] { Anssi("vuln_krbtgt", "Mot de passe du compte krbtgt inchangé depuis plus d'un an"), MitreGoldenTicket, NistAuthenticators, MsKrbtgtReset },
                 Evaluate = c => c.Objects
-                    .Where(o => o.Type == ADObjectType.User && o.Name == "krbtgt" && c.AgeInDays(o.PwdLastSet) > KrbtgtMaxDays)
+                    .Where(o => o.Type == ADObjectType.User && c.BuiltIn.Of(o) == "krbtgt" && c.AgeInDays(o.PwdLastSet) > KrbtgtMaxDays)
                     .Select(o => Finding(o, c.AgeInDays(o.PwdLastSet)!))
             },
 
@@ -330,7 +330,7 @@ namespace SMADX.Services.Audit
                 Id = "DLG-04", Severity = AuditSeverity.Medium, AnssiLevel = 3,
                 References = new[] { Anssi("vuln_protected_users", "Comptes privilégiés non membres du groupe Protected Users"), MitrePassTheTicket, NistPrivilegedAccounts, MsProtectedUsers },
                 Evaluate = c => EnabledUsers(c)
-                    .Where(o => o.Name != "krbtgt" && c.IsPrivileged(o) && !HasFlag(o, ADAccountFlags.NotDelegated)
+                    .Where(o => c.BuiltIn.Of(o) != "krbtgt" && c.IsPrivileged(o) && !HasFlag(o, ADAccountFlags.NotDelegated)
                                 && !(c.Group("Protected Users") is { } pu && c.EffectiveGroups(o).Contains(pu)))
                     .Select(o => Finding(o))
             },
@@ -434,7 +434,7 @@ namespace SMADX.Services.Audit
                 Id = "ACC-02", Severity = AuditSeverity.Medium,
                 References = new[] { Anssi("info_user_accounts_dormant", "Comptes actifs inutilisés"), CisDormant, NistAccountManagement, MitreDomainAccounts },
                 Evaluate = c => EnabledUsers(c)
-                    .Where(o => o.Name != "krbtgt")
+                    .Where(o => c.BuiltIn.Of(o) != "krbtgt")
                     // Jamais connecté : on compte depuis la création du compte
                     .Select(o => (o, days: c.AgeInDays(o.LastLogonTimestamp ?? o.CreatedDate)))
                     .Where(x => x.days > DormantDays)
@@ -455,7 +455,7 @@ namespace SMADX.Services.Audit
                 Id = "PRIV-02", Severity = AuditSeverity.Low,
                 References = new[] { Anssi("warning_admincount", "Comptes ayant la propriété adminCount"), MsProtectedAccounts, NistAccountManagement },
                 Evaluate = c => c.Objects
-                    .Where(o => o.AdminCount && o.IsAccount && !c.IsPrivileged(o) && !IsDomainController(o) && o.Name != "krbtgt")
+                    .Where(o => o.AdminCount && o.IsAccount && !c.IsPrivileged(o) && !IsDomainController(o) && c.BuiltIn.Of(o) != "krbtgt")
                     .Select(o => Finding(o))
             },
             new()

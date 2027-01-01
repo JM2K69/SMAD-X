@@ -51,6 +51,8 @@ namespace SMADX.Services
             private readonly List<ADObject> _removed;
             private readonly Dictionary<ADObject, Node> _nodes = [];
             private readonly Dictionary<ADObject, ADObject> _beforeOf;
+            /// <summary>Un compte renommé ou supprimé est suivi par son SID : rien à taper pour ce qui le cite.</summary>
+            private readonly FollowedNames _names;
 
             public Writer(ADObject before, ADObject after, bool french)
             {
@@ -60,6 +62,7 @@ namespace SMADX.Services
                 var (pairs, removed, _) = ADDiffService.Pair(ADDiffService.Flatten(before).ToList(), ADDiffService.Flatten(after).ToList());
                 _beforeOf = pairs.ToDictionary(p => p.After, p => p.Before);
                 _removed = removed;
+                _names = new FollowedNames(pairs, removed, after);
                 Place(before, null);
                 // Le parcours de l'état final passe par un parent avant ses enfants : une OU existe quand on y crée un compte
                 _objects = ADDiffService.Flatten(after).Select(o => (_beforeOf.GetValueOrDefault(o), o)).ToList();
@@ -395,15 +398,15 @@ namespace SMADX.Services
 
                 // Filtrage de sécurité : une GPO neuve s'applique à « Utilisateurs authentifiés », lecture comprise
                 const string everyone = "Authenticated Users";
-                Dictionary<string, string> Levels(ADObject? gpo)
+                Dictionary<string, string> Levels(ADObject? gpo, Func<string, string?> follow)
                 {
                     var levels = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-                    foreach (var name in gpo?.GpoReadableBy ?? []) levels[name] = "GpoRead";
-                    foreach (var name in (IEnumerable<string>?)gpo?.GpoAppliesTo ?? [everyone]) levels[name] = "GpoApply";
+                    foreach (var name in FollowedNames.Names(gpo?.GpoReadableBy, follow) ?? []) levels[name] = "GpoRead";
+                    foreach (var name in FollowedNames.Names(gpo?.GpoAppliesTo, follow) ?? [everyone]) levels[name] = "GpoApply";
                     return levels;
                 }
-                var old = Levels(was);
-                var levels = Levels(now);
+                var old = Levels(was, _names.Before);
+                var levels = Levels(now, n => n);
                 foreach (var (name, level) in levels.Where(l => old.GetValueOrDefault(l.Key) != l.Value))
                     Permission(now.Name, name, level, level == "GpoApply" ? T("s'applique à", "applies to") : T("lisible par", "readable by"));
                 foreach (var name in old.Keys.Where(n => !levels.ContainsKey(n)))
@@ -465,7 +468,7 @@ namespace SMADX.Services
             private void Subjects(ADObject? was, ADObject now)
             {
                 if (now.Type != ADObjectType.PasswordSettingsObject) return;
-                foreach (var (sign, values) in Delta(was?.PSOAppliesTo, now.PSOAppliesTo))
+                foreach (var (sign, values) in Delta(Old(was?.PSOAppliesTo), now.PSOAppliesTo))
                     Add($"{now.Name} {(sign == "Add" ? "s'applique à" : "ne s'applique plus à")} {string.Join(", ", values)}",
                         $"{now.Name} {(sign == "Add" ? "applies to" : "no longer applies to")} {string.Join(", ", values)}",
                         $"{sign}-ADFineGrainedPasswordPolicySubject -Identity {Q(now.Name)} -Subjects {List(values)}");
@@ -507,36 +510,38 @@ namespace SMADX.Services
 
             private void NoCommand(ADObject? was, ADObject now)
             {
-                static string Aces(ADObject? o) => string.Join("|", (o?.Delegations ?? []).Where(d => !d.IsInherited)
-                    .Select(d => $"{d.TrusteeName};{d.Right};{d.RightCategory}".ToLowerInvariant()).Distinct().Order(StringComparer.Ordinal));
+                static string Aces(ADObject? o, Func<string, string?> follow) => string.Join("|", (o?.Delegations ?? []).Where(d => !d.IsInherited && follow(d.TrusteeName) != null)
+                    .Select(d => $"{follow(d.TrusteeName)};{d.Right};{d.RightCategory}".ToLowerInvariant()).Distinct().Order(StringComparer.Ordinal));
                 static string Join(IEnumerable<string>? names) => names == null ? "" : "{" + string.Join("|", names.Select(n => n.ToLowerInvariant()).Order(StringComparer.Ordinal)) + "}";
                 void Note(bool changed, string fr, string en)
                 {
                     if (changed) Without.Add(T($"{now.Name} : {fr}", $"{now.Name}: {en}"));
                 }
-                Note(Aces(was) != Aces(now), "délégations. Assistant Délégation de contrôle, ou Get-Acl et Set-Acl sur le lecteur AD:.",
+                Note(Aces(was, _names.Before) != Aces(now, _names.After), "délégations. Assistant Délégation de contrôle, ou Get-Acl et Set-Acl sur le lecteur AD:.",
                     "delegations. Delegation of Control wizard, or Get-Acl and Set-Acl on the AD: drive.");
-                Note((was?.Owner ?? "") != (now.Owner ?? "") && was != null, "propriétaire. Onglet Sécurité, Avancé, ou Get-Acl et Set-Acl.", "owner. Security tab, Advanced, or Get-Acl and Set-Acl.");
-                Note(Join(was?.GpoDenyInteractiveLogon) != Join(now.GpoDenyInteractiveLogon) || Join(was?.GpoDenyRemoteInteractiveLogon) != Join(now.GpoDenyRemoteInteractiveLogon),
+                Note(was != null && !string.Equals(was.Owner is { } owner ? _names.Before(owner) : null, now.Owner, StringComparison.OrdinalIgnoreCase), "propriétaire. Onglet Sécurité, Avancé, ou Get-Acl et Set-Acl.", "owner. Security tab, Advanced, or Get-Acl and Set-Acl.");
+                Note(Join(Old(was?.GpoDenyInteractiveLogon)) != Join(now.GpoDenyInteractiveLogon) || Join(Old(was?.GpoDenyRemoteInteractiveLogon)) != Join(now.GpoDenyRemoteInteractiveLogon),
                     "refus d'ouverture de session. Éditeur de gestion des stratégies de groupe, Attribution des droits utilisateur.",
                     "deny logon rights. Group Policy Management Editor, User Rights Assignment.");
-                Note(Join(was?.GpoLocalAdmins) != Join(now.GpoLocalAdmins) || (was?.GpoReplaceLocalAdmins ?? false) != now.GpoReplaceLocalAdmins,
+                Note(Join(Old(was?.GpoLocalAdmins)) != Join(now.GpoLocalAdmins) || (was?.GpoReplaceLocalAdmins ?? false) != now.GpoReplaceLocalAdmins,
                     "administrateurs locaux posés par la GPO. Éditeur de gestion des stratégies de groupe, Groupes restreints ou Préférences.",
                     "local administrators set by the GPO. Group Policy Management Editor, Restricted Groups or Preferences.");
                 Note((was?.GpoWmiQuery ?? "") != (now.GpoWmiQuery ?? "") || was?.GpoComputerFilter != now.GpoComputerFilter,
                     "filtre WMI. Console de gestion des stratégies de groupe, Filtres WMI.", "WMI filter. Group Policy Management Console, WMI Filters.");
-                Note(Join(was?.LocalAdmins ?? []) != Join(now.LocalAdmins ?? []), "administrateurs locaux. Sur la machine : Add-LocalGroupMember et Remove-LocalGroupMember.",
+                Note(Join(Old(was?.LocalAdmins) ?? []) != Join(now.LocalAdmins ?? []), "administrateurs locaux. Sur la machine : Add-LocalGroupMember et Remove-LocalGroupMember.",
                     "local administrators. On the machine: Add-LocalGroupMember and Remove-LocalGroupMember.");
                 Note((was?.LapsPasswordExpiration != null) != (now.LapsPasswordExpiration != null), "LAPS. Se met en place par GPO, pas machine par machine.",
                     "LAPS. Deployed by GPO, not one machine at a time.");
-                Note(Silos(was) != Silos(now), "silos d'authentification. Centre d'administration Active Directory, ou New-ADAuthenticationPolicySilo.",
+                Note(Silos(was, _names.Before) != Silos(now, n => n), "silos d'authentification. Centre d'administration Active Directory, ou New-ADAuthenticationPolicySilo.",
                     "authentication silos. Active Directory Administrative Center, or New-ADAuthenticationPolicySilo.");
 
-                static string Silos(ADObject? o) => string.Join("|", (o?.AuthenticationSilos ?? [])
-                    .Select(s => $"{s.Name};{s.Enforced};{s.Description};{Join(s.Members)};{Join(s.Computers)}").Order(StringComparer.Ordinal));
+                static string Silos(ADObject? o, Func<string, string?> follow) => string.Join("|", (o?.AuthenticationSilos ?? [])
+                    .Select(s => $"{s.Name};{s.Enforced};{s.Description};{Join(FollowedNames.Names(s.Members, follow))};{Join(FollowedNames.Names(s.Computers, follow))}").Order(StringComparer.Ordinal));
             }
 
             // ── Petits outils ─────────────────────────────────────────────────
+
+            private List<string>? Old(IEnumerable<string>? names) => FollowedNames.Names(names, _names.Before);
 
             private static IEnumerable<(string Sign, List<string> Values)> Delta(IEnumerable<string>? before, IEnumerable<string> after)
             {

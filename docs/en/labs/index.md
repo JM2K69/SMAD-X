@@ -25,7 +25,7 @@ Opening a lab replaces the current domain with the lab's starting domain. Its da
 - **Hint** reveals a lead for the objective; a hint that was viewed counts, even if hidden again.
 - **Check** grades every objective against the current state of the domain, as often as you like. When the lab has questions, the button reads **Check objectives**: it does not look at your answers.
 - **Check my answers**, under the questions, grades your answers. It works a limited number of times, twice by default (see below).
-- **Start over** reloads the starting domain.
+- **Start over** reloads the starting domain; your answers stay. If your domain has unsaved changes, SMAD-X first asks whether to save them.
 - **Export result** produces a Markdown report (objectives, result, hints viewed, learner name).
 - **Save my submission** writes your work to a `.smadx-submission.json` file, to hand in to the trainer (see below). Enter your name first; the optional **ID** (your number or address) lets the trainer report the grade in the school platform or Moodle.
 

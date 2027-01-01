@@ -38,6 +38,8 @@
 
     **File > Open...** (`Ctrl+O`) loads a `.smad-x.json`. A file from an older version is converted on load; a file written by a newer version of SMAD-X is refused with a clear message.
 
+If you have unsaved work, SMAD-X asks what to do with it before replacing the domain: **Save**, **Don't save** or **Cancel**. The same goes when you open a lab from the menu.
+
 ## Adding and editing objects
 
 1. Select the parent container in the tree.
@@ -54,7 +56,7 @@
 
 SMAD-X enforces AD rules: forbidden characters, length, unique names, and allowed child types (a container cannot hold OUs, for example).
 
-A new name is confirmed with **Enter** or by leaving the field; **Esc** cancels it. As in the directory, renaming an object updates everything that refers to it: group memberships, PSOs, linked GPOs, owners, delegations and site domain controllers. Deleting an object removes these references; the status bar says how many were touched. Moving an OU, an account, a computer or a group (**Cut**, then **Paste**) keeps the object as it is, with its memberships and delegations: only its DN changes, and an object without a tier takes its new container's. System containers, GPOs, PSOs and domain controllers do not move.
+A new name is confirmed with **Enter** or by leaving the field; **Esc** cancels it. As in the directory, renaming an object updates everything that refers to it: group memberships, PSOs, linked GPOs, GPO settings, local administrators and sessions of the machines, silos, owners, delegations and site domain controllers. SMAD-X also updates delegated services, which are plain text that a real directory does not fix by itself. The audit and the attack paths therefore stay the same, except for two kinds of names that the audit looks for as they are: the groups and accounts of a tiering model, and the DnsAdmins group. Deleting an object removes these references, except delegated services, which the directory keeps; the status bar says how many were touched. Moving an OU, an account, a computer or a group (**Cut**, then **Paste**) keeps the object as it is, with its memberships and delegations: only its DN changes, and an object without a tier takes its new container's. System containers, GPOs, PSOs and domain controllers do not move.
 
 ## Each object's sheet
 

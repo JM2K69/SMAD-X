@@ -76,6 +76,39 @@ public class PowerShellCommandsTests
         return translation.Commands.Select(c => c.Command).ToList();
     }
 
+    /// <summary>Tout ce qui cite un compte le suit par son SID : le renommer ou le supprimer ne demande rien d'autre.</summary>
+    [Fact]
+    public void RenamingOrDeletingAnAccount_AsksForNothingElse()
+    {
+        static void Cite(ADObject domain)
+        {
+            var ou = Find(domain, "Services");
+            ou.Owner = "alice";
+            ou.Delegations.Add(new ADDelegation { TrusteeName = "alice", Right = "GenericAll", TargetDN = ou.DistinguishedName });
+            var pc = Find(domain, "PC01");
+            pc.LocalAdmins = ["alice"];
+            pc.Sessions = ["alice"];
+            Add(domain, new ADObject("GPO-T0", ADObjectType.Policy)
+            {
+                GpoDenyInteractiveLogon = ["alice"], GpoDenyRemoteInteractiveLogon = ["alice"], GpoLocalAdmins = ["alice"], GpoAppliesTo = ["alice"], GpoReadableBy = ["alice"]
+            });
+            Add(domain, new ADObject("PSO-T0", ADObjectType.PasswordSettingsObject) { PSOAppliesTo = ["alice"] });
+            domain.AuthenticationSilos = [new ADAuthenticationSilo { Name = "T0", Members = ["alice"] }];
+        }
+
+        var (before, after) = Twice(Cite);
+        Assert.Null(ADDomainEditor.Rename(after, Find(after, "alice"), "alice2", null, out _));
+        Assert.Equal(2, Commands(before, after).Count);
+        Assert.Empty(PowerShellCommands.Translate(before, after, "fr-FR").WithoutCommand);
+
+        (before, after) = Twice(Cite);
+        var alice = Find(after, "alice");
+        alice.Parent!.Children.Remove(alice);
+        ADDomainEditor.RemoveReferences(after, alice, null);
+        Assert.Single(PowerShellCommands.Translate(before, after, "fr-FR").Commands, c => c.Command.StartsWith("Remove-ADUser"));
+        Assert.Empty(PowerShellCommands.Translate(before, after, "fr-FR").WithoutCommand);
+    }
+
     [Fact]
     public void NothingDone_NoCommand()
     {

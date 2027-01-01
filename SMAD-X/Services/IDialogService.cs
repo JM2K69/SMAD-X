@@ -83,6 +83,9 @@ namespace SMADX.Services
         /// </summary>
         Task<UnsavedChoice> AskUnsavedAsync(bool submission);
 
+        /// <summary>La même question avant de remplacer le domaine affiché, sans fermer.</summary>
+        Task<UnsavedChoice> AskBeforeReplacingAsync(bool submission) => AskUnsavedAsync(submission);
+
         /// <summary>Question oui / non ; vrai pour la première réponse.</summary>
         Task<bool> ConfirmAsync(string title, string message, string yes, string no);
 

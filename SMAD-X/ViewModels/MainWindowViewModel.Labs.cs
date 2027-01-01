@@ -113,7 +113,7 @@ namespace SMADX.ViewModels
         [RelayCommand(CanExecute = nameof(IsFreeMode))]
         private async Task OpenBuiltInLab(object? parameter)
         {
-            if (parameter is LabMenuItem item && await StartLabAsync(item.Lab, labMode: false) is { } note)
+            if (parameter is LabMenuItem item && await ConfirmReplaceAsync() && await StartLabAsync(item.Lab, labMode: false) is { } note)
                 StatusMessage = note;
         }
 
@@ -161,6 +161,7 @@ namespace SMADX.ViewModels
                         await _dialogs.ShowMessageAsync(Loc["Lab.Altered.Title"], Loc["Lab.Altered.ExamRefused"]);
                         return;
                     }
+                    if (!await ConfirmReplaceAsync()) return;
                     var note = await StartLabAsync(submission.Lab, labMode, submission, path);
                     StatusMessage = string.Format(Loc["Lab.Resumed"], CurrentLab!.StudentName, CurrentLab.Title) + (note != null ? " " + note : "");
                 }
@@ -175,7 +176,7 @@ namespace SMADX.ViewModels
                         await _dialogs.ShowMessageAsync(Loc["Lab.TrainerCopy.Title"], Loc["Lab.TrainerCopy.Message"]);
                         return;
                     }
-                    if (await StartLabAsync(lab, labMode) is { } note)
+                    if (await ConfirmReplaceAsync() && await StartLabAsync(lab, labMode) is { } note)
                         StatusMessage = note;
                 }
             }
@@ -213,7 +214,7 @@ namespace SMADX.ViewModels
                     // La reprise est notée dans la trace d'examen, au nom de la copie de secours : Studio la signale, et
                     // signale un changement de nom ensuite (poste partagé, copie reprise par un autre apprenant)
                     StartLab(recovery.Submission.Lab, labMode, recovery.Submission, submissionPath, recoveredFrom: name);
-                    _savedState = string.Empty; // le travail repris n'est pas encore dans la copie de l'apprenant
+                    _savedState = (string.Empty, string.Empty); // le travail repris n'est pas encore dans la copie de l'apprenant
                     return altered ? Loc["Lab.Altered.Resumed"] : note;
                 }
                 try { System.IO.File.Delete(recovery.Path); }
@@ -228,7 +229,7 @@ namespace SMADX.ViewModels
         {
             var session = resumed != null ? LabSession.Resume(resumed, recoveredFrom: recoveredFrom) : LabSession.Begin(lab, DateTime.Now);
             ShowLabDomain(session, resumed?.Work ?? session.NewWorkingCopy());
-            CurrentLab = new LabViewModel(session, CurrentDocument, () => ShowLabDomain(session, session.NewWorkingCopy()), _dialogs, resumed, submissionPath);
+            CurrentLab = new LabViewModel(session, CurrentDocument, () => RestartLabAsync(session), _dialogs, resumed, submissionPath);
             MarkSaved(); // les réponses reprises font partie de l'état enregistré
             // Copie enregistrée : plus rien à perdre, la copie de secours ne sert plus
             var current = CurrentLab;
@@ -249,6 +250,17 @@ namespace SMADX.ViewModels
             OnPropertyChanged(nameof(CanLeaveLabMode));
             LeaveLabModeCommand.NotifyCanExecuteChanged();
             _dialogs.ShowLab(CurrentLab);
+        }
+
+        /// <summary>« Recommencer » : le domaine de départ remplace celui de l'apprenant. Faux s'il annule.</summary>
+        private async Task<bool> RestartLabAsync(LabSession session)
+        {
+            // Les réponses restent : seul un domaine modifié se perd
+            if (SerializeDocument() != _savedState?.Domain && !await ConfirmReplaceAsync()) return false;
+            var answers = _savedState?.Answers ?? "";
+            ShowLabDomain(session, session.NewWorkingCopy());
+            _savedState = (SerializeDocument(), answers); // des réponses pas encore enregistrées ne le deviennent pas
+            return true;
         }
 
         private void ShowLabDomain(LabSession session, ADRootDocument working)

@@ -20,7 +20,12 @@ namespace SMADX.ViewModels
 
         // En mode exercice, rien ne remplace le domaine de l'apprenant (voir MainWindowViewModel.Labs.cs)
         [RelayCommand(CanExecute = nameof(IsFreeMode))]
-        private void InitializeSampleData()
+        private async Task InitializeSampleData()
+        {
+            if (await ConfirmReplaceAsync()) ShowSample();
+        }
+
+        private void ShowSample()
         {
             TierConfigurationService.Instance.ResetToDefaults();
             ShowDomain(new ADRootDocument
@@ -36,7 +41,7 @@ namespace SMADX.ViewModels
         private async Task CreateNewDomain()
         {
             var request = await _dialogs.ShowNewDomainAsync();
-            if (request == null) return;
+            if (request == null || !await ConfirmReplaceAsync()) return;
 
             // Un nouveau domaine ne doit rien hériter du document précédent (sites, tiers personnalisés)
             TierConfigurationService.Instance.ResetToDefaults();
@@ -70,7 +75,7 @@ namespace SMADX.ViewModels
             doc.Domain = RootObject;
             doc.SitesTopology = SitesTopology;
             var success = await _dataService.SaveDocumentAsync(doc, path);
-            if (success) MarkSaved();
+            if (success) MarkDomainSaved();
             StatusMessage = success ? string.Format(Loc["Status.Saved"], path) : Loc["Status.ErrorSave"];
         });
 
@@ -85,6 +90,11 @@ namespace SMADX.ViewModels
         private async Task LoadDomainFileAsync(string path)
         {
             var result = await _dataService.LoadDocumentAsync(path);
+            if (result.Document != null && HasUnsavedChanges)
+            {
+                if (!await ConfirmReplaceAsync()) return;
+                result = await _dataService.LoadDocumentAsync(path); // le travail a pu être enregistré dans ce fichier même
+            }
             if (result.Document == null)
             {
                 StatusMessage = result.Status switch

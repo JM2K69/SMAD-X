@@ -318,7 +318,7 @@ namespace SMADX.Services.AttackPaths
                             yield return To(trustee, target, AttackEdgeKind.Rbcd, name);
                         break;
                     case RightCategory.WriteSpn:
-                        foreach (var target in Reached(o => o.Type == ADObjectType.User && o.Name != "krbtgt"))
+                        foreach (var target in Reached(o => o.Type == ADObjectType.User && _context.BuiltIn.Of(o) != "krbtgt"))
                             yield return To(trustee, target, AttackEdgeKind.WriteSpn, name);
                         break;
                     case RightCategory.ReadLapsPassword:
@@ -342,7 +342,7 @@ namespace SMADX.Services.AttackPaths
             if (!obj.IsAccount || !AuditContext.IsEnabled(obj)) yield break;
             var loc = LocalizationService.Instance;
 
-            if (obj.Type == ADObjectType.User && obj.Name != "krbtgt" && obj.ServicePrincipalNames.Count > 0)
+            if (obj.Type == ADObjectType.User && _context.BuiltIn.Of(obj) != "krbtgt" && obj.ServicePrincipalNames.Count > 0)
                 yield return new AttackEdge(AnyUser, node, AttackEdgeKind.Kerberoasting, string.Format(loc["AttackPath.Edge.Kerberoasting"], obj.Name));
             if (obj.AccountFlags.HasFlag(ADAccountFlags.DontRequirePreauth))
                 yield return new AttackEdge(AnyUser, node, AttackEdgeKind.AsRepRoasting, string.Format(loc["AttackPath.Edge.AsRepRoasting"], obj.Name));

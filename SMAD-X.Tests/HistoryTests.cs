@@ -157,6 +157,7 @@ public class MainWindowHistoryTests
         _vm.SelectedNode = Node("Domain Admins");
         _vm.DeleteObjectCommand.Execute(null);
         _dialogs.NewDomain = new NewDomainRequest("corp.local", true);
+        _dialogs.UnsavedAnswer = UnsavedChoice.Discard;
 
         await _vm.CreateNewDomainCommand.ExecuteAsync(null);
 

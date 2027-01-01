@@ -670,18 +670,31 @@ function Join-Group($Group, $Member, $Cmdlet) {
 }
 function Exit-Group($Group, $Member) { Set-Field $Member.Node 'MemberOf' @(Get-List $Member.Node 'MemberOf' | Where-Object { $_ -ne $Group.Node.Name }) }
 
+function Edit-NameList($Node, [string]$Field, [string]$Old, [string]$New) {
+    # Une GPO peut citer « DOMAINE\nom »
+    $short = { param($Name) if ($Field -like 'Gpo*') { ([string]$Name -split '\\')[-1] } else { [string]$Name } }
+    $names = @(Get-List $Node $Field)
+    if (-not @($names | Where-Object { (& $short $_) -eq $Old }).Count) { return }
+    Set-Field $Node $Field @($names | ForEach-Object { if ((& $short $_) -ne $Old) { $_ } elseif ($New) { $_.Substring(0, $_.Length - $Old.Length) + $New } })
+}
 function Update-Name([string]$Old, [string]$New) {
-    # SMAD-X désigne les groupes et les comptes par leur nom : le changer partout, ou l'effacer
+    # SMAD-X désigne les groupes et les comptes par leur nom : le changer partout, ou l'effacer.
+    # Les champs sont ceux de DomainReferences, dans SMAD-X.Core
     foreach ($e in $script:Domain.Entries) {
-        foreach ($field in 'MemberOf', 'PSOAppliesTo', 'GpoAppliesTo', 'GpoReadableBy', 'LocalAdmins', 'Sessions') {
-            $names = Get-Field $e.Node $field
-            if ($null -eq $names -or @($names) -notcontains $Old) { continue }
-            Set-Field $e.Node $field @(@($names) | ForEach-Object { if ($_ -ne $Old) { $_ } elseif ($New) { $New } })
+        foreach ($field in 'MemberOf', 'PSOAppliesTo', 'LocalAdmins', 'Sessions', 'GpoAppliesTo', 'GpoReadableBy', 'GpoDenyInteractiveLogon', 'GpoDenyRemoteInteractiveLogon', 'GpoLocalAdmins') {
+            Edit-NameList $e.Node $field $Old $New
         }
+        foreach ($silo in (Get-List $e.Node 'AuthenticationSilos')) { foreach ($field in 'Members', 'Computers') { Edit-NameList $silo $field $Old $New } }
         foreach ($d in (Get-List $e.Node 'Delegations')) { if ($New -and $d.TrusteeName -eq $Old) { $d.TrusteeName = $New } }
         if (-not $New) { Set-Field $e.Node 'Delegations' @(Get-List $e.Node 'Delegations' | Where-Object { $_.TrusteeName -ne $Old }) }
-        elseif ((Get-Field $e.Node 'Owner') -eq $Old) { $e.Node.Owner = $New }
+        if ((Get-Field $e.Node 'Owner') -eq $Old) { $e.Node.Owner = $(if ($New) { $New } else { $null }) }
     }
+}
+function Remove-SiteServer([string]$Name) {
+    # Un site nomme ses contrôleurs par leur nom DNS. Un ordinateur ne se renomme pas dans ce module : rien d'autre à suivre
+    $topology = Get-Field $script:Domain.Document 'SitesTopology'
+    if ($null -eq $topology) { return }
+    foreach ($site in (Get-List $topology 'Sites')) { Set-Field $site 'DomainControllers' @(Get-List $site 'DomainControllers' | Where-Object { ($_ -split '\.')[0] -ne $Name }) }
 }
 
 function Update-Dn($Entry, [string]$New) {
@@ -932,7 +945,10 @@ function Remove-Entry($Entry, [bool]$Recursive, $Cmdlet) {
     Set-Field $Entry.Parent.Node 'Children' @(Get-List $Entry.Parent.Node 'Children' | Where-Object { -not [object]::ReferenceEquals($_, $Entry.Node) })
     foreach ($e in $branch) { [void]$script:Domain.Entries.Remove($e) }
     $script:Domain.Groups = $null
-    foreach ($e in $branch) { if ($e.Type -in $script:Principals) { Update-Name ([string]$e.Node.Name) '' } }
+    foreach ($e in $branch) {
+        if ($e.Type -in $script:Principals) { Update-Name ([string]$e.Node.Name) '' }
+        if ($e.Type -eq 'Computer') { Remove-SiteServer ([string]$e.Node.Name) }
+    }
 }
 function Remove-ADObject {
     [CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'High')] param([Parameter(Mandatory, Position = 0, ValueFromPipeline)]$Identity, [switch]$Recursive)

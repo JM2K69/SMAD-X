@@ -356,4 +356,41 @@ public class LabGraderTests
         Assert.Equal(5, result.MaxPoints);
         Assert.False(result.Completed);
     }
+
+    /// <summary>Dans un vrai AD, PC01 cite jdoe par son SID : le renommer ou le supprimer ne modifie pas PC01.</summary>
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    [InlineData(false, true)]
+    public void NotModified_IgnoresTheNamesThatFollowARenamedOrDeletedAccount(bool rename, bool olderCopy)
+    {
+        ADObject Domain()
+        {
+            var domain = BuildSmallDomain();
+            var pc = Add(Find(domain, "Corp"), new ADObject("PC01", ADObjectType.Computer) { LocalAdmins = ["jdoe", "Helpdesk"], Sessions = ["jdoe"] });
+            Add(domain, new ADObject("GPO-T0", ADObjectType.Policy) { GpoDenyInteractiveLogon = [@"CORP\jdoe"], GpoLocalAdmins = ["jdoe"] });
+            domain.AuthenticationSilos = [new ADAuthenticationSilo { Name = "T0", Members = ["jdoe"] }];
+            return domain;
+        }
+        var start = Domain();
+        var current = Domain();
+        foreach (var (a, b) in Flatten(start).Zip(Flatten(current))) b.Id = a.Id;
+        var jdoe = Find(current, "jdoe");
+        if (!rename) jdoe.Parent!.Children.Remove(jdoe);
+        if (olderCopy) // un SMAD-X plus ancien laissait le nom d'avant
+        {
+            if (rename) { jdoe.Name = "jdoe2"; jdoe.UpdateDistinguishedNameTree(); }
+        }
+        else if (rename) Assert.Null(ADDomainEditor.Rename(current, jdoe, "jdoe2", null, out _));
+        else ADDomainEditor.RemoveReferences(current, jdoe, null);
+
+        foreach (var name in new[] { "PC01", "GPO-T0", start.Name })
+            Assert.True(Grade(new LabCheck { Type = LabCheckType.NotModified, Object = name }, current, start).Passed, name);
+        Assert.False(Grade(new LabCheck { Type = LabCheckType.NotModified, Object = "jdoe" }, current, start).Passed);
+
+        // Un vrai changement se voit toujours
+        Find(current, "PC01").LocalAdmins!.Remove("Helpdesk");
+        Assert.False(Grade(new LabCheck { Type = LabCheckType.NotModified, Object = "PC01" }, current, start).Passed);
+    }
 }

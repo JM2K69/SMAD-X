@@ -210,6 +210,53 @@ public sealed class SimulationModuleTests : IDisposable
         }
     }
 
+    /// <summary>Renommé ou supprimé par le module, un objet laisse les mêmes références que dans SMAD-X, champ par champ.</summary>
+    [Theory]
+    [MemberData(nameof(Engines))]
+    public async Task RenamingAndRemoving_UpdateTheSameFieldsAsSmadX(string shell)
+    {
+        static List<string> References(ADObject root, ADSitesTopology? sites)
+        {
+            var names = new List<string>();
+            DomainReferences.Update(root, sites, (target, name) => { names.Add($"{target} {name}"); return name; });
+            return names;
+        }
+        var script = new StringBuilder();
+        var expected = new List<(string Path, List<string> References)>();
+        foreach (var type in new[] { ADObjectType.User, ADObjectType.Group, ADObjectType.Computer })
+            foreach (var remove in new[] { false, true })
+            {
+                if (type == ADObjectType.Computer && !remove) continue; // le module ne renomme pas un ordinateur
+                var (domain, sites, target, holder) = DomainReferencesTests.Cited(type);
+                if (type != ADObjectType.Group) holder.MemberOf.Clear();
+                holder.LocalAdmins!.Add("Autre");
+                var path = Path.Combine(_folder, $"{type}-{remove}.json");
+                File.WriteAllText(path, JsonSerializer.Serialize(new ADRootDocument { Domain = domain, SitesTopology = sites }, ADDataService.SerializerOptions));
+                script.AppendLine($"Connect-SmadxDomain '{path}' -Quiet");
+                if (remove)
+                {
+                    script.AppendLine($"Remove-AD{type} Cible{(type == ADObjectType.Computer ? "$" : "")} -Confirm:$false");
+                    target.Parent!.Children.Remove(target);
+                    ADDomainEditor.RemoveReferences(domain, target, sites);
+                }
+                else
+                {
+                    script.AppendLine($"Set-AD{type} Cible -SamAccountName Neuf");
+                    Assert.Null(ADDomainEditor.Rename(domain, target, "Neuf", sites, out _));
+                }
+                script.AppendLine($"[void](Save-SmadxDomain '{path}.apres')");
+                expected.Add((path + ".apres", References(domain, sites)));
+            }
+
+        Assert.Empty(await Play(shell, SaveDomain(Domain("x.y"), "x.json"), script.ToString()));
+
+        foreach (var (path, references) in expected)
+        {
+            var document = (await new ADDataService().LoadDocumentAsync(path)).Document!;
+            Assert.Equal(references, References(document.Domain, document.SitesTopology));
+        }
+    }
+
     /// <summary>
     /// Les commandes que SMAD-X affiche, jouées dans le module sur le domaine d'avant, donnent le domaine d'après : le
     /// contrôle croisé des deux.

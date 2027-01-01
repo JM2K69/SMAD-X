@@ -38,6 +38,8 @@
 
     **Fichier > Ouvrir...** (`Ctrl+O`) charge un `.smad-x.json`. Un fichier d'une ancienne version est converti à la lecture ; un fichier écrit par une version plus récente de SMAD-X est refusé avec un message clair.
 
+Si vous avez un travail non enregistré, SMAD-X demande quoi en faire avant de remplacer le domaine : **Enregistrer**, **Ne pas enregistrer** ou **Annuler**. C'est vrai aussi quand vous ouvrez un exercice depuis le menu.
+
 ## Ajouter et modifier des objets
 
 1. Sélectionnez le conteneur parent dans l'arbre.
@@ -54,7 +56,7 @@
 
 SMAD-X applique les règles d'AD : caractères interdits, longueur, unicité des noms, et types d'enfants autorisés (un conteneur ne peut pas contenir d'OU, par exemple).
 
-Un nouveau nom se valide par **Entrée** ou en quittant le champ, **Échap** l'annule. Comme dans l'annuaire, renommer un objet met à jour tout ce qui le désigne : appartenances aux groupes, PSO, GPO liées, propriétaires, délégations et contrôleurs des sites. Supprimer un objet retire ces références ; la barre d'état indique combien ont été touchées. Déplacer une OU, un compte, un ordinateur ou un groupe (**Couper** puis **Coller**) garde l'objet tel quel, avec ses appartenances et ses délégations : seul son DN change, et un objet sans tier prend celui de son nouveau conteneur. Les conteneurs système, les GPO, les PSO et les contrôleurs de domaine ne se déplacent pas.
+Un nouveau nom se valide par **Entrée** ou en quittant le champ, **Échap** l'annule. Comme dans l'annuaire, renommer un objet met à jour tout ce qui le désigne : appartenances aux groupes, PSO, GPO liées, réglages des GPO, administrateurs locaux et sessions des machines, silos, propriétaires, délégations et contrôleurs des sites. SMAD-X met aussi à jour les services délégués, du texte qu'un vrai annuaire ne corrige pas seul. L'audit et les chemins d'attaque restent donc les mêmes, sauf pour deux sortes de noms que l'audit cherche tels quels : les groupes et comptes d'un modèle de cloisonnement, et le groupe DnsAdmins. Supprimer un objet retire ces références, sauf les services délégués, que l'annuaire garde ; la barre d'état indique combien ont été touchées. Déplacer une OU, un compte, un ordinateur ou un groupe (**Couper** puis **Coller**) garde l'objet tel quel, avec ses appartenances et ses délégations : seul son DN change, et un objet sans tier prend celui de son nouveau conteneur. Les conteneurs système, les GPO, les PSO et les contrôleurs de domaine ne se déplacent pas.
 
 ## La fiche de chaque objet
 

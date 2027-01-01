@@ -50,6 +50,9 @@ namespace SMADX.Services.Tiering
                 yield return Absent(domain, "Group", g.Name);
             foreach (var a in model.Accounts.Where(a => !principals.Contains(a.Name)))
                 yield return Absent(domain, "Account", a.Name);
+            // Déjà signalés ci-dessus : chaque GPO qui les cite ne les signale pas une fois de plus
+            var reported = model.Groups.Select(g => g.Name).Concat(model.Accounts.Select(a => a.Name)).Where(n => !principals.Contains(n))
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
             foreach (var gpo in model.GroupPolicies)
             {
                 if (!gpos.TryGetValue(gpo.Name, out var policy))
@@ -64,7 +67,7 @@ namespace SMADX.Services.Tiering
                              ("LocalAdmins", gpo.LocalAdmins, policy.GpoLocalAdmins)
                          })
                 {
-                    var missing = (expected ?? []).Select(c.BuiltIn.Local).Where(p => !(actual ?? []).Contains(p, StringComparer.OrdinalIgnoreCase)).ToList();
+                    var missing = (expected ?? []).Select(c.BuiltIn.Local).Where(p => !reported.Contains(p) && !(actual ?? []).Contains(p, StringComparer.OrdinalIgnoreCase)).ToList();
                     if (missing.Count > 0)
                         yield return Absent(policy, "GroupPolicySetting", $"{gpo.Name}, {Loc[$"Gpo.{setting}"]} : {string.Join(", ", missing)}");
                 }

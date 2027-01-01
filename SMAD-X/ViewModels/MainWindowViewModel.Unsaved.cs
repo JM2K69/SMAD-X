@@ -8,7 +8,7 @@ using SMADX.Services.Labs;
 
 namespace SMADX.ViewModels
 {
-    // Travail non enregistré : confirmation à la fermeture et, en mode exercice, copie de secours
+    // Travail non enregistré : confirmation à la fermeture et avant de remplacer le domaine et, en mode exercice, copie de secours
     public partial class MainWindowViewModel
     {
         /// <summary>Dossier des copies de secours ; les tests le remplacent par un dossier temporaire.</summary>
@@ -18,17 +18,20 @@ namespace SMADX.ViewModels
         public string RecoveryFolder { get; set; } = DefaultRecoveryFolder;
 
         /// <summary>État du document au dernier enregistrement (fichier ou copie), ou à son ouverture.</summary>
-        private string? _savedState;
+        private (string Domain, string Answers)? _savedState;
 
         /// <summary>État écrit dans la dernière copie de secours.</summary>
-        private string? _recoveredState;
+        private (string Domain, string Answers)? _recoveredState;
 
         public bool HasUnsavedChanges => RootObject != null && _savedState != null && WorkState() != _savedState;
 
         private void MarkSaved() => _savedState = RootObject != null ? WorkState() : null;
 
+        /// <summary>Seul le domaine est enregistré (ou traduit) : des réponses qui ne sont dans aucune copie restent à enregistrer.</summary>
+        private void MarkDomainSaved() => _savedState = RootObject != null ? (SerializeDocument(), _savedState?.Answers ?? "") : null;
+
         /// <summary>Le travail à ne pas perdre : le domaine et, pendant un exercice, les réponses aux questions.</summary>
-        private string WorkState() => SerializeDocument() + (CurrentLab is { } lab ? "\n" + lab.AnswersState() : "");
+        private (string Domain, string Answers) WorkState() => (SerializeDocument(), CurrentLab?.AnswersState() ?? "");
 
         private string RecoveryPath(LabViewModel lab)
         {
@@ -123,12 +126,21 @@ namespace SMADX.ViewModels
         /// Avant de fermer la fenêtre : vrai si elle peut se fermer. Des modifications non enregistrées font
         /// demander d'enregistrer le domaine, ou la copie en mode exercice.
         /// </summary>
-        public async Task<bool> ConfirmCloseAsync()
+        public Task<bool> ConfirmCloseAsync() => ConfirmLosingWorkAsync(_dialogs.AskUnsavedAsync);
+
+        /// <summary>
+        /// Avant de remplacer le domaine affiché : vrai s'il peut l'être. À appeler au dernier moment, une fois le fichier
+        /// ou les options choisis : qui annule avant n'a pas à répondre.
+        /// </summary>
+        private Task<bool> ConfirmReplaceAsync() => ConfirmLosingWorkAsync(_dialogs.AskBeforeReplacingAsync);
+
+        private async Task<bool> ConfirmLosingWorkAsync(Func<bool, Task<UnsavedChoice>> ask)
         {
             if (!HasUnsavedChanges) return true;
 
-            var submission = IsLabMode && CurrentLab != null;
-            switch (await _dialogs.AskUnsavedAsync(submission))
+            // En mode libre aussi, des réponses nouvelles ne tiennent que dans la copie, qui contient aussi le domaine
+            var submission = CurrentLab != null && (IsLabMode || CurrentLab.AnswersState() != _savedState?.Answers);
+            switch (await ask(submission))
             {
                 case UnsavedChoice.Discard:
                     return true; // la copie de secours reste : la prochaine ouverture proposera de la reprendre
@@ -136,14 +148,14 @@ namespace SMADX.ViewModels
                     if (!CurrentLab!.HasStudentName)
                     {
                         _dialogs.ShowLab(CurrentLab);
-                        StatusMessage = Loc["Lab.Submission.NeedName"];
+                        StatusMessage = CurrentLab.SubmissionStatus = Loc["Lab.Submission.NeedName"];
                         return false;
                     }
                     await CurrentLab.SaveSubmissionCommand.ExecuteAsync(null);
                     return !HasUnsavedChanges;
                 case UnsavedChoice.Save:
                     await SaveToFileCommand.ExecuteAsync(null);
-                    return !HasUnsavedChanges; // sélecteur de fichier annulé : la fenêtre reste ouverte
+                    return !HasUnsavedChanges; // sélecteur de fichier annulé : rien ne se ferme, rien n'est remplacé
                 default:
                     return false;
             }

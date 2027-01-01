@@ -20,10 +20,15 @@ namespace SMADX.Views
 
         public AvaloniaDialogService(Window owner) => _owner = owner;
 
-        public Task<UnsavedChoice> AskUnsavedAsync(bool submission)
+        public Task<UnsavedChoice> AskUnsavedAsync(bool submission) => AskUnsavedAsync(submission ? "Unsaved.Submission" : "Unsaved.Domain", submission);
+
+        public Task<UnsavedChoice> AskBeforeReplacingAsync(bool submission) =>
+            AskUnsavedAsync(submission ? "Unsaved.Replace.Submission" : "Unsaved.Replace.Domain", submission);
+
+        private Task<UnsavedChoice> AskUnsavedAsync(string message, bool submission)
         {
             var loc = LocalizationService.Instance;
-            return ChoiceDialog.AskUnsavedAsync(_owner, loc["Unsaved.Title"], loc[submission ? "Unsaved.Submission" : "Unsaved.Domain"],
+            return ChoiceDialog.AskUnsavedAsync(_owner, loc["Unsaved.Title"], loc[message],
                 loc[submission ? "Unsaved.SaveSubmission" : "Unsaved.Save"], loc["Unsaved.Discard"], loc["Unsaved.Cancel"]);
         }
 

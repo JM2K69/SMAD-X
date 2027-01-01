@@ -55,6 +55,7 @@ public class LabViewModelTests
         Assert.Equal(2, lab.Points);
         Assert.True(lab.Objectives.Single(o => o.Objective.Id == "o1").Passed);
 
+        _dialogs.UnsavedAnswer = UnsavedChoice.Discard;
         lab.RestartCommand.Execute(null);
         Assert.False(Flatten(_main.RootObject!).Single(o => o.Name == "Guest").AccountFlags.HasFlag(ADAccountFlags.AccountDisabled));
         Assert.Equal(0, lab.Points);

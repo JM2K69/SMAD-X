@@ -15,6 +15,7 @@ namespace SMADX.Services
         {
             var result = new List<ADChangeItem>();
             var (pairs, removed, added) = Pair(Flatten(fileA.Root).ToList(), Flatten(fileB.Root).ToList());
+            var names = new FollowedNames(pairs, removed, fileB.Root);
 
             // ── Structural: Added objects ──────────────────────────────────
             foreach (var obj in added)
@@ -60,7 +61,7 @@ namespace SMADX.Services
                 // LinkedGPOs delta, and the settings of a GPO
                 var gpoItems = DeltaStrings(before.LinkedGPOs, after.LinkedGPOs, "GPO");
                 gpoItems.AddRange(DeltaStrings(before.Enforced(), after.Enforced(), "GPO.Enforced"));
-                gpoItems.AddRange(DetectGpoSettingChanges(before, after));
+                gpoItems.AddRange(DetectGpoSettingChanges(before, after, names));
                 if (gpoItems.Count > 0)
                     result.Add(Item(ChangeType.Modified, ChangeCategory.GPO, after, gpoItems));
 
@@ -75,7 +76,7 @@ namespace SMADX.Services
                     result.Add(Item(ChangeType.Modified, ChangeCategory.Delegation, after, delItems));
 
                 // Security attributes delta
-                var secItems = DetectSecurityChanges(before, after);
+                var secItems = DetectSecurityChanges(before, after, names);
                 if (secItems.Count > 0)
                     result.Add(Item(ChangeType.Modified, ChangeCategory.Security, after, secItems));
 
@@ -215,12 +216,12 @@ namespace SMADX.Services
         /// Paramètres d'une GPO : une garde « objet non modifié » posée sur elle doit voir un refus de session vidé ou un
         /// administrateur local ajouté, pas seulement ses liens.
         /// </summary>
-        private static List<(string, string, string)> DetectGpoSettingChanges(ADObject before, ADObject after)
+        private static List<(string, string, string)> DetectGpoSettingChanges(ADObject before, ADObject after, FollowedNames names)
         {
             var c = new List<(string, string, string)>();
-            c.AddRange(DeltaSetting(before.GpoDenyInteractiveLogon, after.GpoDenyInteractiveLogon, "GPO.DenyInteractiveLogon"));
-            c.AddRange(DeltaSetting(before.GpoDenyRemoteInteractiveLogon, after.GpoDenyRemoteInteractiveLogon, "GPO.DenyRemoteInteractiveLogon"));
-            c.AddRange(DeltaSetting(before.GpoLocalAdmins, after.GpoLocalAdmins, "GPO.LocalAdmins"));
+            c.AddRange(DeltaSetting(FollowedNames.Names(before.GpoDenyInteractiveLogon, names.Before), FollowedNames.Names(after.GpoDenyInteractiveLogon, names.After), "GPO.DenyInteractiveLogon"));
+            c.AddRange(DeltaSetting(FollowedNames.Names(before.GpoDenyRemoteInteractiveLogon, names.Before), FollowedNames.Names(after.GpoDenyRemoteInteractiveLogon, names.After), "GPO.DenyRemoteInteractiveLogon"));
+            c.AddRange(DeltaSetting(FollowedNames.Names(before.GpoLocalAdmins, names.Before), FollowedNames.Names(after.GpoLocalAdmins, names.After), "GPO.LocalAdmins"));
             Check(c, "GPO.BlockInheritance", before.BlockGpoInheritance.ToString(), after.BlockGpoInheritance.ToString());
             Check(c, "GPO.ReplaceLocalAdmins", before.GpoReplaceLocalAdmins.ToString(), after.GpoReplaceLocalAdmins.ToString());
             // Le filtre non fixé se lit dans la requête : un document ouvert et le même relu d'un exercice ne diffèrent pas
@@ -248,7 +249,7 @@ namespace SMADX.Services
         }
 
         /// <summary>Silos d'authentification du domaine, reconnus par leur nom : ajoutés, retirés, ou modifiés champ par champ.</summary>
-        private static List<(string, string, string)> DetectSiloChanges(ADObject before, ADObject after)
+        private static List<(string, string, string)> DetectSiloChanges(ADObject before, ADObject after, FollowedNames names)
         {
             var old = (before.AuthenticationSilos ?? []).GroupBy(s => s.Name, StringComparer.OrdinalIgnoreCase)
                 .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
@@ -260,13 +261,13 @@ namespace SMADX.Services
                 if (!now.TryGetValue(name, out var silo)) continue;
                 Check(c, $"Silo.{name}.Enforced", was.Enforced.ToString(), silo.Enforced.ToString());
                 Check(c, $"Silo.{name}.Description", was.Description, silo.Description);
-                c.AddRange(DeltaStrings(was.Members, silo.Members, $"Silo.{name}.Members"));
-                c.AddRange(DeltaStrings(was.Computers, silo.Computers, $"Silo.{name}.Computers"));
+                c.AddRange(DeltaStrings(FollowedNames.Names(was.Members, names.Before)!, FollowedNames.Names(silo.Members, names.After)!, $"Silo.{name}.Members"));
+                c.AddRange(DeltaStrings(FollowedNames.Names(was.Computers, names.Before)!, FollowedNames.Names(silo.Computers, names.After)!, $"Silo.{name}.Computers"));
             }
             return c;
         }
 
-        private static List<(string, string, string)> DetectSecurityChanges(ADObject before, ADObject after)
+        private static List<(string, string, string)> DetectSecurityChanges(ADObject before, ADObject after, FollowedNames names)
         {
             var c = new List<(string, string, string)>();
 
@@ -279,7 +280,7 @@ namespace SMADX.Services
             }
 
             c.AddRange(DeltaStrings(before.ServicePrincipalNames, after.ServicePrincipalNames, "SPN"));
-            c.AddRange(DeltaStrings(before.AllowedToDelegateTo, after.AllowedToDelegateTo, "AllowedToDelegateTo"));
+            c.AddRange(DeltaStrings(names.Services(before.AllowedToDelegateTo, names.Before), names.Services(after.AllowedToDelegateTo, names.After), "AllowedToDelegateTo"));
             Check(c, "AdminCount",    before.AdminCount.ToString(),         after.AdminCount.ToString());
             Check(c, "GroupScope",    before.GroupScope?.ToString() ?? "",    after.GroupScope?.ToString() ?? "");
             Check(c, "GroupCategory", before.GroupCategory?.ToString() ?? "", after.GroupCategory?.ToString() ?? "");
@@ -287,9 +288,9 @@ namespace SMADX.Services
             CheckNullable(c, "MachineAccountQuota", before.MachineAccountQuota, after.MachineAccountQuota);
             // Ordinateurs : LAPS en place ou retiré, administrateurs locaux, sessions
             Check(c, "LAPS", (before.LapsPasswordExpiration != null).ToString(), (after.LapsPasswordExpiration != null).ToString());
-            c.AddRange(DeltaStrings(before.LocalAdmins ?? [], after.LocalAdmins ?? [], "LocalAdmins"));
-            c.AddRange(DeltaStrings(before.Sessions ?? [], after.Sessions ?? [], "Sessions"));
-            c.AddRange(DetectSiloChanges(before, after));
+            c.AddRange(DeltaStrings(FollowedNames.Names(before.LocalAdmins, names.Before) ?? [], FollowedNames.Names(after.LocalAdmins, names.After) ?? [], "LocalAdmins"));
+            c.AddRange(DeltaStrings(FollowedNames.Names(before.Sessions, names.Before) ?? [], FollowedNames.Names(after.Sessions, names.After) ?? [], "Sessions"));
+            c.AddRange(DetectSiloChanges(before, after, names));
             // pwdLastSet oui (renouveler krbtgt est un événement à voir), lastLogonTimestamp non :
             // il change à chaque connexion et noierait les vrais changements de configuration
             Check(c, "PwdLastSet",    before.PwdLastSet?.ToString("yyyy-MM-dd") ?? "", after.PwdLastSet?.ToString("yyyy-MM-dd") ?? "");

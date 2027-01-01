@@ -89,7 +89,7 @@ namespace SMADX.ViewModels
         private readonly LabSession _session;
         private readonly LabDefinition _lab;
         private readonly Func<ADRootDocument?> _getCurrent;
-        private readonly Action _restart;
+        private readonly Func<Task<bool>> _restart;
         private readonly IDialogService _dialogs;
         private readonly Func<DateTime> _clock;
         private readonly LabGrader _grader = new();
@@ -106,10 +106,10 @@ namespace SMADX.ViewModels
 
         /// <param name="session">Exercice en cours et son domaine de départ préparé, référence de la comparaison.</param>
         /// <param name="getCurrent">Document de l'apprenant dans son état actuel.</param>
-        /// <param name="restart">Recharge le domaine de départ dans la fenêtre principale.</param>
+        /// <param name="restart">Recharge le domaine de départ dans la fenêtre principale ; faux si l'apprenant annule.</param>
         /// <param name="resumed">Copie reprise : nom de l'apprenant, indices déjà consultés et réponses.</param>
         /// <param name="submissionPath">Fichier de la copie reprise, réécrit par « Enregistrer ma copie ».</param>
-        public LabViewModel(LabSession session, Func<ADRootDocument?> getCurrent, Action restart, IDialogService dialogs,
+        public LabViewModel(LabSession session, Func<ADRootDocument?> getCurrent, Func<Task<bool>> restart, IDialogService dialogs,
                             LabSubmission? resumed = null, string? submissionPath = null, Func<DateTime>? clock = null)
         {
             _session = session;
@@ -365,9 +365,9 @@ namespace SMADX.ViewModels
 
         /// <summary>Recharge le domaine de départ. Les questions gardent leur dernière vérification : recommencer ne rend pas d'essai.</summary>
         [RelayCommand(CanExecute = nameof(ShowGrading))]
-        private void Restart()
+        private async Task Restart()
         {
-            _restart();
+            if (!await _restart()) return;
             foreach (var item in Objectives)
             {
                 item.Passed = null;

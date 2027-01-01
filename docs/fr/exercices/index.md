@@ -25,7 +25,7 @@ L'ouverture remplace le domaine actuel par le domaine de départ de l'exercice. 
 - **Indice** révèle une piste pour l'objectif ; un indice consulté compte, même masqué ensuite.
 - **Vérifier** corrige tous les objectifs sur l'état actuel du domaine, autant de fois que vous voulez. Quand l'exercice a des questions, le bouton s'appelle **Vérifier les objectifs** : il ne regarde pas vos réponses.
 - **Vérifier mes réponses**, sous les questions, corrige vos réponses. Il sert un nombre limité de fois, deux par défaut (voir plus bas).
-- **Recommencer** recharge le domaine de départ.
+- **Recommencer** recharge le domaine de départ ; vos réponses restent. Si votre domaine a des modifications non enregistrées, SMAD-X demande d'abord s'il faut les enregistrer.
 - **Exporter le résultat** produit un compte rendu Markdown (objectifs, résultat, indices consultés, nom de l'apprenant).
 - **Enregistrer ma copie** écrit votre travail dans un fichier `.smadx-submission.json`, à rendre au formateur (voir plus bas). Il faut d'abord indiquer votre nom ; l'**identifiant** (votre numéro ou votre adresse), facultatif, sert au formateur pour reporter la note dans l'ENT ou Moodle.
 
