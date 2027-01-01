@@ -31,7 +31,7 @@ public class SmarxRecipeTests
         return data;
     }
 
-    private static SmarxRecipeResult Create(string id, SmarxPlatform platform, int org = 0) =>
+    internal static SmarxRecipeResult Create(string id, SmarxPlatform platform, int org = 0) =>
         SmarxRecipes.Create(SmarxRecipes.Find(id)!, Org(org, platform), Fr);
 
     [Theory]

@@ -161,7 +161,7 @@ public class WorkspaceEditingTests
         vm.Editor.NewRights = vm.Editor.NewRightsChoices.First(c => Equals(c.Value, NtfsRights.Read));
         vm.Editor.AddAceCommand.Execute(null);
         Assert.True(vm.Allowed);
-        Assert.Contains("icacls \"D:\\Partages\\Compta\\budget.xlsx\" /grant:r \"CORP\\dave:(R)\"", vm.Editor.Commands);
+        Assert.Contains("icacls \"D:\\Partages\\Compta\\budget.xlsx\" /grant \"CORP\\dave:(R)\"", vm.Editor.Commands);
 
         // L'ACE explicite devient un refus : il omet Synchroniser, comme l'onglet Sécurité
         var ace = vm.Editor.Aces.First(a => a.IsExplicit);

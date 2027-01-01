@@ -17,7 +17,7 @@ A sample Linux server (`srv-fic`) and a sample Windows server (`SRV-FIC`) open a
 | **Access matrix** | every account, every operation; click a cell to see why | same |
 | **Permissions** | owner, group, `chmod`, special bits, POSIX ACL and mask, default ACL (see [Linux permissions](linux-rights.md)) | the Explorer [Security tab](security-tab.md), and the ACE list as `icacls` shows it |
 | **Creation** | what a new file would get: umask, setgid, default ACL | what a new file would get: inheritance, CREATOR OWNER |
-| **Commands** | `chmod`, `chown`, `setfacl` that recreate what is shown | `icacls` that recreates what is shown |
+| **Commands** | `chmod`, `chown`, `setfacl` that recreate what is shown, [whatever the permissions were before](linux-rights.md#the-equivalent-commands) | `icacls` that recreates what is shown, [whatever the permissions were before](security-tab.md#the-same-with-icacls) |
 | **Accounts** | accounts, groups, `usermod`, `useradd`, `groupadd` | server and domain accounts, global, domain local and local groups, nested following AGDLP, in the [Accounts and groups](windows-rules.md#the-accounts-and-groups-window) window, like the Active Directory console; `Add-ADGroupMember`, `net localgroup`; each account's [whoami](windows-rules.md#whoami-an-accounts-token) |
 
 Each block of commands (`chmod`, `setfacl`, `icacls`, PowerShell, `smb.conf` section…) has, on its right, a button that **copies it to the clipboard**: a check mark confirms the copy. You then paste it into a terminal of the lab.
@@ -49,7 +49,7 @@ WindowsAccessControl is a PowerShell Gallery module (`Install-Module -Name Windo
 
 ## Faithful to real systems
 
-SMAR-X's engines are not written "from memory": their results are compared with those of real systems. The measurements are frozen in the tests (`SMAR-X.Tests/Fidelity`), which fail if the simulator drifts away from them.
+SMAR-X's engines are not written "from memory": their results are compared with those of real systems. The tests also replay the commands SMAR-X writes, from one state to another, with the real `icacls` and the real `setfacl` when the machine has them. The measurements are frozen in the tests (`SMAR-X.Tests/Fidelity`), which fail if the simulator drifts away from them.
 
 | Real system | What is compared | Tool |
 |---|---|---|

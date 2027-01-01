@@ -17,7 +17,7 @@ Un serveur Linux (`srv-fic`) et un serveur Windows (`SRV-FIC`) d'exemple s'ouvre
 | **Matrice d'accès** | chaque compte, chaque opération ; un clic sur une case l'explique | idem |
 | **Autorisations** | propriétaire, groupe, `chmod`, bits spéciaux, ACL POSIX et masque, ACL par défaut (voir [Droits Linux](droits-linux.md)) | l'[onglet Sécurité](onglet-securite.md) de l'Explorateur, et la liste des ACE comme `icacls` |
 | **Création** | ce que recevrait un nouveau fichier : umask, setgid, ACL par défaut | ce que recevrait un nouveau fichier : héritage, CREATOR OWNER |
-| **Commandes** | `chmod`, `chown`, `setfacl` qui recréent l'état affiché | `icacls` qui recrée l'état affiché |
+| **Commandes** | `chmod`, `chown`, `setfacl` qui recréent l'état affiché, [quels que soient les droits d'avant](droits-linux.md#les-commandes-equivalentes) | `icacls` qui recrée l'état affiché, [quels que soient les droits d'avant](onglet-securite.md#la-meme-chose-avec-icacls) |
 | **Comptes** | comptes, groupes, `usermod`, `useradd`, `groupadd` | comptes du serveur et du domaine, groupes globaux, de domaine local et locaux, imbriqués selon AGDLP, dans la fenêtre [Comptes et groupes](regles-windows.md#la-fenetre-comptes-et-groupes), comme la console Active Directory ; `Add-ADGroupMember`, `net localgroup` ; le [whoami](regles-windows.md#whoami-le-jeton-dun-compte) de chaque compte |
 
 Chaque bloc de commandes (`chmod`, `setfacl`, `icacls`, PowerShell, section de `smb.conf`…) a, à sa droite, un bouton qui le **copie dans le presse-papiers** : une coche confirme la copie. On le colle ensuite dans un terminal du labo.
@@ -49,7 +49,7 @@ WindowsAccessControl est un module de la PowerShell Gallery (`Install-Module -Na
 
 ## Fidèle aux vrais systèmes
 
-Les moteurs de SMAR-X ne sont pas écrits « de mémoire » : leurs résultats sont comparés à ceux de vrais systèmes. Les relevés sont figés dans les tests (`SMAR-X.Tests/Fidelity`), qui échouent si le simulateur s'en écarte.
+Les moteurs de SMAR-X ne sont pas écrits « de mémoire » : leurs résultats sont comparés à ceux de vrais systèmes. Les tests rejouent aussi, avec le vrai `icacls` et le vrai `setfacl` quand la machine les a, les commandes que SMAR-X écrit, d'un état à l'autre. Les relevés sont figés dans les tests (`SMAR-X.Tests/Fidelity`), qui échouent si le simulateur s'en écarte.
 
 | Système réel | Ce qui est comparé | Outil |
 |---|---|---|

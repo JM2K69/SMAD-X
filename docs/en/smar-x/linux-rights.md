@@ -37,6 +37,15 @@ It is edited as with `setfacl -d`:
 
 What is created gets the default ACL, limited by the requested mode: a file created with `666` never has `x`. The umask does not count. The **What a new item would get** card shows the result for the chosen account.
 
+## The equivalent commands
+
+They give what is shown **whatever the permissions were before**, in this order:
+
+1. `chown`: on a file it clears setuid and setgid, which is why it comes first;
+2. `setfacl -b` removes the ACL, and `-k` a directory's default ACL. With an ACL, `chmod` would set the mask and not the group;
+3. `chmod` with the mode. For a directory without setgid, `chmod g-s` follows: with a four-digit mode, Linux's `chmod` **leaves** setgid on a directory that had it;
+4. `setfacl -m`, then `setfacl -d -m`, if there is an ACL or a default ACL.
+
 ## How it is verified
 
 The Linux engine is compared with the real kernel (see [Faithful to real systems](index.md#faithful-to-real-systems)). The default ACL rules above were measured with `setfacl` and `getfacl` in a Debian 13 (`acl` package 2.3.2): `0755` directories without an ACL and `0750` with an access ACL, adding and removing entries, `setfacl -k`, then a created file. The `Linux_DefaultAcl_IsEditedLikeSetfaclD` test replays these cases in the editor and compares each `getfacl` line.

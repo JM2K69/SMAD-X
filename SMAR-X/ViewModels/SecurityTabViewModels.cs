@@ -211,7 +211,7 @@ namespace SMARX.ViewModels
                 var denyLocked = row.Deny == Mark.Inherited && !NtfsSecurityTab.Explicitly(_host, _item.Path, principal.Trustee, row.Permission, AceType.Deny);
                 Rows.Add(new EditRowItem(row, NtfsSecurityTab.Name(row.Permission, Text.Culture), allowLocked, denyLocked, Toggle));
             }
-            Commands = string.Join("\n", WindowsListing.TrusteeCommands(_host, _item.Node, _item.Path, principal.Trustee));
+            Commands = WindowsListing.TrusteeCommand(_host, _item.Node, _item.Path, principal.Trustee);
         }
 
         private void Toggle(BasicPermission permission, AceType type, bool on)
@@ -247,7 +247,7 @@ namespace SMARX.ViewModels
             {
                 Say("");
                 Reload(null);
-                Commands = $"icacls \"{_item.Path}\" /remove \"{WindowsListing.Account(_host, principal.Trustee)}\"";
+                Commands = WindowsListing.TrusteeCommand(_host, _item.Node, _item.Path, principal.Trustee);
             }
             else
                 Say(Text.T($"Impossible de supprimer {principal.Display} : cet objet hérite de ses autorisations. Désactivez d'abord l'héritage (bouton Avancé).",

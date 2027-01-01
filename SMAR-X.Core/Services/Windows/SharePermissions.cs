@@ -74,13 +74,36 @@ namespace SMARX.Services.Windows
                 if (share.Permissions.Any(a => a.Type == AceType.Allow && a.Right == right))
                     line += $" {parameter} {Accounts(right)}";
             var lines = new List<string> { line };
-            // Block-SmbShareAccess refuse le Contrôle total ; un refus plus fin ne s'écrit que par la fenêtre Autorisations
-            foreach (var deny in share.Permissions.Where(a => a.Type == AceType.Deny))
-                lines.Add(deny.Right == ShareRight.FullControl
-                    ? $"Block-SmbShareAccess -Name \"{share.Name}\" -AccountName \"{WindowsListing.Account(host, deny.Trustee)}\" -Force"
-                    : $"# Refuser {deny.Right} à {WindowsListing.Account(host, deny.Trustee)} : par la fenêtre Autorisations du Partage avancé");
+            lines.AddRange(share.Permissions.Where(a => a.Type == AceType.Deny).Select(a => Refusal(host, share, a)));
             return lines;
         }
+
+        /// <summary>
+        /// Les seules commandes qui mènent un partage existant de <paramref name="before"/> à <paramref name="share"/> : accès
+        /// retirés (Revoke, Unblock), puis donnés (Grant, Block). Un partage qui change de dossier se recrée.
+        /// </summary>
+        public static IReadOnlyList<string> Changes(WindowsHost host, SmbShare before, SmbShare share)
+        {
+            if (!Same(before.Path, share.Path))
+                return [$"Remove-SmbShare -Name \"{share.Name}\" -Force", .. Commands(host, share)];
+            var lines = new List<string>();
+            if (before.AccessBasedEnumeration != share.AccessBasedEnumeration)
+                lines.Add($"Set-SmbShare -Name \"{share.Name}\" -FolderEnumerationMode {(share.AccessBasedEnumeration ? "AccessBased" : "Unrestricted")} -Force");
+            string On(ShareAce a) => $"-Name \"{share.Name}\" -AccountName \"{WindowsListing.Account(host, a.Trustee)}\"";
+            bool In(SmbShare s, ShareAce a) => s.Permissions.Any(b => b.Type == a.Type && b.Right == a.Right && Same(b.Trustee, a.Trustee));
+            foreach (var a in before.Permissions.Where(a => !In(share, a)))
+                lines.Add($"{(a.Type == AceType.Allow ? "Revoke" : "Unblock")}-SmbShareAccess {On(a)} -Force");
+            foreach (var a in share.Permissions.Where(a => !In(before, a)))
+                lines.Add(a.Type == AceType.Allow
+                    ? $"Grant-SmbShareAccess {On(a)} -AccessRight {(a.Right == ShareRight.FullControl ? "Full" : a.Right.ToString())} -Force"
+                    : Refusal(host, share, a));
+            return lines;
+        }
+
+        /// <summary>Block-SmbShareAccess refuse le Contrôle total ; un refus plus fin ne s'écrit que par la fenêtre Autorisations.</summary>
+        private static string Refusal(WindowsHost host, SmbShare share, ShareAce deny) => deny.Right == ShareRight.FullControl
+            ? $"Block-SmbShareAccess -Name \"{share.Name}\" -AccountName \"{WindowsListing.Account(host, deny.Trustee)}\" -Force"
+            : $"# Refuser {deny.Right} à {WindowsListing.Account(host, deny.Trustee)} : par la fenêtre Autorisations du Partage avancé";
 
         private static bool Same(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
     }

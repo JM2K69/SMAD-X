@@ -95,7 +95,26 @@ Quand on coche un refus, Windows avertit : *« Vous définissez une entrée d'au
 
 **Ajouter** donne au compte choisi Lecture et exécution (avec Affichage du contenu du dossier et Lecture), comme Windows. **Supprimer** retire ses ACE explicites, sauf s'il a aussi des ACE héritées : Windows le refuse alors, il faut d'abord désactiver l'héritage.
 
-Sous les cases, **La même chose avec icacls** donne les commandes qui écrivent les mêmes ACE pour ce compte : `/grant:r` (et `/grant` pour une seconde portée), `/remove:d` puis `/deny`. **OK** garde les changements ; **Annuler**, ou la croix, remet l'objet comme il était.
+**OK** garde les changements ; **Annuler**, ou la croix, remet l'objet comme il était.
+
+## La même chose avec icacls
+
+Sous les cases, **La même chose avec icacls** donne la commande qui écrit les mêmes ACE pour ce compte : `/remove` retire d'abord toutes ses ACE explicites, puis `/grant` et `/deny` posent celles d'ici.
+
+```bat
+icacls "D:\Partages\Compta" /remove "CORP\dave" /grant "CORP\dave:(OI)(CI)(RX)" /deny "CORP\dave:(WD)"
+```
+
+Pourquoi pas `/grant:r`, que l'on croit suffisant ? Relevé avec `icacls` sur un Windows 11 :
+
+- `/grant:r` ne remplace que l'autorisation **de même portée** : après `(OI)(CI)(RX)`, un `/grant:r` en `(M)` sur le dossier seul laisse les deux ACE ;
+- il ne retire rien aux **autres comptes** : un droit de trop reste, même après `/inheritance:r`, qui n'enlève que les ACE héritées ;
+- à portée égale, l'ordre compte : un `/grant` posé **après** un `/deny` efface du refus les droits qu'il accorde. Le refus vient donc en dernier.
+
+La carte **Commandes équivalentes**, à côté de la liste des ACE, recrée l'objet entier. Elle commence par `/reset`, qui efface toutes les ACE explicites et réactive l'héritage, pose les ACE, change le propriétaire, et finit par `/inheritance:r` si l'héritage est désactivé. À la racine d'un volume, qui n'a pas de parent dont hériter, `/reset` retirerait tout : SMAR-X y écrit `/remove` pour les comptes habituels d'un volume, puis les ACE.
+
+!!! warning "Sur un vrai serveur"
+    Entre `/reset` et la dernière commande, le dossier n'a que les droits hérités de son parent. Jouez ces commandes dans un labo, ou quand personne ne travaille dans le dossier.
 
 ## La fenêtre Avancé
 

@@ -381,7 +381,7 @@ smx-arbo-martinworks-mixte/
 └── 4-results/         grades.csv, grades-moodle.csv, class-results.md, reports/ (one PDF per learner)
 ```
 
-The trainer notes give the commands that take the starting servers to the fixed ones. Hand out only `2-to-hand-out`.
+The trainer notes give the commands that take the starting servers to the fixed ones, and only those: excessive permissions and members are removed (`icacls /remove`, `Revoke-SmbShareAccess`, `setfacl -x`), and an existing share is changed, not created again. The tests replay them for each recipe: they earn all the points. The notes of a lab created before 0.27.0 left these removals out: generate it again to get the right ones. Hand out only `2-to-hand-out`.
 
 ### The tabs
 

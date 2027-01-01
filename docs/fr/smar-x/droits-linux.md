@@ -37,6 +37,15 @@ Elle se modifie comme avec `setfacl -d` :
 
 Ce qui est créé reçoit l'ACL par défaut, limitée par le mode demandé : un fichier créé avec `666` n'a jamais `x`. L'umask ne compte pas. La carte **Ce que recevrait un nouvel élément** montre le résultat pour le compte choisi.
 
+## Les commandes équivalentes
+
+Elles donnent l'état affiché **quels que soient les droits d'avant**, dans cet ordre :
+
+1. `chown` : sur un fichier, il efface setuid et setgid, d'où sa place en premier ;
+2. `setfacl -b` retire l'ACL, et `-k` l'ACL par défaut d'un dossier. Avec une ACL, `chmod` réglerait le masque et non le groupe ;
+3. `chmod` avec le mode. Pour un dossier sans setgid, `chmod g-s` suit : avec un mode de quatre chiffres, le `chmod` de Linux **laisse** setgid à un dossier qui l'avait ;
+4. `setfacl -m`, puis `setfacl -d -m`, s'il y a une ACL ou une ACL par défaut.
+
 ## Comment c'est vérifié
 
 Le moteur Linux est comparé au vrai noyau (voir [Fidèle aux vrais systèmes](index.md#fidele-aux-vrais-systemes)). Les règles de l'ACL par défaut ci-dessus ont été relevées avec `setfacl` et `getfacl` dans un Debian 13 (paquet `acl` 2.3.2) : dossiers `0755` sans ACL et `0750` avec une ACL d'accès, ajout et retrait d'entrées, `setfacl -k`, puis un fichier créé. Le test `Linux_DefaultAcl_IsEditedLikeSetfaclD` rejoue ces cas dans l'éditeur et compare chaque ligne de `getfacl`.

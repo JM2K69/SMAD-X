@@ -49,5 +49,10 @@ jobs:
           }
           (Get-Module -ListAvailable Pester).Version | ForEach-Object { "Pester $_" }
 
+      # Les commandes de SMAR-X sont rejouées avec le vrai setfacl
+      - name: Check setfacl
+        if: runner.os == 'Linux'
+        run: command -v setfacl || { sudo apt-get update && sudo apt-get install -y acl; }
+
       - name: Test
         run: dotnet test SMAD-X.slnx --configuration Debug

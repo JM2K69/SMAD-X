@@ -95,7 +95,26 @@ When a deny is checked, Windows warns: *"You are setting a deny permissions entr
 
 **Add** gives the chosen account Read & execute (with List folder contents and Read), as Windows does. **Remove** deletes its explicit ACEs, unless it also has inherited ACEs: Windows then refuses, inheritance must be disabled first.
 
-Below the boxes, **The same with icacls** gives the commands that write the same ACEs for this account: `/grant:r` (and `/grant` for a second scope), `/remove:d` then `/deny`. **OK** keeps the changes; **Cancel**, or the close button, puts the object back as it was.
+**OK** keeps the changes; **Cancel**, or the close button, puts the object back as it was.
+
+## The same with icacls
+
+Below the boxes, **The same with icacls** gives the command that writes the same ACEs for this account: `/remove` first takes away all its explicit ACEs, then `/grant` and `/deny` set the ones shown.
+
+```bat
+icacls "D:\Partages\Compta" /remove "CORP\dave" /grant "CORP\dave:(OI)(CI)(RX)" /deny "CORP\dave:(WD)"
+```
+
+Why not `/grant:r`, which looks sufficient? Measured with `icacls` on a Windows 11:
+
+- `/grant:r` only replaces the permission **with the same scope**: after `(OI)(CI)(RX)`, a `/grant:r` of `(M)` on the folder only leaves both ACEs;
+- it takes nothing away from **other accounts**: an excessive right stays, even after `/inheritance:r`, which only removes inherited ACEs;
+- with the same scope, order matters: a `/grant` set **after** a `/deny` clears from the deny the rights it grants. So the deny comes last.
+
+The **Equivalent commands** card, next to the ACE list, recreates the whole object. It starts with `/reset`, which clears all explicit ACEs and enables inheritance again, sets the ACEs, changes the owner, and ends with `/inheritance:r` if inheritance is disabled. At the root of a volume, which has no parent to inherit from, `/reset` would remove everything: SMAR-X writes `/remove` there for a volume's usual accounts, then the ACEs.
+
+!!! warning "On a real server"
+    Between `/reset` and the last command, the folder only has the permissions inherited from its parent. Run these commands in a lab, or when nobody is working in the folder.
 
 ## The Advanced window
 

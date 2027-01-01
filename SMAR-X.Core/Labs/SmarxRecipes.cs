@@ -609,11 +609,15 @@ namespace SMARX.Labs
             foreach (var u in fixedHost.Users)
                 lines.AddRange(Membership(fixedHost, u.Name, start.User(u.Name)?.Groups ?? [], u.Groups));
             foreach (var (node, path) in Walk(fixedHost.Root, fixedHost.Root.Name + "\\"))
-                if (Rights(start.Find(path)) != Rights(node))
-                    lines.AddRange(WindowsListing.Commands(fixedHost, node, path));
+                lines.AddRange(start.Find(path) is { } before
+                    ? WindowsListing.Changes(fixedHost, before, node, path)
+                    : WindowsListing.Commands(fixedHost, node, path));
             foreach (var share in fixedHost.Shares)
-                if (Json(start.Share(share.Name)) != Json(share))
-                    lines.AddRange(SharePermissions.Commands(fixedHost, share));
+                lines.AddRange(start.Share(share.Name) is { } before
+                    ? SharePermissions.Changes(fixedHost, before, share)
+                    : SharePermissions.Commands(fixedHost, share));
+            foreach (var share in start.Shares.Where(s => fixedHost.Share(s.Name) == null))
+                lines.Add($"Remove-SmbShare -Name \"{share.Name}\" -Force");
             return lines;
         }
 
@@ -632,22 +636,12 @@ namespace SMARX.Labs
             {
                 var before = start.Users.FirstOrDefault(x => x.Name == u.Name)?.Groups ?? [];
                 if (!before.OrderBy(x => x).SequenceEqual(u.Groups.OrderBy(x => x)))
-                    lines.Add($"usermod -G {string.Join(',', u.Groups)} {u.Name}");
+                    lines.Add($"usermod -G {(u.Groups.Count > 0 ? string.Join(',', u.Groups) : "\"\"")} {u.Name}");
             }
             foreach (var (node, path) in WalkLinux(fixedHost.Root, "/"))
-            {
-                var before = start.Find(path);
-                if (before == null || Json(new { before.Owner, before.Group, before.Mode, before.Acl, before.DefaultAcl })
-                    != Json(new { node.Owner, node.Group, node.Mode, node.Acl, node.DefaultAcl }))
-                    lines.AddRange(LinuxScripts.Commands(node, path));
-            }
+                lines.AddRange(start.Find(path) is { } before ? LinuxScripts.Changes(before, node, path) : LinuxScripts.Commands(node, path));
             return lines;
         }
-
-        private static string Rights(NtfsNode? node) =>
-            node == null ? "" : Json(new { node.Owner, node.InheritanceEnabled, node.Aces });
-
-        private static string Json(object? value) => value == null ? "" : JsonSerializer.Serialize(value, SmarxDocument.SerializerOptions);
 
         private static IEnumerable<(NtfsNode Node, string Path)> Walk(NtfsNode node, string path)
         {

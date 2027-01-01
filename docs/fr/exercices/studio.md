@@ -381,7 +381,7 @@ smx-arbo-ateliermartin-mixte/
 └── 4-resultats/       notes.csv, notes-moodle.csv, bilan-classe.md, comptes-rendus/ (un PDF par apprenant)
 ```
 
-Les notes du formateur donnent les commandes qui mènent des serveurs de départ aux serveurs corrigés. Ne distribuez que `2-a-distribuer`.
+Les notes du formateur donnent les commandes qui mènent des serveurs de départ aux serveurs corrigés, et seulement celles-là : les droits et les membres en trop sont retirés (`icacls /remove`, `Revoke-SmbShareAccess`, `setfacl -x`), un partage existant est modifié et non recréé. Les tests les rejouent pour chaque recette : elles obtiennent tous les points. Les notes d'un exercice créé avant la 0.27.0 oubliaient ces retraits : générez-le de nouveau pour avoir les bonnes. Ne distribuez que `2-a-distribuer`.
 
 ### Les onglets
 
