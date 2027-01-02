@@ -6,8 +6,8 @@ Each learner gets a **ticket** and a **real broken virtual machine**. They find 
 
 *Screenshot: fictitious learners; the titles of the faults, the tickets and the repairs, which the window shows, are hidden here.*
 
-!!! warning "Not yet tried on a real domain controller"
-    These scripts are tested in Windows PowerShell 5.1 and PowerShell 7 against a fake domain controller. Before a session, try them on a virtual machine of your own. They are **for teachers only**: they name the faults and their repairs.
+!!! warning "For teachers only, and to try before a session"
+    Every possible draw was played and graded on an English Windows Server 2022 domain controller, with Windows PowerShell 5.1. A French server or another version have not been tried yet: do so on a virtual machine of your own. The scripts are **for teachers only**: they name the faults and their repairs.
 
 ## Preparing the session
 
@@ -50,7 +50,7 @@ The script **refuses** a physical machine, a domain whose name you did not type,
 
 ## Grading
 
-Copy the learner's `Evaluate.ps1` and `Evaluation.Tests.ps1` to their virtual machine, then run `.\Evaluate.ps1` ([Pester 5](smae-x.md#4-write-the-grading) is required). The marking scheme:
+Copy the learner's `Evaluate.ps1` and `Evaluation.Tests.ps1` to their virtual machine, then run `.\Evaluate.ps1` ([Pester 5](smae-x.md#4-write-the-grading) is required). When the DNS is not repaired, grading can take a minute. The marking scheme:
 
 - **three points per fault**: two when the user can work again, one more when the repair is clean, that is, when it restores access without opening more than needed or weakening security;
 - **one point** when nothing else is broken, provided at least one fault is repaired;

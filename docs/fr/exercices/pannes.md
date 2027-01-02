@@ -6,8 +6,8 @@ Chaque apprenant reçoit un **ticket** et une **vraie machine virtuelle en panne
 
 *Capture : apprenants fictifs ; le titre des pannes, les tickets et les réparations, que la fenêtre affiche, sont masqués ici.*
 
-!!! warning "Pas encore essayé sur un vrai contrôleur de domaine"
-    Ces scripts sont testés dans Windows PowerShell 5.1 et PowerShell 7 contre un faux contrôleur de domaine. Avant une séance, essayez-les sur une machine virtuelle à vous. Ils sont **réservés aux enseignants** : ils nomment les pannes et leurs réparations.
+!!! warning "Réservé aux enseignants, et à essayer avant une séance"
+    Chaque tirage possible a été joué et corrigé sur un contrôleur de domaine Windows Server 2022 en anglais, avec Windows PowerShell 5.1. Un serveur en français ou une autre version n'ont pas encore été essayés : faites-le sur une machine virtuelle à vous. Les scripts sont **réservés aux enseignants** : ils nomment les pannes et leurs réparations.
 
 ## Préparer la séance
 
@@ -50,7 +50,7 @@ Le script **refuse** une machine physique, un domaine dont vous n'avez pas tapé
 
 ## Corriger
 
-Copiez `Evaluer.ps1` et `Evaluation.Tests.ps1` de l'apprenant sur sa machine virtuelle, puis lancez `.\Evaluer.ps1` ([Pester 5](smae-x.md#4-generer-la-correction) est nécessaire). Le barème :
+Copiez `Evaluer.ps1` et `Evaluation.Tests.ps1` de l'apprenant sur sa machine virtuelle, puis lancez `.\Evaluer.ps1` ([Pester 5](smae-x.md#4-generer-la-correction) est nécessaire). Si le DNS n'est pas réparé, la correction peut prendre une minute. Le barème :
 
 - **trois points par panne** : deux si l'utilisateur peut de nouveau travailler, un de plus si la réparation est propre, c'est-à-dire si elle rend l'accès sans ouvrir plus que nécessaire ni affaiblir la sécurité ;
 - **un point** si rien d'autre n'est cassé, à condition d'avoir réparé au moins une panne ;
