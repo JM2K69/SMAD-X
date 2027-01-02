@@ -54,6 +54,17 @@ public class PowerShellCommandsTests
         return parts;
     }
 
+    /// <summary>Windows refuse d'exiger un mot de passe d'un compte qui n'en a pas : la commande du mot de passe passe avant.</summary>
+    [Fact]
+    public void Requiring_a_password_gives_one_first()
+    {
+        var (before, after) = Twice(d => Find(d, "alice").AccountFlags = ADAccountFlags.PasswordNotRequired);
+        Find(after, "alice").AccountFlags = ADAccountFlags.None;
+
+        Assert.Equal(["Set-ADAccountPassword -Identity 'alice' -Reset -NewPassword (Read-Host -AsSecureString 'Nouveau mot de passe')",
+                      "Set-ADAccountControl -Identity 'alice' -PasswordNotRequired $false"], Commands(before, after));
+    }
+
     private static (ADObject Before, ADObject After) Twice(Action<ADObject>? prepare = null)
     {
         var domain = new ADDataService().CreateFreshDomainStructure("lab.local", enableTiering: false);
@@ -254,10 +265,10 @@ public class PowerShellCommandsTests
         [
             "New-ADFineGrainedPasswordPolicy -Name 'PSO' -Precedence 5 -MinPasswordLength 16 -ComplexityEnabled $true -MaxPasswordAge '0' -LockoutDuration (New-TimeSpan -Minutes 30)",
             "Disable-ADAccount -Identity 'alice'",
+            "Set-ADAccountPassword -Identity 'alice' -Reset -NewPassword (Read-Host -AsSecureString 'Nouveau mot de passe')",
             "Set-ADAccountControl -Identity 'alice' -DoesNotRequirePreAuth $true",
             "Set-ADUser -Identity 'alice' -ServicePrincipalNames @{Remove = 'HTTP/web'}",
             "Set-ADUser -Identity 'alice' -Replace @{adminCount = 1}",
-            "Set-ADAccountPassword -Identity 'alice' -Reset -NewPassword (Read-Host -AsSecureString 'Nouveau mot de passe')",
             "Set-ADComputer -Identity 'PC01$' -Add @{'msDS-AllowedToDelegateTo' = 'cifs/SRV'}",
             "Add-ADFineGrainedPasswordPolicySubject -Identity 'PSO' -Subjects 'GG_Compta'",
             "Set-ADDefaultDomainPasswordPolicy -Identity 'lab.local' -MinPasswordLength 14",

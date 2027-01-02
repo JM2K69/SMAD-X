@@ -640,6 +640,10 @@ namespace SMADX.Services.RealAd
                                       T($"« {name} » doit s'appliquer à « {check.Target} »", $"« {name} » must apply to « {check.Target} »"));
                     case LabCheckType.GpoApplies or LabCheckType.GpoNotApplies or LabCheckType.ResultantSetting:
                         return PolicyCheck(check, objects, suffix);
+                    // Le droit de lire le mot de passe d'un gMSA n'est pas une ACE de l'objet, mais msDS-GroupMSAMembership
+                    case LabCheckType.DelegationExists when check.RightCategory == RightCategory.ReadGmsaPassword:
+                        return Should($"Test-SmadxGmsaReader {NameDn(objects, check.Target, suffix)} {Q(check.Trustee)}", true,
+                                      T($"« {check.Trustee} » doit avoir {check.RightCategory} sur « {check.Target} »", $"« {check.Trustee} » must have {check.RightCategory} on « {check.Target} »"));
                     case LabCheckType.DelegationExists:
                         return Should($"Test-SmadxAce {NameDn(objects, check.Target, suffix)} {Q(check.Trustee)} @({Q(check.RightCategory.ToString())})", true,
                                       T($"« {check.Trustee} » doit avoir {check.RightCategory} sur « {check.Target} »", $"« {check.Trustee} » must have {check.RightCategory} on « {check.Target} »"));
@@ -720,8 +724,8 @@ namespace SMADX.Services.RealAd
                     "PWD-03" => $"{enabled} -and {Flag(ADAccountFlags.PasswordNotRequired)}",
                     "PWD-08" => $"(Get-ADDefaultDomainPasswordPolicy).MinPasswordLength -lt {AuditRules.MinPasswordLength}",
                     "PWD-09" => $"{enabled} -and {privileged} -and (Test-SmadxWeakPasswordPolicy {dn})",
-                    "ACC-01" => "[int](Get-ADObject -Identity $DomainDN -Properties ms-DS-MachineAccountQuota).'ms-DS-MachineAccountQuota' -gt 0",
-                    "ACC-03" => $"{enabled}",
+                    "ACC-03" => "[int](Get-ADObject -Identity $DomainDN -Properties ms-DS-MachineAccountQuota).'ms-DS-MachineAccountQuota' -gt 0",
+                    "ACC-01" => $"{enabled}",
                     "PRIV-01" => $"{privileged} -and -not (Test-SmadxAdminCount {dn}) -and -not (Test-SmadxIsDc {dn})",
                     "PRIV-02" => $"(Test-SmadxAdminCount {dn}) -and -not {privileged} -and -not (Test-SmadxIsDc {dn})",
                     "PRIV-03" => $"@(Get-SmadxAttribute {dn} 'member').Count -gt 0",

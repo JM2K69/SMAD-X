@@ -76,6 +76,7 @@ namespace SMADX.Services
                 RestoreParentReferences(document.Domain, null);
                 ApplyImportedWmiFilters(document.Domain);
                 OrderImportedGpoLinks(document);
+                NameImportedMachineTrustees(document.Domain);
                 BuiltInPrincipals.IdentifyFrenchExport(document.Domain);
                 return new DocumentLoadResult(DocumentLoadStatus.Loaded, document, fileVersion);
             }
@@ -155,6 +156,36 @@ namespace SMADX.Services
             foreach (var site in document.SitesTopology?.Sites ?? [])
                 site.LinkedGPOs = new(site.LinkedGPOs.Reverse());
             domain.GpoLinksByPrecedence = true;
+        }
+
+        /// <summary>
+        /// Export d'un vrai AD : un ordinateur ou un gMSA y tient ses droits sous son nom de compte, « SRV-PORTAIL$ ».
+        /// SMAD-X nomme un objet sans le $ : les délégations, propriétaires et filtrages reprennent ce nom, sinon les
+        /// chemins d'attaque ouverts par une machine manqueraient.
+        /// </summary>
+        public static void NameImportedMachineTrustees(ADObject domain)
+        {
+            if (!DomainPseudonymizer.IsRealExport(domain)) return;
+            var objects = new List<ADObject>();
+            var pending = new Stack<ADObject>([domain]);
+            while (pending.TryPop(out var current))
+            {
+                objects.Add(current);
+                foreach (var child in current.Children) pending.Push(child);
+            }
+            var machines = objects.Where(o => o.Type is ADObjectType.Computer or ADObjectType.GMSA).Select(o => o.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            string Named(string name) => name.EndsWith('$') && machines.TryGetValue(name[..^1], out var machine) ? machine : name;
+            void All(IList<string>? names)
+            {
+                for (var i = 0; i < names?.Count; i++)
+                    if (Named(names[i]) is var name && name != names[i]) names[i] = name;
+            }
+            foreach (var o in objects)
+            {
+                foreach (var d in o.Delegations) d.TrusteeName = Named(d.TrusteeName);
+                if (o.Owner is { } owner) o.Owner = Named(owner);
+                foreach (var names in new[] { o.GpoAppliesTo, o.GpoReadableBy, o.GpoLocalAdmins, o.GpoDenyInteractiveLogon, o.GpoDenyRemoteInteractiveLogon }) All(names);
+            }
         }
 
         /// <summary>

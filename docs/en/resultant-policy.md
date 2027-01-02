@@ -12,6 +12,9 @@ Choose a user, a computer and, when sites are described, the site. For the compu
 - **the denied GPOs**, with the reason;
 - **the resulting settings**, the winning GPO and the ones it overrides.
 
+!!! note "Empty GPOs: a difference with `gpresult`"
+    Windows does not apply a GPO whose relevant half (computer or user) is empty: `gpresult` lists it among the denied GPOs, "Not Applied (Empty)". SMAD-X does not know everything a GPO contains: it shows it as applied. The resulting settings are the same.
+
 **Refresh** computes again after a change in the domain.
 
 ## The rules applied

@@ -11,10 +11,11 @@ Two tools link the console to the command line: one translates what you have jus
 - It starts from the domain as it was opened, or from the [reference point](before-after.md) you set. In a lab, it starts from the lab's starting domain.
 - It is a **summary**, not a log: creating an account and then deleting it leaves no command. The order is one that works, for example the OU before the accounts it contains.
 - Each command can be copied alone, or all of them together with their explanation as a comment.
+- **Requiring a password from an account that has none** takes two commands: Windows refuses the second one while the password is empty. SMAD-X therefore gives `Set-ADAccountPassword` first, then `Set-ADAccountControl -PasswordNotRequired $false`.
 - What has no simple command (a delegation, a silo...) is listed apart. The GPO links of a site are not translated.
 
 !!! warning "SMAD-X runs nothing"
-    To play these commands you need a test domain, the ActiveDirectory and GroupPolicy modules (RSAT tools) and an account allowed to. Their names and parameters are checked against Microsoft's online help, but they have not yet been played on a real domain controller.
+    To play these commands you need a test domain, the ActiveDirectory and GroupPolicy modules (RSAT tools) and an account allowed to. Their names and parameters are checked against Microsoft's online help, and the solutions of 16 built-in labs were played with them on an English Windows Server 2022 domain controller. Read them through all the same: your domain is not the lab's.
 
 In an exam, the trainer can close this window: it would answer in the learner's place.
 

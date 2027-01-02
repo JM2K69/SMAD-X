@@ -293,6 +293,14 @@ namespace SMADX.Services
                         $"{(disable ? "Disable" : "Enable")}-ADAccount -Identity {Identity(now)}");
                 }
 
+                // Windows n'enlève PASSWD_NOTREQD qu'à un compte dont le mot de passe suit la politique du domaine : il passe
+                // avant l'option, sinon la commande échoue (essai sur un vrai domaine du 2027-01-02)
+                var emptyRefused = was != null && Changed(ADAccountFlags.PasswordNotRequired) && !now.AccountFlags.HasFlag(ADAccountFlags.PasswordNotRequired);
+                if (was != null && now.Type == ADObjectType.User && (emptyRefused || now.PwdLastSet is { } set && !(was.PwdLastSet is { } last && set <= last)))
+                    Add(emptyRefused ? $"Donner un mot de passe à {now.Name}, sinon Windows refuse de l'exiger" : $"Changer le mot de passe de {now.Name}",
+                        emptyRefused ? $"Give {now.Name} a password, otherwise Windows refuses to require one" : $"Change the password of {now.Name}",
+                        $"Set-ADAccountPassword -Identity {Identity(now)} -Reset -NewPassword (Read-Host -AsSecureString {Q(T("Nouveau mot de passe", "New password"))})");
+
                 (ADAccountFlags Flag, string Parameter, string Fr, string En)[] options =
                 [
                     (ADAccountFlags.PasswordNotRequired, "PasswordNotRequired", "mot de passe vide accepté", "empty password accepted"),
@@ -318,9 +326,6 @@ namespace SMADX.Services
                 if ((was?.AdminCount ?? false) != now.AdminCount)
                     Add($"adminCount de {now.Name}", $"adminCount of {now.Name}",
                         $"Set-{Noun(now.Type)} -Identity {Identity(now)} {(now.AdminCount ? "-Replace @{adminCount = 1}" : "-Clear adminCount")}");
-                if (was != null && now.PwdLastSet is { } set && !(was.PwdLastSet is { } last && set <= last) && now.Type == ADObjectType.User)
-                    Add($"Changer le mot de passe de {now.Name}", $"Change the password of {now.Name}",
-                        $"Set-ADAccountPassword -Identity {Identity(now)} -Reset -NewPassword (Read-Host -AsSecureString {Q(T("Nouveau mot de passe", "New password"))})");
             }
 
             private void Scope(ADObject? was, ADObject now)

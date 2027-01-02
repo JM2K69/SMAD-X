@@ -12,6 +12,9 @@ Choisissez un utilisateur, un ordinateur et, si les sites sont décrits, le site
 - **les GPO refusées**, avec la raison ;
 - **les paramètres qui en résultent**, la GPO gagnante et celles sur lesquelles elle l'emporte.
 
+!!! note "GPO vides : une différence avec `gpresult`"
+    Windows n'applique pas une GPO dont la moitié concernée (ordinateur ou utilisateur) est vide : `gpresult` la range dans les GPO refusées, « Non appliqué (vide) ». SMAD-X ne connaît pas tout le contenu d'une GPO : il la montre appliquée. Les paramètres qui en résultent sont les mêmes.
+
 **Actualiser** refait le calcul après un changement dans le domaine.
 
 ## Les règles appliquées

@@ -232,6 +232,32 @@ public class RealAdTests
     public void A_powershell_string_doubles_straight_and_curly_apostrophes() =>
         Assert.Equal("'l''équipe d’’accueil'", RealAdSetupScript.Q("l'équipe d’accueil"));
 
+    /// <summary>Essai sur un vrai contrôleur du 2027-01-02 : le compte Invité était jugé sur le quota d'ordinateurs, et inversement.</summary>
+    [Fact]
+    public void The_guest_account_and_the_computer_quota_are_each_graded_on_their_own_attribute()
+    {
+        var hygiene = RealAdPester.Tests(Scenario("05-hygiene-comptes"));
+        Assert.Contains("if ((Test-SmadxEnabled (Get-SmadxCurrentDn 'Guest' 'User' 'CN=Guest,CN=Users'))) { $remaining += 'ACC-01 : Guest' }", hygiene);
+        Assert.DoesNotContain("'ms-DS-MachineAccountQuota' -gt 0", hygiene);
+
+        var lab = new LabDefinition
+        {
+            Id = "quota", Title = LocalizedText.Of("Quota", "Quota"), ReferenceDate = Now,
+            Start = new ADRootDocument { Domain = new ADDataService().CreateFreshDomainStructure("corp.local", enableTiering: false) },
+            Objectives = [new() { Id = "o1", Title = LocalizedText.Of("Quota", "Quota"), Points = 1, Check = new() { Type = LabCheckType.RuleClear, RuleId = "ACC-03" } }]
+        };
+        Assert.Contains("'ms-DS-MachineAccountQuota' -gt 0) { $remaining += 'ACC-03", RealAdPester.Tests(RealAdScenario.Build([lab], Now, french: true)));
+    }
+
+    /// <summary>Lire le mot de passe d'un gMSA se donne par msDS-GroupMSAMembership : aucune ACE de l'objet ne le montre.</summary>
+    [Fact]
+    public void A_guard_on_who_reads_a_gmsa_password_looks_at_the_gmsa_readers()
+    {
+        var tests = RealAdPester.Tests(Scenario("chemin-16-laps-gmsa"));
+        Assert.Contains("(Test-SmadxGmsaReader (Get-SmadxCurrentDn 'gmsa-portail' 'GMSA' 'CN=gmsa-portail,OU=Comptes de service') 'SRV-PORTAIL') | Should -BeTrue", tests);
+        Assert.DoesNotContain("@('ReadGmsaPassword')", tests);
+    }
+
     [Fact]
     public void The_pester_grading_walks_the_attack_graph_and_cancels_objectives_of_a_broken_guard()
     {

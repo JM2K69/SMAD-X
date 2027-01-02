@@ -11,10 +11,11 @@ Deux outils font le lien entre la console et la ligne de commande : l'un traduit
 - Elle part de l'état du domaine à son ouverture, ou du [point de référence](avant-apres.md) que vous posez. En exercice, elle part du domaine de départ.
 - C'est un **bilan**, pas un journal : créer un compte puis le supprimer ne laisse aucune commande. L'ordre est celui qui marche, par exemple l'OU avant les comptes qu'elle contient.
 - Chaque commande se copie seule, ou toutes ensemble avec leur explication en commentaire.
+- **Exiger un mot de passe d'un compte qui n'en a pas** demande deux commandes : Windows refuse la seconde tant que le mot de passe est vide. SMAD-X donne donc d'abord `Set-ADAccountPassword`, puis `Set-ADAccountControl -PasswordNotRequired $false`.
 - Ce qui n'a pas de commande simple (une délégation, un silo...) est listé à part. Les liens de GPO d'un site ne sont pas traduits.
 
 !!! warning "SMAD-X n'exécute rien"
-    Pour jouer ces commandes, il faut un domaine de test, les modules ActiveDirectory et GroupPolicy (outils RSAT) et un compte qui en a le droit. Leurs noms et leurs paramètres sont contrôlés avec l'aide en ligne de Microsoft, mais elles n'ont pas encore été jouées sur un vrai contrôleur de domaine.
+    Pour jouer ces commandes, il faut un domaine de test, les modules ActiveDirectory et GroupPolicy (outils RSAT) et un compte qui en a le droit. Leurs noms et leurs paramètres sont contrôlés avec l'aide en ligne de Microsoft, et les solutions de 16 exercices fournis ont été jouées avec elles sur un contrôleur de domaine Windows Server 2022 en anglais. Relisez-les quand même : votre domaine n'est pas celui de l'exercice.
 
 En examen, le formateur peut fermer cette fenêtre : elle répondrait à la place de l'apprenant.
 

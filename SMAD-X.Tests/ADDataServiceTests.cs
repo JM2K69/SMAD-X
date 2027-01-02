@@ -240,6 +240,29 @@ public class ADDataServiceTests
         Assert.Equal("Default-First-Site-Name", Assert.Single(loaded.SitesTopology!.Sites).Name);
     }
 
+    /// <summary>L'import écrit « SRV01$ » pour les droits d'un ordinateur ou d'un gMSA ; un groupe au nom en $ garde le sien.</summary>
+    [Theory]
+    [InlineData(true, "SRV01")]
+    [InlineData(false, "SRV01$")]
+    public async Task Load_RealExport_NamesMachineTrusteesLikeTheirObject(bool real, string expected)
+    {
+        var root = BuildSmallDomain();
+        root.ExportedAt = real ? DateTime.Today : null;
+        var corp = Find(root, "Corp");
+        corp.Children.Add(new ADObject("SRV01", ADObjectType.Computer));
+        corp.Children.Add(new ADObject("Odd$", ADObjectType.Group));
+        corp.Owner = "srv01$";
+        foreach (var trustee in new[] { "SRV01$", "Odd$", "Gone$" })
+            corp.Delegations.Add(new ADDelegation { TrusteeName = trustee, Right = "WriteProperty:member", RightCategory = RightCategory.WriteMembers });
+        var path = TempFile(".smad-x.json");
+        await _service.SaveDocumentAsync(new ADRootDocument { Domain = root }, path);
+
+        var loaded = Find((await _service.LoadDocumentAsync(path)).Document!.Domain, "Corp");
+
+        Assert.Equal([expected, "Odd$", "Gone$"], loaded.Delegations.Select(d => d.TrusteeName));
+        Assert.Equal(real ? "SRV01" : "srv01$", loaded.Owner);
+    }
+
     [Fact]
     public async Task ApplyTierConfiguration_RestoresCustomTiers()
     {
