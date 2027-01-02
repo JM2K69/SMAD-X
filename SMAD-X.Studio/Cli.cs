@@ -532,6 +532,10 @@ namespace SMADX.Studio
             foreach (var lab in scenario.Labs)
                 foreach (var gap in lab.Gaps)
                     output.WriteLine($"{lab.Lab.Id}: {gap}");
+            foreach (var coverage in SMADX.Services.RealAd.RealAdPester.Coverage(scenario).Where(c => c.Skipped.Count > 0))
+                error.WriteLine(coverage.CheckedPoints == 0
+                    ? $"{coverage.Lab.Lab.Id}: no grade, none of its objectives can be checked on a real domain"
+                    : $"{coverage.Lab.Lab.Id}: {coverage.CheckedPoints} / {coverage.Points} pt checked on the real domain (see the notice)");
             foreach (var warning in scenario.Warnings)
                 error.WriteLine(warning);
             return 0;

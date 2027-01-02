@@ -9,13 +9,24 @@ using static SMADX.Services.RealAd.RealAdSetupScript;
 
 namespace SMADX.Services.RealAd
 {
+    /// <summary>Un objectif que la correction sur vrai AD ne juge pas, et pourquoi.</summary>
+    public sealed record RealAdSkip(LabObjective Objective, string Reason);
+
+    /// <summary>Ce que la correction sur vrai AD juge d'un exercice ; les gardes ne valent pas de points.</summary>
+    public sealed record RealAdCoverage(RealAdLab Lab, IReadOnlyList<RealAdSkip> Skipped)
+    {
+        public int Points => Lab.Lab.Objectives.Where(o => !o.Guard).Sum(o => o.Points);
+        public int CheckedPoints => Points - Skipped.Where(s => !s.Objective.Guard).Sum(s => s.Objective.Points);
+    }
+
     /// <summary>
     /// La correction Pester d'un scénario sur vrai AD : un test par objectif, qui lit le domaine tel que l'apprenant l'a
     /// laissé. Ce qui se lit directement dans l'AD (membres, options, emplacement, délégations, GPO, PSO) est vérifié tel
     /// quel. Un constat d'audit du départ est traduit en sa condition sur le vrai AD ; un chemin d'attaque est refait avec
-    /// les arêtes du départ encore présentes (parcours du graphe). Ce que seul SMAD-X sait juger (score, tiers, constats
-    /// fondés sur les tiers ou les dates) est marqué « ignoré », avec la raison. Le score se calcule avec le script de
-    /// correction, qui lance Pester et compte les points.
+    /// les arêtes du départ encore présentes (parcours du graphe) ; la stratégie résultante est recalculée avec les liens, le
+    /// filtrage et les paramètres du vrai domaine. Ce que seul SMAD-X sait juger (score, tiers, constats fondés sur les tiers
+    /// ou les dates) est marqué « ignoré », avec la raison (voir <see cref="Coverage"/>). Le score se calcule avec le script
+    /// de correction, qui lance Pester et compte les points.
     /// </summary>
     public static class RealAdPester
     {
@@ -45,9 +56,22 @@ namespace SMADX.Services.RealAd
 
         public static string Runner(RealAdScenario scenario) => new Writer(scenario).Runner();
 
+        /// <summary>Ce que la correction vérifiera de chaque exercice : à savoir avant de monter la machine virtuelle.</summary>
+        public static IReadOnlyList<RealAdCoverage> Coverage(RealAdScenario scenario) => new Writer(scenario).Coverage();
+
         private sealed class Writer(RealAdScenario sc)
         {
             private readonly StringBuilder _sb = new();
+            /// <summary>Les objectifs ignorés, avec leur raison, notés en écrivant leur test.</summary>
+            private readonly List<(RealAdLab Lab, RealAdSkip Skip)> _skips = new();
+            private string? _skipReason;
+
+            public IReadOnlyList<RealAdCoverage> Coverage()
+            {
+                foreach (var lab in sc.Labs) Lab(lab);
+                return sc.Labs.Select(l => new RealAdCoverage(l, _skips.Where(s => s.Lab == l).Select(s => s.Skip).ToList())).ToList();
+            }
+
             private string T(string fr, string en) => sc.T(fr, en);
             private void L(string line = "") => _sb.AppendLine(line);
 
@@ -113,6 +137,7 @@ namespace SMADX.Services.RealAd
                 L("        $s = Get-ADObject -SearchBase $SchemaNC -LDAPFilter \"(lDAPDisplayName=$a)\" -Properties schemaIDGUID");
                 L("        if ($s) { New-Object guid (,[byte[]]$s.schemaIDGUID) }");
                 L("    })");
+                if (PolicyChecks.Any()) PolicySettings();
                 L("    $ProtectedSids = @(" + string.Join(", ", BuiltInSecurityDefaults.ProtectedGroups.OrderBy(n => n, StringComparer.Ordinal).Select(n => $"$WellKnown[{Q(n)}]")) + ")");
                 L("    $ProtectedDns = @(foreach ($sid in $ProtectedSids) { (Get-ADObject -LDAPFilter \"(objectSid=$sid)\").DistinguishedName })");
                 L("    $ProtectedRids = @(512, 516, 518, 519, 521, 526, 527)");
@@ -143,14 +168,29 @@ namespace SMADX.Services.RealAd
                 L("        if ($p.objectSid -is [System.Security.Principal.SecurityIdentifier]) { return $p.objectSid }");
                 L("        New-Object System.Security.Principal.SecurityIdentifier($p.objectSid)");
                 L("    }");
+                L("    function Get-SmadxParentDn([string]$Dn) { $Dn -replace '^(?:\\\\.|[^\\\\,])+,', '' }");
+                L(T("    # Les OU et les conteneurs qui portent ce nom, où qu'ils soient", "    # The OUs and containers with this name, wherever they are"));
+                L("    function Get-SmadxContainers([string]$Name) {");
+                L("        $n = ConvertTo-LdapValue $Name");
+                L("        @(Get-ADObject -SearchBase $DomainDN -LDAPFilter \"(|(ou=$n)(&(|(objectClass=container)(objectClass=builtinDomain))(cn=$n)))\" | ForEach-Object { $_.DistinguishedName })");
+                L("    }");
                 L(T("    # Le DN actuel d'un objet de l'exercice ; $null s'il n'existe plus", "    # The current DN of a lab object; $null when it is gone"));
                 L("    function Get-SmadxCurrentDn([string]$Name, [string]$Type, [string]$Relative) {");
                 L("        switch ($Type) {");
                 L("            'Domain' { return $DomainDN }");
                 L("            'Policy' { $g = $script:Gpos | Where-Object { $_.DisplayName -eq $Name } | Select-Object -First 1; if ($g) { return $g.Path }; return $null }");
                 L("            'PasswordSettingsObject' { $p = Get-ADFineGrainedPasswordPolicy -Filter * | Where-Object { $_.Name -eq $Name } | Select-Object -First 1; if ($p) { return $p.DistinguishedName }; return $null }");
-                L("            { $_ -in 'OrganizationalUnit', 'Container' } { $dn = Join-Dn $Relative; if (Test-AdObject $dn) { return $dn }; return $null }");
-                L("            default { $p = Find-SmadxPrincipal $Name; if ($p) { return $p.DistinguishedName }; return $null }");
+                // Une OU que l'apprenant crée ou déplace n'est pas à l'endroit du départ : retrouvée par son nom
+                L("            { $_ -in 'OrganizationalUnit', 'Container' } {");
+                L("                if ($Relative) { $known = Join-Dn $Relative; if (Test-AdObject $known) { return $known } }");
+                L("                return (Get-SmadxContainers $Name | Where-Object { $_ -like $(if ($Type -eq 'Container') { 'CN=*' } else { 'OU=*' }) } | Select-Object -First 1)");
+                L("            }");
+                L("            default {");
+                L("                $p = Find-SmadxPrincipal $Name; if ($p) { return $p.DistinguishedName }; if ($Type) { return $null }");
+                L(T("                # Un nom inconnu au départ, sans type : OU, GPO ou PSO créée depuis", "                # A name unknown at the start, without a type: an OU, GPO or PSO created since"));
+                L("                foreach ($other in 'OrganizationalUnit', 'Container', 'Policy', 'PasswordSettingsObject') { $known = Get-SmadxCurrentDn $Name $other ''; if ($known) { return $known } }");
+                L("                return $null");
+                L("            }");
                 L("        }");
                 L("    }");
                 L("    function Get-SmadxAttribute([string]$Dn, [string]$Attribute) {");
@@ -162,22 +202,30 @@ namespace SMADX.Services.RealAd
                 L("    function Test-SmadxEnabled([string]$Dn) { [bool]$Dn -and ((Get-SmadxUac $Dn) -band 2) -eq 0 }");
                 L("    function Test-SmadxHasSpn([string]$Dn) { @(Get-SmadxAttribute $Dn 'servicePrincipalName').Count -gt 0 }");
                 L("    function Test-SmadxAdminCount([string]$Dn) { (Get-SmadxAttribute $Dn 'adminCount') -eq 1 }");
-                L("    function Test-SmadxIsDc([string]$Dn) { [bool]$Dn -and ($Dn -split ',', 2)[1] -eq \"OU=Domain Controllers,$DomainDN\" }");
+                L("    function Test-SmadxIsDc([string]$Dn) { [bool]$Dn -and (Get-SmadxParentDn $Dn) -eq \"OU=Domain Controllers,$DomainDN\" }");
                 L("    function Test-SmadxUnder([string]$Dn, [string]$Container) { [bool]$Dn -and [bool]$Container -and $Dn.EndsWith(\",$Container\", [System.StringComparison]::OrdinalIgnoreCase) }");
+                L("    function Test-SmadxInContainer([string]$Dn, [string[]]$Containers, [switch]$Deep) {");
+                L("        if (-not $Dn) { return $false }");
+                L("        foreach ($c in $Containers) { if ((Get-SmadxParentDn $Dn) -eq $c -or ($Deep -and (Test-SmadxUnder $Dn $c))) { return $true } }");
+                L("        $false");
+                L("    }");
+                L(T("    # memberOf et member ne citent pas le groupe principal (Domain Users) : -Effective le compte aussi",
+                    "    # memberOf and member leave the primary group (Domain Users) out: -Effective counts it too"));
                 L("    function Test-SmadxMember([string]$Member, [string]$Group, [switch]$Effective) {");
                 L("        if (-not $Member -or -not $Group) { return $false }");
                 L("        if (-not $Effective) { return @(Get-SmadxAttribute $Group 'member') -contains $Member }");
                 L("        $g = ConvertTo-LdapValue $Group");
-                L("        [bool](Get-ADObject -SearchBase $Member -SearchScope Base -LDAPFilter \"(memberOf:1.2.840.113556.1.4.1941:=$g)\")");
+                L("        if (Get-ADObject -SearchBase $Member -SearchScope Base -LDAPFilter \"(memberOf:1.2.840.113556.1.4.1941:=$g)\") { return $true }");
+                L("        $rid = [int](Get-SmadxAttribute $Member 'primaryGroupID')");
+                L("        if (-not $rid) { return $false }");
+                L("        $primary = [string](Get-ADObject -LDAPFilter \"(objectSid=$DomainSid-$rid)\").DistinguishedName");
+                L("        [bool]$primary -and ($primary -eq $Group -or [bool](Get-ADObject -SearchBase $primary -SearchScope Base -LDAPFilter \"(memberOf:1.2.840.113556.1.4.1941:=$g)\"))");
                 L("    }");
                 L("    function Test-SmadxPrivileged([string]$Dn) {");
                 L("        if (-not $Dn) { return $false }");
                 L("        $rid = [int](Get-SmadxAttribute $Dn 'primaryGroupID')");
                 L("        if ($ProtectedRids -contains $rid) { return $true }");
-                L(T("        # memberOf ne cite pas le groupe principal : Domain Users placé dans Domain Admins rend pourtant tout le monde administrateur",
-                    "        # memberOf leaves the primary group out, yet Domain Users nested in Domain Admins makes everyone an administrator"));
-                L("        $primary = if ($rid) { [string](Get-ADObject -LDAPFilter \"(objectSid=$DomainSid-$rid)\").DistinguishedName }");
-                L("        foreach ($g in $ProtectedDns) { if ($g -and ((Test-SmadxMember $Dn $g -Effective) -or ($primary -and (Test-SmadxMember $primary $g -Effective)))) { return $true } }");
+                L("        foreach ($g in $ProtectedDns) { if ($g -and (Test-SmadxMember $Dn $g -Effective)) { return $true } }");
                 L("        $false");
                 L("    }");
                 L("    function Test-SmadxDelegatesToDc([string]$Dn) {");
@@ -269,6 +317,21 @@ namespace SMADX.Services.RealAd
                 L("    }");
                 L("    function Test-SmadxLaps([string]$Dn) { [bool](Get-SmadxAttribute $Dn 'msLAPS-PasswordExpirationTime') -or [bool](Get-SmadxAttribute $Dn 'ms-Mcs-AdmPwdExpirationTime') }");
                 L("    function Test-SmadxGroupScope([string]$Dn, [int]$Bit) { [bool]$Dn -and (([int64](Get-SmadxAttribute $Dn 'groupType')) -band $Bit) -ne 0 }");
+                L(T("    # Une PSO liée à un groupe ne compte que si c'est un groupe global de sécurité", "    # A PSO linked to a group only counts when it is a global security group"));
+                L("    function Test-SmadxPso([string]$Pso, [string]$Target) {");
+                L("        $p = Get-ADFineGrainedPasswordPolicy -Filter * | Where-Object { $_.Name -eq $Pso } | Select-Object -First 1");
+                L("        if (-not $p -or -not $Target -or @($p.AppliesTo) -notcontains $Target) { return $false }");
+                L("        if ($null -eq (Get-SmadxAttribute $Target 'groupType')) { return $true }");
+                L("        (Test-SmadxGroupScope $Target 2) -and (Test-SmadxGroupScope $Target 0x80000000)");
+                L("    }");
+                L(T("    # La politique de mot de passe effective du compte : la PSO que l'AD lui donne, sinon celle du domaine",
+                    "    # The account's effective password policy: the PSO AD gives it, else the domain's"));
+                L("    function Test-SmadxWeakPasswordPolicy([string]$Dn) {");
+                L("        $p = Get-ADUserResultantPasswordPolicy -Identity $Dn");
+                L("        if (-not $p) { $p = Get-ADDefaultDomainPasswordPolicy }");
+                L($"        $p.MinPasswordLength -lt {AuditRules.MinPasswordLength} -or $p.MaxPasswordAge.TotalDays -le 0 -or $p.MaxPasswordAge.TotalDays -gt {AuditRules.PrivilegedPasswordRenewalMaxDays}");
+                L("    }");
+                if (PolicyChecks.Any()) PolicyHelpers();
                 L(T("    # Un chemin encore ouvert : parcours en largeur sur les arêtes du départ encore présentes",
                     "    # A path still open: breadth-first walk over the start's edges that still exist"));
                 L("    function Find-SmadxOpenPath([string[]]$Sources, [object[]]$Edges, [string]$Target) {");
@@ -288,6 +351,169 @@ namespace SMADX.Services.RealAd
                 L("        }");
                 L("        $null");
                 L("    }");
+            }
+
+            // ─── Stratégie résultante ────────────────────────────────────
+
+            private IEnumerable<LabCheck> PolicyChecks => sc.Labs.SelectMany(l => l.Lab.Objectives).Select(o => o.Check)
+                .Where(c => c.Type is LabCheckType.GpoApplies or LabCheckType.GpoNotApplies or LabCheckType.ResultantSetting);
+
+            /// <summary>Les paramètres de GPO que les objectifs regardent, et le traitement en boucle, qui change la liste des GPO.</summary>
+            private void PolicySettings()
+            {
+                L(T("    # Paramètres de GPO lus par les objectifs : leur place dans le registre", "    # GPO settings the objectives read: their place in the registry"));
+                L("    $PolicySettings = @{");
+                foreach (var setting in PolicyChecks.Select(c => c.Setting).OfType<string>().Append(GpoSettings.LoopbackId).Distinct(StringComparer.Ordinal)
+                             .Order(StringComparer.Ordinal).Select(GpoSettings.Find).OfType<GpoSetting>())
+                    L($"        {Q(setting.Id)} = @{{ Side = '{setting.Side}'; Kind = '{setting.Kind}'; Key = {Q($@"{setting.Hive}\{setting.Key}")}; Name = {Q(setting.ValueName)}; On = {Q(setting.On)}; Off = {Q(setting.Off)} }}");
+                L("    }");
+                L("    $RefusalText = @{");
+                foreach (var refusal in Enum.GetNames<GpoRefusal>().Where(n => n != nameof(GpoRefusal.None)).Append("NotLinked"))
+                    L($"        {refusal} = {Q(LocalizationService.Instance.Translate("Gpo.Refusal." + refusal, sc.Culture))}");
+                L("    }");
+                L("    $script:GpoRights = @{}");
+            }
+
+            /// <summary>
+            /// Le calcul de <see cref="GroupPolicyEffects.Resultant"/>, sur le vrai domaine : liens du domaine et des OU dans
+            /// l'ordre où ils l'emportent, liens appliqués, héritage bloqué, état des GPO, filtrage de sécurité, droit de lecture
+            /// de l'ordinateur, traitement en boucle. Comme dans SMAD-X, les liens de site n'entrent pas dans la correction. Un
+            /// filtre WMI ne se vérifie pas : les ordinateurs des exercices ne sont que des comptes ; il ne vise donc personne.
+            /// </summary>
+            private void PolicyHelpers()
+            {
+                L("    function ConvertTo-SmadxSid($Value) { if ($Value -is [byte[]]) { (New-Object System.Security.Principal.SecurityIdentifier($Value, 0)).Value } else { [string]$Value } }");
+                L(T("    # Les SID du jeton d'un compte : lui-même et ses groupes de sécurité, imbriqués et principal compris",
+                    "    # The SIDs in an account's token: itself and its security groups, nested and primary ones included"));
+                L("    function Get-SmadxTokenSids([string]$Dn) {");
+                L("        $o = Get-ADObject -Identity $Dn -Properties objectSid, tokenGroups");
+                L("        ConvertTo-SmadxSid $o.objectSid");
+                L("        foreach ($s in $o.tokenGroups) { ConvertTo-SmadxSid $s }");
+                L("        'S-1-1-0'; 'S-1-5-11'");
+                L("        if (Test-SmadxIsDc $Dn) { 'S-1-5-9' }");
+                L("    }");
+                L(T("    # Qui peut lire une GPO, et à qui elle s'applique : ses droits, autorisés et refusés",
+                    "    # Who can read a GPO, and whom it applies to: its rights, allowed and denied"));
+                L("    function Get-SmadxGpoRights($Gpo) {");
+                L("        $id = [string]$Gpo.Id");
+                L("        if ($script:GpoRights.ContainsKey($id)) { return $script:GpoRights[$id] }");
+                L("        $rights = @{ ApplyAllow = @(); ApplyDeny = @(); ReadAllow = @(); ReadDeny = @() }");
+                L("        $sd = (Get-ADObject -Identity $Gpo.Path -Properties nTSecurityDescriptor).nTSecurityDescriptor");
+                L("        foreach ($r in $sd.GetAccessRules($true, $true, [System.Security.Principal.SecurityIdentifier])) {");
+                L("            if ([string]$r.PropagationFlags -match 'InheritOnly') { continue }");
+                L("            $mask = [int64]$r.ActiveDirectoryRights; $sid = [string]$r.IdentityReference");
+                L("            if (($mask -band 0x100) -and $r.ObjectType -in [guid]::Empty, [guid]'edacfd8f-ffb3-11d1-b41d-00a0c968f939') { $rights[\"Apply$($r.AccessControlType)\"] += $sid }");
+                L("            if (($mask -band 0x10) -and $r.ObjectType -eq [guid]::Empty) { $rights[\"Read$($r.AccessControlType)\"] += $sid }");
+                L("        }");
+                L("        $script:GpoRights[$id] = $rights");
+                L("        $rights");
+                L("    }");
+                L("    function Test-SmadxGpoRight($Gpo, [string[]]$Sids, [string]$Right) {");
+                L("        $rights = Get-SmadxGpoRights $Gpo");
+                L("        foreach ($s in $rights[\"$($Right)Deny\"]) { if ($Sids -contains $s) { return $false } }");
+                L("        foreach ($s in $rights[\"$($Right)Allow\"]) { if ($Sids -contains $s) { return $true } }");
+                L("        $false");
+                L("    }");
+                L(T("    # La valeur d'un paramètre dans une GPO, comme SMAD-X la lit ; $null s'il n'est pas configuré",
+                    "    # The value of a setting in a GPO, as SMAD-X reads it; $null when it is not configured"));
+                L("    function Get-SmadxGpoValue($Gpo, [string]$Setting) {");
+                L("        $s = $PolicySettings[$Setting]");
+                L("        try { $found = Get-GPRegistryValue -Guid $Gpo.Id -Key $s.Key -ValueName $s.Name -ErrorAction Stop } catch { return $null }");
+                L("        $data = ([string]$found.Value).TrimEnd([char]0)");
+                L("        switch ($s.Kind) {");
+                L("            'Toggle' { if ($data -eq $s.On) { 'Enabled' } elseif ($data -eq $s.Off) { 'Disabled' } elseif ($s.Off -eq '0' -and $data -match '^-?\\d+$') { 'Enabled' } }");
+                L("            'Loopback' { if ($data -eq '1') { 'Merge' } elseif ($data -eq '2') { 'Replace' } }");
+                L("            'Number' { if ($data -match '^\\d+$') { $data } }");
+                L("            default { if ($data.Trim()) { $data } }");
+                L("        }");
+                L("    }");
+                L("    function Get-SmadxSetting([object[]]$Links, [string]$Setting) {");
+                L("        foreach ($link in $Links) { if (-not $link.Refusal) { $value = Get-SmadxGpoValue $link.Gpo $Setting; if ($null -ne $value) { return $value } } }");
+                L("        $null");
+                L("    }");
+                L(T("    # Les liens de GPO au-dessus d'un objet, du plus prioritaire au moins prioritaire, et pourquoi chacun ne s'applique pas",
+                    "    # The GPO links above an object, from the highest precedence to the lowest, and why each one does not apply"));
+                L("    function Get-SmadxLinks([string]$Dn, [string[]]$AccountSids, [string[]]$ComputerSids, [string]$Side, [hashtable]$Applied) {");
+                L("        $holders = @(); $block = -1; $holder = Get-SmadxParentDn $Dn");
+                L("        while ($holder) {");
+                L("            $o = Get-ADObject -Identity $holder -Properties gPLink, gPOptions");
+                L("            $found = @([regex]::Matches([string]$o.gPLink, '\\[LDAP://[^\\];]*?(\\{[0-9a-fA-F-]+\\})[^\\];]*;(\\d+)\\]') | ForEach-Object { [pscustomobject]@{ Id = [guid]$_.Groups[1].Value; Options = [int]$_.Groups[2].Value } })");
+                L(T("            # gPLink écrit les liens du moins prioritaire au plus prioritaire", "            # gPLink lists the links from the lowest precedence to the highest"));
+                L("            [array]::Reverse($found)");
+                L("            if ($block -lt 0 -and [int]$o.gPOptions -eq 1) { $block = $holders.Count }");
+                L("            $holders += , $found");
+                L("            if ($holder -eq $DomainDN) { break }");
+                L("            $holder = Get-SmadxParentDn $holder");
+                L("        }");
+                L("        $order = @(0..($holders.Count - 1))");
+                L(T("        # D'abord les liens appliqués (Enforced), le plus haut placé en tête ; puis les autres, le plus proche en tête",
+                    "        # Enforced links first, the highest holder leading; then the others, the nearest leading"));
+                L("        foreach ($enforced in 2, 0) {");
+                L("            foreach ($i in $(if ($enforced) { $order | Sort-Object -Descending } else { $order })) {");
+                L("                foreach ($link in $holders[$i]) {");
+                L("                    if (($link.Options -band 2) -ne $enforced) { continue }");
+                L("                    $gpo = $script:Gpos | Where-Object { [guid]$_.Id -eq $link.Id } | Select-Object -First 1");
+                L("                    if (-not $gpo) { continue }");
+                L("                    $refusal = if ($link.Options -band 1) { 'LinkDisabled' }");
+                L("                    elseif (-not $enforced -and $block -ge 0 -and $i -gt $block) { 'InheritanceBlocked' }");
+                L("                    elseif ([string]$gpo.GpoStatus -in 'AllSettingsDisabled', \"$($Side)SettingsDisabled\") { 'GpoDisabled' }");
+                L("                    elseif ($Applied.ContainsKey([string]$link.Id)) { 'AlreadyApplied' }");
+                L("                    elseif (-not (Test-SmadxGpoRight $gpo $AccountSids 'Apply')) { 'SecurityFiltering' }");
+                L("                    elseif (-not (Test-SmadxGpoRight $gpo $ComputerSids 'Read')) { 'ComputerCannotRead' }");
+                L("                    elseif ($gpo.WmiFilter) { 'WmiFilter' }");
+                L("                    if (-not $refusal) { $Applied[[string]$link.Id] = $true }");
+                L("                    [pscustomobject]@{ Gpo = $gpo; Refusal = $refusal }");
+                L("                }");
+                L("            }");
+                L("        }");
+                L("    }");
+                L(T("    # La stratégie résultante d'un ordinateur, ou d'un utilisateur sur un ordinateur, traitement en boucle compris",
+                    "    # The resultant policy of a computer, or of a user on a computer, loopback processing included"));
+                L("    function Get-SmadxPolicy([string]$Computer, [string]$User, [switch]$ForUser) {");
+                L($"        if (-not $Computer) {{ throw {Q(T("L'ordinateur de l'objectif n'existe plus", "The computer of this objective is gone"))} }}");
+                L($"        if ($ForUser -and -not $User) {{ throw {Q(T("L'utilisateur de l'objectif n'existe plus", "The user of this objective is gone"))} }}");
+                L("        $sids = @(Get-SmadxTokenSids $Computer)");
+                L("        $onComputer = @(Get-SmadxLinks $Computer $sids $sids 'Computer' @{}); $onUser = @()");
+                L("        if ($ForUser) {");
+                L("            $loopback = Get-SmadxSetting $onComputer 'Loopback'");
+                L("            $userSids = @(Get-SmadxTokenSids $User); $applied = @{}");
+                L("            if ($loopback) { $onUser += @(Get-SmadxLinks $Computer $userSids $sids 'User' $applied) }");
+                L("            if ($loopback -ne 'Replace') { $onUser += @(Get-SmadxLinks $User $userSids $sids 'User' $applied) }");
+                L("        }");
+                L("        [pscustomobject]@{ Computer = $onComputer; User = $onUser; Target = $(if ($ForUser) { $onUser } else { $onComputer }) }");
+                L("    }");
+                L(T("    # Pourquoi la GPO ne s'applique pas ; rien si elle s'applique", "    # Why the GPO does not apply; nothing when it does"));
+                L("    function Get-SmadxGpoRefusal($Policy, [string]$Gpo) {");
+                L("        $links = @($Policy.Target | Where-Object { $_.Gpo.DisplayName -eq $Gpo })");
+                L("        if ($links.Count -eq 0) { return $RefusalText['NotLinked'] }");
+                L("        if (@($links | Where-Object { -not $_.Refusal }).Count -gt 0) { return '' }");
+                L("        $RefusalText[$links[0].Refusal]");
+                L("    }");
+            }
+
+            /// <summary>Un objectif de stratégie résultante : la GPO s'applique ou non, ou un paramètre a la valeur voulue.</summary>
+            private string PolicyCheck(LabCheck check, List<ADObject> objects, string suffix)
+            {
+                var target = objects.FirstOrDefault(o => o.Type is ADObjectType.User or ADObjectType.Computer && string.Equals(o.Name, check.Target, StringComparison.OrdinalIgnoreCase));
+                var forUser = target != null ? target.Type == ADObjectType.User : check.Computer != null;
+                var who = forUser ? $"{check.Target} ({check.Computer})" : check.Target;
+                var policy = forUser
+                    ? $"$policy = Get-SmadxPolicy {NameDn(objects, check.Computer, suffix, ADObjectType.Computer)} {NameDn(objects, check.Target, suffix, ADObjectType.User)} -ForUser\n"
+                    : $"$policy = Get-SmadxPolicy {NameDn(objects, check.Target, suffix, ADObjectType.Computer)}\n";
+                switch (check.Type)
+                {
+                    case LabCheckType.GpoApplies:
+                        return policy + $"(Get-SmadxGpoRefusal $policy {Q(check.Object)}) | Should -BeNullOrEmpty -Because {Q(T($"« {check.Object} » doit s'appliquer à {who}", $"« {check.Object} » must apply to {who}"))}";
+                    case LabCheckType.GpoNotApplies:
+                        return policy + Should($"[bool](Get-SmadxGpoRefusal $policy {Q(check.Object)})", true, T($"« {check.Object} » ne doit pas s'appliquer à {who}", $"« {check.Object} » must not apply to {who}"));
+                    default:
+                        var setting = GpoSettings.Find(check.Setting ?? "") ?? throw new InvalidOperationException(check.Setting);
+                        var name = setting.Name.Resolve(sc.Culture);
+                        var value = $"(Get-SmadxSetting $policy.{setting.Side} {Q(setting.Id)})";
+                        return policy + (check.Value is null
+                            ? $"{value} | Should -BeNullOrEmpty -Because {Q(T($"« {name} » ne doit pas être configuré pour {who}", $"« {name} » must not be configured for {who}"))}"
+                            : $"{value} | Should -Be {Q(check.Value)} -Because {Q(T($"« {name} » est la valeur attendue pour {who}", $"« {name} » is expected for {who}"))}");
+                }
             }
 
             // ─── Exercices ───────────────────────────────────────────────
@@ -317,15 +543,38 @@ namespace SMADX.Services.RealAd
                     var title = objective.Title.Resolve(sc.Culture) + (objective.Guard ? T(" (garde)", " (guard)") : $" ({objective.Points} pt{(objective.Points > 1 ? "s" : "")})");
                     L($"    It {Q(ScriptText.TestName(title))} -Tag {string.Join(", ", tags.Select(Q))} {{");
                     string body;
+                    _skipReason = null;
                     try { body = Check(objective.Check, lab, context, audit, paths, objects, suffix); }
                     catch (Exception ex) { body = Skip(T("non traduit en test : ", "not translated into a test: ") + ex.Message); }
+                    if (_skipReason != null) _skips.Add((lab, new RealAdSkip(objective, _skipReason)));
                     foreach (var line in body.Split('\n')) L("        " + line.TrimEnd('\r'));
                     L("    }");
                 }
                 L("}");
             }
 
-            private string Skip(string reason) => $"Set-ItResult -Skipped -Because {Q(reason)}";
+            private string Skip(string reason)
+            {
+                _skipReason = reason;
+                return $"Set-ItResult -Skipped -Because {Q(reason)}";
+            }
+
+            /// <summary>L'objet doit exister : le supprimer, ou ne pas le créer, ne suffit pas à le sortir d'un groupe, comme dans SMAD-X.</summary>
+            private string MustExist(string dn, string? name) =>
+                $"$dn = {dn}\n[bool]$dn | Should -BeTrue -Because {Q(T($"« {name} » doit exister", $"« {name} » must exist"))}\n";
+
+            /// <summary>
+            /// Les conteneurs que désigne un objectif, cherchés au moment de la correction : l'apprenant crée souvent les OU
+            /// lui-même. Un nom distinctif en désigne un seul ; un nom, tous ceux qui le portent, comme dans SMAD-X.
+            /// </summary>
+            private static string Containers(string? name, RealAdLab lab, string suffix)
+            {
+                if (string.IsNullOrEmpty(name)) throw new InvalidOperationException("?");
+                if (string.Equals(name, lab.RealLike.Name, StringComparison.OrdinalIgnoreCase) || string.Equals(name, suffix, StringComparison.OrdinalIgnoreCase)) return "@($DomainDN)";
+                return name.EndsWith("," + suffix, StringComparison.OrdinalIgnoreCase)
+                    ? $"@(Join-Dn {Q(RealAdScenario.Relative(name, suffix))} | Where-Object {{ Test-AdObject $_ }})"
+                    : $"@(Get-SmadxContainers {Q(name)})";
+            }
 
             private static string Should(string expression, bool expected, string because) =>
                 $"({expression}) | Should -Be{(expected ? "True" : "False")} -Because {Q(because)}";
@@ -359,47 +608,40 @@ namespace SMADX.Services.RealAd
                     case LabCheckType.MemberOf:
                     case LabCheckType.NotMemberOf:
                         var member = check.Type == LabCheckType.MemberOf;
-                        return Should($"Test-SmadxMember {NameDn(objects, name, suffix)} {NameDn(objects, check.Group, suffix, ADObjectType.Group)}{(check.Effective ? " -Effective" : "")}", member,
+                        return (member ? "" : MustExist(NameDn(objects, name, suffix), name)) +
+                               Should($"Test-SmadxMember {(member ? NameDn(objects, name, suffix) : "$dn")} {NameDn(objects, check.Group, suffix, ADObjectType.Group)}{(check.Effective ? " -Effective" : "")}", member,
                                       T($"« {name} » {(member ? "doit être" : "ne doit plus être")} membre de « {check.Group} »", $"« {name} » {(member ? "must be" : "must no longer be")} a member of « {check.Group} »"));
                     case LabCheckType.HasFlag:
                     case LabCheckType.NotHasFlag:
                         var has = check.Type == LabCheckType.HasFlag;
-                        return Should($"Test-SmadxFlag {NameDn(objects, name, suffix)} {(long)(check.Flag ?? 0)}", has,
+                        return (has ? "" : MustExist(NameDn(objects, name, suffix), name)) +
+                               Should($"Test-SmadxFlag {(has ? NameDn(objects, name, suffix) : "$dn")} {(long)(check.Flag ?? 0)}", has,
                                       T($"« {name} » : {check.Flag} {(has ? "attendu" : "à retirer")}", $"« {name} »: {check.Flag} {(has ? "expected" : "to remove")}"));
                     case LabCheckType.TierIs:
                         return Skip(T("les tiers sont une notion de SMAD-X : jugez-les dans SMAD-X", "tiers are a SMAD-X notion: judge them in SMAD-X"));
                     case LabCheckType.ScoreAtLeast:
                         return Skip(T("le score d'audit se calcule dans SMAD-X (exportez le domaine)", "the audit score is computed in SMAD-X (export the domain)"));
                     case LabCheckType.InContainer:
-                        var containers = objects.Where(o => o.Type is ADObjectType.OrganizationalUnit or ADObjectType.Container or ADObjectType.Domain
-                                                            && string.Equals(o.Name, check.Container, StringComparison.OrdinalIgnoreCase)).ToList();
-                        if (containers.Count == 0) throw new InvalidOperationException(check.Container);
-                        var tests = containers.Select(c => check.Effective
-                            ? $"(Test-SmadxUnder $dn {Dn(c, suffix)})"
-                            : $"(($dn -split ',', 2)[1] -eq {Dn(c, suffix)})");
-                        return $"$dn = {NameDn(objects, name, suffix)}\n" + Should(string.Join(" -or ", tests), true,
-                            T($"« {name} » doit être dans « {check.Container} »", $"« {name} » must be in « {check.Container} »"));
+                        return Should($"Test-SmadxInContainer {NameDn(objects, name, suffix, check.ObjectType)} {Containers(check.Container, lab, suffix)}{(check.Effective ? " -Deep" : "")}", true,
+                                      T($"« {name} » doit être dans « {check.Container} »", $"« {name} » must be in « {check.Container} »"));
                     case LabCheckType.GroupScopeIs:
                         var bit = check.Scope switch { ADGroupScope.DomainLocal => 4, ADGroupScope.Universal => 8, _ => 2 };
                         return Should($"Test-SmadxGroupScope {NameDn(objects, name, suffix, ADObjectType.Group)} {bit}", true,
                                       T($"« {name} » doit avoir l'étendue {check.Scope}", $"« {name} » must have scope {check.Scope}"));
                     case LabCheckType.GroupCategoryIs:
                         var security = check.Category != ADGroupCategory.Distribution;
-                        return Should($"Test-SmadxGroupScope {NameDn(objects, name, suffix, ADObjectType.Group)} 0x80000000", security,
+                        return MustExist(NameDn(objects, name, suffix, ADObjectType.Group), name) + Should("Test-SmadxGroupScope $dn 0x80000000", security,
                                       T($"« {name} » doit être un groupe de {(security ? "sécurité" : "distribution")}", $"« {name} » must be a {(security ? "security" : "distribution")} group"));
                     case LabCheckType.GpoLinked:
-                        var target = Find(objects, check.Container) ?? throw new InvalidOperationException(check.Container);
-                        return Should($"Test-SmadxGpoLink {Dn(target, suffix)} {Q(name)}", true,
+                        return Should($"@({Containers(check.Container, lab, suffix)} | Where-Object {{ Test-SmadxGpoLink $_ {Q(name)} }}).Count -gt 0", true,
                                       T($"« {name} » doit être liée à « {check.Container} »", $"« {name} » must be linked to « {check.Container} »"));
                     case LabCheckType.PsoAppliesTo:
-                        return Should($"@((Get-ADFineGrainedPasswordPolicy -Identity {Q(name)}).AppliesTo) -contains {NameDn(objects, check.Target, suffix)}", true,
+                        return Should($"Test-SmadxPso {Q(name)} {NameDn(objects, check.Target, suffix)}", true,
                                       T($"« {name} » doit s'appliquer à « {check.Target} »", $"« {name} » must apply to « {check.Target} »"));
                     case LabCheckType.GpoApplies or LabCheckType.GpoNotApplies or LabCheckType.ResultantSetting:
-                        return Skip(T("la stratégie résultante se juge dans SMAD-X (exportez le domaine), ou avec gpresult sur le poste",
-                                      "the resultant policy is judged in SMAD-X (export the domain), or with gpresult on the workstation"));
+                        return PolicyCheck(check, objects, suffix);
                     case LabCheckType.DelegationExists:
-                        var holder = Find(objects, check.Target) ?? throw new InvalidOperationException(check.Target);
-                        return Should($"Test-SmadxAce {Dn(holder, suffix)} {Q(check.Trustee)} @({Q(check.RightCategory.ToString())})", true,
+                        return Should($"Test-SmadxAce {NameDn(objects, check.Target, suffix)} {Q(check.Trustee)} @({Q(check.RightCategory.ToString())})", true,
                                       T($"« {check.Trustee} » doit avoir {check.RightCategory} sur « {check.Target} »", $"« {check.Trustee} » must have {check.RightCategory} on « {check.Target} »"));
                     case LabCheckType.DelegationOnly:
                         var allowed = string.Join(", ", (check.AllowedCategories ?? []).Select(c => Q(c.ToString())));
@@ -477,6 +719,7 @@ namespace SMADX.Services.RealAd
                     "PWD-02" => $"{enabled} -and {Flag(ADAccountFlags.PasswordNeverExpires)} -and -not {privileged}",
                     "PWD-03" => $"{enabled} -and {Flag(ADAccountFlags.PasswordNotRequired)}",
                     "PWD-08" => $"(Get-ADDefaultDomainPasswordPolicy).MinPasswordLength -lt {AuditRules.MinPasswordLength}",
+                    "PWD-09" => $"{enabled} -and {privileged} -and (Test-SmadxWeakPasswordPolicy {dn})",
                     "ACC-01" => "[int](Get-ADObject -Identity $DomainDN -Properties ms-DS-MachineAccountQuota).'ms-DS-MachineAccountQuota' -gt 0",
                     "ACC-03" => $"{enabled}",
                     "PRIV-01" => $"{privileged} -and -not (Test-SmadxAdminCount {dn}) -and -not (Test-SmadxIsDc {dn})",
@@ -601,7 +844,7 @@ namespace SMADX.Services.RealAd
             {
                 public HashSet<string> Involved(LabCheck check)
                 {
-                    var names = new[] { check.Object, check.Group, check.Trustee, check.Target, check.Container }.OfType<string>()
+                    var names = new[] { check.Object, check.Group, check.Trustee, check.Target, check.Container, check.Computer }.OfType<string>()
                         .ToHashSet(StringComparer.OrdinalIgnoreCase);
                     switch (check.Type)
                     {
@@ -713,10 +956,13 @@ namespace SMADX.Services.RealAd
                 L($"$counted = @($rows | Where-Object {{ $_.{T("État", "State")} -ne 'Skipped' -and $_.{T("État", "State")} -ne 'NotRun' }})");
                 L($"$max = ($counted | Measure-Object -Property {T("Points", "Points")} -Sum).Sum");
                 L($"$earned = ($counted | Measure-Object -Property {T("Obtenu", "Earned")} -Sum).Sum");
-                L("if (-not $max) { $max = 0 }; if (-not $earned) { $earned = 0 }");
-                L($"$grade = if ($max -gt 0) {{ [math]::Round($earned / $max * ${T("Sur", "Scale")}, 2) }} else {{ 0 }}");
-                L(T("Write-Host (\"Points : {0} / {1}   Note : {2} / {3}\" -f $earned, $max, $grade, $Sur) -ForegroundColor Cyan",
-                    "Write-Host (\"Points: {0} / {1}   Grade: {2} / {3}\" -f $earned, $max, $grade, $Scale) -ForegroundColor Cyan"));
+                L("if ($max -gt 0) {");
+                L($"    $grade = [math]::Round($earned / $max * ${T("Sur", "Scale")}, 2)");
+                L(T("    Write-Host (\"Points : {0} / {1}   Note : {2} / {3}\" -f $earned, $max, $grade, $Sur) -ForegroundColor Cyan",
+                    "    Write-Host (\"Points: {0} / {1}   Grade: {2} / {3}\" -f $earned, $max, $grade, $Scale) -ForegroundColor Cyan"));
+                // Rien de vérifiable n'est pas un échec de l'apprenant : pas de 0
+                L(T("} else { Write-Host 'Pas de note : aucun objectif ne se vérifie sur ce domaine.' -ForegroundColor Yellow }",
+                    "} else { Write-Host 'No grade: no objective can be checked on this domain.' -ForegroundColor Yellow }"));
                 L($"$skipped = @($rows | Where-Object {{ $_.{T("État", "State")} -eq 'Skipped' }})");
                 L(T("if ($skipped.Count -gt 0) { Write-Host (\"{0} objectif(s) ignoré(s) : ils se jugent dans SMAD-X (exportez le domaine avec le script d'import).\" -f $skipped.Count) -ForegroundColor Yellow }",
                     "if ($skipped.Count -gt 0) { Write-Host (\"{0} objective(s) skipped: they are judged in SMAD-X (export the domain with the import script).\" -f $skipped.Count) -ForegroundColor Yellow }"));

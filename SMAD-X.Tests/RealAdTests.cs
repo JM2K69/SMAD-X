@@ -3,6 +3,8 @@ using SMADX.Models;
 using SMADX.Services;
 using SMADX.Services.Labs;
 using SMADX.Services.RealAd;
+using SMADX.Studio;
+using SMADX.Studio.ViewModels;
 
 namespace SMADX.Tests;
 
@@ -80,6 +82,52 @@ public class RealAdTests
         Assert.Contains(rbcd.Gaps, g => g.Contains("sessions"));
 
         Assert.Empty(Scenario("chemin-13-dcsync").Labs.Single().Gaps);
+    }
+
+    /// <summary>
+    /// Ce que la correction sur vrai AD laisse de côté : les tiers, le score, les dates, et un chemin qui passe par une
+    /// session. Toute autre ligne ici serait un objectif que la traduction en Pester a perdu.
+    /// </summary>
+    [Fact]
+    public void Only_tiers_score_dates_and_sessions_are_left_out_of_the_real_grading()
+    {
+        var partial = BuiltIn.Select(l => RealAdPester.Coverage(RealAdScenario.Build([l], Now, l.Language?.StartsWith("en") != true))[0])
+            .Where(c => c.Skipped.Count > 0).OrderBy(c => c.Lab.Lab.Id, StringComparer.Ordinal).Select(c => $"{c.Lab.Lab.Id} {c.CheckedPoints}/{c.Points}");
+        Assert.Equal(["01-premier-audit 10/12", "02-kerberoasting 7/9", "03-delegation-support 6/8", "04-cloisonnement 2/8", "05-hygiene-comptes 4/9",
+            "chemin-15-rbcd 0/8", "chemin-16-laps-gmsa 8/10", "path-15-rbcd 0/8", "path-16-laps-gmsa 8/10"], partial);
+    }
+
+    [Fact]
+    public void The_notice_and_the_picker_say_what_is_not_graded()
+    {
+        var notice = RealAdPackage.Notice(Scenario("chemin-15-rbcd", "gpo-01-ordre", "02-kerberoasting"), null);
+        Assert.Contains("8 pts, **sans note**", notice);
+        Assert.Contains("9 pts, dont 7 vérifiés ici", notice);
+        Assert.Contains("- Non vérifié ici : ", notice);
+        Assert.Contains("### gpo-01-ordre", notice);
+
+        var culture = StudioText.Instance.Culture;
+        try
+        {
+            StudioText.Instance.Culture = "fr-FR";
+            // L'exercice ouvert est coché d'office, sauf s'il n'a rien à noter
+            var picker = new RealAdPickerViewModel(Lab("chemin-15-rbcd"), BuiltIn);
+            var rbcd = picker.Labs[0];
+            Assert.False(rbcd.CanSelect);
+            Assert.False(rbcd.IsSelected);
+            Assert.Equal("sans note", rbcd.Points);
+            Assert.NotNull(rbcd.Why);
+            Assert.False(picker.HasSelection);
+
+            picker.Labs.Single(l => l.Lab.Id == "gpo-01-ordre").IsSelected = true;
+            Assert.DoesNotContain("dont", picker.Summary);
+            Assert.Null(picker.Labs.Single(l => l.Lab.Id == "gpo-01-ordre").Why);
+            picker.Labs.Single(l => l.Lab.Id == "02-kerberoasting").IsSelected = true;
+            Assert.Equal("7 / 9 pts", picker.Labs.Single(l => l.Lab.Id == "02-kerberoasting").Points);
+            Assert.Contains("14 points, dont 12 vérifiés", picker.Summary);
+            Assert.True(new RealAdPickerViewModel(Lab("gpo-01-ordre"), BuiltIn).HasSelection);
+        }
+        finally { StudioText.Instance.Culture = culture; }
     }
 
     [Fact]

@@ -10,7 +10,7 @@ SMAD-X simule un domaine. Pour passer à un vrai Active Directory (la console, P
 
 ## Plusieurs exercices dans un seul domaine
 
-Un exercice de chemin d'attaque se corrige parfois en trois commandes : une machine virtuelle par exercice serait disproportionnée. Studio **réunit donc les exercices cochés dans un seul domaine**, pour qu'un examen tienne sur une machine virtuelle : Kerberoasting, DCSync et RBCD par exemple, chacun avec ses objectifs et ses points. Un exercice seul reste possible.
+Un exercice de chemin d'attaque se corrige parfois en trois commandes : une machine virtuelle par exercice serait disproportionnée. Studio **réunit donc les exercices cochés dans un seul domaine**, pour qu'un examen tienne sur une machine virtuelle : Kerberoasting, DCSync et Shadow Credentials par exemple, chacun avec ses objectifs et ses points. Un exercice seul reste possible.
 
 Les exercices fournis partagent la même base (les OU `Personnel`, les groupes `GG-*`, les postes `PC-00x`) : elle n'est créée qu'une fois. Ce que chaque exercice ajoute (ses comptes, ses groupes, ses délégations) s'y ajoute. Quand deux exercices ne s'accordent pas, la notice dit le choix fait :
 
@@ -26,15 +26,17 @@ Un exercice tiré de l'export d'un **AD en français** (« Admins du domaine »)
 
 ## Préparer les fichiers
 
-Dans Studio, **Fichier > Préparer un vrai domaine AD...** liste l'exercice ouvert (coché d'office) et les exercices fournis dans la langue de l'interface. Cochez ceux à réunir : le bas de la fenêtre donne leur nombre et leurs points. **Écrire les fichiers...** demande un dossier : Studio y crée `<exercice>-vrai-ad` pour un exercice, `examen-vrai-ad-<date>` pour plusieurs (avec `-2`, `-3`… si ce dossier existe déjà : rien n'est écrasé), et l'ouvre. Les fichiers sont écrits dans la langue de l'interface.
+Dans Studio, **Fichier > Préparer un vrai domaine AD...** liste l'exercice ouvert (coché d'office) et les exercices fournis dans la langue de l'interface. Cochez ceux à réunir : le bas de la fenêtre donne leur nombre et leurs points. « 6 / 8 pts » signifie que six points se vérifient sur un vrai domaine : les autres ne comptent pas dans la note, et la notice dit lesquels. Un exercice dont aucun objectif ne se vérifie est grisé, « sans note » : il se fait dans SMAD-X. **Écrire les fichiers...** demande un dossier : Studio y crée `<exercice>-vrai-ad` pour un exercice, `examen-vrai-ad-<date>` pour plusieurs (avec `-2`, `-3`… si ce dossier existe déjà : rien n'est écrasé), et l'ouvre. Les fichiers sont écrits dans la langue de l'interface.
 
 ![Préparer un vrai domaine Active Directory](../assets/screens/studio-real-ad.png)
 
 En ligne de commande, avec des fichiers d'exercice, des dossiers ou les identifiants des exercices fournis :
 
 ```bash
-SMAD-X.Studio real-ad chemin-01-kerberoasting chemin-13-dcsync chemin-15-rbcd --lang fr --out examens
+SMAD-X.Studio real-ad chemin-01-kerberoasting chemin-13-dcsync chemin-14-shadow-credentials --lang fr --out examens
 ```
+
+La commande prépare aussi un exercice sans note, mais le signale, comme elle signale les points qui ne se vérifient pas.
 
 | Fichier | Rôle |
 |---|---|
@@ -99,7 +101,7 @@ Le script :
 - trouve les groupes et les comptes intégrés **par leur SID** : sur un contrôleur en français, `Domain Admins` s'appelle `Admins du domaine` ;
 - montre le nombre de contrôleurs, de comptes et d'ordinateurs du domaine, puis demande le nom du domaine, sans l'afficher : si ce n'est pas celui de la machine, rien ne change. `-Domaine` le donne d'avance (pour un lancement sans question, par PowerShell Direct). `-WhatIf` montre chaque étape sans rien changer ;
 - saute ce qui existe déjà : on peut le relancer. Une étape qui échoue n'arrête pas les autres ; le bilan final les liste ;
-- crée les OU, les groupes (étendue et type), les utilisateurs, les comptes d'ordinateur, les comptes de service gérés (avec une clé racine KDS datée de 10 heures plus tôt, utilisable aussitôt), les GPO (vides) et leurs liens (« Enforced » ou désactivés si l'exercice le veut), les PSO et leurs cibles ;
+- crée les OU, les groupes (étendue et type), les utilisateurs, les comptes d'ordinateur, les comptes de service gérés (avec une clé racine KDS datée de 10 heures plus tôt, utilisable aussitôt), les GPO avec leurs paramètres, leur état, leur filtrage de sécurité et leurs liens (dans l'ordre de l'exercice, « Enforced » ou désactivés s'il le veut), l'héritage bloqué des OU, les PSO et leurs cibles ;
 - pose les appartenances, les options des comptes (`userAccountControl`), les SPN, `msDS-AllowedToDelegateTo`, `adminCount`, la politique de mot de passe du domaine et `ms-DS-MachineAccountQuota` ;
 - pose les délégations comme l'assistant de délégation, avec les ACE que l'import de SMAD-X relit dans la même catégorie, puis les propriétaires ;
 - vide `Schema Admins` et `Enterprise Admins`, comme au départ des exercices, après avoir étendu le schéma si besoin ;
@@ -124,20 +126,23 @@ Pester 5 est nécessaire, et Windows n'est livré qu'avec Pester 3.4 : sans Pest
 Le script lance les tests, affiche une ligne par objectif (points, points obtenus, état) et la note.
 
 - Ce qui se lit dans l'AD est vérifié tel quel : un objet existe ou non, ses groupes (directs ou par imbrication), ses options, son emplacement, l'étendue et le type d'un groupe, les liens d'une GPO, les cibles d'une PSO, les délégations d'un mandataire (classées comme l'import de SMAD-X les classe).
+- **Une OU ou un groupe que l'apprenant crée** est cherché par son nom au moment de la correction : peu importe le parent choisi, sauf si l'objectif le précise.
+- **La stratégie résultante** (telle GPO s'applique-t-elle à ce poste ou à cet utilisateur, quelle valeur a ce paramètre) est recalculée sur le vrai domaine : l'ordre des liens, les liens « Enforced » ou désactivés, l'héritage bloqué, l'état de la GPO, le filtrage de sécurité, le droit de lecture de l'ordinateur et le traitement en boucle. Si la GPO ne s'applique pas, le test dit pourquoi. Comme dans SMAD-X, une GPO liée à un site n'est pas comptée. Un filtre WMI écarte la GPO : les ordinateurs des exercices ne sont que des comptes, le filtre ne peut pas y être essayé.
 - **Un constat d'audit** du départ doit avoir disparu : chacun est traduit en la condition qui le déclenche, vérifiée sur le vrai AD.
 - **Un chemin d'attaque** est refait sur le vrai AD : chaque arête du départ (appartenance, droit délégué, SPN, délégation Kerberos, propriétaire, lien de GPO…) est vérifiée, puis le graphe des arêtes encore présentes est parcouru. Le chemin est coupé si la cible n'est plus atteinte.
 - Une **garde** enfreinte (un compte à garder supprimé) annule les objectifs qui concernaient l'objet, comme dans SMAD-X.
-- Le score d'audit, les tiers et les règles fondées sur les tiers ou les dates sont **ignorés** : la raison est donnée, et ils ne comptent pas dans la note.
+- Le score d'audit, les tiers et les règles fondées sur les tiers ou les dates sont **ignorés** : la raison est donnée, et ils ne comptent pas dans la note. Si aucun objectif ne se vérifie, le script écrit « Pas de note » au lieu de 0.
+- Un objet supprimé ne compte pas comme réparé : « ce compte n'est plus dans ce groupe » demande que le compte existe encore, comme dans SMAD-X.
 
 !!! note "Un chemin neuf n'est pas vu"
     Un chemin est jugé avec les arêtes qu'il avait au départ : un chemin neuf, ouvert par l'apprenant en corrigeant (un droit posé ailleurs), n'est pas vu par Pester. Pour le voir, exportez le domaine (SMAD-X, **Fichier > Générer le script d'import depuis AD...**) et ouvrez-le dans SMAD-X.
 
 ## Ce qu'un vrai domaine ne reproduit pas
 
-Studio compare chaque exercice à ce que le vrai domaine sera après le script, et la notice le dit exercice par exercice : les constats et les chemins d'attaque du départ qui manqueront, et les objectifs déjà atteints sans rien faire, qui ne mesureront rien.
+Studio compare chaque exercice à ce que le vrai domaine sera après le script, et la notice le dit exercice par exercice : les constats et les chemins d'attaque du départ qui manqueront, les objectifs déjà atteints sans rien faire, qui ne mesureront rien, et les objectifs que la correction ne vérifie pas, avec la raison.
 
 - **Les dates** : un script ne recule pas une date. Un ancien mot de passe, un compte dormant ou un ordinateur obsolète apparaissent neufs : les constats fondés sur l'âge d'un mot de passe ou d'une connexion manquent.
 - **Les sessions et les administrateurs locaux** ne sont pas dans l'AD, et les ordinateurs des exercices ne sont que des comptes : un chemin d'attaque qui passe par une session manque.
-- **Les paramètres des GPO** (refus d'ouverture de session, administrateurs locaux) et les **silos d'authentification** ne sont pas écrits : les GPO sont créées vides.
+- **Les ouvertures de session refusées par GPO**, les administrateurs locaux posés par GPO et les **silos d'authentification** ne sont pas écrits. Les autres paramètres de GPO des exercices le sont.
 - **Les tiers** sont une notion de SMAD-X : ils se jugent dans SMAD-X.
 - Un contrôleur de domaine supplémentaire d'un exercice n'est qu'un compte d'ordinateur dans l'OU `Domain Controllers`, ce qui suffit à l'audit et aux chemins d'attaque.

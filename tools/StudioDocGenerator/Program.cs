@@ -187,10 +187,10 @@ foreach (var (culture, lang) in new[] { ("fr-FR", "fr"), ("en-US", "en") })
     Capture(new SmarxRecipeWindow { DataContext = smarxPicker, Width = 1000, Height = 640 }, Out("studio-smarx-recipe"));
 
     // La fenêtre « Préparer un vrai domaine AD » : trois chemins d'attaque, en tête de liste, réunis dans un examen
-    // (titres seulement, comme le catalogue ; aucun fichier n'est écrit)
+    // (titres seulement, comme le catalogue ; aucun fichier n'est écrit). Assez haute pour montrer un exercice sans note
     var realAd = new RealAdPickerViewModel(null, new LabService().BuiltInLabs());
     foreach (var item in realAd.Labs.Where(l => l.Lab.Category == "attack-paths").Take(3)) item.IsSelected = true;
-    Capture(new RealAdWindow { DataContext = realAd, Width = 900, Height = 660 }, Out("studio-real-ad"));
+    Capture(new RealAdWindow { DataContext = realAd, Width = 900, Height = 820 }, Out("studio-real-ad"));
 
     // L'assistant « Exercice de script PowerShell », corrigé essayé pour de vrai. Le corrigé montré est une commande déjà
     // donnée en exemple dans la documentation, pas celui d'un modèle

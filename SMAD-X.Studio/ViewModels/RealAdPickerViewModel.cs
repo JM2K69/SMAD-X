@@ -4,6 +4,7 @@ using System.ComponentModel;
 using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using SMADX.Models;
+using SMADX.Services.RealAd;
 
 namespace SMADX.Studio.ViewModels
 {
@@ -13,9 +14,27 @@ namespace SMADX.Studio.ViewModels
         public LabDefinition Lab { get; } = lab;
         public string Title { get; } = $"{lab.Id} · {lab.Title.Resolve(culture)}";
         public string Series { get; } = series;
-        public string Points { get; } = $"{lab.ObjectivePoints} pts";
+        /// <summary>Les points que la correction sur vrai AD sait vérifier, sur ceux de l'exercice.</summary>
+        public int CheckedPoints { get; } = Checked(lab, culture);
+        /// <summary>Aucun objectif ne se vérifie sur un vrai domaine : l'exercice n'aurait pas de note, il ne se coche pas.</summary>
+        public bool CanSelect => CheckedPoints > 0;
+        public string Points => !CanSelect ? StudioText.Instance["RealAd.NoGrade"]
+            : CheckedPoints == Lab.ObjectivePoints ? $"{Lab.ObjectivePoints} pts" : $"{CheckedPoints} / {Lab.ObjectivePoints} pts";
+        public string? Why => !CanSelect ? StudioText.Instance["RealAd.NoGradeWhy"]
+            : CheckedPoints == Lab.ObjectivePoints ? null : string.Format(StudioText.Instance["RealAd.PartialWhy"], Lab.ObjectivePoints - CheckedPoints);
 
         [ObservableProperty] private bool _isSelected;
+
+        private static int Checked(LabDefinition lab, string culture)
+        {
+            try
+            {
+                var french = culture.StartsWith("fr", StringComparison.OrdinalIgnoreCase);
+                return RealAdPester.Coverage(RealAdScenario.Build([lab], DateTime.Today, french))[0].CheckedPoints;
+            }
+            // Un exercice en cours d'écriture peut ne pas encore se préparer : l'écriture des fichiers dira pourquoi
+            catch (Exception) { return lab.ObjectivePoints; }
+        }
     }
 
     /// <summary>
@@ -30,7 +49,11 @@ namespace SMADX.Studio.ViewModels
             var text = StudioText.Instance;
             var culture = text.Culture;
             if (current != null)
-                Add(new RealAdLabItem(current, culture, text.T("exercice ouvert", "open lab")) { IsSelected = true });
+            {
+                var open = new RealAdLabItem(current, culture, text.T("exercice ouvert", "open lab"));
+                open.IsSelected = open.CanSelect;
+                Add(open);
+            }
             foreach (var lab in builtIn
                          .Where(l => l.Language is null || string.Equals(l.Language, culture, StringComparison.OrdinalIgnoreCase))
                          .Where(l => current == null || l.Id != current.Id)
@@ -55,16 +78,16 @@ namespace SMADX.Studio.ViewModels
 
         public bool HasSelection => Labs.Any(l => l.IsSelected);
 
-        /// <summary>« 3 exercices, 24 points » : ce que le domaine réunira.</summary>
+        /// <summary>« 3 exercices, 24 points vérifiés sur 26 » : ce que le domaine réunira.</summary>
         public string Summary
         {
             get
             {
-                var selected = Selected;
+                var selected = Labs.Where(l => l.IsSelected).ToList();
                 var text = StudioText.Instance;
-                return selected.Count == 0
-                    ? text["RealAd.None"]
-                    : string.Format(text["RealAd.Summary"], selected.Count, selected.Sum(l => l.ObjectivePoints));
+                if (selected.Count == 0) return text["RealAd.None"];
+                var (graded, all) = (selected.Sum(l => l.CheckedPoints), selected.Sum(l => l.Lab.ObjectivePoints));
+                return string.Format(text[graded == all ? "RealAd.Summary" : "RealAd.SummaryPartial"], selected.Count, all, graded);
             }
         }
 

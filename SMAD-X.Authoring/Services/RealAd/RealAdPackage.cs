@@ -151,8 +151,13 @@ namespace SMADX.Services.RealAd
             L();
             L(T("## Exercices réunis dans ce domaine", "## Labs merged into this domain"));
             L();
-            foreach (var lab in sc.Labs)
-                L($"- **{lab.Lab.Id}** : {lab.Lab.Title.Resolve(sc.Culture)} ({lab.Lab.ObjectivePoints} pts)");
+            var coverage = RealAdPester.Coverage(sc);
+            foreach (var c in coverage)
+                L($"- **{c.Lab.Lab.Id}** : {c.Lab.Lab.Title.Resolve(sc.Culture)} (" + (c.CheckedPoints == c.Points
+                    ? $"{c.Points} pts)"
+                    : c.CheckedPoints == 0
+                        ? T($"{c.Points} pts, **sans note** : aucun objectif ne se vérifie sur un vrai domaine)", $"{c.Points} pts, **no grade**: no objective can be checked on a real domain)")
+                        : T($"{c.Points} pts, dont {c.CheckedPoints} vérifiés ici)", $"{c.Points} pts, {c.CheckedPoints} of them checked here)")));
             L();
             L(T($"Domaine proposé : `{sc.DomainName}`, Windows Server {sc.VersionYear}. Le script s'adapte à tout autre nom.",
                 $"Suggested domain: `{sc.DomainName}`, Windows Server {sc.VersionYear}. The script adapts to any other name."));
@@ -221,12 +226,14 @@ namespace SMADX.Services.RealAd
             L();
             L(T("- Ce qui se lit dans l'AD (membres, options, emplacement, délégations, GPO, PSO) est vérifié tel quel.",
                 "- What AD holds (members, options, location, delegations, GPOs, PSOs) is checked as it is."));
+            L(T("- La GPO appliquée à un poste ou à un utilisateur, et la valeur d'un paramètre, sont recalculées avec les liens, leur ordre, l'héritage bloqué, le filtrage de sécurité et le traitement en boucle du vrai domaine. Une GPO liée à un site n'est pas comptée ; un filtre WMI écarte la GPO, car les ordinateurs des exercices ne sont que des comptes.",
+                "- The GPO applied to a computer or a user, and the value of a setting, are worked out again from the real domain's links, their order, blocked inheritance, security filtering and loopback processing. A GPO linked to a site is not counted; a WMI filter rules the GPO out, as the labs' computers are accounts only."));
             L(T("- Un constat d'audit du départ doit avoir disparu : chacun est traduit en sa condition sur le vrai AD.",
                 "- A finding of the start must be gone: each one is translated into its condition on the real AD."));
             L(T("- Un chemin d'attaque est refait avec les arêtes qu'il avait au départ. Un chemin neuf, ouvert par l'apprenant, n'est pas vu : exportez le domaine (SMAD-X, Fichier > Générer le script d'import depuis AD) et ouvrez-le dans SMAD-X pour le voir.",
                 "- An attack path is walked again with the edges it had at the start. A new path, opened by the learner, is not seen: export the domain (SMAD-X, File > Generate the import script from AD) and open it in SMAD-X to see it."));
-            L(T("- Score, tiers et règles fondées sur les tiers ou les dates sont « ignorés » : ils se jugent dans SMAD-X.",
-                "- Score, tiers and rules based on tiers or dates are « skipped »: they are judged in SMAD-X."));
+            L(T("- Score, tiers et règles fondées sur les tiers ou les dates sont « ignorés » : ils se jugent dans SMAD-X et ne comptent pas dans la note. Sans aucun point vérifiable, le script ne donne pas de note.",
+                "- Score, tiers and rules based on tiers or dates are « skipped »: they are judged in SMAD-X and do not count in the grade. Without any point to check, the script gives no grade."));
             L(T("- Une garde enfreinte annule les objectifs qui concernaient l'objet, comme dans SMAD-X.",
                 "- A broken guard cancels the objectives about the object, as in SMAD-X."));
             L();
@@ -235,12 +242,15 @@ namespace SMADX.Services.RealAd
             L(T("Un script ne recule pas une date (mot de passe ancien, compte dormant), et sessions, administrateurs locaux, ouvertures de session refusées par GPO et silos ne sont pas reproduits. Les autres paramètres de GPO, le filtrage de sécurité et l'héritage bloqué le sont. Les ordinateurs des exercices ne sont que des comptes.",
                 "A script cannot move a date back (old password, dormant account), and sessions, local administrators, logons denied by GPO and silos are not reproduced. The other GPO settings, the security filtering and blocked inheritance are. The labs' computers are accounts only."));
             L();
-            foreach (var lab in sc.Labs)
+            foreach (var c in coverage)
             {
-                L($"### {lab.Lab.Id}");
+                L($"### {c.Lab.Lab.Id}");
                 L();
-                if (lab.Gaps.Count == 0) L(T("Tout est reproduit.", "Everything is reproduced."));
-                foreach (var gap in lab.Gaps) L($"- {gap}");
+                if (c.Lab.Gaps.Count == 0 && c.Skipped.Count == 0) L(T("Tout est reproduit et vérifié.", "Everything is reproduced and checked."));
+                foreach (var gap in c.Lab.Gaps) L($"- {gap}");
+                foreach (var (objective, reason) in c.Skipped)
+                    L(T("- Non vérifié ici : ", "- Not checked here: ") + $"{objective.Id}, « {objective.Title.Resolve(sc.Culture)} »"
+                      + (objective.Guard ? T(" (garde)", " (guard)") : $" ({objective.Points} pt)") + T(" : ", ": ") + reason);
                 L();
             }
             if (sc.Warnings.Count > 0)

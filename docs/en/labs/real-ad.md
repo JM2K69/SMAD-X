@@ -10,7 +10,7 @@ SMAD-X simulates a domain. To move to a real Active Directory (the console, Powe
 
 ## Several labs in one domain
 
-An attack path lab is sometimes fixed in three commands: one virtual machine per lab would be out of proportion. Studio therefore **merges the ticked labs into one domain**, so that an exam fits on one virtual machine: Kerberoasting, DCSync and RBCD for instance, each with its objectives and points. A single lab is still possible.
+An attack path lab is sometimes fixed in three commands: one virtual machine per lab would be out of proportion. Studio therefore **merges the ticked labs into one domain**, so that an exam fits on one virtual machine: Kerberoasting, DCSync and Shadow Credentials for instance, each with its objectives and points. A single lab is still possible.
 
 The built-in labs share the same base (the `Personnel` OUs, the `GG-*` groups, the `PC-00x` workstations): it is created once. What each lab adds (its accounts, groups and delegations) comes on top. When two labs disagree, the notice says what was chosen:
 
@@ -26,15 +26,17 @@ A lab made from the export of a **French AD** ("Admins du domaine") is prepared 
 
 ## Prepare the files
 
-In Studio, **File > Prepare a real AD domain...** lists the open lab (ticked) and the built-in labs in the interface language. Tick the ones to merge: the bottom of the window gives their number and points. **Write the files...** asks for a folder: Studio creates `<lab>-real-ad` there for one lab, `exam-real-ad-<date>` for several (with `-2`, `-3`… when that folder already exists: nothing is overwritten), and opens it. The files are written in the interface language.
+In Studio, **File > Prepare a real AD domain...** lists the open lab (ticked) and the built-in labs in the interface language. Tick the ones to merge: the bottom of the window gives their number and points. “6 / 8 pts” means that six points can be checked on a real domain: the others do not count in the grade, and the notice says which. A lab with no objective that can be checked is greyed out, “no grade”: do it in SMAD-X. **Write the files...** asks for a folder: Studio creates `<lab>-real-ad` there for one lab, `exam-real-ad-<date>` for several (with `-2`, `-3`… when that folder already exists: nothing is overwritten), and opens it. The files are written in the interface language.
 
 ![Prepare a real Active Directory domain](../assets/screens/studio-real-ad.png)
 
 On the command line, with lab files, folders or built-in lab ids:
 
 ```bash
-SMAD-X.Studio real-ad path-01-kerberoasting path-13-dcsync path-15-rbcd --lang en --out exams
+SMAD-X.Studio real-ad path-01-kerberoasting path-13-dcsync path-14-shadow-credentials --lang en --out exams
 ```
+
+The command also prepares a lab without a grade, but reports it, as it reports the points that cannot be checked.
 
 | File | Role |
 |---|---|
@@ -99,7 +101,7 @@ The script:
 - finds built-in groups and accounts **by their SID**: on a French domain controller, `Domain Admins` is called `Admins du domaine`;
 - shows the number of controllers, accounts and computers in the domain, then asks for the domain name, without showing it: if it is not the one of this computer, nothing changes. `-Domain` gives it beforehand (to run without a question, through PowerShell Direct). `-WhatIf` shows each step without changing anything;
 - skips what already exists: it can run again. A failed step does not stop the others; the final summary lists them;
-- creates the OUs, the groups (scope and category), the users, the computer accounts, the group managed service accounts (with a KDS root key dated 10 hours back, usable at once), the GPOs (empty) and their links (enforced or disabled if the lab says so), the PSOs and their subjects;
+- creates the OUs, the groups (scope and category), the users, the computer accounts, the group managed service accounts (with a KDS root key dated 10 hours back, usable at once), the GPOs with their settings, status, security filtering and links (in the lab's order, enforced or disabled if it says so), the OUs' blocked inheritance, the PSOs and their subjects;
 - sets the memberships, the account options (`userAccountControl`), the SPNs, `msDS-AllowedToDelegateTo`, `adminCount`, the domain password policy and `ms-DS-MachineAccountQuota`;
 - sets the delegations as the delegation wizard does, with the ACEs the SMAD-X import reads back in the same category, then the owners;
 - empties `Schema Admins` and `Enterprise Admins`, as at the labs' start, after extending the schema when needed;
@@ -124,20 +126,23 @@ Pester 5 is required, and Windows only ships Pester 3.4: without Pester 5, the s
 The script runs the tests, shows one line per objective (points, points earned, state) and the grade.
 
 - What AD holds is checked as it is: whether an object exists, its groups (direct or nested), its options, its location, a group's scope and category, a GPO's links, a PSO's subjects, a trustee's delegations (classified as the SMAD-X import classifies them).
+- **An OU or a group the learner creates** is looked up by name when grading: whatever parent was chosen, unless the objective names one.
+- **The resultant policy** (does this GPO apply to this computer or user, what value does this setting have) is worked out again on the real domain: link order, enforced or disabled links, blocked inheritance, GPO status, security filtering, the computer's read right and loopback processing. When the GPO does not apply, the test says why. As in SMAD-X, a GPO linked to a site is not counted. A WMI filter rules the GPO out: the labs' computers are accounts only, so the filter cannot be tried on them.
 - **A finding** of the start must be gone: each one is translated into the condition that raises it, checked on the real AD.
 - **An attack path** is walked again on the real AD: each edge of the start (membership, delegated right, SPN, Kerberos delegation, owner, GPO link…) is checked, then the graph of the edges still there is walked. The path is cut if the target is no longer reached.
 - A broken **guard** (an account to keep deleted) cancels the objectives about the object, as in SMAD-X.
-- The audit score, tiers and rules based on tiers or dates are **skipped**: the reason is given, and they do not count in the grade.
+- The audit score, tiers and rules based on tiers or dates are **skipped**: the reason is given, and they do not count in the grade. If no objective can be checked, the script writes “No grade” instead of 0.
+- A deleted object does not count as fixed: “this account is no longer in this group” requires the account to still exist, as in SMAD-X.
 
 !!! note "A new path is not seen"
     A path is judged with the edges it had at the start: a new path, opened by the learner while fixing (a right set somewhere else), is not seen by Pester. To see it, export the domain (SMAD-X, **File > Generate the import script from AD...**) and open it in SMAD-X.
 
 ## What a real domain does not reproduce
 
-Studio compares each lab with what the real domain will be after the script, and the notice says it lab by lab: the findings and attack paths of the start that will be missing, and the objectives already met without doing anything, which will measure nothing.
+Studio compares each lab with what the real domain will be after the script, and the notice says it lab by lab: the findings and attack paths of the start that will be missing, the objectives already met without doing anything, which will measure nothing, and the objectives the grading does not check, with the reason.
 
 - **Dates**: a script cannot move a date back. An old password, a dormant account or an obsolete computer look new: the findings based on the age of a password or a logon are missing.
 - **Sessions and local administrators** are not in AD, and the labs' computers are accounts only: an attack path that goes through a session is missing.
-- **GPO settings** (logon denials, local administrators) and **authentication silos** are not written: the GPOs are created empty.
+- **Logons denied by GPO**, local administrators set by GPO and **authentication silos** are not written. The labs' other GPO settings are.
 - **Tiers** are a SMAD-X notion: they are judged in SMAD-X.
 - An extra domain controller of a lab is only a computer account in the `Domain Controllers` OU, which is enough for the audit and the attack paths.
