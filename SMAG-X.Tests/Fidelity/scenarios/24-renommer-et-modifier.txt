@@ -1,0 +1,124 @@
+# Un fichier renommé et modifié dans le même commit : Git le reconnaît à sa ressemblance (50 % au moins) quand il fusionne.
+# Les résumés de commit, qui citent aussi ces renommages (« rename a => b (80%) »), ne sont pas comparés ici  : -q et --no-stat.
+$ git config --global user.name "Alice Martin"
+$ git config --global user.email alice@lycee.example
+$ git init -b main
+write page.txt un\ndeux\ntrois\nquatre\ncinq\nsix\nsept\nhuit\n
+write notes.txt a\nb\nc\nd\ne\nf\ng\nh\n
+$ git add .
+$ git commit -q -m Depart
+$ git switch -c alice
+$ mv page.txt accueil.txt
+write accueil.txt UN\ndeux\ntrois\nquatre\ncinq\nsix\nsept\nhuit\n
+$ git add -A
+$ git commit -q -m "Renomme et modifie"
+$ git switch main
+write page.txt un\ndeux\ntrois\nquatre\ncinq\nsix\nsept\nHUIT\n
+$ git commit -q -am "Modifie la fin"
+$ git merge --no-stat alice
+$ git diff
+$ git log --oneline
+$ git status
+$ git switch -c conflit HEAD~1
+write page.txt uno\ndeux\ntrois\nquatre\ncinq\nsix\nsept\nhuit\n
+$ git commit -q -am "Modifie le debut"
+$ git merge --no-stat alice
+$ git diff
+$ git status
+$ git merge --abort
+$ git switch -c suppression HEAD~1
+$ git rm -q page.txt
+$ git commit -q -m "Retire page"
+$ git merge --no-stat alice
+$ git status
+$ git merge --abort
+$ git switch -c trop HEAD~1
+$ mv notes.txt autre.txt
+write autre.txt a\nb\nc\nX\nY\nZ\nT\nU\n
+$ git add -A
+$ git commit -q -m "Presque tout change"
+$ git switch -c suite HEAD~1
+write notes.txt a\nb\nc\nd\ne\nf\ng\nH\n
+$ git commit -q -am "Modifie notes"
+$ git merge --no-stat trop
+$ git status
+$ git merge --abort
+$ git switch -c dossier HEAD~1
+mkdir src
+$ mv notes.txt src/notes.txt
+write src/notes.txt A\nb\nc\nd\ne\nf\ng\nh\n
+$ git add -A
+$ git commit -q -m "Range notes"
+$ git merge --no-stat suite
+$ git log --oneline
+$ git switch -c deux suite
+$ mv notes.txt cahier.txt
+write cahier.txt a\nb\nc\nd\ne\nf\ng\nH\ni\n
+$ git add -A
+$ git commit -q -m "Notes en cahier"
+$ git merge --no-stat dossier
+$ git diff
+$ git status
+$ git merge --abort
+$ git switch main
+write accueil.txt UN\ndeux\ntrois\nquatre\ncinq\nsix\nsept\nHUIT\nneuf\n
+$ git commit -q -am Neuf
+$ git switch conflit
+$ git cherry-pick main
+$ git status
+$ git cherry-pick --abort
+$ git switch -c x1 alice~1
+$ mv page.txt un.txt
+write un.txt un\ndeux\ntrois\nquatre\ncinq\nsix\nsept\nHUIT\n
+$ git add -A
+$ git commit -q -m "Page en un"
+$ git merge --no-stat alice
+$ git diff
+$ git status
+$ git merge --abort
+$ git switch -c x2 alice~1
+$ mv page.txt deux.txt
+write deux.txt uno\ndeux\ntrois\nquatre\ncinq\nsix\nsept\nhuit\n
+$ git add -A
+$ git commit -q -m "Page en deux"
+$ git merge --no-stat alice
+$ git diff
+$ git merge --abort
+$ git switch -c x3 alice~1
+$ mv page.txt accueil.txt
+write accueil.txt uno\ndeux\ntrois\nquatre\ncinq\nsix\nsept\nhuit\n
+$ git add -A
+$ git commit -q -m "Page en accueil"
+$ git merge --no-stat alice
+$ git diff
+$ git merge --abort
+$ git switch -c x4 alice~1
+write page.txt un\ndeux\ntrois\nquatre\ncinq\nsix\nsept\nHUIT\n
+write accueil.txt tout autre chose\n
+$ git add -A
+$ git commit -q -m "Un autre accueil"
+$ git merge --no-stat alice
+$ git diff
+$ git merge --abort
+$ git switch -c ordre
+write a1.txt un\n
+write b1.txt un\n
+write c1.txt un\n
+write d1.txt un\n
+$ git add .
+$ git commit -q -m Quatre
+$ git switch -c ordre2
+write b1.txt deux\n
+write c1.txt deux\n
+$ git commit -q -am Deux
+$ git switch ordre
+$ git rm -q b1.txt
+write c1.txt trois\n
+$ git commit -q -am Trois
+$ git merge --no-stat ordre2
+write a1.txt modifie\n
+write d1.txt modifie\n
+$ git diff
+$ git diff --name-status
+$ git diff --name-only
+$ git merge --abort

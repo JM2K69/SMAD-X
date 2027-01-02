@@ -107,7 +107,10 @@ public static partial class GitCli
 
     private static int StatusCommand(GitContext c)
     {
-        var report = Status.Compute(c.Ws, c.Repo);
+        var paths = c.Args.Where(a => a is "-" || !a.StartsWith('-')).ToList();
+        if (paths.FirstOrDefault(p => !c.InsideRepository(p)) is { } outside)
+            return c.Out.Fatal($"{outside}: '{outside}' is outside repository at '{c.Repo.Root}'");
+        var report = Status.Compute(c.Ws, c.Repo, paths.Count == 0 ? null : paths.Select(c.RepoPath).ToList());
         c.Out.Write(c.Args.Any(a => a is "-s" or "--short")
             ? Status.Short(c.Ws, report)
             : Status.Long(c.Ws, report, Tracking(c.Repo)));
@@ -139,21 +142,25 @@ public static partial class GitCli
             specs.Add(c.RepoPath(arg));
         }
 
-        var ignoredNamed = new List<string>();
+        List<string> Tracked(Func<string, bool> match) => repo.Index.Entries.Select(e => e.Path).Concat(repo.Index.Conflicts.Keys).Where(match).ToList();
+        static bool Under(string path, string spec) => spec.Length == 0 || path == spec || path.StartsWith(spec + "/", StringComparison.Ordinal);
+        // Un seul nom inconnu, et rien n'est ajouté, même les autres
         foreach (var (spec, typed) in specs.Zip(all && args.Count == 0 ? [""] : args))
-        {
-            bool Match(string path) => spec.Length == 0 || path == spec || path.StartsWith(spec + "/", StringComparison.Ordinal);
-            var files = work.Keys.Where(Match).ToList();
-            var tracked = repo.Index.Entries.Select(e => e.Path).Concat(repo.Index.Conflicts.Keys).Where(Match).ToList();
-            if (files.Count == 0 && tracked.Count == 0)
+            if (!work.Keys.Any(p => Under(p, spec)) && Tracked(p => Under(p, spec)).Count == 0 && !(spec.Length == 0 || c.Ws.DirectoryExists(c.Ws.Resolve(typed))))
                 return c.Out.Fatal($"pathspec '{typed}' did not match any files");
+
+        var ignoredNamed = new SortedSet<string>(StringComparer.Ordinal);
+        foreach (var spec in specs)
+        {
+            bool Match(string path) => Under(path, spec);
+            var files = work.Keys.Where(Match).ToList();
+            var tracked = Tracked(Match);
+            // Nommer un fichier ignoré, ou un fichier d'un dossier ignoré, est refusé : Git cite alors le dossier
+            if (!force && spec.Length > 0 && tracked.Count == 0 && ignore.Match(spec, !work.ContainsKey(spec)) is { Rule.Negated: false } hidden)
+                ignoredNamed.Add(hidden.On);
             foreach (var path in files)
             {
-                if (!repo.Index.Contains(path) && ignore.IsIgnored(path) && !force)
-                {
-                    if (path == spec) ignoredNamed.Add(typed);
-                    continue;
-                }
+                if (!repo.Index.Contains(path) && !force && ignore.IsIgnored(path)) continue;
                 var id = repo.Objects.Put(new Blob(work[path]));
                 repo.Index.Set(new IndexEntry(path, TreeEntry.FileMode, id));
             }
@@ -167,6 +174,40 @@ public static partial class GitCli
             return 1;
         }
         return 0;
+    }
+
+    // ── git check-ignore ────────────────────────────────────────────────────
+
+    /// <summary>
+    /// « git check-ignore -v fichier » : quelle ligne de quel .gitignore l'ignore. Un fichier déjà suivi n'est plus ignoré
+    /// (sauf avec --no-index) ; avec -v, une règle « ! » qui garde le fichier s'affiche aussi.
+    /// </summary>
+    private static int CheckIgnore(GitContext c)
+    {
+        var args = c.Args.TakeWhile(a => a != "--").ToList();
+        var quiet = args.Remove("-q");
+        var verbose = args.Remove("-v");
+        var noIndex = args.Remove("--no-index");
+        args.AddRange(c.Args.SkipWhile(a => a != "--").Skip(1));
+        if (args.Count == 0) return c.Out.Fatal("no path specified");
+        if (quiet && args.Count > 1) return c.Out.Fatal("--quiet is only valid with a single pathname");
+        if (quiet && verbose) return c.Out.Fatal("cannot have both --quiet and --verbose");
+        var repo = c.Repo;
+        if (args.FirstOrDefault(p => !c.InsideRepository(p)) is { } outside)
+            return c.Out.Fatal($"{outside}: '{outside}' is outside repository at '{repo.Root}'");
+        var ignore = Ignore.Load(Status.WorkTree(c.Ws, repo));
+        var found = false;
+        foreach (var typed in args)
+        {
+            var path = c.RepoPath(typed);
+            if (path.Length == 0) continue;
+            if (!noIndex && repo.Index.Entries.Select(e => e.Path).Concat(repo.Index.Conflicts.Keys)
+                    .Any(p => p == path || p.StartsWith(path + "/", StringComparison.Ordinal))) continue;
+            if (ignore.Match(path, c.Ws.DirectoryExists(c.Ws.Resolve(typed))) is not var (rule, _) || rule.Negated && !verbose) continue;
+            found = true;
+            if (!quiet) c.Out.Write(verbose ? $"{rule.File}:{rule.Line}:{rule.Text}\t{typed}\n" : typed + "\n");
+        }
+        return found ? 0 : 1;
     }
 
     // ── git commit ──────────────────────────────────────────────────────────
@@ -250,10 +291,11 @@ public static partial class GitCli
 
         IReadOnlyList<ObjectId> parents;
         Signature commitAuthor = author;
-        // Un revert, un cherry-pick ou un rebase arrêté sur un conflit : ce commit le termine (l'auteur d'origine est gardé)
+        // Un revert, un cherry-pick ou un rebase arrêté sur un conflit : ce commit le termine. Un cherry-pick garde l'auteur
+        // d'origine ; pendant un rebase, seul « git rebase --continue » le garde, « git commit » signe du vôtre (mesuré)
         var picking = repo.Sequencer is { Current: { } pickedId } sequencer ? sequencer : null;
         var picked = picking?.Current is { } p ? repo.GetCommit(p) : null;
-        var keepsAuthor = picking is { Kind: SequencerKind.CherryPick or SequencerKind.Rebase } && !amend;
+        var keepsAuthor = picking is { Kind: SequencerKind.CherryPick } && !amend;
         if (keepsAuthor) commitAuthor = picked!.Author;
         if (amend)
         {
@@ -426,13 +468,58 @@ public static partial class GitCli
     {
         var repo = c.Repo;
         var args = c.Args.ToList();
-        var oneline = args.Remove("--oneline");
-        var graph = args.Remove("--graph");
-        var allRefs = args.Remove("--all");
-        var patch = args.Remove("-p") | args.Remove("-u") | args.Remove("--patch");
-        var stat = args.Remove("--stat");
-        args.Remove("-q");   // « git log » n'affiche les changements que si on les demande : rien à taire (mesuré)
-        var limit = Limit(args);
+        bool graph = false, allRefs = false, patch = false, stat = false, reverse = false, ignoreCase = false, extended = false, literal = false;
+        bool nameOnly = false, nameStatus = false;
+        int? limit = null;
+        var format = LogFormat.Medium;
+        var filter = new LogFilter();
+        var patterns = new List<(List<System.Text.RegularExpressions.Regex> Of, string Typed)>();
+        var rest = new List<string>();
+        for (var i = 0; i < args.Count; i++)
+        {
+            var (option, value) = args[i].StartsWith("--pretty=") ? ("--pretty", args[i]["--pretty=".Length..]) : (args[i], (string?)null);
+            switch (option)
+            {
+                case "--oneline": format = LogFormat.Oneline; break;
+                case "--pretty" or "--format":
+                    if (option == "--format") value = args[++i];
+                    if (LogFormat.Parse(value, format.Abbreviated, out var problem, out var unsupported) is not { } parsed)
+                        return unsupported ? NotSimulated(c, $"git log {option}={value}") : c.Out.Fatal(problem!);
+                    format = parsed;
+                    break;
+                case "--abbrev-commit": format = format with { Abbreviated = true }; break;
+                case "--no-abbrev-commit": format = format with { Abbreviated = false }; break;
+                case "--graph": graph = true; break;
+                case "--all": allRefs = true; break;
+                case "-p" or "-u" or "--patch": patch = true; break;
+                case "--stat": stat = true; break;
+                case "--name-only": nameOnly = true; break;
+                case "--name-status": nameStatus = true; break;
+                case "--reverse": reverse = true; break;
+                case "--author": patterns.Add((filter.Authors, args[++i])); break;
+                case "--grep": patterns.Add((filter.Words, args[++i])); break;
+                case "-i" or "--regexp-ignore-case": ignoreCase = true; break;
+                case "-E" or "--extended-regexp": (extended, literal) = (true, false); break;
+                case "-F" or "--fixed-strings": (extended, literal) = (false, true); break;
+                case "--merges": filter.Merges = true; break;
+                case "--no-merges": filter.NoMerges = true; break;
+                case "-n": limit = int.Parse(args[++i]); break;
+                case "-q": break;   // « git log » n'affiche les changements que si on les demande : rien à taire (mesuré)
+                case "--": rest.AddRange(args.Skip(i)); i = args.Count; break;
+                default: rest.Add(args[i]); break;
+            }
+        }
+        args = rest;
+        if (nameOnly && nameStatus) return c.Out.Fatal("options '--name-only', '--name-status', '--check', and '-s' cannot be used together");
+        if (graph && reverse) return c.Out.Fatal("options '--graph' and '--reverse' cannot be used together");
+        foreach (var (of, typed) in patterns)
+        {
+            if (LogFilter.Pattern(typed, extended, literal, ignoreCase, out var invalid) is not { } regex)
+                return invalid is null ? NotSimulated(c, $"git log --grep={typed}") : c.Out.Fatal(invalid);
+            of.Add(regex);
+        }
+        // Les commits filtrés ne se touchent plus : Git dessine alors un autre graphe (les parents cachés, les racines décalées)
+        if (graph && !filter.IsEmpty) return NotSimulated(c, c.Ws.T("git log --graph (avec --author, --grep, --merges ou --no-merges)", "git log --graph (with --author, --grep, --merges or --no-merges)"));
         // Un motif vise aussi les fichiers disparus, et « :/a.txt » part du haut du dépôt : les chercher à la lettre dirait « aucun commit »
         var dash = args.IndexOf("--");
         if (args.Where((a, i) => dash >= 0 && i > dash && a.StartsWith(':') || (dash < 0 || i > dash) && a.IndexOfAny(['*', '?', '[']) >= 0)
@@ -480,16 +567,30 @@ public static partial class GitCli
         var commits = (inPaths is null ? Walk(repo, starts) : WalkPaths(repo, starts, inPaths, hidden, excluded.Select(repo.CommitOf).OfType<ObjectId>().ToHashSet())).Where(id => !hidden.Contains(id)).ToList();
         // --graph range les commits dans l'ordre topologique (--topo-order) avant de les compter
         if (graph) commits = LogGraph.TopoOrder(repo, commits);
+        if (!filter.IsEmpty) commits = commits.Where(id => filter.Keeps(repo.GetCommit(id))).ToList();
         if (limit is { } max and >= 0) commits = commits.Take(max).ToList();
+        // --reverse retourne les commits déjà comptés : « --reverse -2 » montre les deux derniers
+        if (reverse) commits.Reverse();
         var drawing = graph ? new LogGraph(repo, id => !hidden.Contains(id)) : null;
+        var template = new LogTemplate(repo, c.Ws.Clock());
         var text = new StringBuilder();
         var first = true;
-        foreach (var id in commits)
+        var ended = true;
+        try
         {
-            drawing?.Update(id);
-            if (!first && !oneline) text.Append(drawing?.PaddingLine()).Append('\n');
-            first = false;
-            AppendCommit(repo, id, text, oneline, stat, patch, merges: false, drawing, inPaths);
+            foreach (var id in commits)
+            {
+                drawing?.Update(id);
+                if (!first && !format.Terminated) text.Append(ended ? drawing?.PaddingLine() : "").Append('\n');
+                first = false;
+                ended = AppendCommit(repo, id, text, format, stat, patch, merges: false, drawing, inPaths, nameOnly ? 'n' : nameStatus ? 's' : '\0', filter, template);
+            }
+        }
+        catch (LogFormatException e)
+        {
+            if (e.Unsupported) return NotSimulated(c, "git log --format=" + e.Message);
+            c.Out.Error(e.Message);
+            return 128;
         }
         c.Out.Write(text.ToString());
         return 0;

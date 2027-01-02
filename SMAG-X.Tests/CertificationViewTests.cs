@@ -11,6 +11,7 @@ namespace SMAGX.Tests;
 /// Le parcours de certification dans l'application : une étape jouée dans la fenêtre du projet comme le ferait l'élève,
 /// les refus dits en clair, les questions vérifiées un nombre limité de fois, l'examen blanc et son résultat par domaine.
 /// </summary>
+[Collection("Langue")]   // SmagxText est partagé : ces classes ne changent pas la langue en même temps
 public sealed class CertificationViewTests : IDisposable
 {
     private readonly string _folder = Directory.CreateTempSubdirectory("smagx-certif-").FullName;

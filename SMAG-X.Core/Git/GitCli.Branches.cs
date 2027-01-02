@@ -20,6 +20,14 @@ public static partial class GitCli
         var forceMove = args.Remove("-M");
         var showCurrent = args.Remove("--show-current");
         var force = args.Remove("-f") | args.Remove("--force");
+        var track = Tracks(args);
+        var unset = args.Remove("--unset-upstream");
+        string? upstream = null;
+        if (args.IndexOf("-u") is >= 0 and var at && at + 1 < args.Count)
+        {
+            upstream = args[at + 1];
+            args.RemoveRange(at, 2);
+        }
 
         if (showCurrent)
         {
@@ -28,7 +36,14 @@ public static partial class GitCli
         }
         if (delete || forceDelete) return DeleteBranches(c, args, forceDelete || (delete && force));
         if (move || forceMove) return RenameBranch(c, args, forceMove);
+        if (upstream is not null) return SetUpstreamTo(c, args, upstream);
+        if (unset) return UnsetUpstream(c, args);
         if (args.Count == 0) return ListBranches(c, verbose, all, remotes);
+        if (args.Count > 2)
+        {
+            c.Out.Error(BranchUsage);
+            return 129;
+        }
 
         var name = args[0];
         var start = args.Count > 1 ? Resolve(repo, args[1]) : repo.Head;
@@ -37,10 +52,166 @@ public static partial class GitCli
         if (!ValidBranchName(name)) return InvalidBranchName(c, name);
         if (repo.Refs.ContainsKey("refs/heads/" + name) && !force)
             return c.Out.Fatal($"a branch named '{name}' already exists");
+        if (!CanTrack(c, args.ElementAtOrDefault(1), track, out var followed)) return 128;
         var who = c.Identity() ?? new Signature(c.Ws.User, $"{c.Ws.User}@{c.Ws.Host}", c.Ws.Clock());
         repo.UpdateRef("refs/heads/" + name, start.Value, who, $"branch: Created from {(args.Count > 1 ? args[1] : "HEAD")}");
+        if (followed is not null) SetTracking(c, name, followed);
         return 0;
     }
+
+    // ── La branche suivie (l'amont) ─────────────────────────────────────────
+
+    /// <summary>« -t » (vrai), « --no-track » (faux), retirés des arguments ; rien : null, le choix par défaut de Git.</summary>
+    private static bool? Tracks(List<string> args)
+    {
+        bool? track = null;
+        foreach (var option in args.Where(a => a is "-t" or "--no-track")) track = option == "-t";
+        args.RemoveAll(a => a is "-t" or "--no-track");
+        return track;
+    }
+
+    /// <summary>La référence d'une branche, locale ou distante, telle qu'on peut la taper (« origin/main », « main », « HEAD »).</summary>
+    private static string? BranchRef(Repository repo, string spec) =>
+        spec is "HEAD" or "@" ? repo.HeadRef
+        : new[] { spec, "refs/" + spec, "refs/heads/" + spec, "refs/remotes/" + spec }
+            .FirstOrDefault(r => (r.StartsWith("refs/heads/") || r.StartsWith("refs/remotes/")) && repo.Refs.ContainsKey(r));
+
+    /// <summary>
+    /// Ce que suivra une branche créée à partir de <paramref name="start"/> : sans option, seulement une branche distante
+    /// (branch.autoSetupMerge) ; avec --track, n'importe quelle branche, sinon Git refuse et rien n'est créé.
+    /// </summary>
+    private static bool CanTrack(GitContext c, string? start, bool? track, out string? followed)
+    {
+        followed = track == false ? null : BranchRef(c.Repo, start ?? "HEAD");
+        if (track is null && followed?.StartsWith("refs/remotes/") != true) followed = null;
+        if (track != true || followed is not null) return true;
+        c.Out.Fatal(NotABranch(start ?? "HEAD"));
+        return false;
+    }
+
+    private static string NotABranch(string start) => $"cannot set up tracking information; starting point '{start}' is not a branch";
+
+    /// <summary>Note l'amont de la branche (branch.nom.remote et .merge) ; une branche locale a pour dépôt distant « . ».</summary>
+    private static void SetTracking(GitContext c, string branch, string followed)
+    {
+        var repo = c.Repo;
+        if (followed == "refs/heads/" + branch)
+        {
+            c.Out.Error($"warning: not setting branch '{branch}' as its own upstream\n");
+            return;
+        }
+        var remote = ".";
+        var merge = followed;
+        if (followed.StartsWith("refs/remotes/"))
+        {
+            var rest = followed["refs/remotes/".Length..];
+            remote = rest[..rest.IndexOf('/')];
+            merge = "refs/heads/" + rest[(remote.Length + 1)..];
+        }
+        repo.Config[$"branch.{branch}.remote"] = remote;
+        repo.Config[$"branch.{branch}.merge"] = merge;
+        c.Out.Write($"branch '{branch}' set up to track '{Short(followed)}'.\n");
+    }
+
+    /// <summary>« git branch -u origin/main [branche] » (--set-upstream-to).</summary>
+    private static int SetUpstreamTo(GitContext c, List<string> args, string upstream)
+    {
+        var repo = c.Repo;
+        if (args.Count > 1) return c.Out.Fatal("too many arguments to set new upstream");
+        if (args.Count == 0 && repo.CurrentBranch is null)
+            return c.Out.Fatal($"could not set upstream of HEAD to {upstream} when it does not point to any branch");
+        var branch = args.Count > 0 ? args[0] : repo.CurrentBranch!;
+        if (!repo.Refs.ContainsKey("refs/heads/" + branch))
+            return c.Out.Fatal("refs/heads/" + branch == repo.HeadRef ? $"no commit on branch '{branch}' yet" : $"branch '{branch}' does not exist");
+        if (BranchRef(repo, upstream) is { } followed)
+        {
+            SetTracking(c, branch, followed);
+            return 0;
+        }
+        if (Resolve(repo, upstream) is not null) return c.Out.Fatal(NotABranch(upstream));
+        c.Out.Fatal($"the requested upstream branch '{upstream}' does not exist");
+        c.Hint("\nIf you are planning on basing your work on an upstream\nbranch that already exists at the remote, you may need to\nrun \"git fetch\" to retrieve it.\n\n" +
+               "If you are planning to push out a new local branch that\nwill track its remote counterpart, you may want to use\n\"git push -u\" to set the upstream config as you push.\n" +
+               "Disable this message with \"git config set advice.setUpstreamFailure false\"");
+        return 128;
+    }
+
+    private static int UnsetUpstream(GitContext c, List<string> args)
+    {
+        var repo = c.Repo;
+        if (args.Count > 1) return c.Out.Fatal("too many arguments to unset upstream");
+        if (args.Count == 0 && repo.CurrentBranch is null) return c.Out.Fatal("could not unset upstream of HEAD when it does not point to any branch");
+        var branch = args.Count > 0 ? args[0] : repo.CurrentBranch!;
+        if (!repo.Config.ContainsKey($"branch.{branch}.merge")) return c.Out.Fatal($"branch '{branch}' has no upstream information");
+        ForgetUpstream(repo, branch);
+        return 0;
+    }
+
+    private static void ForgetUpstream(Repository repo, string branch)
+    {
+        repo.Config.Remove($"branch.{branch}.remote");
+        repo.Config.Remove($"branch.{branch}.merge");
+    }
+
+    private const string BranchUsage =
+        "usage: git branch [<options>] [-r | -a] [--merged] [--no-merged] [(--forked <branch>)...]\n" +
+        "   or: git branch [<options>] [-f] [--recurse-submodules] <branch-name> [<start-point>]\n" +
+        "   or: git branch [<options>] [-l] [<pattern>...]\n" +
+        "   or: git branch [<options>] [-r] (-d | -D) <branch-name>...\n" +
+        "   or: git branch [<options>] (-m | -M) [<old-branch>] <new-branch>\n" +
+        "   or: git branch [<options>] (-c | -C) [<old-branch>] <new-branch>\n" +
+        "   or: git branch [<options>] [-r | -a] [--points-at]\n" +
+        "   or: git branch [<options>] [-r | -a] [--format]\n" +
+        "   or: git branch [<options>] (--delete-merged <pattern>)... [<branch-pattern>...]\n" +
+        "\n" +
+        "Generic options\n" +
+        "    -v, --[no-]verbose    show hash and subject, give twice for upstream branch\n" +
+        "    -q, --[no-]quiet      suppress informational messages\n" +
+        "    -t, --[no-]track[=(direct|inherit)]\n" +
+        "                          set branch tracking configuration\n" +
+        "    -u, --[no-]set-upstream-to <upstream>\n" +
+        "                          change the upstream info\n" +
+        "    --[no-]unset-upstream unset the upstream info\n" +
+        "    --[no-]color[=<when>] use colored output\n" +
+        "    -r, --remotes         act on remote-tracking branches\n" +
+        "    --contains <commit>   print only branches that contain the commit\n" +
+        "    --no-contains <commit>\n" +
+        "                          print only branches that don't contain the commit\n" +
+        "    --[no-]abbrev[=<n>]   use <n> digits to display object names\n" +
+        "\n" +
+        "Specific git-branch actions:\n" +
+        "    -a, --all             list both remote-tracking and local branches\n" +
+        "    -d, --[no-]delete     delete fully merged branch\n" +
+        "    -D                    delete branch (even if not merged)\n" +
+        "    -m, --[no-]move       move/rename a branch and its reflog\n" +
+        "    -M                    move/rename a branch, even if target exists\n" +
+        "    --[no-]omit-empty     do not output a newline after empty formatted refs\n" +
+        "    -c, --[no-]copy       copy a branch and its reflog\n" +
+        "    -C                    copy a branch, even if target exists\n" +
+        "    -l, --[no-]list       list branch names\n" +
+        "    --[no-]show-current   show current branch name\n" +
+        "    --[no-]create-reflog  create the branch's reflog\n" +
+        "    --[no-]edit-description\n" +
+        "                          edit the description for the branch\n" +
+        "    --delete-merged <pattern>\n" +
+        "                          delete merged branches whose upstream matches <pattern> (repeatable)\n" +
+        "    --[no-]dry-run        with --delete-merged, only print which branches would be deleted\n" +
+        "    -f, --[no-]force      force creation, move/rename, deletion\n" +
+        "    --merged <commit>     print only branches that are merged\n" +
+        "    --no-merged <commit>  print only branches that are not merged\n" +
+        "    --forked <branch>     print only branches whose upstream matches <branch> (repeatable)\n" +
+        "    --[no-]column[=<style>]\n" +
+        "                          list branches in columns\n" +
+        "    --[no-]sort <key>     field name to sort on\n" +
+        "    --[no-]points-at <object>\n" +
+        "                          print only branches of the object\n" +
+        "    -i, --[no-]ignore-case\n" +
+        "                          sorting and filtering are case insensitive\n" +
+        "    --[no-]recurse-submodules\n" +
+        "                          recurse through submodules\n" +
+        "    --[no-]format <format>\n" +
+        "                          format to use for the output\n" +
+        "\n";
 
     /// <summary>
     /// « at v1.0 » ou « from 1a2b3c4 » : où HEAD a été détachée, comme Git le relit dans le reflog. Un nom tapé qui
@@ -157,6 +328,7 @@ public static partial class GitCli
             }
             repo.Refs.Remove(full);
             repo.Reflogs.Remove(full);
+            ForgetUpstream(repo, name);
             c.Out.Write($"Deleted branch {name} (was {id.Short}).\n");
         }
         return code;
@@ -186,6 +358,10 @@ public static partial class GitCli
         else if (oldRef != repo.HeadRef)
             return c.Out.Fatal($"no branch named '{from}'");
         if (repo.HeadRef == oldRef) repo.HeadRef = newRef;
+        // L'amont suit la branche sous son nouveau nom ; une branche remplacée (-M) ne garde le sien que si l'autre n'en a pas
+        if (oldRef != newRef)
+            foreach (var key in new[] { "remote", "merge" })
+                if (repo.Config.Remove($"branch.{from}.{key}", out var value)) repo.Config[$"branch.{to}.{key}"] = value;
         return 0;
     }
 
@@ -198,6 +374,7 @@ public static partial class GitCli
         string? create = null;
         var forceCreate = false;
         var detach = args.Remove("--detach") | args.Remove("-d");
+        var track = Tracks(args);
         for (var i = 0; i < args.Count; i++)
         {
             if (args[i] is "-c" or "--create" or "-C" or "--force-create" && i + 1 < args.Count)
@@ -209,14 +386,15 @@ public static partial class GitCli
             }
         }
         if (create is not null)
-            return SwitchToNewBranch(c, create, args.FirstOrDefault(), forceCreate, "switch");
+            return SwitchToNewBranch(c, create, args.FirstOrDefault(), forceCreate, "switch", track);
+        if (track == true && args.Count > 0) return FollowNewBranch(c, args[0], "switch");
         if (args.Count == 0 && detach) args.Add("HEAD");
         if (args.Count == 0) return c.Out.Fatal("missing branch or commit argument");
         var target = args[0] == "-" ? repo.PreviousBranch ?? "" : args[0];
         if (args[0] == "-" && repo.PreviousBranch is null) return c.Out.Fatal("invalid reference: @{-1}");
         if (!detach && repo.Refs.ContainsKey("refs/heads/" + target))
-            return SwitchToBranch(c, target);
-        if (!detach && TrackRemoteBranch(c, target) is { } dwim) return dwim;
+            return Busy(c) ?? SwitchToBranch(c, target);
+        if (!detach && TrackRemoteBranch(c, target, "switch") is { } dwim) return dwim;
         if (Resolve(repo, target) is { } commit)
         {
             if (!detach)
@@ -225,39 +403,67 @@ public static partial class GitCli
                 c.Hint("If you want to detach HEAD at the commit, try again with the --detach option.", color: false);
                 return 128;
             }
-            return SwitchToCommit(c, commit, advice: false, target);
+            return Busy(c) ?? SwitchToCommit(c, commit, advice: false, target);
         }
         return c.Out.Fatal($"invalid reference: {target}");
     }
 
-    /// <summary>« git switch nom » quand seule origin/nom existe : crée la branche locale qui la suit et s'y place.</summary>
-    private static int? TrackRemoteBranch(GitContext c, string name)
+    /// <summary>
+    /// « git switch » refuse de quitter la branche pendant une fusion, un cherry-pick, un revert ou un rebase ; « git checkout »,
+    /// plus ancien, l'accepte (voir <see cref="LeaveOperation"/>).
+    /// </summary>
+    private static int? Busy(GitContext c)
     {
-        var repo = c.Repo;
-        var candidates = repo.Refs.Keys.Where(r => r.StartsWith("refs/remotes/") && r.EndsWith("/" + name) && !r.EndsWith("/HEAD")).ToList();
-        if (candidates.Count != 1) return null;
-        var tracking = candidates[0];
-        var remote = tracking["refs/remotes/".Length..^(name.Length + 1)];
-        var id = repo.Refs[tracking];
-        if (repo.Index.HasConflicts) return NeedsMerge(c);
-        if (!SwitchTree(c, repo.Files(repo.Head), repo.Files(id), "checkout")) return 1;
-        var who = c.Identity() ?? new Signature(c.Ws.User, $"{c.Ws.User}@{c.Ws.Host}", c.Ws.Clock());
-        var previous = repo.CurrentBranch;
-        repo.UpdateRef("refs/heads/" + name, id, who, $"branch: Created from {remote}/{name}");
-        repo.Log("HEAD", repo.Head, id, who, $"checkout: moving from {previous ?? repo.Head?.Hex} to {name}");
-        repo.PreviousBranch = previous ?? repo.PreviousBranch;
-        repo.HeadRef = "refs/heads/" + name;
-        repo.DetachedHead = null;
-        repo.DetachedAt = null;
-        repo.DetachedName = null;
-        repo.Config[$"branch.{name}.remote"] = remote;
-        repo.Config[$"branch.{name}.merge"] = "refs/heads/" + name;
-        c.Out.Write($"branch '{name}' set up to track '{remote}/{name}'.\n");
-        c.Out.Error($"Switched to a new branch '{name}'\n");
-        return 0;
+        var (doing, command) = c.Repo switch
+        {
+            { MergeHead: not null } => ("merging", "merge"),
+            { Sequencer.Kind: SequencerKind.Rebase } => ("rebasing", "rebase"),
+            { Sequencer: { Kind: SequencerKind.CherryPick, Current: not null } } => ("cherry-picking", "cherry-pick"),
+            { Sequencer: { Kind: SequencerKind.Revert, Current: not null } } => ("reverting", "revert"),
+            _ => ("", "")
+        };
+        if (doing.Length == 0) return null;
+        c.Out.Error($"fatal: cannot switch branch while {doing}\nConsider \"git {command} --quit\" or \"git worktree add\".\n");
+        return 128;
     }
 
-    internal static int SwitchToNewBranch(GitContext c, string name, string? startSpec, bool force, string verb)
+    /// <summary>
+    /// « git checkout » d'une branche ou d'un commit abandonne la fusion, le cherry-pick ou le revert en cours, en gardant
+    /// les fichiers (remove_branch_state) ; les commits qui restaient à reprendre et un rebase, eux, continuent.
+    /// </summary>
+    private static void LeaveOperation(GitContext c, bool silent = false)
+    {
+        var repo = c.Repo;
+        if (repo.Sequencer is { Kind: SequencerKind.Revert or SequencerKind.CherryPick, Current: not null } state)
+        {
+            if (!silent) c.Out.Error(state.Kind == SequencerKind.Revert ? "warning: cancelling a revert in progress\n" : "warning: cancelling a cherry picking in progress\n");
+            state.Current = null;
+            if (state.Todo.Count == 0) repo.Sequencer = null;
+        }
+        repo.MergeHead = null;
+        repo.MergeMessage = null;
+    }
+
+    /// <summary>« git switch -t origin/menu » : la branche créée porte le nom de la branche distante.</summary>
+    private static int FollowNewBranch(GitContext c, string start, string verb)
+    {
+        var name = start;
+        foreach (var prefix in new[] { "refs/", "remotes/" })
+            if (name.StartsWith(prefix, StringComparison.Ordinal)) name = name[prefix.Length..];
+        var slash = name.IndexOf('/');
+        if (slash < 0 || slash == name.Length - 1) return c.Out.Fatal($"missing branch name; try -{(verb == "switch" ? "c" : "b")}");
+        return SwitchToNewBranch(c, name[(slash + 1)..], start, force: false, verb, track: true);
+    }
+
+    /// <summary>« git switch nom » quand seule origin/nom existe : crée la branche locale qui la suit et s'y place.</summary>
+    private static int? TrackRemoteBranch(GitContext c, string name, string verb)
+    {
+        var candidates = c.Repo.Refs.Keys.Where(r => r.StartsWith("refs/remotes/") && r.EndsWith("/" + name) && !r.EndsWith("/HEAD")
+            && r["refs/remotes/".Length..].IndexOf('/') == r.Length - "refs/remotes/".Length - name.Length - 1).ToList();
+        return candidates.Count == 1 ? SwitchToNewBranch(c, name, Short(candidates[0]), force: false, verb, track: true) : null;
+    }
+
+    internal static int SwitchToNewBranch(GitContext c, string name, string? startSpec, bool force, string verb, bool? track = null)
     {
         var repo = c.Repo;
         if (!ValidBranchName(name)) return InvalidBranchName(c, name);
@@ -266,6 +472,10 @@ public static partial class GitCli
         var start = startSpec is null ? repo.Head : Resolve(repo, startSpec);
         if (startSpec is not null && start is null)
             return c.Out.Fatal(verb == "switch" ? $"invalid reference: {startSpec}" : $"'{startSpec}' is not a commit and a branch '{name}' cannot be created from it");
+        if (verb == "switch" && Busy(c) is { } busy) return busy;
+        // Sans point de départ, « git checkout -b » ne touche ni à l'index ni aux fichiers : un conflit en cours y reste
+        if (startSpec is not null && repo.Index.HasConflicts) return NeedsMerge(c);
+        if (!CanTrack(c, startSpec, track, out var followed)) return 128;
         var who = c.Identity() ?? new Signature(c.Ws.User, $"{c.Ws.User}@{c.Ws.Host}", c.Ws.Clock());
         if (start is { } id)
         {
@@ -282,7 +492,9 @@ public static partial class GitCli
         repo.DetachedAt = null;
         repo.DetachedName = null;
         if (moved) ShowLocalChanges(c);
+        if (followed is not null) SetTracking(c, name, followed);
         c.Out.Error(exists ? $"Switched to and reset branch '{name}'\n" : $"Switched to a new branch '{name}'\n");
+        LeaveOperation(c);
         return 0;
     }
 
@@ -295,6 +507,7 @@ public static partial class GitCli
         {
             ShowLocalChanges(c);
             c.Out.Error($"Already on '{name}'\n");
+            LeaveOperation(c);
             ReportTracking(c);
             return 0;
         }
@@ -315,6 +528,7 @@ public static partial class GitCli
         repo.Log("HEAD", null, target, who, $"checkout: moving from {from} to {name}");
         ShowLocalChanges(c);
         c.Out.Error($"Switched to branch '{name}'\n");
+        LeaveOperation(c);
         ReportTracking(c);
         return 0;
     }
@@ -350,6 +564,7 @@ public static partial class GitCli
                         "  git switch -\n\n" +
                         "Turn off this advice by setting config variable advice.detachedHead to false\n\n");
         c.Out.Error($"HEAD is now at {commit.Short} {repo.GetCommit(commit).Subject}\n");
+        LeaveOperation(c);
         return 0;
     }
 
@@ -373,7 +588,7 @@ public static partial class GitCli
     private static int NeedsMerge(GitContext c)
     {
         c.Out.Error("error: you need to resolve your current index first\n");
-        foreach (var path in c.Repo.Index.Conflicts.Keys) c.Out.Error($"{path}: needs merge\n");
+        foreach (var path in c.Repo.Index.Conflicts.Keys) c.Out.Write($"{path}: needs merge\n");
         return 1;
     }
 
@@ -477,17 +692,21 @@ public static partial class GitCli
             var source = dashDash > 0 ? args[0] : null;
             return CheckoutPaths(c, source, args.Skip(dashDash + 1).ToList());
         }
+        var track = Tracks(args);
         for (var i = 0; i < args.Count; i++)
         {
-            if (args[i] is "-b" or "-B" && i + 1 < args.Count)
-                return SwitchToNewBranch(c, args[i + 1], args.Skip(i + 2).FirstOrDefault(), args[i] == "-B", "checkout");
+            if (args[i] is not ("-b" or "-B") || i + 1 >= args.Count) continue;
+            var (name, force) = (args[i + 1], args[i] == "-B");
+            args.RemoveRange(i, 2);
+            return SwitchToNewBranch(c, name, args.FirstOrDefault(), force, "checkout", track);
         }
+        if (track == true && args.Count > 0) return FollowNewBranch(c, args[0], "checkout");
         var detach = args.Remove("-d");
         if (args.Count == 0 && detach) args.Add("HEAD");
         if (args.Count == 0) return c.Out.Fatal("You are on a branch yet to be born");
         var target = args[0] == "-" ? repo.PreviousBranch ?? "" : args[0];
         if (!detach && repo.Refs.ContainsKey("refs/heads/" + target)) return SwitchToBranch(c, target);
-        if (!detach && TrackRemoteBranch(c, target) is { } dwim) return dwim;
+        if (!detach && TrackRemoteBranch(c, target, "checkout") is { } dwim) return dwim;
         if (Resolve(repo, target) is { } commit)
         {
             if (args.Count > 1) return CheckoutPaths(c, target, args.Skip(1).ToList());

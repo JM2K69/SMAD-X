@@ -46,11 +46,13 @@ public static class Status
 
     public static ObjectId BlobId(byte[] data) => ObjectStore.Hash(new Blob(data));
 
-    public static StatusReport Compute(Workstation ws, Repository repo)
+    /// <summary>L'état du dépôt ; avec des chemins (« git status src »), seulement ce qui s'y trouve.</summary>
+    public static StatusReport Compute(Workstation ws, Repository repo, IReadOnlyList<string>? paths = null)
     {
+        bool Shown(string path) => paths is null || paths.Any(s => s.Length == 0 || path == s || path.StartsWith(s + "/", StringComparison.Ordinal));
         var report = new StatusReport { Repository = repo };
-        var head = repo.Files(repo.Head);
-        var index = repo.Index.Snapshot();
+        var head = repo.Files(repo.Head).Where(f => Shown(f.Key)).ToDictionary(f => f.Key, f => f.Value, StringComparer.Ordinal);
+        var index = repo.Index.Snapshot().Where(f => Shown(f.Key)).ToDictionary(f => f.Key, f => f.Value, StringComparer.Ordinal);
         var work = WorkTree(ws, repo);
         var ignore = Ignore.Load(work);
 
@@ -72,7 +74,7 @@ public static class Status
         }
         report.Staged.Sort((a, b) => string.CompareOrdinal(a.Path, b.Path));
 
-        foreach (var (path, stages) in repo.Index.Conflicts)
+        foreach (var (path, stages) in repo.Index.Conflicts.Where(c => Shown(c.Key)))
             report.Conflicts.Add(Describe(path, stages));
 
         foreach (var (path, entry) in index)
@@ -81,23 +83,24 @@ public static class Status
             else if (!BlobId(data).Equals(entry.Id)) report.Unstaged.Add(new FileChange(ChangeKind.Modified, path));
         }
 
-        var untracked = work.Keys.Where(p => !repo.Index.Contains(p) && !ignore.IsIgnored(p)).ToList();
-        foreach (var shown in untracked.Select(p => Collapse(p, repo.Index, ignore, work)).Distinct().Order(StringComparer.Ordinal))
+        var untracked = work.Keys.Where(p => !repo.Index.Contains(p) && Shown(p) && !ignore.IsIgnored(p)).ToList();
+        foreach (var shown in untracked.Select(p => Collapse(p, repo.Index, paths)).Distinct().Order(StringComparer.Ordinal))
             report.Untracked.Add(shown);
         return report;
     }
 
-    /// <summary>Un fichier non suivi dans un dossier qui ne contient rien de suivi s'affiche comme ce dossier (« build/ »).</summary>
-    private static string Collapse(string path, GitIndex index, Ignore ignore, SortedDictionary<string, byte[]> work)
+    /// <summary>
+    /// Un fichier non suivi dans un dossier qui ne contient rien de suivi s'affiche comme ce dossier (« build/ »), même si
+    /// d'autres fichiers du dossier sont ignorés ; un dossier au-dessus du chemin demandé n'est pas regroupé.
+    /// </summary>
+    private static string Collapse(string path, GitIndex index, IReadOnlyList<string>? paths)
     {
-        var parts = path.Split('/');
-        for (var i = 1; i < parts.Length; i++)
+        for (var slash = path.IndexOf('/'); slash > 0; slash = path.IndexOf('/', slash + 1))
         {
-            var dir = string.Join('/', parts[..i]) + "/";
+            var dir = path[..(slash + 1)];
             var tracked = index.Entries.Any(e => e.Path.StartsWith(dir, StringComparison.Ordinal))
                           || index.Conflicts.Keys.Any(p => p.StartsWith(dir, StringComparison.Ordinal));
-            var ignoredInside = work.Keys.Any(p => p.StartsWith(dir, StringComparison.Ordinal) && ignore.IsIgnored(p));
-            if (!tracked && !ignoredInside) return dir;
+            if (!tracked && paths?.Any(s => s.StartsWith(dir, StringComparison.Ordinal)) != true) return dir;
         }
         return path;
     }
@@ -139,7 +142,7 @@ public static class Status
         var repo = s.Repository;
         var text = new StringBuilder();
         var sequencer = repo.Sequencer;
-        if (sequencer is { Kind: SequencerKind.Rebase, Onto: { } onto })
+        if (sequencer is { Kind: SequencerKind.Rebase, Onto: { } onto } && repo.CurrentBranch is null)
             text.Append(Ansi.Paint(Ansi.Red, "interactive rebase in progress; onto ")).Append(onto.Short).Append('\n');
         else if (repo.CurrentBranch is { } branch) text.Append("On branch ").Append(branch).Append('\n');
         else text.Append(Detached(repo)).Append('\n');
@@ -169,8 +172,8 @@ public static class Status
         {
             text.Append("Unmerged paths:\n");
             if (fromCommit) text.Append("  (use \"git restore --staged <file>...\" to unstage)\n");
-            text.Append(s.Conflicts.Any(c => c.Short is "DU" or "UD" or "DD" or "AU" or "UA")
-                ? "  (use \"git add/rm <file>...\" as appropriate to mark resolution)\n"
+            text.Append(s.Conflicts.All(c => c.Short == "DD") ? "  (use \"git rm <file>...\" to mark resolution)\n"
+                : s.Conflicts.Any(c => c.Short is "DU" or "UD" or "DD") ? "  (use \"git add/rm <file>...\" as appropriate to mark resolution)\n"
                 : "  (use \"git add <file>...\" to mark resolution)\n");
             foreach (var c in s.Conflicts)
                 text.Append('\t').Append(Ansi.Paint(Ansi.Red, (c.Label + ":").PadRight(17) + Show(ws, repo, c.Path))).Append('\n');
@@ -242,11 +245,21 @@ public static class Status
                     foreach (var id in todo.Take(2)) text.Append(Line(id));
                     text.Append("  (use \"git rebase --edit-todo\" to view and edit)\n");
                 }
-                text.Append(state.HeadName is { } branch
+                var editing = !conflicts && repo.MergeMessage is null;
+                text.Append(editing ? "You are currently editing a commit while rebasing" + (state.HeadName is { } edited
+                        ? $" branch '{edited["refs/heads/".Length..]}' on '{state.Onto!.Value.Short}'.\n" : ".\n")
+                    : state.HeadName is { } branch
                     ? $"You are currently rebasing branch '{branch["refs/heads/".Length..]}' on '{state.Onto!.Value.Short}'.\n"
                     : $"You are currently rebasing.\n");
-                text.Append(conflicts ? "  (fix conflicts and then run \"git rebase --continue\")\n" : "  (all conflicts fixed: run \"git rebase --continue\")\n");
-                text.Append("  (use \"git rebase --skip\" to skip this patch)\n  (use \"git rebase --abort\" to check out the original branch)\n\n");
+                // « git checkout » ou « git commit » pendant le rebase : plus de commit arrêté, Git croit à une retouche
+                if (editing)
+                {
+                    text.Append("  (use \"git commit --amend\" to amend the current commit)\n  (use \"git rebase --continue\" once you are satisfied with your changes)\n\n");
+                    break;
+                }
+                text.Append(conflicts ? "  (fix conflicts and then run \"git rebase --continue\")\n  (use \"git rebase --skip\" to skip this patch)\n" +
+                                        "  (use \"git rebase --abort\" to check out the original branch)\n\n"
+                    : "  (all conflicts fixed: run \"git rebase --continue\")\n\n");
                 break;
         }
         return text.ToString();
@@ -288,68 +301,4 @@ public static class Status
     }
 
     private static char Code(ChangeKind kind) => kind switch { ChangeKind.Added => 'A', ChangeKind.Modified => 'M', ChangeKind.Renamed => 'R', _ => 'D' };
-}
-
-/// <summary>Les motifs des fichiers .gitignore du dépôt (motifs simples : nom, *.ext, dossier/, /racine).</summary>
-public sealed class Ignore
-{
-    private readonly List<(string Dir, string Pattern, bool Negate, bool DirOnly, bool Anchored)> _rules = [];
-
-    public static Ignore Load(SortedDictionary<string, byte[]> work)
-    {
-        var ignore = new Ignore();
-        foreach (var (path, data) in work.Where(f => f.Key == ".gitignore" || f.Key.EndsWith("/.gitignore")))
-        {
-            var dir = path.Length > ".gitignore".Length ? path[..^".gitignore".Length] : "";
-            foreach (var raw in Encoding.UTF8.GetString(data).Split('\n'))
-            {
-                var line = raw.TrimEnd('\r').TrimEnd();
-                if (line.Length == 0 || line.StartsWith('#')) continue;
-                var negate = line.StartsWith('!');
-                if (negate) line = line[1..];
-                var dirOnly = line.EndsWith('/');
-                if (dirOnly) line = line.TrimEnd('/');
-                var anchored = line.Contains('/');
-                ignore._rules.Add((dir, line.TrimStart('/'), negate, dirOnly, anchored));
-            }
-        }
-        return ignore;
-    }
-
-    public bool IsIgnored(string path)
-    {
-        var ignored = false;
-        foreach (var (dir, pattern, negate, dirOnly, anchored) in _rules)
-        {
-            if (!path.StartsWith(dir, StringComparison.Ordinal)) continue;
-            var relative = path[dir.Length..];
-            if (Matches(relative, pattern, dirOnly, anchored)) ignored = !negate;
-        }
-        return ignored;
-    }
-
-    private static bool Matches(string relative, string pattern, bool dirOnly, bool anchored)
-    {
-        var parts = relative.Split('/');
-        if (anchored)
-        {
-            var depth = pattern.Split('/').Length;
-            for (var i = depth; i <= parts.Length; i++)
-            {
-                if (dirOnly && i == parts.Length) break;
-                if (Glob(string.Join('/', parts[..i]), pattern)) return true;
-            }
-            return false;
-        }
-        var last = dirOnly ? parts.Length - 1 : parts.Length;
-        for (var i = 0; i < last; i++)
-            if (Glob(parts[i], pattern)) return true;
-        return false;
-    }
-
-    private static bool Glob(string text, string pattern)
-    {
-        var regex = "^" + System.Text.RegularExpressions.Regex.Escape(pattern).Replace("\\*", "[^/]*").Replace("\\?", "[^/]") + "$";
-        return System.Text.RegularExpressions.Regex.IsMatch(text, regex);
-    }
 }

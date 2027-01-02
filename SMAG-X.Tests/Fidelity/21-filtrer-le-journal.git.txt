@@ -1,0 +1,952 @@
+$ git config --global user.name "Alice Martin"
+= 0
+$ git config --global user.email alice@lycee.example
+= 0
+$ git config --global init.defaultBranch main
+= 0
+$ git init
+1 Initialized empty Git repository in /home/alice/projet/.git/
+= 0
+$ git add a.txt
+= 0
+$ git commit -m "Page d'accueil" -m "Avec un titre et deux phrases."
+1 [main (root-commit) ab27fdc] Page d'accueil
+1  1 file changed, 1 insertion(+)
+1  create mode 100644 a.txt
+= 0
+$ git config user.name "Bob Durand"
+= 0
+$ git config user.email bob@lycee.example
+= 0
+$ git switch -c menu
+2 Switched to a new branch 'menu'
+= 0
+$ git add .
+= 0
+$ git commit -m "Ajoute le menu (Deux)"
+1 [menu 0a304f8] Ajoute le menu (Deux)
+1  2 files changed, 2 insertions(+)
+1  create mode 100644 css/style.css
+1  create mode 100644 menu.txt
+= 0
+$ git switch main
+2 Switched to branch 'main'
+= 0
+$ git commit -am "deux lignes"
+1 [main 7e20840] deux lignes
+1  1 file changed, 1 insertion(+)
+= 0
+$ git tag v1.0
+= 0
+$ git config user.name "Alice Martin"
+= 0
+$ git config user.email alice@lycee.example
+= 0
+$ git merge menu
+1 Merge made by the 'ort' strategy.
+1  css/style.css | 1 \e[32m+\e[m
+1  menu.txt      | 1 \e[32m+\e[m
+1  2 files changed, 2 insertions(+)
+1  create mode 100644 css/style.css
+1  create mode 100644 menu.txt
+= 0
+$ mv a.txt pages/a.txt
+= 0
+$ git add -A
+= 0
+$ git commit -m "Range la page" -m "Corrige le menu."
+1 [main 0d9e054] Range la page
+1  1 file changed, 0 insertions(+), 0 deletions(-)
+1  rename a.txt => pages/a.txt (100%)
+= 0
+$ git rm menu.txt
+1 rm 'menu.txt'
+= 0
+$ git commit -m "Retire le menu"
+1 [main 5756863] Retire le menu
+1  1 file changed, 1 deletion(-)
+1  delete mode 100644 menu.txt
+= 0
+$ git log --author=Bob
+1 \e[33mcommit 7e208407fd66489850686cccfbec76dcdd0ea531\e[m\e[33m (\e[m\e[1;33mtag: \e[m\e[1;33mv1.0\e[m\e[33m)\e[m
+1 Author: \e[1;31mBob\e[m Durand <bob@lycee.example>
+1 Date:   Fri Nov 27 10:12:00 2026 +0100
+1 
+1     deux lignes
+1 
+1 \e[33mcommit 0a304f89d72df9f1f4444ad838d15aa10eac9276\e[m\e[33m (\e[m\e[1;32mmenu\e[m\e[33m)\e[m
+1 Author: \e[1;31mBob\e[m Durand <bob@lycee.example>
+1 Date:   Fri Nov 27 10:10:00 2026 +0100
+1 
+1     Ajoute le menu (Deux)
+= 0
+$ git log --author=bob
+1 \e[33mcommit 7e208407fd66489850686cccfbec76dcdd0ea531\e[m\e[33m (\e[m\e[1;33mtag: \e[m\e[1;33mv1.0\e[m\e[33m)\e[m
+1 Author: Bob Durand <\e[1;31mbob\e[m@lycee.example>
+1 Date:   Fri Nov 27 10:12:00 2026 +0100
+1 
+1     deux lignes
+1 
+1 \e[33mcommit 0a304f89d72df9f1f4444ad838d15aa10eac9276\e[m\e[33m (\e[m\e[1;32mmenu\e[m\e[33m)\e[m
+1 Author: Bob Durand <\e[1;31mbob\e[m@lycee.example>
+1 Date:   Fri Nov 27 10:10:00 2026 +0100
+1 
+1     Ajoute le menu (Deux)
+= 0
+$ git log --author=bob -i --oneline
+1 \e[33m7e20840\e[m\e[33m (\e[m\e[1;33mtag: \e[m\e[1;33mv1.0\e[m\e[33m)\e[m deux lignes
+1 \e[33m0a304f8\e[m\e[33m (\e[m\e[1;32mmenu\e[m\e[33m)\e[m Ajoute le menu (Deux)
+= 0
+$ git log --author bob@lycee --oneline
+1 \e[33m7e20840\e[m\e[33m (\e[m\e[1;33mtag: \e[m\e[1;33mv1.0\e[m\e[33m)\e[m deux lignes
+1 \e[33m0a304f8\e[m\e[33m (\e[m\e[1;32mmenu\e[m\e[33m)\e[m Ajoute le menu (Deux)
+= 0
+$ git log --author=Bob --author=Alice --oneline
+1 \e[33m5756863\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m Retire le menu
+1 \e[33m0d9e054\e[m Range la page
+1 \e[33mb571bc2\e[m Merge branch 'menu'
+1 \e[33m7e20840\e[m\e[33m (\e[m\e[1;33mtag: \e[m\e[1;33mv1.0\e[m\e[33m)\e[m deux lignes
+1 \e[33m0a304f8\e[m\e[33m (\e[m\e[1;32mmenu\e[m\e[33m)\e[m Ajoute le menu (Deux)
+1 \e[33mab27fdc\e[m Page d'accueil
+= 0
+$ git log --author=Zoe
+= 0
+$ git log --grep=Deux --oneline
+1 \e[33m0a304f8\e[m\e[33m (\e[m\e[1;32mmenu\e[m\e[33m)\e[m Ajoute le menu (Deux)
+= 0
+$ git log --grep=deux -i --oneline
+1 \e[33m7e20840\e[m\e[33m (\e[m\e[1;33mtag: \e[m\e[1;33mv1.0\e[m\e[33m)\e[m deux lignes
+1 \e[33m0a304f8\e[m\e[33m (\e[m\e[1;32mmenu\e[m\e[33m)\e[m Ajoute le menu (Deux)
+1 \e[33mab27fdc\e[m Page d'accueil
+= 0
+$ git log --grep=menu --author=Bob --oneline
+1 \e[33m0a304f8\e[m\e[33m (\e[m\e[1;32mmenu\e[m\e[33m)\e[m Ajoute le menu (Deux)
+= 0
+$ git log --grep=menu --grep=titre --oneline
+1 \e[33m5756863\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m Retire le menu
+1 \e[33m0d9e054\e[m Range la page
+1 \e[33mb571bc2\e[m Merge branch 'menu'
+1 \e[33m0a304f8\e[m\e[33m (\e[m\e[1;32mmenu\e[m\e[33m)\e[m Ajoute le menu (Deux)
+1 \e[33mab27fdc\e[m Page d'accueil
+= 0
+$ git log --grep="^Corrige" --oneline
+1 \e[33m0d9e054\e[m Range la page
+= 0
+$ git log --grep="deux\|titre" --oneline
+1 \e[33m7e20840\e[m\e[33m (\e[m\e[1;33mtag: \e[m\e[1;33mv1.0\e[m\e[33m)\e[m deux lignes
+1 \e[33mab27fdc\e[m Page d'accueil
+= 0
+$ git log --grep="(Deux)" --oneline
+1 \e[33m0a304f8\e[m\e[33m (\e[m\e[1;32mmenu\e[m\e[33m)\e[m Ajoute le menu (Deux)
+= 0
+$ git log -E --grep="deux|titre" --oneline
+1 \e[33m7e20840\e[m\e[33m (\e[m\e[1;33mtag: \e[m\e[1;33mv1.0\e[m\e[33m)\e[m deux lignes
+1 \e[33mab27fdc\e[m Page d'accueil
+= 0
+$ git log --author="Alice Martin <alice" --oneline
+1 \e[33m5756863\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m Retire le menu
+1 \e[33m0d9e054\e[m Range la page
+1 \e[33mb571bc2\e[m Merge branch 'menu'
+1 \e[33mab27fdc\e[m Page d'accueil
+= 0
+$ git log --merges
+1 \e[33mcommit b571bc25a56464d487d7805b9520976380a024bd\e[m
+1 Merge: 7e20840 0a304f8
+1 Author: Alice Martin <alice@lycee.example>
+1 Date:   Fri Nov 27 10:16:00 2026 +0100
+1 
+1     Merge branch 'menu'
+= 0
+$ git log --no-merges --oneline
+1 \e[33m5756863\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m Retire le menu
+1 \e[33m0d9e054\e[m Range la page
+1 \e[33m7e20840\e[m\e[33m (\e[m\e[1;33mtag: \e[m\e[1;33mv1.0\e[m\e[33m)\e[m deux lignes
+1 \e[33m0a304f8\e[m\e[33m (\e[m\e[1;32mmenu\e[m\e[33m)\e[m Ajoute le menu (Deux)
+1 \e[33mab27fdc\e[m Page d'accueil
+= 0
+$ git log --merges --no-merges --oneline
+= 0
+$ git log --reverse --oneline
+1 \e[33mab27fdc\e[m Page d'accueil
+1 \e[33m0a304f8\e[m\e[33m (\e[m\e[1;32mmenu\e[m\e[33m)\e[m Ajoute le menu (Deux)
+1 \e[33m7e20840\e[m\e[33m (\e[m\e[1;33mtag: \e[m\e[1;33mv1.0\e[m\e[33m)\e[m deux lignes
+1 \e[33mb571bc2\e[m Merge branch 'menu'
+1 \e[33m0d9e054\e[m Range la page
+1 \e[33m5756863\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m Retire le menu
+= 0
+$ git log --reverse -2 --oneline
+1 \e[33m0d9e054\e[m Range la page
+1 \e[33m5756863\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m Retire le menu
+= 0
+$ git log --reverse --graph
+2 fatal: options '--graph' and '--reverse' cannot be used together
+= 128
+$ git log --oneline --author=Bob -1
+1 \e[33m7e20840\e[m\e[33m (\e[m\e[1;33mtag: \e[m\e[1;33mv1.0\e[m\e[33m)\e[m deux lignes
+= 0
+$ git log --name-only
+1 \e[33mcommit 5756863abcd24d3b5881853b6a168a0b42d67872\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m
+1 Author: Alice Martin <alice@lycee.example>
+1 Date:   Fri Nov 27 10:21:00 2026 +0100
+1 
+1     Retire le menu
+1 
+1 menu.txt
+1 
+1 \e[33mcommit 0d9e0549ca9c3d903de872d7a12b2ee4f2f0c0e2\e[m
+1 Author: Alice Martin <alice@lycee.example>
+1 Date:   Fri Nov 27 10:19:00 2026 +0100
+1 
+1     Range la page
+1     
+1     Corrige le menu.
+1 
+1 pages/a.txt
+1 
+1 \e[33mcommit b571bc25a56464d487d7805b9520976380a024bd\e[m
+1 Merge: 7e20840 0a304f8
+1 Author: Alice Martin <alice@lycee.example>
+1 Date:   Fri Nov 27 10:16:00 2026 +0100
+1 
+1     Merge branch 'menu'
+1 
+1 \e[33mcommit 7e208407fd66489850686cccfbec76dcdd0ea531\e[m\e[33m (\e[m\e[1;33mtag: \e[m\e[1;33mv1.0\e[m\e[33m)\e[m
+1 Author: Bob Durand <bob@lycee.example>
+1 Date:   Fri Nov 27 10:12:00 2026 +0100
+1 
+1     deux lignes
+1 
+1 a.txt
+1 
+1 \e[33mcommit 0a304f89d72df9f1f4444ad838d15aa10eac9276\e[m\e[33m (\e[m\e[1;32mmenu\e[m\e[33m)\e[m
+1 Author: Bob Durand <bob@lycee.example>
+1 Date:   Fri Nov 27 10:10:00 2026 +0100
+1 
+1     Ajoute le menu (Deux)
+1 
+1 css/style.css
+1 menu.txt
+1 
+1 \e[33mcommit ab27fdc90d419ec22203a7ba4c58138d85487945\e[m
+1 Author: Alice Martin <alice@lycee.example>
+1 Date:   Fri Nov 27 10:05:00 2026 +0100
+1 
+1     Page d'accueil
+1     
+1     Avec un titre et deux phrases.
+1 
+1 a.txt
+= 0
+$ git log --name-only --oneline
+1 \e[33m5756863\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m Retire le menu
+1 menu.txt
+1 \e[33m0d9e054\e[m Range la page
+1 pages/a.txt
+1 \e[33mb571bc2\e[m Merge branch 'menu'
+1 \e[33m7e20840\e[m\e[33m (\e[m\e[1;33mtag: \e[m\e[1;33mv1.0\e[m\e[33m)\e[m deux lignes
+1 a.txt
+1 \e[33m0a304f8\e[m\e[33m (\e[m\e[1;32mmenu\e[m\e[33m)\e[m Ajoute le menu (Deux)
+1 css/style.css
+1 menu.txt
+1 \e[33mab27fdc\e[m Page d'accueil
+1 a.txt
+= 0
+$ git log --name-status
+1 \e[33mcommit 5756863abcd24d3b5881853b6a168a0b42d67872\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m
+1 Author: Alice Martin <alice@lycee.example>
+1 Date:   Fri Nov 27 10:21:00 2026 +0100
+1 
+1     Retire le menu
+1 
+1 D\tmenu.txt
+1 
+1 \e[33mcommit 0d9e0549ca9c3d903de872d7a12b2ee4f2f0c0e2\e[m
+1 Author: Alice Martin <alice@lycee.example>
+1 Date:   Fri Nov 27 10:19:00 2026 +0100
+1 
+1     Range la page
+1     
+1     Corrige le menu.
+1 
+1 R100\ta.txt\tpages/a.txt
+1 
+1 \e[33mcommit b571bc25a56464d487d7805b9520976380a024bd\e[m
+1 Merge: 7e20840 0a304f8
+1 Author: Alice Martin <alice@lycee.example>
+1 Date:   Fri Nov 27 10:16:00 2026 +0100
+1 
+1     Merge branch 'menu'
+1 
+1 \e[33mcommit 7e208407fd66489850686cccfbec76dcdd0ea531\e[m\e[33m (\e[m\e[1;33mtag: \e[m\e[1;33mv1.0\e[m\e[33m)\e[m
+1 Author: Bob Durand <bob@lycee.example>
+1 Date:   Fri Nov 27 10:12:00 2026 +0100
+1 
+1     deux lignes
+1 
+1 M\ta.txt
+1 
+1 \e[33mcommit 0a304f89d72df9f1f4444ad838d15aa10eac9276\e[m\e[33m (\e[m\e[1;32mmenu\e[m\e[33m)\e[m
+1 Author: Bob Durand <bob@lycee.example>
+1 Date:   Fri Nov 27 10:10:00 2026 +0100
+1 
+1     Ajoute le menu (Deux)
+1 
+1 A\tcss/style.css
+1 A\tmenu.txt
+1 
+1 \e[33mcommit ab27fdc90d419ec22203a7ba4c58138d85487945\e[m
+1 Author: Alice Martin <alice@lycee.example>
+1 Date:   Fri Nov 27 10:05:00 2026 +0100
+1 
+1     Page d'accueil
+1     
+1     Avec un titre et deux phrases.
+1 
+1 A\ta.txt
+= 0
+$ git log --name-status --oneline -3
+1 \e[33m5756863\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m Retire le menu
+1 D\tmenu.txt
+1 \e[33m0d9e054\e[m Range la page
+1 R100\ta.txt\tpages/a.txt
+1 \e[33mb571bc2\e[m Merge branch 'menu'
+= 0
+$ git log --name-only --oneline -- css
+1 \e[33m0a304f8\e[m\e[33m (\e[m\e[1;32mmenu\e[m\e[33m)\e[m Ajoute le menu (Deux)
+1 css/style.css
+= 0
+$ git log --name-only --stat
+1 \e[33mcommit 5756863abcd24d3b5881853b6a168a0b42d67872\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m
+1 Author: Alice Martin <alice@lycee.example>
+1 Date:   Fri Nov 27 10:21:00 2026 +0100
+1 
+1     Retire le menu
+1 
+1 menu.txt
+1 
+1 \e[33mcommit 0d9e0549ca9c3d903de872d7a12b2ee4f2f0c0e2\e[m
+1 Author: Alice Martin <alice@lycee.example>
+1 Date:   Fri Nov 27 10:19:00 2026 +0100
+1 
+1     Range la page
+1     
+1     Corrige le menu.
+1 
+1 pages/a.txt
+1 
+1 \e[33mcommit b571bc25a56464d487d7805b9520976380a024bd\e[m
+1 Merge: 7e20840 0a304f8
+1 Author: Alice Martin <alice@lycee.example>
+1 Date:   Fri Nov 27 10:16:00 2026 +0100
+1 
+1     Merge branch 'menu'
+1 
+1 \e[33mcommit 7e208407fd66489850686cccfbec76dcdd0ea531\e[m\e[33m (\e[m\e[1;33mtag: \e[m\e[1;33mv1.0\e[m\e[33m)\e[m
+1 Author: Bob Durand <bob@lycee.example>
+1 Date:   Fri Nov 27 10:12:00 2026 +0100
+1 
+1     deux lignes
+1 
+1 a.txt
+1 
+1 \e[33mcommit 0a304f89d72df9f1f4444ad838d15aa10eac9276\e[m\e[33m (\e[m\e[1;32mmenu\e[m\e[33m)\e[m
+1 Author: Bob Durand <bob@lycee.example>
+1 Date:   Fri Nov 27 10:10:00 2026 +0100
+1 
+1     Ajoute le menu (Deux)
+1 
+1 css/style.css
+1 menu.txt
+1 
+1 \e[33mcommit ab27fdc90d419ec22203a7ba4c58138d85487945\e[m
+1 Author: Alice Martin <alice@lycee.example>
+1 Date:   Fri Nov 27 10:05:00 2026 +0100
+1 
+1     Page d'accueil
+1     
+1     Avec un titre et deux phrases.
+1 
+1 a.txt
+= 0
+$ git log --name-only --name-status
+2 fatal: options '--name-only', '--name-status', '--check', and '-s' cannot be used together
+= 128
+$ git log --name-only --oneline --graph
+1 * \e[33m5756863\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m Retire le menu
+1 \e[31m|\e[m menu.txt
+1 * \e[33m0d9e054\e[m Range la page
+1 \e[31m|\e[m pages/a.txt
+1 *   \e[33mb571bc2\e[m Merge branch 'menu'
+1 \e[32m|\e[m\e[33m\\\e[m  
+1 \e[32m|\e[m * \e[33m0a304f8\e[m\e[33m (\e[m\e[1;32mmenu\e[m\e[33m)\e[m Ajoute le menu (Deux)
+1 \e[32m|\e[m \e[33m|\e[m css/style.css
+1 \e[32m|\e[m \e[33m|\e[m menu.txt
+1 * \e[33m|\e[m \e[33m7e20840\e[m\e[33m (\e[m\e[1;33mtag: \e[m\e[1;33mv1.0\e[m\e[33m)\e[m deux lignes
+1 \e[33m|\e[m\e[33m/\e[m  
+1 \e[33m|\e[m   a.txt
+1 * \e[33mab27fdc\e[m Page d'accueil
+1   a.txt
+= 0
+$ git log --pretty=oneline
+1 \e[33m5756863abcd24d3b5881853b6a168a0b42d67872\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m Retire le menu
+1 \e[33m0d9e0549ca9c3d903de872d7a12b2ee4f2f0c0e2\e[m Range la page
+1 \e[33mb571bc25a56464d487d7805b9520976380a024bd\e[m Merge branch 'menu'
+1 \e[33m7e208407fd66489850686cccfbec76dcdd0ea531\e[m\e[33m (\e[m\e[1;33mtag: \e[m\e[1;33mv1.0\e[m\e[33m)\e[m deux lignes
+1 \e[33m0a304f89d72df9f1f4444ad838d15aa10eac9276\e[m\e[33m (\e[m\e[1;32mmenu\e[m\e[33m)\e[m Ajoute le menu (Deux)
+1 \e[33mab27fdc90d419ec22203a7ba4c58138d85487945\e[m Page d'accueil
+= 0
+$ git log --pretty=short
+1 \e[33mcommit 5756863abcd24d3b5881853b6a168a0b42d67872\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m
+1 Author: Alice Martin <alice@lycee.example>
+1 
+1     Retire le menu
+1 
+1 \e[33mcommit 0d9e0549ca9c3d903de872d7a12b2ee4f2f0c0e2\e[m
+1 Author: Alice Martin <alice@lycee.example>
+1 
+1     Range la page
+1 
+1 \e[33mcommit b571bc25a56464d487d7805b9520976380a024bd\e[m
+1 Merge: 7e20840 0a304f8
+1 Author: Alice Martin <alice@lycee.example>
+1 
+1     Merge branch 'menu'
+1 
+1 \e[33mcommit 7e208407fd66489850686cccfbec76dcdd0ea531\e[m\e[33m (\e[m\e[1;33mtag: \e[m\e[1;33mv1.0\e[m\e[33m)\e[m
+1 Author: Bob Durand <bob@lycee.example>
+1 
+1     deux lignes
+1 
+1 \e[33mcommit 0a304f89d72df9f1f4444ad838d15aa10eac9276\e[m\e[33m (\e[m\e[1;32mmenu\e[m\e[33m)\e[m
+1 Author: Bob Durand <bob@lycee.example>
+1 
+1     Ajoute le menu (Deux)
+1 
+1 \e[33mcommit ab27fdc90d419ec22203a7ba4c58138d85487945\e[m
+1 Author: Alice Martin <alice@lycee.example>
+1 
+1     Page d'accueil
+= 0
+$ git log --pretty=medium -1
+1 \e[33mcommit 5756863abcd24d3b5881853b6a168a0b42d67872\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m
+1 Author: Alice Martin <alice@lycee.example>
+1 Date:   Fri Nov 27 10:21:00 2026 +0100
+1 
+1     Retire le menu
+= 0
+$ git log --pretty=full -2
+1 \e[33mcommit 5756863abcd24d3b5881853b6a168a0b42d67872\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m
+1 Author: Alice Martin <alice@lycee.example>
+1 Commit: Alice Martin <alice@lycee.example>
+1 
+1     Retire le menu
+1 
+1 \e[33mcommit 0d9e0549ca9c3d903de872d7a12b2ee4f2f0c0e2\e[m
+1 Author: Alice Martin <alice@lycee.example>
+1 Commit: Alice Martin <alice@lycee.example>
+1 
+1     Range la page
+1     
+1     Corrige le menu.
+= 0
+$ git log --pretty=fuller -1
+1 \e[33mcommit 5756863abcd24d3b5881853b6a168a0b42d67872\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m
+1 Author:     Alice Martin <alice@lycee.example>
+1 AuthorDate: Fri Nov 27 10:21:00 2026 +0100
+1 Commit:     Alice Martin <alice@lycee.example>
+1 CommitDate: Fri Nov 27 10:21:00 2026 +0100
+1 
+1     Retire le menu
+= 0
+$ git log --pretty -1
+1 \e[33mcommit 5756863abcd24d3b5881853b6a168a0b42d67872\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m
+1 Author: Alice Martin <alice@lycee.example>
+1 Date:   Fri Nov 27 10:21:00 2026 +0100
+1 
+1     Retire le menu
+= 0
+$ git log --format=oneline -2
+1 \e[33m5756863abcd24d3b5881853b6a168a0b42d67872\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m Retire le menu
+1 \e[33m0d9e0549ca9c3d903de872d7a12b2ee4f2f0c0e2\e[m Range la page
+= 0
+$ git log --format=%H
+1 5756863abcd24d3b5881853b6a168a0b42d67872
+1 0d9e0549ca9c3d903de872d7a12b2ee4f2f0c0e2
+1 b571bc25a56464d487d7805b9520976380a024bd
+1 7e208407fd66489850686cccfbec76dcdd0ea531
+1 0a304f89d72df9f1f4444ad838d15aa10eac9276
+1 ab27fdc90d419ec22203a7ba4c58138d85487945
+= 0
+$ git log --format="%h %an %s"
+1 5756863 Alice Martin Retire le menu
+1 0d9e054 Alice Martin Range la page
+1 b571bc2 Alice Martin Merge branch 'menu'
+1 7e20840 Bob Durand deux lignes
+1 0a304f8 Bob Durand Ajoute le menu (Deux)
+1 ab27fdc Alice Martin Page d'accueil
+= 0
+$ git log --format="%h|%ae|%ad|%cn|%ce|%cd|%p|%P|%t|%T" -2
+1 5756863|alice@lycee.example|Fri Nov 27 10:21:00 2026 +0100|Alice Martin|alice@lycee.example|Fri Nov 27 10:21:00 2026 +0100|0d9e054|0d9e0549ca9c3d903de872d7a12b2ee4f2f0c0e2|91da389|91da38978f3be78456c13873efa98ea7c5353a8e
+1 0d9e054|alice@lycee.example|Fri Nov 27 10:19:00 2026 +0100|Alice Martin|alice@lycee.example|Fri Nov 27 10:19:00 2026 +0100|b571bc2|b571bc25a56464d487d7805b9520976380a024bd|74035f5|74035f571eee189713a5f6d3e9dacaefaf5ba80d
+= 0
+$ git log --format="%ai %aI %as %ci %cI %cs %at %ct" -1
+1 2026-11-27 10:21:00 +0100 2026-11-27T10:21:00+01:00 2026-11-27 2026-11-27 10:21:00 +0100 2026-11-27T10:21:00+01:00 2026-11-27 1795771260 1795771260
+= 0
+$ git log --format="%ar, %cr"
+1 42 minutes ago, 42 minutes ago
+1 44 minutes ago, 44 minutes ago
+1 47 minutes ago, 47 minutes ago
+1 51 minutes ago, 51 minutes ago
+1 53 minutes ago, 53 minutes ago
+1 58 minutes ago, 58 minutes ago
+= 0
+$ git log --format="%h%d"
+1 5756863 (HEAD -> main)
+1 0d9e054
+1 b571bc2
+1 7e20840 (tag: v1.0)
+1 0a304f8 (menu)
+1 ab27fdc
+= 0
+$ git log --format="%D" -3
+1 HEAD -> main
+1 
+1 
+= 0
+$ git log --pretty=format:"%h - %s"
+1 5756863 - Retire le menu
+1 0d9e054 - Range la page
+1 b571bc2 - Merge branch 'menu'
+1 7e20840 - deux lignes
+1 0a304f8 - Ajoute le menu (Deux)
+1% ab27fdc - Page d'accueil
+= 0
+$ git log --pretty=format:"%h" -- a.txt
+1 0d9e054
+1 7e20840
+1% ab27fdc
+= 0
+$ git log --pretty=tformat:"%h" -2
+1 5756863
+1 0d9e054
+= 0
+$ git log --pretty="%h %s" -2
+1 5756863 Retire le menu
+1 0d9e054 Range la page
+= 0
+$ git log --format="%s%n%b%n--"
+1 Retire le menu
+1 
+1 --
+1 Range la page
+1 Corrige le menu.
+1 
+1 --
+1 Merge branch 'menu'
+1 
+1 --
+1 deux lignes
+1 
+1 --
+1 Ajoute le menu (Deux)
+1 
+1 --
+1 Page d'accueil
+1 Avec un titre et deux phrases.
+1 
+1 --
+= 0
+$ git log --format="%B" -2
+1 Retire le menu
+1 
+1 Range la page
+1 
+1 Corrige le menu.
+1 
+= 0
+$ git log --format="%f %e%%" -1
+1 Retire-le-menu %
+= 0
+$ git log --format="%Cred%h%Creset %Cgreen%s %C(yellow)%an%C(reset) %C(bold blue)x" -2
+1 \e[31m5756863\e[m \e[32mRetire le menu \e[33mAlice Martin\e[m \e[1;34mx
+1 \e[31m0d9e054\e[m \e[32mRange la page \e[33mAlice Martin\e[m \e[1;34mx
+= 0
+$ git log --format="%C(auto)%h%d %s" -3
+1 \e[33m5756863\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m Retire le menu
+1 \e[33m0d9e054\e[m Range la page
+1 \e[33mb571bc2\e[m Merge branch 'menu'
+= 0
+$ git log --graph --pretty=format:"%Cred%h%Creset -%C(yellow)%d%Creset %s %Cgreen(%cr) %C(bold blue)<%an>%Creset" --abbrev-commit
+1 * \e[31m5756863\e[m -\e[33m (HEAD -> main)\e[m Retire le menu \e[32m(54 minutes ago) \e[1;34m<Alice Martin>\e[m
+1 * \e[31m0d9e054\e[m -\e[33m\e[m Range la page \e[32m(56 minutes ago) \e[1;34m<Alice Martin>\e[m
+1 *   \e[31mb571bc2\e[m -\e[33m\e[m Merge branch 'menu' \e[32m(59 minutes ago) \e[1;34m<Alice Martin>\e[m
+1 \e[32m|\e[m\e[33m\\\e[m  
+1 \e[32m|\e[m * \e[31m0a304f8\e[m -\e[33m (menu)\e[m Ajoute le menu (Deux) \e[32m(65 minutes ago) \e[1;34m<Bob Durand>\e[m
+1 * \e[33m|\e[m \e[31m7e20840\e[m -\e[33m (tag: v1.0)\e[m deux lignes \e[32m(63 minutes ago) \e[1;34m<Bob Durand>\e[m
+1 \e[33m|\e[m\e[33m/\e[m  
+1% * \e[31mab27fdc\e[m -\e[33m\e[m Page d'accueil \e[32m(70 minutes ago) \e[1;34m<Alice Martin>\e[m
+= 0
+$ git log --graph --format="%h %s"
+1 * 5756863 Retire le menu
+1 * 0d9e054 Range la page
+1 *   b571bc2 Merge branch 'menu'
+1 \e[32m|\e[m\e[33m\\\e[m  
+1 \e[32m|\e[m * 0a304f8 Ajoute le menu (Deux)
+1 * \e[33m|\e[m 7e20840 deux lignes
+1 \e[33m|\e[m\e[33m/\e[m  
+1 * ab27fdc Page d'accueil
+= 0
+$ git log --graph --pretty=format:"%h%n%s"
+1 * 5756863
+1 \e[31m|\e[m Retire le menu
+1 * 0d9e054
+1 \e[31m|\e[m Range la page
+1 *   b571bc2
+1 \e[32m|\e[m\e[33m\\\e[m  Merge branch 'menu'
+1 \e[32m|\e[m * 0a304f8
+1 \e[32m|\e[m \e[33m|\e[m Ajoute le menu (Deux)
+1 * \e[33m|\e[m 7e20840
+1 \e[33m|\e[m\e[33m/\e[m  deux lignes
+1 * ab27fdc
+1%   Page d'accueil
+= 0
+$ git log --graph --pretty=oneline
+1 * \e[33m5756863abcd24d3b5881853b6a168a0b42d67872\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m Retire le menu
+1 * \e[33m0d9e0549ca9c3d903de872d7a12b2ee4f2f0c0e2\e[m Range la page
+1 *   \e[33mb571bc25a56464d487d7805b9520976380a024bd\e[m Merge branch 'menu'
+1 \e[32m|\e[m\e[33m\\\e[m  
+1 \e[32m|\e[m * \e[33m0a304f89d72df9f1f4444ad838d15aa10eac9276\e[m\e[33m (\e[m\e[1;32mmenu\e[m\e[33m)\e[m Ajoute le menu (Deux)
+1 * \e[33m|\e[m \e[33m7e208407fd66489850686cccfbec76dcdd0ea531\e[m\e[33m (\e[m\e[1;33mtag: \e[m\e[1;33mv1.0\e[m\e[33m)\e[m deux lignes
+1 \e[33m|\e[m\e[33m/\e[m  
+1 * \e[33mab27fdc90d419ec22203a7ba4c58138d85487945\e[m Page d'accueil
+= 0
+$ git log --graph --pretty=short -2
+1 * \e[33mcommit 5756863abcd24d3b5881853b6a168a0b42d67872\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m
+1 \e[31m|\e[m Author: Alice Martin <alice@lycee.example>
+1 \e[31m|\e[m 
+1 \e[31m|\e[m     Retire le menu
+1 \e[31m|\e[m 
+1 * \e[33mcommit 0d9e0549ca9c3d903de872d7a12b2ee4f2f0c0e2\e[m
+1 \e[31m|\e[m Author: Alice Martin <alice@lycee.example>
+1 \e[31m|\e[m 
+1 \e[31m|\e[m     Range la page
+= 0
+$ git log --format="%h %s" --name-only -2
+1 5756863 Retire le menu
+1 
+1 menu.txt
+1 0d9e054 Range la page
+1 
+1 pages/a.txt
+= 0
+$ git log --pretty=format:"%h %s" --name-only -2
+1 5756863 Retire le menu
+1 menu.txt
+1 
+1 0d9e054 Range la page
+1 pages/a.txt
+= 0
+$ git log --pretty=format:"%h %s" --stat -2
+1 5756863 Retire le menu
+1  menu.txt | 1 \e[31m-\e[m
+1  1 file changed, 1 deletion(-)
+1 
+1 0d9e054 Range la page
+1  a.txt => pages/a.txt | 0
+1  1 file changed, 0 insertions(+), 0 deletions(-)
+= 0
+$ git log --format="%h %s" -p -1
+1 5756863 Retire le menu
+1 
+1 \e[1mdiff --git a/menu.txt b/menu.txt\e[m
+1 \e[1mdeleted file mode 100644\e[m
+1 \e[1mindex 8954f24..0000000\e[m
+1 \e[1m--- a/menu.txt\e[m
+1 \e[1m+++ /dev/null\e[m
+1 \e[36m@@ -1 +0,0 @@\e[m
+1 \e[31m-Menu\e[m
+= 0
+$ git log --pretty=format: --name-only
+1 menu.txt
+1 
+1 pages/a.txt
+1 
+1 
+1 a.txt
+1 
+1 css/style.css
+1 menu.txt
+1 
+1 a.txt
+= 0
+$ git log --format= --name-only
+1 menu.txt
+1 pages/a.txt
+1 a.txt
+1 css/style.css
+1 menu.txt
+1 a.txt
+= 0
+$ git log --pretty=nimporte
+2 fatal: invalid --pretty format: nimporte
+= 128
+$ git log --abbrev-commit -1
+1 \e[33mcommit 5756863\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m
+1 Author: Alice Martin <alice@lycee.example>
+1 Date:   Fri Nov 27 10:21:00 2026 +0100
+1 
+1     Retire le menu
+= 0
+$ git log --pretty=oneline --abbrev-commit -2
+1 \e[33m5756863\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m Retire le menu
+1 \e[33m0d9e054\e[m Range la page
+= 0
+$ git log --oneline --pretty=medium -1
+1 \e[33mcommit 5756863\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m
+1 Author: Alice Martin <alice@lycee.example>
+1 Date:   Fri Nov 27 10:21:00 2026 +0100
+1 
+1     Retire le menu
+= 0
+$ git log --pretty=medium --oneline -1
+1 \e[33m5756863\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m Retire le menu
+= 0
+$ git log --oneline --no-abbrev-commit -2
+1 \e[33m5756863abcd24d3b5881853b6a168a0b42d67872\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m Retire le menu
+1 \e[33m0d9e0549ca9c3d903de872d7a12b2ee4f2f0c0e2\e[m Range la page
+= 0
+$ git log --grep=menu
+1 \e[33mcommit 5756863abcd24d3b5881853b6a168a0b42d67872\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m
+1 Author: Alice Martin <alice@lycee.example>
+1 Date:   Fri Nov 27 10:21:00 2026 +0100
+1 
+1     Retire le \e[1;31mmenu\e[m
+1 
+1 \e[33mcommit 0d9e0549ca9c3d903de872d7a12b2ee4f2f0c0e2\e[m
+1 Author: Alice Martin <alice@lycee.example>
+1 Date:   Fri Nov 27 10:19:00 2026 +0100
+1 
+1     Range la page
+1     
+1     Corrige le \e[1;31mmenu\e[m.
+1 
+1 \e[33mcommit b571bc25a56464d487d7805b9520976380a024bd\e[m
+1 Merge: 7e20840 0a304f8
+1 Author: Alice Martin <alice@lycee.example>
+1 Date:   Fri Nov 27 10:16:00 2026 +0100
+1 
+1     Merge branch '\e[1;31mmenu\e[m'
+1 
+1 \e[33mcommit 0a304f89d72df9f1f4444ad838d15aa10eac9276\e[m\e[33m (\e[m\e[1;32mmenu\e[m\e[33m)\e[m
+1 Author: Bob Durand <bob@lycee.example>
+1 Date:   Fri Nov 27 10:10:00 2026 +0100
+1 
+1     Ajoute le \e[1;31mmenu\e[m (Deux)
+= 0
+$ git log --author=alice --grep="corr\|re" -i -2
+1 \e[33mcommit 5756863abcd24d3b5881853b6a168a0b42d67872\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m
+1 Author: \e[1;31mAlice\e[m Martin <\e[1;31malice\e[m@lycee.example>
+1 Date:   Fri Nov 27 10:21:00 2026 +0100
+1 
+1     \e[1;31mRe\e[mti\e[1;31mre\e[m le menu
+1 
+1 \e[33mcommit 0d9e0549ca9c3d903de872d7a12b2ee4f2f0c0e2\e[m
+1 Author: \e[1;31mAlice\e[m Martin <\e[1;31malice\e[m@lycee.example>
+1 Date:   Fri Nov 27 10:19:00 2026 +0100
+1 
+1     Range la page
+1     
+1     \e[1;31mCorr\e[mige le menu.
+= 0
+$ git log --author=Alice --format=short -1
+1 \e[33mcommit 5756863abcd24d3b5881853b6a168a0b42d67872\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m
+1 Author: \e[1;31mAlice\e[m Martin <alice@lycee.example>
+1 
+1     Retire le menu
+= 0
+$ git log --author=Alice --format=full -1
+1 \e[33mcommit 5756863abcd24d3b5881853b6a168a0b42d67872\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m
+1 Author: \e[1;31mAlice\e[m Martin <alice@lycee.example>
+1 Commit: Alice Martin <alice@lycee.example>
+1 
+1     Retire le menu
+= 0
+$ git log --author=Alice --format=fuller -1
+1 \e[33mcommit 5756863abcd24d3b5881853b6a168a0b42d67872\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m
+1 Author:     \e[1;31mAlice\e[m Martin <alice@lycee.example>
+1 AuthorDate: Fri Nov 27 10:21:00 2026 +0100
+1 Commit:     Alice Martin <alice@lycee.example>
+1 CommitDate: Fri Nov 27 10:21:00 2026 +0100
+1 
+1     Retire le menu
+= 0
+$ git log --author="Martin <alice" -1
+1 \e[33mcommit 5756863abcd24d3b5881853b6a168a0b42d67872\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m
+1 Author: Alice \e[1;31mMartin <alice\e[m@lycee.example>
+1 Date:   Fri Nov 27 10:21:00 2026 +0100
+1 
+1     Retire le menu
+= 0
+$ git log --author="e" -1
+1 \e[33mcommit 5756863abcd24d3b5881853b6a168a0b42d67872\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m
+1 Author: Alic\e[1;31me\e[m Martin <alic\e[1;31me\e[m@lyc\e[1;31me\e[m\e[1;31me\e[m.\e[1;31me\e[mxampl\e[1;31me\e[m>
+1 Date:   Fri Nov 27 10:21:00 2026 +0100
+1 
+1     Retire le menu
+= 0
+$ git log --author=Alice --format="%an" -1
+1 Alice Martin
+= 0
+$ git log --grep="[" --oneline
+2 fatal: command line, '[': Invalid regular expression
+= 128
+$ git log --grep="\(deux" --oneline
+2 fatal: command line, '\\(deux': Unmatched ( or \\(
+= 128
+$ git log -F --grep="(Deux)" --oneline
+1 \e[33m0a304f8\e[m\e[33m (\e[m\e[1;32mmenu\e[m\e[33m)\e[m Ajoute le menu (Deux)
+= 0
+$ git log -F --grep="D.ux" --oneline
+= 0
+$ git log --grep="D.ux" --oneline
+1 \e[33m0a304f8\e[m\e[33m (\e[m\e[1;32mmenu\e[m\e[33m)\e[m Ajoute le menu (Deux)
+= 0
+$ git log --grep="l.\{2\}n" --oneline
+1 \e[33m7e20840\e[m\e[33m (\e[m\e[1;33mtag: \e[m\e[1;33mv1.0\e[m\e[33m)\e[m deux lignes
+= 0
+$ git log --grep="[[:upper:]]eux" --oneline
+1 \e[33m0a304f8\e[m\e[33m (\e[m\e[1;32mmenu\e[m\e[33m)\e[m Ajoute le menu (Deux)
+= 0
+$ git log --grep="\bla\b" --oneline
+1 \e[33m0d9e054\e[m Range la page
+= 0
+$ git log --format="%aD|%x41|%al|%aN|%aE|%m|%N|" -1
+1 Fri, 27 Nov 2026 10:21:00 +0100|A|alice|Alice Martin|alice@lycee.example|>||
+= 0
+$ git log --format="%z %q %an%" -1
+1 %z %q Alice Martin%
+= 0
+$ git log --format="%h%+b|%h% d|%h%-b|" -3
+1 5756863|5756863  (HEAD -> main)|5756863|
+1 0d9e054
+1 Corrige le menu.
+1 |0d9e054|0d9e054Corrige le menu.
+1 |
+1 b571bc2|b571bc2|b571bc2|
+= 0
+$ git log --format="%C(nimporte)%h" -1
+2 error: invalid color value: nimporte
+2 fatal: unable to parse --pretty format
+= 128
+$ git log --format="%C(red" -1
+1 %C(red
+= 0
+$ git log --format="%Cblue%h%Cyellow%C(red bold ul)x%C(reset)%C(brightgreen black)y%C(202)z%C(#ff0000)t%C(normal)u" -1
+1 \e[34m5756863%Cyellow\e[1;4;31mx\e[m\e[92;40my\e[38;5;202mz\e[38;2;255;0;0mtu
+= 0
+$ git log --format="%h %C(auto)%h %H%C(red)%h %C(auto)%D %d %p" -1
+1 5756863 \e[m\e[33m5756863\e[m \e[33m5756863abcd24d3b5881853b6a168a0b42d67872\e[m\e[31m5756863 \e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m \e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m 0d9e054
+= 0
+$ git log --format="%C(always,red)%h%C(auto,blue)%h" -1
+1 \e[31m5756863\e[34m5756863
+= 0
+$ git log --pretty=one -1
+1 \e[33m5756863abcd24d3b5881853b6a168a0b42d67872\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m Retire le menu
+= 0
+$ git log --pretty= -1
+= 0
+$ git log --pretty=f -1
+1 \e[33mcommit 5756863abcd24d3b5881853b6a168a0b42d67872\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m
+1 Author: Alice Martin <alice@lycee.example>
+1 Commit: Alice Martin <alice@lycee.example>
+1 
+1     Retire le menu
+= 0
+$ git log --pretty=format -1
+2 fatal: invalid --pretty format: format
+= 128
+$ git log --pretty=format:"%h" --graph --name-only -3
+1 * 5756863\e[31m|\e[m 
+1 \e[31m|\e[m menu.txt
+1 
+1 * 0d9e054\e[31m|\e[m 
+1 \e[31m|\e[m pages/a.txt
+1 
+1 *   b571bc2
+1% \e[32m|\e[m\e[33m\\\e[m  
+= 0
+$ git log --format="%h" --graph --name-only -3
+1 * 5756863
+1 \e[31m|\e[m 
+1 \e[31m|\e[m menu.txt
+1 * 0d9e054
+1 \e[31m|\e[m 
+1 \e[31m|\e[m pages/a.txt
+1 *   b571bc2
+1 \e[32m|\e[m\e[33m\\\e[m  
+= 0
+$ git log --format="%B" --graph -3
+1 * Retire le menu
+1 \e[31m|\e[m 
+1 * Range la page
+1 \e[31m|\e[m 
+1 \e[31m|\e[m Corrige le menu.
+1 \e[31m|\e[m 
+1 *   Merge branch 'menu'
+1 \e[32m|\e[m\e[33m\\\e[m  
+1 \e[32m|\e[m \e[33m|\e[m 
+= 0
+$ git log --pretty=format:"%B" --graph -3
+1 * Retire le menu
+1 \e[31m|\e[m 
+1 * Range la page
+1 \e[31m|\e[m 
+1 \e[31m|\e[m Corrige le menu.
+1 \e[31m|\e[m   
+1 *   Merge branch 'menu'
+1 \e[32m|\e[m\e[33m\\\e[m  
+= 0
+$ git log --reverse --name-only --oneline
+1 \e[33mab27fdc\e[m Page d'accueil
+1 a.txt
+1 \e[33m0a304f8\e[m\e[33m (\e[m\e[1;32mmenu\e[m\e[33m)\e[m Ajoute le menu (Deux)
+1 css/style.css
+1 menu.txt
+1 \e[33m7e20840\e[m\e[33m (\e[m\e[1;33mtag: \e[m\e[1;33mv1.0\e[m\e[33m)\e[m deux lignes
+1 a.txt
+1 \e[33mb571bc2\e[m Merge branch 'menu'
+1 \e[33m0d9e054\e[m Range la page
+1 pages/a.txt
+1 \e[33m5756863\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m Retire le menu
+1 menu.txt
+= 0
+$ git log --format="" -2
+= 0
+$ git log --pretty=format: -3
+1 
+1 
+= 0
+$ git log --pretty=short --stat -1
+1 \e[33mcommit 5756863abcd24d3b5881853b6a168a0b42d67872\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m
+1 Author: Alice Martin <alice@lycee.example>
+1 
+1     Retire le menu
+1 
+1  menu.txt | 1 \e[31m-\e[m
+1  1 file changed, 1 deletion(-)
+= 0
+$ git log --name-only -p --oneline -1
+1 \e[33m5756863\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m Retire le menu
+1 menu.txt
+= 0
+$ git log --pretty=oneline --name-status -2
+1 \e[33m5756863abcd24d3b5881853b6a168a0b42d67872\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m Retire le menu
+1 D\tmenu.txt
+1 \e[33m0d9e0549ca9c3d903de872d7a12b2ee4f2f0c0e2\e[m Range la page
+1 R100\ta.txt\tpages/a.txt
+= 0
+$ git log --format="%h" --author=Zoe
+= 0
+$ git log --pretty=format:"%h" --merges -p
+1% b571bc2
+= 0

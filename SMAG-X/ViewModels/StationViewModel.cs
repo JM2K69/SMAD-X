@@ -371,8 +371,8 @@ public partial class StationViewModel : ObservableObject
         var repo = Workstation.FindRepository(Workstation.Cwd);
         var ignore = repo is not null && repo.Root == root ? Ignore.Load(Status.WorkTree(Workstation, repo)) : null;
         bool Ignored(string relative, bool folder) => ignore is not null && (folder
-            // Un dossier est ignoré si un fichier quelconque dedans le serait, et qu'aucun fichier dedans n'est suivi
-            ? ignore.IsIgnored(relative + "/\u0001") && !repo!.Index.Entries.Any(e => e.Path.StartsWith(relative + "/", StringComparison.Ordinal))
+            // Un dossier est ignoré si un motif le vise, et qu'aucun fichier dedans n'est suivi
+            ? ignore.IsIgnored(relative, folder: true) && !repo!.Index.Entries.Any(e => e.Path.StartsWith(relative + "/", StringComparison.Ordinal))
             : !repo!.Index.Contains(relative) && ignore.IsIgnored(relative));
         void Walk(string dir, string relative, int depth)
         {

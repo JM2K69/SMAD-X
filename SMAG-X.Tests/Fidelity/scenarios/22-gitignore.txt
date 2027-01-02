@@ -1,0 +1,126 @@
+# .gitignore : crochets, ** sur plusieurs dossiers, dossier ignoré prioritaire sur « ! », ordre des fichiers, git check-ignore, git add d'un fichier ignoré
+$ git config --global user.name "Alice Martin"
+$ git config --global user.email alice@lycee.example
+$ git config --global init.defaultBranch main
+$ git init
+write .gitignore [Bb]in/\n[Oo]bj/\n*.py[cod]\ndoss/\n!doss/garde.txt\na/**/z.txt\n/racine.txt\n*.log\n!garde.log\nlogs/*\n!logs/.gitkeep\n# commentaire\n\\#diese\n**/tmp\nsrc/**\n!src/app.cs\n[!x]y.dat\ndoc/*.txt\nfin.txt   \nq?.md\n
+write bin/x.dll x
+write Bin2/x.dll x
+write obj/o.o x
+write lib/Obj/o.o x
+write m.pyc x
+write m.pyo x
+write m.pyx x
+write doss/garde.txt x
+write doss/autre.txt x
+write a/z.txt x
+write a/b/z.txt x
+write a/b/c/z.txt x
+write b/a/z.txt x
+write racine.txt x
+write sous/racine.txt x
+write err.log x
+write garde.log x
+write sous/err.log x
+write logs/a.log x
+write logs/b.txt x
+write logs/.gitkeep
+write #diese x
+write sous/deep/tmp/f x
+write src/app.cs x
+write src/autre.cs x
+write src/d/autre.cs x
+write xy.dat x
+write zy.dat x
+write doc/n.txt x
+write doc/sub/n.txt x
+write fin.txt x
+write qa.md x
+write qab.md x
+$ git status
+$ git status -s
+$ git check-ignore bin/x.dll
+$ git check-ignore -v bin/x.dll
+$ git check-ignore -v bin
+$ git check-ignore -v lib/Obj/o.o m.pyc m.pyx doss/garde.txt a/z.txt garde.log err.log
+$ git check-ignore garde.log
+$ git check-ignore -v garde.log
+$ git check-ignore absent.log
+$ git check-ignore a.txt
+$ git check-ignore
+$ git check-ignore -v logs/.gitkeep logs/b.txt src/app.cs src/d/autre.cs fin.txt
+$ git add bin/x.dll
+$ git add bin
+$ git add m.pyc err.log
+$ git add m.pyc m.pyx
+$ git add doss/garde.txt
+$ git status -s
+$ git add .
+$ git status -s
+$ git add -f err.log
+$ git commit -m "Un"
+$ git check-ignore err.log
+$ git check-ignore -v --no-index err.log
+append err.log y
+$ git status
+$ git add err.log
+$ git status -s
+write sous/.gitignore !err.log\n*.tmp\n
+write sous/n.tmp x
+write n.tmp x
+$ git status -s
+$ git check-ignore -v sous/err.log sous/n.tmp n.tmp
+$ cd sous
+$ git check-ignore -v n.tmp ../qa.md
+$ git check-ignore ../qa.md
+$ git add n.tmp
+$ git status -s
+$ cd ..
+write neuf/a.cs x
+write neuf/bin/x.dll x
+$ git status -s
+$ git status neuf
+$ git status -s sous
+$ git status sous/err.log
+$ git status absent
+$ git status -s neuf/a.cs
+$ git status -s neuf sous/err.log
+$ git check-ignore -q n.tmp
+$ git check-ignore -q qa.md
+$ git check-ignore -q qa.md xy.dat
+$ git check-ignore -q -v qa.md
+$ git check-ignore bin/ doss/
+$ git check-ignore .
+$ git check-ignore ..
+$ git add bin/
+$ git add neuf/a.cs absent.cs
+$ git status -s
+$ git add neuf/bin/x.dll neuf/a.cs
+$ git status -s
+write reserve/.gitignore *\r\n!.gitignore\r\n!windows/\r\n
+write reserve/a.txt x
+write reserve/windows/.gitignore \\!fort\r\nreste  \r\n!*.txt\r\n
+write reserve/windows/!fort x
+write reserve/windows/reste x
+write reserve/windows/c.txt x
+write reserve/sous/b.txt x
+$ git status -s
+$ git status -s reserve
+$ git check-ignore -v reserve/a.txt reserve/windows/!fort reserve/windows/reste reserve/windows/c.txt reserve/sous/b.txt reserve/.gitignore
+write c/.gitignore x/**/y\n**/seul\nabc/**\n[a-c]?.[ch]\n[^a]z\nd*f\n/h*/i\n
+write c/x/y x
+write c/x/1/2/y x
+write c/o/x/y x
+write c/o/p/seul x
+write c/abc/f/g x
+write c/a1.c x
+write c/d1.c x
+write c/az x
+write c/bz x
+write c/def x
+write c/d/f x
+write c/hh/i x
+write c/o/hh/i x
+$ git add c
+$ git status -s c
+$ git check-ignore -v c/x/y c/x/1/2/y c/o/x/y c/o/p/seul c/abc/f/g c/a1.c c/az c/bz c/def c/d/f c/hh/i c/o/hh/i

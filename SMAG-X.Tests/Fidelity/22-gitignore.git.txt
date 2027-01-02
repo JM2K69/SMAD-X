@@ -1,0 +1,334 @@
+$ git config --global user.name "Alice Martin"
+= 0
+$ git config --global user.email alice@lycee.example
+= 0
+$ git config --global init.defaultBranch main
+= 0
+$ git init
+1 Initialized empty Git repository in /home/alice/projet/.git/
+= 0
+$ git status
+1 On branch main
+1 
+1 No commits yet
+1 
+1 Untracked files:
+1   (use "git add <file>..." to include in what will be committed)
+1 \t\e[31m.gitignore\e[m
+1 \t\e[31mBin2/\e[m
+1 \t\e[31mb/\e[m
+1 \t\e[31mdoc/\e[m
+1 \t\e[31mgarde.log\e[m
+1 \t\e[31mlogs/\e[m
+1 \t\e[31mm.pyx\e[m
+1 \t\e[31mqab.md\e[m
+1 \t\e[31msous/\e[m
+1 \t\e[31msrc/\e[m
+1 \t\e[31mxy.dat\e[m
+1 
+1 nothing added to commit but untracked files present (use "git add" to track)
+= 0
+$ git status -s
+1 \e[31m??\e[m .gitignore
+1 \e[31m??\e[m Bin2/
+1 \e[31m??\e[m b/
+1 \e[31m??\e[m doc/
+1 \e[31m??\e[m garde.log
+1 \e[31m??\e[m logs/
+1 \e[31m??\e[m m.pyx
+1 \e[31m??\e[m qab.md
+1 \e[31m??\e[m sous/
+1 \e[31m??\e[m src/
+1 \e[31m??\e[m xy.dat
+= 0
+$ git check-ignore bin/x.dll
+1 bin/x.dll
+= 0
+$ git check-ignore -v bin/x.dll
+1 .gitignore:1:[Bb]in/\tbin/x.dll
+= 0
+$ git check-ignore -v bin
+1 .gitignore:1:[Bb]in/\tbin
+= 0
+$ git check-ignore -v lib/Obj/o.o m.pyc m.pyx doss/garde.txt a/z.txt garde.log err.log
+1 .gitignore:2:[Oo]bj/\tlib/Obj/o.o
+1 .gitignore:3:*.py[cod]\tm.pyc
+1 .gitignore:4:doss/\tdoss/garde.txt
+1 .gitignore:6:a/**/z.txt\ta/z.txt
+1 .gitignore:9:!garde.log\tgarde.log
+1 .gitignore:8:*.log\terr.log
+= 0
+$ git check-ignore garde.log
+= 1
+$ git check-ignore -v garde.log
+1 .gitignore:9:!garde.log\tgarde.log
+= 0
+$ git check-ignore absent.log
+1 absent.log
+= 0
+$ git check-ignore a.txt
+= 1
+$ git check-ignore
+2 fatal: no path specified
+= 128
+$ git check-ignore -v logs/.gitkeep logs/b.txt src/app.cs src/d/autre.cs fin.txt
+1 .gitignore:11:!logs/.gitkeep\tlogs/.gitkeep
+1 .gitignore:10:logs/*\tlogs/b.txt
+1 .gitignore:16:!src/app.cs\tsrc/app.cs
+1 .gitignore:15:src/**\tsrc/d/autre.cs
+1 .gitignore:19:fin.txt\tfin.txt
+= 0
+$ git add bin/x.dll
+2 The following paths are ignored by one of your .gitignore files:
+2 bin
+2 \e[33mhint: Use -f if you really want to add them.\e[m
+2 \e[33mhint: Disable this message with "git config set advice.addIgnoredFile false"\e[m
+= 1
+$ git add bin
+2 The following paths are ignored by one of your .gitignore files:
+2 bin
+2 \e[33mhint: Use -f if you really want to add them.\e[m
+2 \e[33mhint: Disable this message with "git config set advice.addIgnoredFile false"\e[m
+= 1
+$ git add m.pyc err.log
+2 The following paths are ignored by one of your .gitignore files:
+2 err.log
+2 m.pyc
+2 \e[33mhint: Use -f if you really want to add them.\e[m
+2 \e[33mhint: Disable this message with "git config set advice.addIgnoredFile false"\e[m
+= 1
+$ git add m.pyc m.pyx
+2 The following paths are ignored by one of your .gitignore files:
+2 m.pyc
+2 \e[33mhint: Use -f if you really want to add them.\e[m
+2 \e[33mhint: Disable this message with "git config set advice.addIgnoredFile false"\e[m
+= 1
+$ git add doss/garde.txt
+2 The following paths are ignored by one of your .gitignore files:
+2 doss
+2 \e[33mhint: Use -f if you really want to add them.\e[m
+2 \e[33mhint: Disable this message with "git config set advice.addIgnoredFile false"\e[m
+= 1
+$ git status -s
+1 \e[32mA\e[m  m.pyx
+1 \e[31m??\e[m .gitignore
+1 \e[31m??\e[m Bin2/
+1 \e[31m??\e[m b/
+1 \e[31m??\e[m doc/
+1 \e[31m??\e[m garde.log
+1 \e[31m??\e[m logs/
+1 \e[31m??\e[m qab.md
+1 \e[31m??\e[m sous/
+1 \e[31m??\e[m src/
+1 \e[31m??\e[m xy.dat
+= 0
+$ git add .
+= 0
+$ git status -s
+1 \e[32mA\e[m  .gitignore
+1 \e[32mA\e[m  Bin2/x.dll
+1 \e[32mA\e[m  b/a/z.txt
+1 \e[32mA\e[m  doc/sub/n.txt
+1 \e[32mA\e[m  garde.log
+1 \e[32mA\e[m  logs/.gitkeep
+1 \e[32mA\e[m  m.pyx
+1 \e[32mA\e[m  qab.md
+1 \e[32mA\e[m  sous/racine.txt
+1 \e[32mA\e[m  src/app.cs
+1 \e[32mA\e[m  xy.dat
+= 0
+$ git add -f err.log
+= 0
+$ git commit -m "Un"
+1 [main (root-commit) cfcca2f] Un
+1  12 files changed, 30 insertions(+)
+1  create mode 100644 .gitignore
+1  create mode 100644 Bin2/x.dll
+1  create mode 100644 b/a/z.txt
+1  create mode 100644 doc/sub/n.txt
+1  create mode 100644 err.log
+1  create mode 100644 garde.log
+1  create mode 100644 logs/.gitkeep
+1  create mode 100644 m.pyx
+1  create mode 100644 qab.md
+1  create mode 100644 sous/racine.txt
+1  create mode 100644 src/app.cs
+1  create mode 100644 xy.dat
+= 0
+$ git check-ignore err.log
+= 1
+$ git check-ignore -v --no-index err.log
+1 .gitignore:8:*.log\terr.log
+= 0
+$ git status
+1 On branch main
+1 Changes not staged for commit:
+1   (use "git add <file>..." to update what will be committed)
+1   (use "git restore <file>..." to discard changes in working directory)
+1 \t\e[31mmodified:   err.log\e[m
+1 
+1 no changes added to commit (use "git add" and/or "git commit -a")
+= 0
+$ git add err.log
+= 0
+$ git status -s
+1 \e[32mM\e[m  err.log
+= 0
+$ git status -s
+1 \e[32mM\e[m  err.log
+1 \e[31m??\e[m n.tmp
+1 \e[31m??\e[m sous/.gitignore
+1 \e[31m??\e[m sous/err.log
+= 0
+$ git check-ignore -v sous/err.log sous/n.tmp n.tmp
+1 sous/.gitignore:1:!err.log\tsous/err.log
+1 sous/.gitignore:2:*.tmp\tsous/n.tmp
+= 0
+$ cd sous
+= 0
+$ git check-ignore -v n.tmp ../qa.md
+1 sous/.gitignore:2:*.tmp\tn.tmp
+1 .gitignore:20:q?.md\t../qa.md
+= 0
+$ git check-ignore ../qa.md
+1 ../qa.md
+= 0
+$ git add n.tmp
+2 The following paths are ignored by one of your .gitignore files:
+2 sous/n.tmp
+2 \e[33mhint: Use -f if you really want to add them.\e[m
+2 \e[33mhint: Disable this message with "git config set advice.addIgnoredFile false"\e[m
+= 1
+$ git status -s
+1 \e[32mM\e[m  ../err.log
+1 \e[31m??\e[m ../n.tmp
+1 \e[31m??\e[m .gitignore
+1 \e[31m??\e[m err.log
+= 0
+$ cd ..
+= 0
+$ git status -s
+1 \e[32mM\e[m  err.log
+1 \e[31m??\e[m n.tmp
+1 \e[31m??\e[m neuf/
+1 \e[31m??\e[m sous/.gitignore
+1 \e[31m??\e[m sous/err.log
+= 0
+$ git status neuf
+1 On branch main
+1 Untracked files:
+1   (use "git add <file>..." to include in what will be committed)
+1 \t\e[31mneuf/\e[m
+1 
+1 nothing added to commit but untracked files present (use "git add" to track)
+= 0
+$ git status -s sous
+1 \e[31m??\e[m sous/.gitignore
+1 \e[31m??\e[m sous/err.log
+= 0
+$ git status sous/err.log
+1 On branch main
+1 Untracked files:
+1   (use "git add <file>..." to include in what will be committed)
+1 \t\e[31msous/err.log\e[m
+1 
+1 nothing added to commit but untracked files present (use "git add" to track)
+= 0
+$ git status absent
+1 On branch main
+1 nothing to commit, working tree clean
+= 0
+$ git status -s neuf/a.cs
+1 \e[31m??\e[m neuf/a.cs
+= 0
+$ git status -s neuf sous/err.log
+1 \e[31m??\e[m neuf/
+1 \e[31m??\e[m sous/err.log
+= 0
+$ git check-ignore -q n.tmp
+= 1
+$ git check-ignore -q qa.md
+= 0
+$ git check-ignore -q qa.md xy.dat
+2 fatal: --quiet is only valid with a single pathname
+= 128
+$ git check-ignore -q -v qa.md
+2 fatal: cannot have both --quiet and --verbose
+= 128
+$ git check-ignore bin/ doss/
+1 bin/
+1 doss/
+= 0
+$ git check-ignore .
+= 1
+$ git check-ignore ..
+2 fatal: ..: '..' is outside repository at '/home/alice/projet'
+= 128
+$ git add bin/
+2 The following paths are ignored by one of your .gitignore files:
+2 bin
+2 \e[33mhint: Use -f if you really want to add them.\e[m
+2 \e[33mhint: Disable this message with "git config set advice.addIgnoredFile false"\e[m
+= 1
+$ git add neuf/a.cs absent.cs
+2 fatal: pathspec 'absent.cs' did not match any files
+= 128
+$ git status -s
+1 \e[32mM\e[m  err.log
+1 \e[31m??\e[m n.tmp
+1 \e[31m??\e[m neuf/
+1 \e[31m??\e[m sous/.gitignore
+1 \e[31m??\e[m sous/err.log
+= 0
+$ git add neuf/bin/x.dll neuf/a.cs
+2 The following paths are ignored by one of your .gitignore files:
+2 neuf/bin
+2 \e[33mhint: Use -f if you really want to add them.\e[m
+2 \e[33mhint: Disable this message with "git config set advice.addIgnoredFile false"\e[m
+= 1
+$ git status -s
+1 \e[32mM\e[m  err.log
+1 \e[32mA\e[m  neuf/a.cs
+1 \e[31m??\e[m n.tmp
+1 \e[31m??\e[m sous/.gitignore
+1 \e[31m??\e[m sous/err.log
+= 0
+$ git status -s
+1 \e[32mM\e[m  err.log
+1 \e[32mA\e[m  neuf/a.cs
+1 \e[31m??\e[m n.tmp
+1 \e[31m??\e[m reserve/
+1 \e[31m??\e[m sous/.gitignore
+1 \e[31m??\e[m sous/err.log
+= 0
+$ git status -s reserve
+1 \e[31m??\e[m reserve/
+= 0
+$ git check-ignore -v reserve/a.txt reserve/windows/!fort reserve/windows/reste reserve/windows/c.txt reserve/sous/b.txt reserve/.gitignore
+1 reserve/.gitignore:1:*\treserve/a.txt
+1 reserve/windows/.gitignore:1:\\!fort\treserve/windows/!fort
+1 reserve/windows/.gitignore:2:reste\treserve/windows/reste
+1 reserve/windows/.gitignore:3:!*.txt\treserve/windows/c.txt
+1 reserve/.gitignore:1:*\treserve/sous/b.txt
+1 reserve/.gitignore:2:!.gitignore\treserve/.gitignore
+= 0
+$ git add c
+= 0
+$ git status -s c
+1 \e[32mA\e[m  c/.gitignore
+1 \e[32mA\e[m  c/az
+1 \e[32mA\e[m  c/d/f
+1 \e[32mA\e[m  c/d1.c
+1 \e[32mA\e[m  c/o/hh/i
+1 \e[32mA\e[m  c/o/x/y
+= 0
+$ git check-ignore -v c/x/y c/x/1/2/y c/o/x/y c/o/p/seul c/abc/f/g c/a1.c c/az c/bz c/def c/d/f c/hh/i c/o/hh/i
+1 c/.gitignore:1:x/**/y\tc/x/y
+1 c/.gitignore:1:x/**/y\tc/x/1/2/y
+1 c/.gitignore:2:**/seul\tc/o/p/seul
+1 c/.gitignore:3:abc/**\tc/abc/f/g
+1 c/.gitignore:4:[a-c]?.[ch]\tc/a1.c
+1 c/.gitignore:5:[^a]z\tc/bz
+1 c/.gitignore:6:d*f\tc/def
+1 c/.gitignore:7:/h*/i\tc/hh/i
+= 0

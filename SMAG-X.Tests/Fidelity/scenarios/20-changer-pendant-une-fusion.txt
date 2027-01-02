@@ -1,0 +1,141 @@
+# Changer de branche au milieu d'une fusion, d'un cherry-pick, d'un revert ou d'un rebase : switch refuse, checkout abandonne l'opération
+$ git config --global user.name "Alice Martin"
+$ git config --global user.email alice@lycee.example
+$ git config --global init.defaultBranch main
+$ git init
+write a.txt Un\n
+$ git add a.txt
+$ git commit -m "Un"
+$ git switch -c dev
+write a.txt Dev\n
+$ git commit -am "Dev"
+$ git switch main
+write a.txt Main\n
+$ git commit -am "Main"
+$ git merge dev
+$ git switch -c sauve
+$ git switch dev
+$ git switch main
+$ git switch --detach
+$ git switch absente
+$ git checkout dev
+$ git checkout -b sauve
+write a.txt Les deux\n
+$ git add a.txt
+$ git switch -c sauve
+$ git switch main
+$ git switch dev
+$ git checkout dev
+$ git checkout -b sauve
+$ git status
+$ git commit -m "Fusion ?"
+$ git log --oneline --graph --all
+$ git switch main
+$ git merge dev
+write a.txt Main\n
+$ git add a.txt
+$ git checkout dev
+$ git status
+$ git switch main
+$ git cherry-pick dev
+$ git switch dev
+write a.txt Choisi\n
+$ git add a.txt
+$ git switch dev
+$ git switch -c autre
+$ git checkout -b autre
+$ git status
+$ git reset --hard
+$ git switch main
+$ git revert HEAD~1
+$ git switch dev
+$ git revert --abort
+$ git switch dev
+$ git rebase main
+$ git switch main
+write a.txt Rebase\n
+$ git add a.txt
+$ git switch main
+$ git switch -c perdu
+$ git checkout main
+$ git checkout -b perdu
+$ git status
+$ git rebase --abort
+$ git status
+$ git log --oneline --all
+$ git switch main
+$ git merge dev
+$ git switch -c sauve
+$ git switch -c mauvais..nom
+$ git switch HEAD~1
+$ git switch --detach absente
+$ git switch -c nouvelle absente
+$ git checkout -b nouvelle dev
+$ git checkout HEAD~1
+$ git checkout absente
+write a.txt Main et dev\n
+$ git add a.txt
+$ git checkout main
+$ git status
+$ git reset --hard
+$ git cherry-pick dev
+$ git switch -c pendant
+$ git checkout main
+write a.txt Choisi\n
+$ git add a.txt
+$ git switch main
+$ git checkout main
+$ git status
+$ git reset --hard
+$ git switch -c suite dev
+write b.txt B\n
+$ git add b.txt
+$ git commit -m "B"
+$ git switch main
+$ git cherry-pick dev suite
+write a.txt Choisi\n
+$ git add a.txt
+$ git checkout -b milieu
+$ git status
+$ git cherry-pick --abort
+$ git reset --hard
+$ git revert HEAD~1
+write a.txt Annule\n
+$ git add a.txt
+$ git checkout -b annule
+$ git status
+$ git reset --hard
+$ git cherry-pick dev
+$ git reset --hard
+$ git status
+$ git switch dev
+$ git switch main
+$ git merge dev
+$ git cherry-pick dev
+$ git revert HEAD
+$ git restore --source=HEAD --staged --worktree a.txt
+$ git status
+$ git merge --abort
+$ git switch dev
+$ git rebase main
+$ git add a.txt
+$ git status
+write a.txt rebase\n
+$ git add a.txt
+$ git commit -m "A la main"
+$ git status
+$ git rebase --continue
+$ git status
+$ git switch -c encore main~1
+write a.txt autre\n
+$ git commit -am Autre
+$ git merge main
+$ git merge dev
+$ git add a.txt
+$ git merge dev
+$ git merge main
+$ git merge --abort
+$ git cherry-pick main
+$ git add a.txt
+$ git merge main
+$ git cherry-pick --abort

@@ -13,6 +13,7 @@ namespace SMAGX.Tests;
 /// Un examen joué seul n'ouvre pas le travail à deux : la forge d'un camarade donnerait son travail. Un examen joué sur deux
 /// SMAG-X le garde, et sa copie note chaque serveur démarré ou rejoint. Les serveurs écoutent sur la boucle locale seule.
 /// </summary>
+[Collection("Langue")]   // SmagxText est partagé : ces classes ne changent pas la langue en même temps
 public sealed class PairWorkInExamTests
 {
     private const string Fr = "fr-FR";

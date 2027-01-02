@@ -21,6 +21,7 @@ public static partial class GitCli
 
         Dictionary<string, DiffFile> before, after;
         var unmerged = new List<string>();
+        var changed = new List<string>();
         bool Match(string path) => paths.Count == 0 || paths.Any(s => s.Length == 0 || path == s || path.StartsWith(s + "/", StringComparison.Ordinal));
         if (revs.Count == 1 && RangeOf(revs[0]) is var (left, right, symmetric))
         {
@@ -75,7 +76,10 @@ public static partial class GitCli
             var work = Status.WorkTree(c.Ws, repo);
             foreach (var (path, stages) in repo.Index.Conflicts.Where(p => Match(p.Key)))
             {
+                // Une seule version (modifié d'un côté, supprimé ou renommé de l'autre) : rien à comparer
+                if (stages[1] is null || stages[2] is null) { unmerged.Add(path); continue; }
                 if (!work.TryGetValue(path, out var data)) continue;
+                if (!Status.BlobId(data).Equals(stages[1]!.Id)) changed.Add(path);
                 DiffFile? Side(IndexEntry? e) => e is null ? null : new DiffFile(path, e.Mode, e.Id, repo.Objects.Get<Blob>(e.Id).Data);
                 combined[path] = stat || nameOnly || nameStatus ? path
                     : DiffOutput.Combined(path, [Side(stages[1]), Side(stages[2])], new DiffFile(path, (stages[1] ?? stages[2])!.Mode, Status.BlobId(data), data), worktree: true);
@@ -85,26 +89,39 @@ public static partial class GitCli
         if (nameOnly || nameStatus)
         {
             var lines = pairs.Select(p => (Key: (p.New ?? p.Old)!.Path,
-                    Line: nameOnly ? (p.New ?? p.Old)!.Path : $"{(p.Old is null ? 'A' : p.New is null ? 'D' : p.Old.Path != p.New.Path ? 'R' : 'M')}{(p.Old is not null && p.New is not null && p.Old.Path != p.New.Path ? "100\t" + p.Old.Path : "")}\t{(p.New ?? p.Old)!.Path}"))
+                    Line: NameLine(p, nameStatus)))
                 .Concat(combined.Keys.Select(path => (Key: path, Line: nameOnly ? path : "U\t" + path)))
                 .Concat(unmerged.Where(Match).Select(path => (Key: path, Line: nameOnly ? path : "U\t" + path)))
+                // Un fichier en conflit est cité deux fois : non fusionné, et différent de votre version
+                .Concat(changed.Select(path => (Key: path, Line: nameOnly ? path : "M\t" + path)))
                 .OrderBy(l => l.Key, StringComparer.Ordinal);
             c.Out.Write(string.Concat(lines.Select(l => l.Line + "\n")));
             return 0;
         }
-        if (stat && patch && combined.Count + unmerged.Count(Match) > 0)
-            return NotSimulated(c, c.Ws.T("git diff --stat -p (pendant un conflit)", "git diff --stat -p (during a conflict)"));
+        if (stat && combined.Count + unmerged.Count(Match) > 0)
+            return NotSimulated(c, c.Ws.T("git diff --stat (pendant un conflit)", "git diff --stat (during a conflict)"));
         if (stat)
         {
             c.Out.Write(Body(stat, patch, () => DiffOutput.Stat(pairs), () => DiffOutput.Patches(pairs)));
             return 0;
         }
+        // Git écrit d'abord les fichiers en conflit (diff --cc), puis les autres, chaque groupe dans l'ordre des noms
+        c.Out.Write(string.Concat(combined.OrderBy(e => e.Key, StringComparer.Ordinal).Select(e => e.Value)));
         var parts = pairs.Select(p => (Key: (p.New ?? p.Old)!.Path, Text: DiffOutput.Patch(p.Old, p.New)))
-            .Concat(combined.Select(e => (Key: e.Key, Text: e.Value)))
             .Concat(unmerged.Where(Match).Select(path => (Key: path, Text: $"* Unmerged path {path}\n")))
             .OrderBy(p => p.Key, StringComparer.Ordinal);
         c.Out.Write(string.Concat(parts.Select(p => p.Text)));
         return 0;
+    }
+
+    /// <summary>« a.txt » (--name-only), ou « M\ta.txt » et « R100\ta.txt\tb.txt » (--name-status).</summary>
+    private static string NameLine((DiffFile? Old, DiffFile? New) pair, bool status)
+    {
+        var path = (pair.New ?? pair.Old)!.Path;
+        if (!status) return path;
+        if (pair.Old is null) return "A\t" + path;
+        if (pair.New is null) return "D\t" + path;
+        return pair.Old.Path != path ? $"R100\t{pair.Old.Path}\t{path}" : "M\t" + path;
     }
 
     /// <summary>Le répertoire de travail, pour les chemins suivis (index, et ceux d'un commit comparé) : un fichier effacé n'y est plus.</summary>
@@ -250,11 +267,11 @@ public static partial class GitCli
                     text.Append($"Date:   {tag.Tagger.LogDate}\n\n");
                     text.Append(tag.Message.TrimEnd('\n')).Append("\n\n");
                     if (repo.CommitOf(id) is { } tagged)
-                        AppendCommit(repo, tagged, text, oneline, stat, patch: patch, merges: true);
+                        AppendCommit(repo, tagged, text, oneline ? LogFormat.Oneline : LogFormat.Medium, stat, patch, merges: true);
                     break;
                 case Commit:
                     if (!first && !oneline) text.Append('\n');
-                    AppendCommit(repo, id, text, oneline, stat, patch, merges: true);
+                    AppendCommit(repo, id, text, oneline ? LogFormat.Oneline : LogFormat.Medium, stat, patch, merges: true);
                     break;
                 case Blob blob:
                     text.Append(blob.Text);
@@ -316,33 +333,58 @@ public static partial class GitCli
     /// Un commit comme « git log » ou « git show » l'écrit : en-tête et message, puis son patch ou son diffstat contre
     /// son parent (une fusion : diff combiné en mode dense pour « show », rien pour « log »).
     /// </summary>
-    private static void AppendCommit(Repository repo, ObjectId id, StringBuilder text, bool oneline, bool stat, bool patch, bool merges, LogGraph? graph = null, Func<string, bool>? inPaths = null)
+    private static bool AppendCommit(Repository repo, ObjectId id, StringBuilder text, LogFormat format, bool stat, bool patch, bool merges, LogGraph? graph = null,
+        Func<string, bool>? inPaths = null, char names = '\0', LogFilter? filter = null, LogTemplate? template = null)
     {
         var commit = repo.GetCommit(id);
+        var oneline = format.Style == LogStyle.Oneline;
         // Avec --graph, les lignes du graphe précèdent l'en-tête, puis chaque ligne du message (graph_show_commit_msg)
         graph?.ShowCommit(text);
-        if (oneline)
-        {
-            text.Append(Ansi.Paint(Ansi.Yellow, id.Short)).Append(Decorations(repo, id)).Append(' ');
-            if (graph is null) text.Append(commit.Subject);
-            else graph.ShowCommitMessage(text, commit.Subject);
-            text.Append('\n');
-        }
+        string message;
+        if (format.Style == LogStyle.User) message = template!.Expand(id, format.Template);
         else
         {
-            text.Append(Ansi.Paint(Ansi.Yellow, "commit " + id.Hex)).Append(Decorations(repo, id)).Append('\n');
-            graph?.ShowOneline(text);
-            var message = new StringBuilder();
-            if (commit.Parents.Count > 1)
-                message.Append("Merge: ").Append(string.Join(' ', commit.Parents.Select(p => p.Short))).Append('\n');
-            message.Append($"Author: {commit.Author.Name} <{commit.Author.Email}>\n");
-            message.Append($"Date:   {commit.Author.LogDate}\n\n");
-            foreach (var line in commit.Message.TrimEnd('\n').Split('\n'))
-                message.Append("    ").Append(line).Append('\n');
-            if (graph is null) text.Append(message);
-            else graph.ShowCommitMessage(text, message.ToString());
+            text.Append(Ansi.Paint(Ansi.Yellow, (oneline ? "" : "commit ") + (format.Abbreviated ? id.Short : id.Hex))).Append(Decorations(repo, id)).Append(oneline ? ' ' : '\n');
+            if (!oneline) graph?.ShowOneline(text);
+            message = oneline ? LogTemplate.Subject(commit.Message) : Header(commit, format.Style, filter);
         }
-        if (!stat && !patch) return;
+        // Git retient si le message finit sa ligne : le séparateur et l'espace avant les fichiers en dépendent
+        var ended = message.EndsWith('\n');
+        if (graph is null) text.Append(message);
+        else graph.ShowCommitMessage(text, message);
+        if (format.Terminated && !format.IsEmpty) text.Append(ended ? graph?.PaddingLine() : "").Append('\n');
+        AppendChanges(repo, id, commit, text, format, stat, patch, merges, graph, inPaths, names);
+        return ended;
+    }
+
+    /// <summary>Les lignes « Author: » et « Date: » selon le format, puis le message en retrait ; ce que --author et --grep ont trouvé est en rouge.</summary>
+    private static string Header(Commit commit, LogStyle style, LogFilter? filter)
+    {
+        var text = new StringBuilder();
+        if (commit.Parents.Count > 1) text.Append("Merge: ").Append(string.Join(' ', commit.Parents.Select(p => p.Short))).Append('\n');
+        var author = LogFilter.Highlight(LogFilter.Who(commit.Author), filter?.Authors ?? []);
+        var committer = LogFilter.Who(commit.Committer);
+        text.Append(style switch
+        {
+            LogStyle.Short => $"Author: {author}\n",
+            LogStyle.Full => $"Author: {author}\nCommit: {committer}\n",
+            LogStyle.Fuller => $"Author:     {author}\nAuthorDate: {commit.Author.LogDate}\nCommit:     {committer}\nCommitDate: {commit.Committer.LogDate}\n",
+            _ => $"Author: {author}\nDate:   {commit.Author.LogDate}\n"
+        }).Append('\n');
+        IEnumerable<string> lines = commit.Message.TrimEnd('\n').Split('\n');
+        // Le format court s'arrête à la première ligne vide
+        if (style == LogStyle.Short) lines = lines.TakeWhile(l => l.Trim().Length > 0);
+        foreach (var line in lines) text.Append("    ").Append(LogFilter.Highlight(line, filter?.Words ?? [])).Append('\n');
+        return text.ToString();
+    }
+
+    private static void AppendChanges(Repository repo, ObjectId id, Commit commit, StringBuilder text, LogFormat format, bool stat, bool patch, bool merges,
+        LogGraph? graph, Func<string, bool>? inPaths, char names)
+    {
+        var oneline = format.Style == LogStyle.Oneline;
+        // --name-only et --name-status l'emportent sur --stat et -p
+        if (names != '\0') stat = patch = false;
+        if (!stat && !patch && names == '\0') return;
         Dictionary<string, TreeEntry> Shown(ObjectId? of) => inPaths is null ? repo.Files(of)
             : repo.Files(of).Where(f => inPaths(f.Key)).ToDictionary(f => f.Key, f => f.Value, StringComparer.Ordinal);
         var pairs = DiffOutput.Pairs(DiffOutput.Of(repo, Shown(commit.Parents.Count > 0 ? commit.Parents[0] : null)), DiffOutput.Of(repo, Shown(id)));
@@ -352,6 +394,7 @@ public static partial class GitCli
             if (!merges) return;
             body = Body(stat, patch, () => DiffOutput.Stat(pairs), () => CombinedOfMerge(repo, id, commit));
         }
+        else if (names != '\0') body = string.Concat(pairs.Select(p => NameLine(p, names == 's') + "\n"));
         else body = Body(stat, patch, () => DiffOutput.Stat(pairs), () => DiffOutput.Patches(pairs));
         if (body.Length == 0)
         {
@@ -360,7 +403,7 @@ public static partial class GitCli
             return;
         }
         // Résumé et patch ensemble : Git sépare le message par « --- », comme dans un courriel
-        if (!oneline || commit.Parents.Count > 1) text.Append(graph?.PaddingLine()).Append(stat && patch && commit.Parents.Count < 2 ? "---\n" : "\n");
+        if ((!oneline || commit.Parents.Count > 1) && !format.IsEmpty) text.Append(graph?.PaddingLine()).Append(stat && patch && commit.Parents.Count < 2 ? "---\n" : "\n");
         if (graph is null)
         {
             text.Append(body);

@@ -10,6 +10,7 @@ namespace SMAGX.Tests;
 /// Trace d'examen des copies SMAG-X (commune avec SMAD-X et SMAR-X) : scellée dans la copie d'examen, absente en
 /// entraînement, lue par le correcteur ; le code de remise s'affiche après l'enregistrement d'une copie d'examen.
 /// </summary>
+[Collection("Langue")]   // SmagxText est partagé : ces classes ne changent pas la langue en même temps
 public class ExamTrailTests
 {
     private const string Fr = "fr-FR";

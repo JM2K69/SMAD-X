@@ -11,6 +11,7 @@ namespace SMAGX.Tests;
 /// ShellFidelityTests), la complétion et l'explication qui les accompagnent, et « Nouveau fichier » dans le dossier
 /// choisi du panneau Fichiers.
 /// </summary>
+[Collection("Langue")]   // SmagxText est partagé : ces classes ne changent pas la langue en même temps
 public class CopyMoveTests
 {
     private static (Workstation Ws, Shell Shell) Station()

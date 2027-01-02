@@ -18,6 +18,7 @@ public static partial class GitCli
         if (pullMessage is not null) args.Remove(pullMessage);
         var ffOnly = args.Remove("--ff-only");
         var noEdit = args.Remove("--no-edit");
+        var noStat = args.Remove("--no-stat") | args.Remove("-n");
         string? message = null;
         for (var m = args.IndexOf("-m"); m >= 0 && m + 1 < args.Count; m = args.IndexOf("-m"))
         {
@@ -28,12 +29,15 @@ public static partial class GitCli
         if (args.Count > 1) return NotSimulated(c, "git merge " + string.Join(' ', args));
         var name = args[0];
 
-        if (repo.MergeHead is not null)
+        if (repo.Index.HasConflicts)
         {
             c.Out.Error("error: Merging is not possible because you have unmerged files.\n");
             c.Hint("Fix them up in the work tree, and then use 'git add/rm <file>'\nas appropriate to mark resolution and make a commit.");
             return c.Out.Fatal("Exiting because of an unresolved conflict.");
         }
+        if (repo.MergeHead is not null) return c.Out.Fatal("You have not concluded your merge (MERGE_HEAD exists).\nPlease, commit your changes before you merge.");
+        if (repo.Sequencer is { Kind: SequencerKind.CherryPick, Current: not null })
+            return c.Out.Fatal("You have not concluded your cherry-pick (CHERRY_PICK_HEAD exists).\nPlease, commit your changes before you merge.");
         if (Resolve(repo, name) is not { } theirs)
         {
             c.Out.Error($"merge: {name} - not something we can merge\n");
@@ -62,7 +66,7 @@ public static partial class GitCli
             var before = repo.Files(head);
             if (!SwitchTree(c, before, repo.Files(theirs), "merge")) return 1;
             MoveHead(repo, theirs, who ?? Fallback(c), $"{action}: Fast-forward");
-            c.Out.Write(Stat(repo, before, repo.Files(theirs)));
+            if (!noStat) c.Out.Write(Stat(repo, before, repo.Files(theirs)));
             return 0;
         }
         if (ffOnly)
@@ -97,7 +101,7 @@ public static partial class GitCli
         var id = repo.Objects.Put(commit);
         MoveHead(repo, id, who, $"{action}: Merge made by the 'ort' strategy.");
         c.Out.Write("Merge made by the 'ort' strategy.\n");
-        c.Out.Write(Stat(repo, ours, repo.Files(id)));
+        if (!noStat) c.Out.Write(Stat(repo, ours, repo.Files(id)));
         return 0;
     }
 
@@ -114,22 +118,27 @@ public static partial class GitCli
     {
         var result = new Dictionary<string, TreeEntry>(StringComparer.Ordinal);
         var conflicts = new SortedDictionary<string, FileConflict>(StringComparer.Ordinal);
-        var messages = new StringBuilder();
-        foreach (var path in baseFiles.Keys.Union(ours.Keys).Union(theirsFiles.Keys).Order(StringComparer.Ordinal))
+        var messages = new List<(string Path, string Text)>();
+        foreach (var (path, side) in FollowRenames(repo, baseFiles, ours, theirsFiles, oursLabel, theirsLabel, messages, conflicts))
         {
-            var b = baseFiles.GetValueOrDefault(path);
-            var o = ours.GetValueOrDefault(path);
-            var t = theirsFiles.GetValueOrDefault(path);
+            var (b, o, t) = side;
+            // Renommé d'un côté, supprimé de l'autre : le fichier reste sous son nouveau nom, en conflit
+            if (side.Deleted)
+            {
+                if (b is not null && !Same(b, o ?? t)) messages.Add((path, LeftInTree(path, o is not null, oursLabel, theirsLabel)));
+                conflicts[path] = new FileConflict(b, o, t, Data(repo, (o ?? t)!));
+                continue;
+            }
             if (Same(o, t)) { if (o is not null) result[path] = o; continue; }
             if (Same(o, b)) { if (t is not null) result[path] = t; continue; }
             if (Same(t, b)) { if (o is not null) result[path] = o; continue; }
             if (o is not null && t is not null)
             {
-                messages.Append($"Auto-merging {path}\n");
-                var merged = ThreeWayMerge.Merge(b is null ? null : Data(repo, b), Data(repo, o), Data(repo, t), oursLabel, theirsLabel);
+                messages.Add((path, $"Auto-merging {path}\n"));
+                var merged = ThreeWayMerge.Merge(b is null ? null : Data(repo, b), Data(repo, o), Data(repo, t), side.OursName ?? oursLabel, side.TheirsName ?? theirsLabel);
                 if (merged.Conflict)
                 {
-                    messages.Append(b is null ? $"CONFLICT (add/add): Merge conflict in {path}\n" : $"CONFLICT (content): Merge conflict in {path}\n");
+                    messages.Add((path, b is null ? $"CONFLICT (add/add): Merge conflict in {path}\n" : $"CONFLICT (content): Merge conflict in {path}\n"));
                     conflicts[path] = new FileConflict(b, o, t, merged.Content);
                 }
                 else result[path] = new TreeEntry(o.Mode, path, repo.Objects.Put(new Blob(merged.Content)));
@@ -137,12 +146,102 @@ public static partial class GitCli
             }
             // Modifié d'un côté, supprimé de l'autre
             var kept = o ?? t!;
-            messages.Append(o is null
-                ? $"CONFLICT (modify/delete): {path} deleted in {oursLabel} and modified in {theirsLabel}.  Version {theirsLabel} of {path} left in tree.\n"
-                : $"CONFLICT (modify/delete): {path} deleted in {theirsLabel} and modified in {oursLabel}.  Version {oursLabel} of {path} left in tree.\n");
+            messages.Add((path, LeftInTree(path, o is not null, oursLabel, theirsLabel)));
             conflicts[path] = new FileConflict(b, o, t, Data(repo, kept));
         }
-        return (result, conflicts, messages.ToString());
+        return (result, conflicts, string.Concat(messages.OrderBy(m => m.Path, StringComparer.Ordinal).Select(m => m.Text)));
+    }
+
+    private static string LeftInTree(string path, bool oursKept, string ours, string theirs)
+    {
+        var (kept, gone) = oursKept ? (ours, theirs) : (theirs, ours);
+        return $"CONFLICT (modify/delete): {path} deleted in {gone} and modified in {kept}.  Version {kept} of {path} left in tree.\n";
+    }
+
+    /// <summary>
+    /// Les trois versions d'un chemin à fusionner. Deleted : renommé d'un côté, et supprimé (ou renommé autrement) de l'autre.
+    /// OursName et TheirsName : le nom de chaque côté dans les marqueurs quand les chemins diffèrent (« HEAD:page.txt »).
+    /// </summary>
+    private sealed record Sides(TreeEntry? Base, TreeEntry? Ours, TreeEntry? Theirs, bool Deleted = false, string? OursName = null, string? TheirsName = null)
+    {
+        public void Deconstruct(out TreeEntry? b, out TreeEntry? o, out TreeEntry? t) => (b, o, t) = (Base, Ours, Theirs);
+    }
+
+    /// <summary>
+    /// Les chemins à fusionner, un fichier renommé rangé à son nouveau nom avec sa version d'origine et celle de l'autre côté
+    /// (process_renames de « ort »). Git ne suit pas les fichiers vides.
+    /// </summary>
+    private static List<(string Path, Sides Sides)> FollowRenames(Repository repo, Dictionary<string, TreeEntry> baseFiles, Dictionary<string, TreeEntry> ours,
+        Dictionary<string, TreeEntry> theirs, string oursLabel, string theirsLabel, List<(string Path, string Text)> messages, SortedDictionary<string, FileConflict> conflicts)
+    {
+        var sides = baseFiles.Keys.Union(ours.Keys).Union(theirs.Keys)
+            .ToDictionary(p => p, p => new Sides(baseFiles.GetValueOrDefault(p), ours.GetValueOrDefault(p), theirs.GetValueOrDefault(p)), StringComparer.Ordinal);
+        Dictionary<string, string> Renamed(Dictionary<string, TreeEntry> side)
+        {
+            var gone = baseFiles.Where(f => !side.ContainsKey(f.Key) && Data(repo, f.Value).Length > 0).ToList();
+            var come = side.Where(f => !baseFiles.ContainsKey(f.Key)).ToList();
+            if (gone.Count == 0 || come.Count == 0) return [];
+            var pairs = Renames.Exact(gone.Select(f => (f.Key, f.Value.Id)), come.Select(f => (f.Key, f.Value.Id)));
+            pairs.AddRange(Renames.Close(gone.Where(f => pairs.All(p => p.From != f.Key)).Select(f => (f.Key, Data(repo, f.Value))),
+                come.Where(f => pairs.All(p => p.To != f.Key)).Select(f => (f.Key, Data(repo, f.Value)))));
+            return pairs.ToDictionary(r => r.From, r => r.To, StringComparer.Ordinal);
+        }
+        TreeEntry At(string path, TreeEntry entry) => new(entry.Mode, path[(path.LastIndexOf('/') + 1)..], entry.Id);
+        // Les deux versions d'un fichier renommé, réunies : la seule qui a changé, ou la fusion des deux
+        TreeEntry Joined(string from, TreeEntry origin, TreeEntry mine, string minePath, TreeEntry yours, string yoursPath)
+        {
+            if (Same(mine, yours) || Same(yours, origin)) return mine;
+            if (Same(mine, origin)) return yours;
+            messages.Add((from, $"Auto-merging {from}\n"));
+            var merged = ThreeWayMerge.Merge(Data(repo, origin), Data(repo, mine), Data(repo, yours), $"{oursLabel}:{minePath}", $"{theirsLabel}:{yoursPath}");
+            return new TreeEntry(mine.Mode, mine.Name, repo.Objects.Put(new Blob(merged.Content)));
+        }
+        var (mine, yours) = (Renamed(ours), Renamed(theirs));
+        foreach (var from in mine.Keys.Union(yours.Keys).Order(StringComparer.Ordinal))
+        {
+            var origin = baseFiles[from];
+            var (toMine, toYours) = (mine.GetValueOrDefault(from), yours.GetValueOrDefault(from));
+            sides.Remove(from);
+            if (toMine is not null && toMine == toYours)
+            {
+                sides[toMine] = sides[toMine] with { Base = At(toMine, origin) };
+                continue;
+            }
+            if (toMine is not null && toYours is not null)
+            {
+                // Deux nouveaux noms : Git garde les deux fichiers, avec les changements des deux côtés, et laisse choisir
+                var joined = Joined(from, origin, ours[toMine], toMine, theirs[toYours], toYours);
+                messages.Add((from, $"CONFLICT (rename/rename): {from} renamed to {toMine} in {oursLabel} and to {toYours} in {theirsLabel}.\n"));
+                conflicts[from] = new FileConflict(origin, null, null, []);
+                // Un autre fichier porte déjà ce nom de l'autre côté : c'est lui le conflit (add/add)
+                sides[toMine] = sides[toMine] with { Ours = At(toMine, joined), Deleted = sides[toMine].Theirs is null };
+                sides[toYours] = sides[toYours] with { Theirs = At(toYours, joined), Deleted = sides[toYours].Ours is null };
+                continue;
+            }
+            var target = (toMine ?? toYours)!;
+            var byUs = toMine is not null;
+            var other = (byUs ? theirs : ours).GetValueOrDefault(from);
+            var taken = (byUs ? sides[target].Theirs : sides[target].Ours) is not null;
+            if (other is null)
+            {
+                var (who, whom) = byUs ? (oursLabel, theirsLabel) : (theirsLabel, oursLabel);
+                messages.Add((target, $"CONFLICT (rename/delete): {from} renamed to {target} in {who}, but deleted in {whom}.\n"));
+                if (!taken) sides[target] = sides[target] with { Base = At(target, origin), Deleted = true };
+                continue;
+            }
+            if (taken)
+            {
+                // Un autre fichier a pris ce nom de l'autre côté : le fichier renommé, à jour, entre en conflit avec lui (add/add)
+                var renamed = At(target, byUs ? Joined(from, origin, ours[target], target, other, from) : Joined(from, origin, other, from, theirs[target], target));
+                sides[target] = byUs ? sides[target] with { Ours = renamed } : sides[target] with { Theirs = renamed };
+                continue;
+            }
+            other = At(target, other);
+            sides[target] = byUs
+                ? new Sides(At(target, origin), sides[target].Ours, other, OursName: $"{oursLabel}:{target}", TheirsName: $"{theirsLabel}:{from}")
+                : new Sides(At(target, origin), other, sides[target].Theirs, OursName: $"{oursLabel}:{from}", TheirsName: $"{theirsLabel}:{target}");
+        }
+        return sides.OrderBy(s => s.Key, StringComparer.Ordinal).Select(s => (s.Key, s.Value)).ToList();
     }
 
     /// <summary>
@@ -154,7 +253,8 @@ public static partial class GitCli
     {
         var repo = c.Repo;
         var target = new Dictionary<string, TreeEntry>(result, StringComparer.Ordinal);
-        foreach (var (path, conflict) in conflicts)
+        // Un fichier que chacun a renommé autrement n'a plus de contenu sous son ancien nom
+        foreach (var (path, conflict) in conflicts.Where(e => (e.Value.Ours ?? e.Value.Theirs) is not null))
             target[path] = new TreeEntry((conflict.Ours ?? conflict.Theirs)!.Mode, path, repo.Objects.Put(new Blob(conflict.Content)));
         if (!SwitchTree(c, ours, target, operation)) return false;
         StageConflicts(repo, conflicts);
@@ -336,8 +436,7 @@ public static partial class GitCli
         // Avant le premier commit, HEAD vaut un arbre vide : l'index se vide, et aucune branche ne bouge
         if (target is null) return 0;
         MoveHead(repo, target.Value, who, $"reset: moving to {revision ?? "HEAD"}");
-        repo.MergeHead = null;
-        repo.MergeMessage = null;
+        LeaveOperation(c, silent: true);
         if (quiet) return 0;
         if (hard) c.Out.Write($"HEAD is now at {target.Value.Short} {repo.GetCommit(target.Value).Subject}\n");
         else if (!soft) UnstagedAfterReset(c);
@@ -378,7 +477,9 @@ public static partial class GitCli
         {
             var spec = c.RepoPath(typed);
             var exact = repo.Index.Get(spec) is not null || repo.Index.Conflicts.ContainsKey(spec);
-            var under = repo.Index.Entries.Where(e => e.Path.StartsWith(spec + "/", StringComparison.Ordinal)).Select(e => e.Path).ToList();
+            // « . » à la racine : tout le dépôt
+            var under = repo.Index.Entries.Select(e => e.Path).Concat(repo.Index.Conflicts.Keys)
+                .Where(p => spec.Length == 0 || p.StartsWith(spec + "/", StringComparison.Ordinal)).Order(StringComparer.Ordinal).ToList();
             if (!exact && under.Count == 0) return c.Out.Fatal($"pathspec '{typed}' did not match any files");
             if (!exact && !recursive) return c.Out.Fatal($"not removing '{typed}' recursively without -r");
             targets.AddRange(exact ? [spec] : under);

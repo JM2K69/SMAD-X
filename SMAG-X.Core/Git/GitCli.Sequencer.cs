@@ -91,13 +91,19 @@ public static partial class GitCli
             else if (Resolve(repo, spec) is { } id) commits.Add(id);
             else return c.Out.Fatal($"bad revision '{spec}'");
         }
-        if (repo.Sequencer is not null || repo.MergeHead is not null)
+        if (repo.Sequencer is not null)
         {
             c.Out.Error("error: a cherry-pick or revert is already in progress\n");
             c.Hint($"try \"git {verb} (--continue | --abort | --quit)\"", color: false);
             return c.Out.Fatal($"{verb} failed");
         }
         if (repo.Head is not { } head) return c.Out.Fatal($"{verb} failed");
+        if (repo.Index.HasConflicts)
+        {
+            c.Out.Error($"error: {(kind == SequencerKind.Revert ? "Reverting" : "Cherry-picking")} is not possible because you have unmerged files.\n");
+            c.Hint("Fix them up in the work tree, and then use 'git add/rm <file>'\nas appropriate to mark resolution and make a commit.", color: false);
+            return c.Out.Fatal($"{verb} failed");
+        }
         if (!IndexMatches(repo, repo.Files(head)))
         {
             c.Out.Error($"error: your local changes would be overwritten by {verb}.\n");
@@ -358,7 +364,9 @@ public static partial class GitCli
         var commit = repo.GetCommit(id);
         var pairs = DiffOutput.Pairs(DiffOutput.Of(repo, repo.Files(commit.Parents[0])), DiffOutput.Of(repo, repo.Files(id)));
         var text = new StringBuilder();
-        foreach (var (a, b) in pairs)
+        // Un renommage compte comme une suppression et un ajout : le contenu entier en fait partie
+        foreach (var (a, b) in pairs.SelectMany(p =>
+                     p.Old is not null && p.New is not null && p.Old.Path != p.New.Path ? new (DiffFile? Old, DiffFile? New)[] { (p.Old, null), (null, p.New) } : [p]))
         {
             text.Append((a ?? b)!.Path).Append('\0').Append((b ?? a)!.Path).Append('\0');
             foreach (var hunk in Xdiff.Hunks(TextLines.Of(a?.Data ?? []), TextLines.Of(b?.Data ?? [])))
@@ -405,7 +413,12 @@ public static partial class GitCli
                 return 1;
             }
             var tree = repo.WriteTree(result.Select(r => (r.Key, r.Value.Mode, r.Value.Id)));
-            if (tree.Equals(repo.GetCommit(head).Tree)) continue;
+            if (tree.Equals(repo.GetCommit(head).Tree))
+            {
+                // Le changement est déjà là : Git laisse tomber le commit, et le dit
+                c.Out.Error($"dropping {commit.Hex} {original.Subject} -- patch contents already upstream\n");
+                continue;
+            }
             var id = repo.Objects.Put(new Commit(tree, [head], original.Author, who, original.Message));
             MoveHead(repo, id, who, $"rebase (pick): {original.Subject}");
         }

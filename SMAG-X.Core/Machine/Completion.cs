@@ -22,34 +22,36 @@ public static class Completer
 
     /// <summary>Les commandes de Git que SMAG-X simule.</summary>
     private static readonly string[] GitCommands =
-        ["add", "branch", "checkout", "cherry-pick", "clone", "commit", "config", "diff", "fetch", "init", "log", "merge", "pull", "push", "rebase",
+        ["add", "branch", "check-ignore", "checkout", "cherry-pick", "clone", "commit", "config", "diff", "fetch", "init", "log", "merge", "pull", "push", "rebase",
          "reflog", "remote", "reset", "restore", "revert", "rm", "show", "stash", "status", "switch", "tag", "version"];
 
     private static readonly Dictionary<string, string[]> GitOptions = new()
     {
         ["add"] = ["--all", "-A"],
-        ["branch"] = ["--all", "--delete", "--move", "--verbose", "-D", "-a", "-d", "-m", "-v", "-vv"],
-        ["checkout"] = ["-b", "--detach"],
+        ["branch"] = ["--all", "--delete", "--move", "--no-track", "--set-upstream-to", "--track", "--unset-upstream", "--verbose", "-D", "-a", "-d", "-m", "-t", "-u", "-v", "-vv"],
+        ["check-ignore"] = ["--no-index", "--quiet", "--verbose", "-q", "-v"],
+        ["checkout"] = ["--detach", "--no-track", "--track", "-b", "-t"],
         ["cherry-pick"] = ["--abort", "--continue", "--skip"],
         ["commit"] = ["--all", "--amend", "--message", "--no-edit", "-a", "-m"],
         ["config"] = ["--get", "--global", "--list", "--unset"],
         ["diff"] = ["--cached", "--name-only", "--name-status", "--staged", "--stat"],
         ["fetch"] = ["--all", "--prune", "-p"],
-        ["log"] = ["--all", "--graph", "--oneline", "--patch", "--stat", "-n", "-p"],
+        ["log"] = ["--abbrev-commit", "--all", "--author", "--format", "--graph", "--grep", "--merges", "--name-only", "--name-status", "--no-merges", "--oneline",
+            "--patch", "--pretty", "--reverse", "--stat", "-i", "-n", "-p"],
         ["merge"] = ["--abort", "--ff-only", "--no-ff", "-m"],
         ["pull"] = ["--ff-only", "--no-rebase"],
         ["push"] = ["--delete", "--force", "--force-with-lease", "--set-upstream", "--tags", "-d", "-f", "-u"],
         ["rebase"] = ["--abort", "--continue", "--skip"],
         ["remote"] = ["-v"],
         ["reset"] = ["--hard", "--mixed", "--soft"],
-        ["restore"] = ["--source", "--staged", "-S"],
+        ["restore"] = ["--source", "--staged", "--worktree", "-S", "-W"],
         ["revert"] = ["--abort", "--continue", "--no-edit", "--skip"],
         ["rm"] = ["--cached", "-f", "-r"],
         ["show"] = ["--oneline", "--stat"],
         ["stash"] = ["--include-untracked", "--index", "--message", "-m", "-p", "-u"],
         ["status"] = ["--short", "-s"],
         ["tag"] = ["--annotate", "--delete", "--force", "--list", "--message", "-a", "-d", "-f", "-l", "-m", "-n"],
-        ["switch"] = ["--create", "--detach", "-C", "-c"]
+        ["switch"] = ["--create", "--detach", "--no-track", "--track", "-C", "-c", "-t"]
     };
 
     private static readonly string[] ConfigKeys = ["color.ui", "core.editor", "init.defaultBranch", "pull.rebase", "user.email", "user.name"];
@@ -130,6 +132,8 @@ public static class Completer
             case "restore":
                 if (repo is null) return [];
                 return args.Contains("--staged") || args.Contains("-S") ? Changed(ws, repo, staged: true, untracked: false) : Changed(ws, repo, staged: false, untracked: false);
+            case "check-ignore" or "status":
+                return repo is null ? [] : Paths(ws, word, false);
             case "rm":
                 return repo is null ? [] : Tracked(ws, repo);
             case "switch":
@@ -140,8 +144,11 @@ public static class Completer
                     : Words(LocalBranches(repo).Concat(RemoteBranches(repo)).Concat(RemoteNames(repo)));
             case "branch":
                 if (repo is null) return [];
+                if (last is "-u" or "--set-upstream-to") return Words(RemoteBranches(repo).Concat(LocalBranches(repo)));
                 return args.Any(a => a is "-d" or "-D" or "-m" or "--delete" or "--move") || positional >= 1
                     ? Words(LocalBranches(repo)) : [];
+            case "log" when last is "--author" or "--grep" or "--format":
+                return [];
             case "merge" or "log" or "reset" or "show" or "diff" or "revert" or "cherry-pick" or "rebase":
                 return repo is null ? [] : Words(LocalBranches(repo).Concat(RemoteBranches(repo)).Concat(Tags(repo)).Append("HEAD"));
             case "tag":

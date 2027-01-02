@@ -15,6 +15,8 @@ public static partial class GitCli
         if (!repo.Config.TryGetValue($"branch.{branch}.remote", out var remote)
             || !repo.Config.TryGetValue($"branch.{branch}.merge", out var merge)) return null;
         var name = merge.StartsWith("refs/heads/") ? merge["refs/heads/".Length..] : merge;
+        // « . » : l'amont est une branche du dépôt lui-même (git branch -t essai main)
+        if (remote == ".") return (remote, "refs/heads/" + name);
         return (remote, $"refs/remotes/{remote}/{name}");
     }
 
@@ -232,6 +234,7 @@ public static partial class GitCli
             return NotSimulated(c, c.Ws.T("git fetch --all (plusieurs dépôts distants)", "git fetch --all (several remotes)"));
         var name = args.FirstOrDefault(a => !a.StartsWith('-'))
                    ?? (repo.CurrentBranch is { } b && Upstream(repo, b) is { } up ? up.Remote : "origin");
+        if (name == ".") return NotSimulated(c, c.Ws.T("git fetch (d'une branche qui suit une branche locale)", "git fetch (of a branch tracking a local branch)"));
         return FetchRemote(c, name, prune, out _, tags);
     }
 
@@ -340,8 +343,16 @@ public static partial class GitCli
                 return c.Out.Fatal($"The current branch {branch} has no upstream branch.\nTo push the current branch and set the remote as upstream, use\n\n    git push --set-upstream origin {branch}\n\n" +
                                    "To have this happen automatically for branches without a tracking\nupstream, see 'push.autoSetupRemote' in 'git help config'.\n");
             }
+            if (up.Remote == ".") return NotSimulated(c, c.Ws.T("git push (d'une branche qui suit une branche locale)", "git push (of a branch tracking a local branch)"));
             remoteName = up.Remote;
-            updates.Add((branch, Short(up.TrackingRef)[(up.Remote.Length + 1)..]));
+            var followed = Short(up.TrackingRef)[(up.Remote.Length + 1)..];
+            // push.default vaut « simple » : jamais vers une branche d'un autre nom sans le dire
+            if (followed != branch)
+                return c.Out.Fatal("The upstream branch of your current branch does not match\nthe name of your current branch.  To push to the upstream branch\non the remote, use\n\n" +
+                                   $"    git push {remoteName} HEAD:{followed}\n\nTo push to the branch of the same name on the remote, use\n\n    git push {remoteName} HEAD\n\n" +
+                                   "To choose either option permanently, see push.default in 'git help config'.\n\n" +
+                                   "To avoid automatically configuring an upstream branch when its name\nwon't match the local branch, see option 'simple' of branch.autoSetupMerge\nin 'git help config'.\n");
+            updates.Add((branch, followed));
         }
         else
         {
@@ -614,6 +625,7 @@ public static partial class GitCli
         }
         else if (Upstream(repo, branch) is { } up)
         {
+            if (up.Remote == ".") return NotSimulated(c, c.Ws.T("git pull (d'une branche qui suit une branche locale)", "git pull (of a branch tracking a local branch)"));
             remoteName = up.Remote;
             trackingRef = up.TrackingRef;
         }

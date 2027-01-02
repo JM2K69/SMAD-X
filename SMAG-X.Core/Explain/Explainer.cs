@@ -65,12 +65,19 @@ public static partial class Explainer
         if (err.Contains("did not match any file"))
             return T("Aucun fichier ne correspond à ce nom : vérifiez-le avec « ls » ou « git status ».",
                 "No file matches this name: check it with \"ls\" or \"git status\".");
+        if (err.Contains("fatal: cannot switch branch while"))
+            return T("Une opération est en cours (fusion, cherry-pick, revert ou rebase) : « git switch » refuse de changer de branche, pour ne pas la perdre. « git status » dit laquelle : terminez-la, ou annulez-la avec son « --abort ». « git checkout », plus ancien, aurait accepté en l'abandonnant.",
+                "An operation is in progress (merge, cherry-pick, revert or rebase): \"git switch\" refuses to change branch, so as not to lose it. \"git status\" says which one: finish it, or cancel it with its \"--abort\". \"git checkout\", which is older, would have accepted and dropped it.");
         if (err.Contains("would be overwritten by checkout") || err.Contains("would be overwritten by merge"))
             return T("Git refuse : des modifications non validées seraient écrasées. Validez-les avec « git commit », ou annulez-les avec « git restore ».",
                 "Git refuses: uncommitted changes would be overwritten. Commit them with \"git commit\", or discard them with \"git restore\".");
         if (err.Contains("you have unmerged files") || err.Contains("you need to resolve your current index first"))
             return T("Une fusion attend : des fichiers sont encore en conflit. Corrigez-les, retirez les marqueurs <<<<<<<, ======= et >>>>>>>, puis « git add » et « git commit ».",
                 "A merge is waiting: files are still in conflict. Fix them, remove the <<<<<<<, ======= and >>>>>>> markers, then \"git add\" and \"git commit\".");
+
+        if (err.Contains("You have not concluded your"))
+            return T("Les conflits sont réglés, mais l'opération n'est pas terminée : « git commit » la conclut, son « --abort » l'annule. Ensuite seulement, vous pourrez fusionner.",
+                "The conflicts are solved, but the operation is not finished: \"git commit\" concludes it, its \"--abort\" cancels it. Only then can you merge.");
 
         if (command == "reset" && repo is { Head: null } && err.Contains("unknown revision"))
             return T("Il n'y a encore aucun commit, donc rien à désigner par ce nom. Pour retirer un fichier de l'index : « git reset » seul, ou « git reset fichier ».",
@@ -114,14 +121,23 @@ public static partial class Explainer
                         "Nothing is added: say which files, for example \"git add a.txt\", or \"git add .\" for the whole folder.");
                 return T("Les fichiers passent dans l'index (la zone de préparation) : c'est cette version qui partira dans le prochain commit. Une modification faite après devra être ajoutée de nouveau.",
                     "The files go into the index (the staging area): this version goes into the next commit. A change made afterwards must be added again.");
+            case "check-ignore":
+                if (result.ExitCode > 1) return null;
+                if (result.ExitCode == 1)
+                    return T("Aucune règle n'ignore ce fichier, ou il est déjà suivi : .gitignore ne vaut que pour les fichiers que Git ne suit pas encore. « git rm --cached fichier » cesse de le suivre.",
+                        "No rule ignores this file, or it is already tracked: .gitignore only applies to files Git does not track yet. \"git rm --cached file\" stops tracking it.");
+                return args.Contains("-v")
+                    ? T("Pour chaque fichier, la règle qui décide : le .gitignore, le numéro de ligne, le motif. Une règle qui commence par « ! » garde le fichier au lieu de l'ignorer. La dernière ligne qui convient l'emporte.",
+                        "For each file, the rule that decides: the .gitignore, the line number, the pattern. A rule starting with \"!\" keeps the file instead of ignoring it. The last matching line wins.")
+                    : T("Ces fichiers sont ignorés par un .gitignore. « git check-ignore -v » dit par quelle ligne.", "These files are ignored by a .gitignore. \"git check-ignore -v\" tells by which line.");
             case "commit":
                 if (result.ExitCode == 0 && repo?.Head is { } head)
                 {
                     var commit = repo.GetCommit(head);
                     var where = repo.CurrentBranch is { } b ? T($"la branche « {b} » avance sur lui", $"branch \"{b}\" moves forward onto it") : T("HEAD est détachée : aucune branche ne le retient", "HEAD is detached: no branch keeps it");
                     return commit.Parents.Count == 0
-                        ? T($"Premier commit : une photo de l'index, signée de votre nom, datée, avec son message. Son identifiant est {head.Short} ; {where}.",
-                            $"First commit: a snapshot of the index, signed with your name, dated, with its message. Its identifier is {head.Short}; {where}.")
+                        ? T($"Premier commit : une photo de l'index, à votre nom, datée, avec son message. Son identifiant est {head.Short} ; {where}.",
+                            $"First commit: a snapshot of the index, under your name, dated, with its message. Its identifier is {head.Short}; {where}.")
                         : commit.Parents.Count > 1
                             ? T($"La fusion est terminée : le commit {head.Short} a deux parents, les deux branches réunies.", $"The merge is done: commit {head.Short} has two parents, both branches joined.")
                             : T($"Nouveau commit {head.Short} : une photo de l'index, rattachée au commit précédent ; {where}.", $"New commit {head.Short}: a snapshot of the index, attached to the previous commit; {where}.");
@@ -134,7 +150,24 @@ public static partial class Explainer
                 if (err.Contains("does not have any commits yet"))
                     return T("Il n'y a encore aucun commit à montrer : « git add » puis « git commit » créent le premier.",
                         "There is no commit to show yet: \"git add\" then \"git commit\" create the first one.");
+                if (err.Contains("Invalid regular expression") || err.Contains("Unmatched "))
+                    return T("Ce que cherchent --author et --grep est un motif : « [ », « * », « . », « \\( » y ont un sens. Avec -F, le texte est cherché tel quel.",
+                        "What --author and --grep look for is a pattern: \"[\", \"*\", \".\", \"\\(\" have a meaning in it. With -F, the text is searched as it is.");
+                if (err.Contains("invalid --pretty format"))
+                    return T("Ce format n'existe pas. Les formats tout prêts : oneline, short, medium, full, fuller ; ou un modèle à vous, par exemple « git log --format=\"%h %an %s\" ».",
+                        "This format does not exist. The ready-made formats: oneline, short, medium, full, fuller; or a template of your own, for example: git log --format=\"%h %an %s\".");
                 if (result.ExitCode != 0) return null;
+                if (args.TakeWhile(a => a != "--").Any(a => a is "--author" or "--grep" or "--merges" or "--no-merges"))
+                    return result.Out.Length == 0
+                        ? T("Aucun commit ne correspond à ce filtre. Les majuscules comptent : « -i » les ignore.", "No commit matches this filter. Upper case matters: \"-i\" ignores it.")
+                        : T("« git log » ne montre que les commits choisis : --author cherche dans le nom et l'adresse de l'auteur, --grep dans le message, --merges ne garde que les fusions et --no-merges les retire. Les autres commits existent toujours.",
+                            "\"git log\" only shows the chosen commits: --author searches the author's name and email, --grep the message, --merges only keeps merges and --no-merges removes them. The other commits still exist.");
+                if (args.Contains("--format") || args.Any(a => a.StartsWith("--pretty=") && a.Contains('%')))
+                    return T("Le modèle remplace l'affichage habituel : %h est l'identifiant court, %an l'auteur, %ar l'ancienneté, %s le sujet, %d les branches et étiquettes.",
+                        "The template replaces the usual display: %h is the short identifier, %an the author, %ar the age, %s the subject, %d the branches and tags.");
+                if (args.Contains("--reverse"))
+                    return T("« git log --reverse » montre les mêmes commits dans l'ordre où ils ont été faits, du plus ancien au plus récent.",
+                        "\"git log --reverse\" shows the same commits in the order they were made, from oldest to newest.");
                 if (args.SkipWhile(a => a != "--").Count() > 1)
                     return result.Out.Length == 0
                         ? T("Aucun commit n'a touché ce chemin : vérifiez son nom.", "No commit touched this path: check its name.")
@@ -149,6 +182,13 @@ public static partial class Explainer
                 if (result.ExitCode != 0 && output.Contains("even though it is merged to HEAD"))
                     return T("Cette branche suit une branche de la forge, et ses derniers commits n'y ont pas été envoyés : Git compare une branche suivie à sa branche distante, pas à HEAD. Envoyez-les avec « git push », ou forcez avec -D.",
                         "This branch tracks a branch on the forge, and its last commits were not sent there: Git compares a tracked branch with its remote branch, not with HEAD. Send them with \"git push\", or force with -D.");
+                if (err.Contains("the requested upstream branch"))
+                    return T("Cette branche n'existe pas sur la forge, ou votre poste ne la connaît pas encore : « git fetch » met à jour les origin/…, « git push -u origin nom » la publie et la suit.",
+                        "This branch does not exist on the forge, or your workstation does not know it yet: \"git fetch\" updates the origin/…, \"git push -u origin name\" publishes and tracks it.");
+                if (err.Contains("has no upstream information"))
+                    return T("Cette branche ne suivait déjà aucune branche : rien n'a changé.", "This branch was already tracking no branch: nothing changed.");
+                if (err.Contains("is not a branch"))
+                    return T("On ne suit qu'une branche (origin/main, main…), pas un commit : rien n'a été fait.", "Only a branch can be tracked (origin/main, main…), not a commit: nothing was done.");
                 if (result.ExitCode != 0)
                     return output.Contains("not fully merged")
                         ? T("Cette branche a des commits qui ne sont dans aucune autre : la supprimer les perdrait. Fusionnez-la d'abord, ou forcez avec -D si vous êtes sûr.",
@@ -157,14 +197,31 @@ public static partial class Explainer
                 if (output.Contains("but not yet merged to HEAD"))
                     return T("La branche est supprimée sans avoir été fusionnée ici : Git l'a comparée à sa branche distante, qui a déjà ses commits. Ils restent sur la forge (origin/…), mais pas dans votre branche.",
                         "The branch is deleted without having been merged here: Git compared it with its remote branch, which already has its commits. They stay on the forge (origin/…), but not in your branch.");
+                if (err.Contains("as its own upstream"))
+                    return T("Une branche ne peut pas se suivre elle-même : rien n'a changé.", "A branch cannot track itself: nothing changed.");
+                if (args.Contains("-u"))
+                    return Follows(output, T);
+                if (args.Contains("--unset-upstream"))
+                    return T("La branche ne suit plus aucune branche : « git push » et « git pull » demanderont où aller, et « git status » ne comparera plus. Les commits ne changent pas.",
+                        "The branch no longer tracks any branch: \"git push\" and \"git pull\" will ask where to go, and \"git status\" will no longer compare. Commits do not change.");
+                if (args.Any(a => a is "-m" or "-M"))
+                    return T("La branche change de nom, sur ce poste seulement : ses commits et la branche qu'elle suit restent les mêmes. Sur la forge, l'ancien nom demeure : poussez le nouveau, puis supprimez l'ancien (git push origin --delete ancien).",
+                        "The branch changes its name, on this workstation only: its commits and the branch it tracks stay the same. On the forge, the old name remains: push the new one, then delete the old one (git push origin --delete old).");
                 if (args.Any(a => a is "-d" or "-D"))
                     return T("La branche est supprimée : seule l'étiquette disparaît, les commits fusionnés restent dans l'historique.", "The branch is deleted: only the label goes, merged commits stay in the history.");
                 if (args.Any(a => !a.StartsWith('-')))
-                    return T("Une branche est créée : une simple étiquette posée sur le commit actuel. Vous n'êtes pas dessus : « git switch » vous y emmène.",
-                        "A branch is created: just a label on the current commit. You are not on it: \"git switch\" takes you there.");
+                    return (args.Count(a => !a.StartsWith('-')) > 1
+                               ? T("Une branche est créée : une simple étiquette posée sur le commit indiqué. Vous n'êtes pas dessus : « git switch » vous y emmène.",
+                                   "A branch is created: just a label on the given commit. You are not on it: \"git switch\" takes you there.")
+                               : T("Une branche est créée : une simple étiquette posée sur le commit actuel. Vous n'êtes pas dessus : « git switch » vous y emmène.",
+                                   "A branch is created: just a label on the current commit. You are not on it: \"git switch\" takes you there."))
+                           + (output.Contains("set up to track") ? " " + Follows(output, T) : "");
                 return T("La branche marquée d'une étoile est celle où vous êtes (HEAD).", "The branch marked with a star is the one you are on (HEAD).");
             case "switch" or "checkout":
                 if (result.ExitCode != 0) return null;
+                if (err.Contains("warning: cancelling a"))
+                    return T("Attention : « git checkout » a changé de branche en abandonnant le cherry-pick ou le revert en cours. Les modifications déjà préparées vous suivent. « git switch » aurait refusé.",
+                        "Careful: \"git checkout\" changed branch and dropped the cherry-pick or revert in progress. The changes already staged follow you. \"git switch\" would have refused.");
                 if (err.Contains("you are leaving"))
                     return T("Attention : des commits faits en HEAD détachée ne sont plus retenus par aucune branche. Notez leur identifiant : « git branch nom identifiant » les sauverait.",
                         "Careful: commits made on a detached HEAD are no longer kept by any branch. Note their identifier: \"git branch name identifier\" would save them.");
@@ -172,12 +229,14 @@ public static partial class Explainer
                     return T("HEAD détachée : vous êtes sur un commit, pas sur une branche. Pour garder des commits faits ici, créez une branche avec « git switch -c nom ».",
                         "Detached HEAD: you are on a commit, not on a branch. To keep commits made here, create a branch with \"git switch -c name\".");
                 if (err.Contains("Switched to a new branch"))
-                    return T($"Une branche « {repo.CurrentBranch} » est créée sur le commit actuel, et vous êtes dessus.", $"Branch \"{repo.CurrentBranch}\" is created on the current commit, and you are on it.");
+                    return T($"La branche « {repo.CurrentBranch} » est créée, et vous êtes dessus.", $"Branch \"{repo.CurrentBranch}\" is created, and you are on it.")
+                           + (output.Contains("set up to track") ? " " + Follows(output, T) : "");
                 if (err.Contains("Switched to branch"))
                     return T($"Vous êtes sur « {repo.CurrentBranch} » : HEAD la désigne, et vos fichiers ont pris la version de son dernier commit.",
                         $"You are on \"{repo.CurrentBranch}\": HEAD points to it, and your files took the version of its last commit.");
                 return null;
             case "merge":
+                if (FileConflictText(output, T) is { } reason) return reason;
                 if (output.Contains("CONFLICT"))
                     return T("Conflit : les deux branches ont modifié les mêmes lignes. Ouvrez le fichier et remplacez le bloc, de <<<<<<< à >>>>>>>, par le contenu voulu : l'une des deux versions, ou une nouvelle qui les réunit. Retirez les marqueurs, puis « git add » et « git commit ». « git merge --abort » annule tout.",
                         "Conflict: both branches changed the same lines. Open the file and replace the block, from <<<<<<< to >>>>>>>, with the wanted content: one of the two versions, or a new one joining them. Remove the markers, then \"git add\" and \"git commit\". \"git merge --abort\" cancels everything.");
@@ -193,7 +252,17 @@ public static partial class Explainer
                 return null;
             case "restore":
                 if (result.ExitCode != 0) return null;
-                return args.Contains("--staged") || args.Contains("-S")
+                var staged = args.Contains("--staged") || args.Contains("-S");
+                var files = args.Contains("--worktree") || args.Contains("-W");
+                if (args.Any(a => a is "--source" or "-s" || a.StartsWith("--source=")))
+                    return staged && !files
+                        ? T("L'index prend la version du commit indiqué ; vos fichiers ne changent pas.", "The index takes the version of the given commit; your files do not change.")
+                        : T("Le fichier prend la version du commit indiqué : ce qu'il contenait de non validé est perdu. Votre branche ne bouge pas : « git status » montre la différence avec le dernier commit.",
+                            "The file takes the version of the given commit: what it held uncommitted is lost. Your branch does not move: \"git status\" shows the difference with the last commit.");
+                if (staged && files)
+                    return T("Le fichier reprend la version du dernier commit, dans l'index et dans vos fichiers : ses modifications, même ajoutées, sont perdues.",
+                        "The file goes back to the last commit's version, in the index and in your files: its changes, even the added ones, are lost.");
+                return staged
                     ? T("Le fichier sort de l'index : il ne partira pas dans le prochain commit, mais sa modification reste dans vos fichiers.",
                         "The file leaves the index: it will not go into the next commit, but its change stays in your files.")
                     : T("Le fichier reprend la version de l'index : vos modifications non ajoutées sont perdues.", "The file goes back to the index version: your unadded changes are lost.");
@@ -227,6 +296,9 @@ public static partial class Explainer
                     : T("Le projet de la forge est copié sur le poste, avec tout son historique. « origin » désigne la forge, et votre branche suit la sienne (origin/…).",
                         "The forge project is copied to the workstation, with its whole history. \"origin\" points to the forge, and your branch follows its own (origin/…)."));
             case "push":
+                if (err.Contains("does not match\nthe name of your current branch"))
+                    return T("Votre branche suit une branche d'un autre nom sur la forge : Git ne devine pas laquelle vous visez, et rien n'est envoyé. « git push origin HEAD » envoie vers une branche du même nom que la vôtre ; l'autre commande proposée envoie vers la branche suivie.",
+                        "Your branch tracks a branch with another name on the forge: Git does not guess which one you mean, and nothing is sent. \"git push origin HEAD\" sends to a branch with the same name as yours; the other suggested command sends to the tracked branch.");
                 if (err.Contains("(stale info)"))
                     return T("Refusé, et c'est le but de --force-with-lease : la forge a changé depuis votre dernier « git fetch ». Forcer effacerait le travail d'un camarade. Faites « git fetch », regardez ce qui est arrivé (git log origin/…), puis décidez.",
                         "Rejected, and that is the point of --force-with-lease: the forge changed since your last \"git fetch\". Forcing would erase a classmate's work. Run \"git fetch\", look at what arrived (git log origin/…), then decide.");
@@ -278,6 +350,7 @@ public static partial class Explainer
                 if (err.Contains("divergent branches"))
                     return T("Votre branche et celle de la forge ont chacune des commits que l'autre n'a pas : Git demande comment les réunir. « git pull --no-rebase » les fusionne (avec un commit de fusion) ; « git config --global pull.rebase false » en fait le choix par défaut.",
                         "Your branch and the forge's each have commits the other lacks: Git asks how to join them. \"git pull --no-rebase\" merges them (with a merge commit); \"git config --global pull.rebase false\" makes it the default choice.");
+                if (FileConflictText(output, T) is { } missing) return missing;
                 if (output.Contains("CONFLICT"))
                     return T("Conflit : vous et la forge avez modifié les mêmes lignes. Corrigez le fichier, retirez les marqueurs, puis « git add » et « git commit ».",
                         "Conflict: you and the forge changed the same lines. Fix the file, remove the markers, then \"git add\" and \"git commit\".");
@@ -287,6 +360,34 @@ public static partial class Explainer
             default:
                 return null;
         }
+    }
+
+    // « branch 'menu' set up to track 'origin/menu'. »
+    private static string Follows(string output, Func<string, string, string> T)
+    {
+        var parts = output[output.IndexOf("branch '", StringComparison.Ordinal)..].Split('\'');
+        return parts[3].Contains('/')
+            ? T($"« {parts[1]} » suit maintenant {parts[3]} : « git status » les compare, et « git pull » et « git push » savent où aller sans le dire.",
+                $"\"{parts[1]}\" now tracks {parts[3]}: \"git status\" compares them, and \"git pull\" and \"git push\" know where to go without being told.")
+            : T($"« {parts[1]} » suit maintenant {parts[3]}, une branche de ce poste : « git status » les compare.",
+                $"\"{parts[1]}\" now tracks {parts[3]}, a branch of this workstation: \"git status\" compares them.");
+    }
+
+    // Les conflits sans marqueurs : un fichier supprimé ou renommé d'un côté. Il n'y a pas de bloc à corriger, il faut choisir
+    private static string? FileConflictText(string output, Func<string, string, string> T)
+    {
+        // Des lignes en conflit aussi : l'explication des marqueurs vaut mieux
+        if (output.Contains("CONFLICT (content)") || output.Contains("CONFLICT (add/add)")) return null;
+        if (output.Contains("CONFLICT (modify/delete)"))
+            return T("Conflit : un côté a modifié le fichier, l'autre l'a supprimé. Il n'y a pas de marqueurs à corriger, il faut choisir : « git add fichier » le garde, « git rm fichier » accepte la suppression, puis « git commit ». « git merge --abort » annule tout.",
+                "Conflict: one side changed the file, the other deleted it. There are no markers to fix, you have to choose: \"git add file\" keeps it, \"git rm file\" accepts the deletion, then \"git commit\". \"git merge --abort\" cancels everything.");
+        if (output.Contains("CONFLICT (rename/delete)"))
+            return T("Conflit : un côté a renommé le fichier, l'autre l'a supprimé. Il est là sous son nouveau nom : « git add fichier » le garde, « git rm fichier » le supprime, puis « git commit ». « git merge --abort » annule tout.",
+                "Conflict: one side renamed the file, the other deleted it. It is there under its new name: \"git add file\" keeps it, \"git rm file\" deletes it, then \"git commit\". \"git merge --abort\" cancels everything.");
+        if (output.Contains("CONFLICT (rename/rename)"))
+            return T("Conflit : chaque côté a donné un nom différent au même fichier, et Git a gardé les deux. Choisissez : « git rm » l'ancien nom et le nouveau nom dont vous ne voulez pas, « git add » l'autre, puis « git commit ». « git merge --abort » annule tout.",
+                "Conflict: each side gave the same file a different name, and Git kept both. Choose: \"git rm\" the old name and the new name you do not want, \"git add\" the other, then \"git commit\". \"git merge --abort\" cancels everything.");
+        return null;
     }
 
     // Une option refusée par Git : la commande n'a pas été lancée (codes 129, et 128 pour log et show)

@@ -118,6 +118,7 @@ public static partial class GitCli
             "config" => ConfigCommand(ctx),
             "status" => StatusCommand(ctx),
             "add" => Add(ctx),
+            "check-ignore" => CheckIgnore(ctx),
             "commit" => CommitCommand(ctx),
             "log" => Log(ctx),
             "diff" => DiffCommand(ctx),
@@ -258,7 +259,11 @@ public static partial class GitCli
     }
 
     /// <summary>Les décorations d'un commit (« (HEAD -> main, origin/main) »), colorées comme Git : références triées puis inversées, HEAD en tête.</summary>
-    public static string Decorations(Repository repo, ObjectId id)
+    public static string Decorations(Repository repo, ObjectId id) =>
+        DecorationNames(repo, id) is { Length: > 0 } names ? Ansi.Paint(Ansi.Yellow, " (") + names + Ansi.Paint(Ansi.Yellow, ")") : "";
+
+    /// <summary>Les mêmes noms sans les parenthèses (« %D »).</summary>
+    internal static string DecorationNames(Repository repo, ObjectId id)
     {
         var names = repo.Refs.Where(r => repo.Peel(r.Value).Equals(id))
             .Select(r => r.Key).Reverse().ToList();
@@ -276,8 +281,7 @@ public static partial class GitCli
                 : name.StartsWith("refs/tags/") ? Ansi.Paint(Ansi.BoldYellow, "tag: ") + Ansi.Paint(Ansi.BoldYellow, Short(name))
                 : name == "refs/stash" ? Ansi.Paint(Ansi.BoldMagenta, name)
                 : Short(name));
-        if (items.Count == 0) return "";
-        return Ansi.Paint(Ansi.Yellow, " (") + string.Join(Ansi.Paint(Ansi.Yellow, ", "), items) + Ansi.Paint(Ansi.Yellow, ")");
+        return string.Join(Ansi.Paint(Ansi.Yellow, ", "), items);
     }
 
     public static string Short(string refName) =>

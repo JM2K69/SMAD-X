@@ -1,0 +1,138 @@
+# git log : --author, --grep, --merges, --no-merges, --reverse, --name-only, --name-status et les formats (--pretty, --format)
+$ git config --global user.name "Alice Martin"
+$ git config --global user.email alice@lycee.example
+$ git config --global init.defaultBranch main
+$ git init
+write a.txt Un\n
+$ git add a.txt
+$ git commit -m "Page d'accueil" -m "Avec un titre et deux phrases."
+$ git config user.name "Bob Durand"
+$ git config user.email bob@lycee.example
+$ git switch -c menu
+write menu.txt Menu\n
+write css/style.css b\n
+$ git add .
+$ git commit -m "Ajoute le menu (Deux)"
+$ git switch main
+append a.txt Deux\n
+$ git commit -am "deux lignes"
+$ git tag v1.0
+$ git config user.name "Alice Martin"
+$ git config user.email alice@lycee.example
+$ git merge menu
+mkdir pages
+$ mv a.txt pages/a.txt
+$ git add -A
+$ git commit -m "Range la page" -m "Corrige le menu."
+$ git rm menu.txt
+$ git commit -m "Retire le menu"
+$ git log --author=Bob
+$ git log --author=bob
+$ git log --author=bob -i --oneline
+$ git log --author bob@lycee --oneline
+$ git log --author=Bob --author=Alice --oneline
+$ git log --author=Zoe
+$ git log --grep=Deux --oneline
+$ git log --grep=deux -i --oneline
+$ git log --grep=menu --author=Bob --oneline
+$ git log --grep=menu --grep=titre --oneline
+$ git log --grep="^Corrige" --oneline
+$ git log --grep="deux\|titre" --oneline
+$ git log --grep="(Deux)" --oneline
+$ git log -E --grep="deux|titre" --oneline
+$ git log --author="Alice Martin <alice" --oneline
+$ git log --merges
+$ git log --no-merges --oneline
+$ git log --merges --no-merges --oneline
+$ git log --reverse --oneline
+$ git log --reverse -2 --oneline
+$ git log --reverse --graph
+$ git log --oneline --author=Bob -1
+$ git log --name-only
+$ git log --name-only --oneline
+$ git log --name-status
+$ git log --name-status --oneline -3
+$ git log --name-only --oneline -- css
+$ git log --name-only --stat
+$ git log --name-only --name-status
+$ git log --name-only --oneline --graph
+$ git log --pretty=oneline
+$ git log --pretty=short
+$ git log --pretty=medium -1
+$ git log --pretty=full -2
+$ git log --pretty=fuller -1
+$ git log --pretty -1
+$ git log --format=oneline -2
+$ git log --format=%H
+$ git log --format="%h %an %s"
+$ git log --format="%h|%ae|%ad|%cn|%ce|%cd|%p|%P|%t|%T" -2
+$ git log --format="%ai %aI %as %ci %cI %cs %at %ct" -1
+$ git log --format="%ar, %cr" 
+$ git log --format="%h%d" 
+$ git log --format="%D" -3
+$ git log --pretty=format:"%h - %s" 
+$ git log --pretty=format:"%h" -- a.txt
+$ git log --pretty=tformat:"%h" -2
+$ git log --pretty="%h %s" -2
+$ git log --format="%s%n%b%n--" 
+$ git log --format="%B" -2
+$ git log --format="%f %e%%" -1
+$ git log --format="%Cred%h%Creset %Cgreen%s %C(yellow)%an%C(reset) %C(bold blue)x" -2
+$ git log --format="%C(auto)%h%d %s" -3
+$ git log --graph --pretty=format:"%Cred%h%Creset -%C(yellow)%d%Creset %s %Cgreen(%cr) %C(bold blue)<%an>%Creset" --abbrev-commit
+$ git log --graph --format="%h %s"
+$ git log --graph --pretty=format:"%h%n%s" 
+$ git log --graph --pretty=oneline
+$ git log --graph --pretty=short -2
+$ git log --format="%h %s" --name-only -2
+$ git log --pretty=format:"%h %s" --name-only -2
+$ git log --pretty=format:"%h %s" --stat -2
+$ git log --format="%h %s" -p -1
+$ git log --pretty=format: --name-only
+$ git log --format= --name-only
+$ git log --pretty=nimporte
+$ git log --abbrev-commit -1
+$ git log --pretty=oneline --abbrev-commit -2
+$ git log --oneline --pretty=medium -1
+$ git log --pretty=medium --oneline -1
+$ git log --oneline --no-abbrev-commit -2
+$ git log --grep=menu
+$ git log --author=alice --grep="corr\|re" -i -2
+$ git log --author=Alice --format=short -1
+$ git log --author=Alice --format=full -1
+$ git log --author=Alice --format=fuller -1
+$ git log --author="Martin <alice" -1
+$ git log --author="e" -1
+$ git log --author=Alice --format="%an" -1
+$ git log --grep="[" --oneline
+$ git log --grep="\(deux" --oneline
+$ git log -F --grep="(Deux)" --oneline
+$ git log -F --grep="D.ux" --oneline
+$ git log --grep="D.ux" --oneline
+$ git log --grep="l.\{2\}n" --oneline
+$ git log --grep="[[:upper:]]eux" --oneline
+$ git log --grep="\bla\b" --oneline
+$ git log --format="%aD|%x41|%al|%aN|%aE|%m|%N|" -1
+$ git log --format="%z %q %an%" -1
+$ git log --format="%h%+b|%h% d|%h%-b|" -3
+$ git log --format="%C(nimporte)%h" -1
+$ git log --format="%C(red" -1
+$ git log --format="%Cblue%h%Cyellow%C(red bold ul)x%C(reset)%C(brightgreen black)y%C(202)z%C(#ff0000)t%C(normal)u" -1
+$ git log --format="%h %C(auto)%h %H%C(red)%h %C(auto)%D %d %p" -1
+$ git log --format="%C(always,red)%h%C(auto,blue)%h" -1
+$ git log --pretty=one -1
+$ git log --pretty= -1
+$ git log --pretty=f -1
+$ git log --pretty=format -1
+$ git log --pretty=format:"%h" --graph --name-only -3
+$ git log --format="%h" --graph --name-only -3
+$ git log --format="%B" --graph -3
+$ git log --pretty=format:"%B" --graph -3
+$ git log --reverse --name-only --oneline
+$ git log --format="" -2
+$ git log --pretty=format: -3
+$ git log --pretty=short --stat -1
+$ git log --name-only -p --oneline -1
+$ git log --pretty=oneline --name-status -2
+$ git log --format="%h" --author=Zoe
+$ git log --pretty=format:"%h" --merges -p

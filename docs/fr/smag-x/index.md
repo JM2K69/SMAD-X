@@ -31,12 +31,12 @@ Le **terminal** occupe le bas de la fenêtre, sur toute la largeur de la zone de
 
 | Famille | Commandes |
 |---|---|
-| Git | `init`, `config`, `status`, `add`, `commit` (`-m`, `-a`, `--amend`, `--no-edit`), `log` (`--oneline`, `--graph`, `--all`, `-p`, `--stat`, `v1.0..main`, `-- fichier`), `diff` (`--staged`, `--stat`, `--name-only`, `--name-status`, deux versions, `a..b`, `a...b`), `show` (un commit, une étiquette, `commit:fichier`, `--stat`), `branch`, `switch`, `checkout`, `merge` (avance rapide, fusion à trois voies, conflits, `--abort`), `restore`, `reset`, `rm`, `tag` (légère, annotée avec `-a -m`, `-l`, `-n`, `-d`, `-f`), `stash` (`push`, `-m`, `-u`, `list`, `show -p`, `pop`, `apply`, `drop`, `clear`), `revert`, `cherry-pick`, `rebase` (`--continue`, `--skip`, `--abort`), `reflog`, `remote`, `clone`, `fetch` (`--prune`), `pull`, `push` (`-u`, `--tags`, `--delete`, `--force`, `--force-with-lease`) |
+| Git | `init`, `config`, `status`, `add`, `commit` (`-m`, `-a`, `--amend`, `--no-edit`), `log` (`--oneline`, `--graph`, `--all`, `-p`, `--stat`, `--author`, `--grep`, `--merges`, `--format`, `--name-only`, `--reverse`, `v1.0..main`, `-- fichier`), `diff` (`--staged`, `--stat`, `--name-only`, `--name-status`, deux versions, `a..b`, `a...b`), `show` (un commit, une étiquette, `commit:fichier`, `--stat`), `branch` (`-a`, `-vv`, `-d`, `-m`, `-u`, `--unset-upstream`), `switch` (`-c`, `-t`, `--detach`), `checkout`, `merge` (avance rapide, fusion à trois voies, conflits, `--abort`), `restore`, `reset`, `rm`, `check-ignore`, `tag` (légère, annotée avec `-a -m`, `-l`, `-n`, `-d`, `-f`), `stash` (`push`, `-m`, `-u`, `list`, `show -p`, `pop`, `apply`, `drop`, `clear`), `revert`, `cherry-pick`, `rebase` (`--continue`, `--skip`, `--abort`), `reflog`, `remote`, `clone`, `fetch` (`--prune`), `pull`, `push` (`-u`, `--tags`, `--delete`, `--force`, `--force-with-lease`) |
 | SSH | `ssh-keygen`, `ssh -T` |
 | Poste | `cd`, `pwd`, `ls`, `cat`, `mkdir`, `touch`, `rm`, `cp` (`-r` pour un dossier), `mv`, `echo` (et `>`, `>>`), `clear` |
 | Enchaîner | `a && b` (b seulement si a réussit), `a \|\| b` (b seulement si a échoue), `a ; b` (b dans tous les cas), comme bash ; l'explication porte sur la dernière commande lancée |
 
-**Ce que SMAG-X ne reproduit pas, il le dit.** Une option du vrai Git que le simulateur n'a pas (`git rebase -i`, `git merge --squash`, `git log --author`, `git commit fichier`…), un tube `|` ou un `&` ne sont jamais passés sous silence. La commande n'est pas lancée, et le terminal répond « SMAG-X : « git rebase -i » n'est pas reproduite par le simulateur ». Les autres messages sont ceux de Git ; celui-là, qui commence par SMAG-X, vient du simulateur.
+**Ce que SMAG-X ne reproduit pas, il le dit.** Une option du vrai Git que le simulateur n'a pas (`git rebase -i`, `git merge --squash`, `git log --since`, `git commit fichier`…), un tube `|` ou un `&` ne sont jamais passés sous silence. La commande n'est pas lancée, et le terminal répond « SMAG-X : « git rebase -i » n'est pas reproduite par le simulateur ». Les autres messages sont ceux de Git ; celui-là, qui commence par SMAG-X, vient du simulateur.
 
 **Une option qui n'existe pas** reçoit la réponse du vrai Git, avec son code de retour : ``error: unknown option `zut'`` pour `git status --zut`. Rien n'est fait. Le vrai Git affiche ensuite la liste de toutes les options de la commande ; SMAG-X s'arrête à la première ligne. Comme dans Git, un début d'option suffit s'il n'y en a qu'une (`git commit --am` pour `--amend`). Un seul tiret devant un nom entier est refusé comme dans Git : `git commit -amend` répond ``error: did you mean `--amend` (with two dashes)?`` et ne crée aucun commit.
 
@@ -50,7 +50,7 @@ Une faute de frappe reçoit la réponse du vrai Git (« *The most similar comman
 
 **`echo` et les redirections.** `echo texte > fichier` remplace le contenu du fichier, `echo texte >> fichier` ajoute le texte à la fin. Comme dans bash, un chevron entre guillemets fait partie du texte : `echo "<h1>Accueil</h1>" > index.html` écrit la balise dans le fichier. Un texte qui contient `<` ou `>` se met donc entre guillemets.
 
-**Renommer un fichier suivi.** Après `mv index.html accueil.html`, Git voit un fichier supprimé (`deleted: index.html`) et un fichier non suivi (`accueil.html`). Une fois les deux ajoutés (`git add -A`, ou `git add` des deux chemins), `git status` affiche `renamed: index.html -> accueil.html`, et le commit résume `rename index.html => accueil.html (100%)`, en factorisant ce qui est commun (`rename src/{app.js => main.js} (100%)`). SMAG-X reconnaît les renommages exacts, au contenu identique ; un fichier renommé et modifié en même temps reste pour lui un fichier supprimé et un nouveau, là où Git peut encore y voir un renommage.
+**Renommer un fichier suivi.** Après `mv index.html accueil.html`, Git voit un fichier supprimé (`deleted: index.html`) et un fichier non suivi (`accueil.html`). Une fois les deux ajoutés (`git add -A`, ou `git add` des deux chemins), `git status` affiche `renamed: index.html -> accueil.html`, et le commit résume `rename index.html => accueil.html (100%)`, en factorisant ce qui est commun (`rename src/{app.js => main.js} (100%)`). `git status`, `git diff` et le résumé d'un commit reconnaissent les renommages exacts, au contenu identique ; un fichier renommé et modifié en même temps y reste un fichier supprimé et un nouveau, là où Git affiche encore un renommage (`75%`). `git merge`, lui, suit les deux (voir [Fusionner un fichier renommé](#fusionner-un-fichier-renomme)).
 
 Après `git init`, l'invite montre déjà `(master)`, ou `(main)` si `init.defaultBranch` vaut `main` : HEAD désigne la branche à naître, alors que `git branch` n'affiche encore rien. Le vrai Git, avec l'invite de Git Bash, fait de même. Les conseils (`hint:`) de `git init` annoncent le passage de `master` à `main` dans Git 3.0.
 
@@ -60,6 +60,8 @@ Après `git init`, l'invite montre déjà `(master)`, ou `(main)` si `init.defau
 - **`git diff`** compare vos fichiers à l'index ; `git diff --staged`, l'index au dernier commit ; `git diff v1.0 main`, deux versions. Comme le vrai Git, il surligne en rouge les espaces ajoutés en fin de ligne. Pendant un conflit, il montre le fichier sur deux colonnes de `+` et de `-`, une par côté (`diff --cc`).
 - **`git log --graph`** dessine les branches à gauche des commits, comme le vrai Git : une colonne par branche en cours, `|\` là où une fusion réunit deux branches, `|/` là où une branche en rejoint une autre, une couleur par colonne. Les commits y sont rangés dans l'ordre topologique : un commit vient toujours après ses enfants, et les commits d'une branche fusionnée suivent la fusion au lieu de se mêler, par date, à ceux de la branche principale. `--all` ajoute toutes les branches ; `-3` s'arrête au troisième commit.
 - **`git log -- fichier`** ne garde que les commits qui ont changé ce fichier ou ce dossier ; avec `-p`, il montre ce que chacun y a changé. Avec `--graph`, il n'est pas reproduit.
+- **`git log` filtré.** `--author=Alice` cherche dans le nom et l'adresse de l'auteur, `--grep=menu` dans le message ; ce qui est trouvé s'affiche en rouge. Deux `--grep` : l'un ou l'autre ; `--author` et `--grep` : les deux à la fois. Les majuscules comptent, sauf avec `-i`. C'est un motif, comme avec `grep` : `-E` accepte `menu|prix`, `-F` cherche le texte tel quel. `--merges` ne garde que les fusions, `--no-merges` les retire. Avec `--graph`, ces filtres ne sont pas reproduits.
+- **`git log` mis en forme.** `--name-only` et `--name-status` listent les fichiers de chaque commit ; `--reverse` commence par le plus ancien ; `--pretty` choisit un format (`oneline`, `short`, `medium`, `full`, `fuller`), et `--format` un modèle à vous : `git log --format="%h %an, %ar : %s"` donne l'identifiant court, l'auteur, l'ancienneté et le sujet. Les couleurs (`%Cred`, `%C(yellow)`, `%C(auto)`) et les dates (`%ad`, `%as`, `%ar`) sont reproduites ; les colonnes (`%<(20)`) et les signatures (`%G?`) ne le sont pas, et SMAG-X le dit.
 - **`git reset`** refuse un commit ou un fichier qu'il ne trouve pas (`ambiguous argument 'HEAD~5': unknown revision…`) et ne change alors rien. `--hard` et `--soft` portent sur tout le dépôt : avec un fichier, ils sont refusés (`Cannot do hard reset with paths`).
 - **`git tag`** pose une étiquette : légère, c'est un simple nom ; annotée (`-a -m`), c'est un objet qui garde son auteur, sa date et son message, que `git show` affiche. `git push` n'envoie pas les étiquettes : `git push origin v1.0` en envoie une, `git push --tags` toutes. Une étiquette déjà sur la forge n'est pas remplacée (`rejected (already exists)`). `git fetch` et `git clone` récupèrent les étiquettes des commits qu'ils reçoivent.
 - **`git stash`** range les modifications des fichiers suivis, et les fichiers non suivis avec `-u`, puis rend des fichiers propres. `git stash pop` les ressort et supprime le stash ; `git stash apply` les ressort et le garde.
@@ -67,6 +69,41 @@ Après `git init`, l'invite montre déjà `(master)`, ou `(main)` si `init.defau
 - **`git reflog`** liste les positions prises par HEAD (ou par une branche) : on y retrouve un commit qu'un `git reset --hard` a fait disparaître de `git log`. Le reflog reste sur le poste ; la forge ne le reçoit pas.
 
 Quand un revert, un cherry-pick ou un rebase s'arrête sur un conflit, l'explication dit comment continuer ou tout annuler. Dans un scénario, la vérification « Rien à valider » n'est atteinte qu'une fois l'opération terminée.
+
+### Suivre une branche
+
+Une branche locale peut **suivre** une branche de la forge : `git status` les compare, `git pull` et `git push` savent où aller. Elle la suit quand on la crée à partir d'elle (`git switch menu` s'il n'existe qu'`origin/menu`, `git switch -c menu origin/menu`, `git switch -t origin/menu`) ou quand on la publie (`git push -u origin menu`).
+
+- `git branch -u origin/menu` change la branche suivie, `git branch --unset-upstream` cesse de suivre, `git branch -vv` montre qui suit quoi. `--no-track` crée une branche qui ne suit rien.
+- `git branch -m nouveau` renomme la branche sur le poste ; elle garde la branche qu'elle suivait. Sur la forge, l'ancien nom demeure : on pousse le nouveau, puis on supprime l'ancien.
+- Si la branche suivie porte un autre nom, `git push` seul refuse et propose les deux commandes possibles, comme le vrai Git.
+- Une branche peut aussi suivre une branche du poste (`git branch -u main essai`) : `git status` les compare. `git push`, `git pull` et `git fetch` depuis une telle branche ne sont pas reproduits.
+
+### Changer de branche pendant une fusion
+
+Pendant une fusion, un cherry-pick, un revert ou un rebase, `git switch` refuse de changer de branche : `fatal: cannot switch branch while merging`. On termine l'opération, ou on l'annule avec son `--abort`.
+
+`git checkout`, plus ancien, ne refuse que s'il reste des fichiers en conflit. Une fois les conflits réglés (`git add`), il change de branche et **abandonne la fusion sans le dire** : le commit suivant n'aura qu'un parent. C'est une bonne raison de préférer `git switch`.
+
+### Fusionner un fichier renommé
+
+Si une branche renomme un fichier et que l'autre le modifie, `git merge` range la modification dans le fichier renommé. SMAG-X fait de même, aussi pour `cherry-pick`, `revert`, `rebase` et `stash pop`, et même si le fichier a été un peu modifié en plus d'être renommé : il suffit que la moitié du contenu se ressemble. Certains conflits n'ont alors pas de marqueurs à corriger, il faut choisir :
+
+| Conflit | Ce qui s'est passé | Pour en sortir |
+|---|---|---|
+| `modify/delete` | modifié d'un côté, supprimé de l'autre | `git add` garde le fichier, `git rm` accepte la suppression |
+| `rename/delete` | renommé d'un côté, supprimé de l'autre | `git add` le garde sous son nouveau nom, `git rm` le supprime |
+| `rename/rename` | renommé autrement de chaque côté | `git rm` l'ancien nom et le nom à écarter, `git add` l'autre |
+
+Un dossier entier renommé d'un côté, avec un nouveau fichier ajouté de l'autre, n'est pas suivi : le vrai Git propose alors de déplacer le nouveau fichier (`CONFLICT (file location)`), SMAG-X le laisse où il est.
+
+### Le fichier .gitignore
+
+Les motifs sont lus comme par Git : `*.log` vaut dans tous les dossiers, `/notes.txt` seulement à côté du `.gitignore`, `build/` seulement pour un dossier, `**/temp` à toute profondeur, `[ab]` et `?` pour un caractère. La dernière ligne qui convient l'emporte, et le `.gitignore` du dossier le plus proche passe avant ceux du dessus.
+
+`!garde.log` garde un fichier malgré une ligne précédente, mais pas si son **dossier** est ignoré : Git n'y regarde même pas. Pour ne garder qu'un fichier d'un dossier, on écrit `logs/*` puis `!logs/garde.txt`, et non `logs/`.
+
+`git check-ignore -v fichier` répond à « pourquoi Git ne voit-il pas ce fichier ? » : il donne le `.gitignore`, le numéro de ligne et le motif. Sans réponse, aucune règle ne vise ce fichier, ou il est déjà suivi (`--no-index` regarde quand même les règles).
 
 ### La tabulation
 
@@ -207,7 +244,7 @@ Le moteur de SMAG-X n'est pas écrit « de mémoire » : des scénarios de comma
 
 | Système réel | Ce qui est comparé | Outil |
 |---|---|---|
-| Git 2.56.1 | 18 scénarios, 1006 commandes : dépôt, branches, branches supprimées de la forge et push forcés, annulations, erreurs et fautes de frappe, HEAD détaché, fusions et conflits, dossiers, travail à deux sur un dépôt distant, renommages, différences (`diff`, `show`, `log -p`), étiquettes, `revert` et `reflog`, `stash`, `rebase` et `cherry-pick`, le graphe de `log --graph` et la suppression des branches suivies, les options acceptées ou refusées, l'historique d'un fichier et les refus de `git reset` | `tools/SmagxGitCheck` |
+| Git 2.56.1 | 24 scénarios, 1631 commandes : dépôt, branches, branches supprimées de la forge et push forcés, annulations, erreurs et fautes de frappe, HEAD détaché, fusions et conflits, dossiers, travail à deux sur un dépôt distant, renommages, différences (`diff`, `show`, `log -p`), étiquettes, `revert` et `reflog`, `stash`, `rebase` et `cherry-pick`, le graphe de `log --graph` et la suppression des branches suivies, les options acceptées ou refusées, l'historique d'un fichier et les refus de `git reset`, le suivi d'une branche, les changements de branche pendant une fusion, les filtres et formats de `git log`, `.gitignore` et `check-ignore`, les fichiers renommés dans une fusion | `tools/SmagxGitCheck` |
 | OpenSSH 10.3 (`ssh-keygen`, `ssh`) | les questions et messages, l'empreinte et le dessin d'une clé, la lecture de vraies clés privées OpenSSH | relevés figés dans `SMAG-X.Tests/Fidelity/ssh` |
 | bash et GNU coreutils 9.7 | 98 commandes du poste, dont 47 `cp` et `mv` et les redirections d'`echo` : messages, options, codes de retour et fichiers obtenus | `tools/SmagxShellCheck` |
 

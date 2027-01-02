@@ -1,0 +1,571 @@
+$ git config --global user.name "Alice Martin"
+= 0
+$ git config --global user.email alice@lycee.example
+= 0
+$ git config --global init.defaultBranch main
+= 0
+$ git init
+1 Initialized empty Git repository in /home/alice/projet/.git/
+= 0
+$ git add a.txt
+= 0
+$ git commit -m "Un"
+1 [main (root-commit) 5deef2c] Un
+1  1 file changed, 1 insertion(+)
+1  create mode 100644 a.txt
+= 0
+$ git switch -c dev
+2 Switched to a new branch 'dev'
+= 0
+$ git commit -am "Dev"
+1 [dev e8a753a] Dev
+1  1 file changed, 1 insertion(+), 1 deletion(-)
+= 0
+$ git switch main
+2 Switched to branch 'main'
+= 0
+$ git commit -am "Main"
+1 [main 4d4c83e] Main
+1  1 file changed, 1 insertion(+), 1 deletion(-)
+= 0
+$ git merge dev
+1 Auto-merging a.txt
+1 CONFLICT (content): Merge conflict in a.txt
+1 Automatic merge failed; fix conflicts and then commit the result.
+= 1
+$ git switch -c sauve
+2 fatal: cannot switch branch while merging
+2 Consider "git merge --quit" or "git worktree add".
+= 128
+$ git switch dev
+2 fatal: cannot switch branch while merging
+2 Consider "git merge --quit" or "git worktree add".
+= 128
+$ git switch main
+2 fatal: cannot switch branch while merging
+2 Consider "git merge --quit" or "git worktree add".
+= 128
+$ git switch --detach
+2 fatal: cannot switch branch while merging
+2 Consider "git merge --quit" or "git worktree add".
+= 128
+$ git switch absente
+2 fatal: invalid reference: absente
+= 128
+$ git checkout dev
+1 a.txt: needs merge
+2 error: you need to resolve your current index first
+= 1
+$ git checkout -b sauve
+2 Switched to a new branch 'sauve'
+= 0
+$ git add a.txt
+= 0
+$ git switch -c sauve
+2 fatal: a branch named 'sauve' already exists
+= 128
+$ git switch main
+1 M\ta.txt
+2 Switched to branch 'main'
+= 0
+$ git switch dev
+2 error: Your local changes to the following files would be overwritten by checkout:
+2 \ta.txt
+2 Please commit your changes or stash them before you switch branches.
+2 Aborting
+= 1
+$ git checkout dev
+2 error: Your local changes to the following files would be overwritten by checkout:
+2 \ta.txt
+2 Please commit your changes or stash them before you switch branches.
+2 Aborting
+= 1
+$ git checkout -b sauve
+2 fatal: a branch named 'sauve' already exists
+= 128
+$ git status
+1 On branch main
+1 Changes to be committed:
+1   (use "git restore --staged <file>..." to unstage)
+1 \t\e[32mmodified:   a.txt\e[m
+1 
+= 0
+$ git commit -m "Fusion ?"
+1 [main 83de888] Fusion ?
+1  1 file changed, 1 insertion(+), 1 deletion(-)
+= 0
+$ git log --oneline --graph --all
+1 * \e[33m83de888\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m Fusion ?
+1 * \e[33m4d4c83e\e[m\e[33m (\e[m\e[1;32msauve\e[m\e[33m)\e[m Main
+1 \e[31m|\e[m * \e[33me8a753a\e[m\e[33m (\e[m\e[1;32mdev\e[m\e[33m)\e[m Dev
+1 \e[31m|\e[m\e[31m/\e[m  
+1 * \e[33m5deef2c\e[m Un
+= 0
+$ git switch main
+2 Already on 'main'
+= 0
+$ git merge dev
+1 Auto-merging a.txt
+1 CONFLICT (content): Merge conflict in a.txt
+1 Automatic merge failed; fix conflicts and then commit the result.
+= 1
+$ git add a.txt
+= 0
+$ git checkout dev
+2 error: Your local changes to the following files would be overwritten by checkout:
+2 \ta.txt
+2 Please commit your changes or stash them before you switch branches.
+2 Aborting
+= 1
+$ git status
+1 On branch main
+1 All conflicts fixed but you are still merging.
+1   (use "git commit" to conclude merge)
+1 
+1 Changes to be committed:
+1 \t\e[32mmodified:   a.txt\e[m
+1 
+= 0
+$ git switch main
+2 fatal: cannot switch branch while merging
+2 Consider "git merge --quit" or "git worktree add".
+= 128
+$ git cherry-pick dev
+2 error: your local changes would be overwritten by cherry-pick.
+2 hint: commit your changes or stash them to proceed.
+2 fatal: cherry-pick failed
+= 128
+$ git switch dev
+2 fatal: cannot switch branch while merging
+2 Consider "git merge --quit" or "git worktree add".
+= 128
+$ git add a.txt
+= 0
+$ git switch dev
+2 fatal: cannot switch branch while merging
+2 Consider "git merge --quit" or "git worktree add".
+= 128
+$ git switch -c autre
+2 fatal: cannot switch branch while merging
+2 Consider "git merge --quit" or "git worktree add".
+= 128
+$ git checkout -b autre
+2 Switched to a new branch 'autre'
+= 0
+$ git status
+1 On branch autre
+1 Changes to be committed:
+1   (use "git restore --staged <file>..." to unstage)
+1 \t\e[32mmodified:   a.txt\e[m
+1 
+= 0
+$ git reset --hard
+1 HEAD is now at 83de888 Fusion ?
+= 0
+$ git switch main
+2 Switched to branch 'main'
+= 0
+$ git revert HEAD~1
+1 Auto-merging a.txt
+1 CONFLICT (content): Merge conflict in a.txt
+2 error: could not revert 4d4c83e... Main
+2 hint: After resolving the conflicts, mark them with
+2 hint: "git add/rm <pathspec>", then run
+2 hint: "git revert --continue".
+2 hint: You can instead skip this commit with "git revert --skip".
+2 hint: To abort and get back to the state before "git revert",
+2 hint: run "git revert --abort".
+2 hint: Disable this message with "git config set advice.mergeConflict false"
+= 1
+$ git switch dev
+2 fatal: cannot switch branch while reverting
+2 Consider "git revert --quit" or "git worktree add".
+= 128
+$ git revert --abort
+= 0
+$ git switch dev
+2 Switched to branch 'dev'
+= 0
+$ git rebase main
+1 Auto-merging a.txt
+1 CONFLICT (content): Merge conflict in a.txt
+2 Rebasing (1/1)\rerror: could not apply e8a753a... Dev
+2 hint: Resolve all conflicts manually, mark them as resolved with
+2 hint: "git add/rm <conflicted_files>", then run "git rebase --continue".
+2 hint: You can instead skip this commit: run "git rebase --skip".
+2 hint: To abort and get back to the state before "git rebase", run "git rebase --abort".
+2 hint: Disable this message with "git config set advice.mergeConflict false"
+2 Could not apply e8a753a... # Dev
+= 1
+$ git switch main
+2 fatal: cannot switch branch while rebasing
+2 Consider "git rebase --quit" or "git worktree add".
+= 128
+$ git add a.txt
+= 0
+$ git switch main
+2 fatal: cannot switch branch while rebasing
+2 Consider "git rebase --quit" or "git worktree add".
+= 128
+$ git switch -c perdu
+2 fatal: cannot switch branch while rebasing
+2 Consider "git rebase --quit" or "git worktree add".
+= 128
+$ git checkout main
+1 M\ta.txt
+2 Switched to branch 'main'
+= 0
+$ git checkout -b perdu
+2 Switched to a new branch 'perdu'
+= 0
+$ git status
+1 On branch perdu
+1 Last command done (1 command done):
+1    pick e8a753a # Dev
+1 No commands remaining.
+1 You are currently editing a commit while rebasing branch 'dev' on '83de888'.
+1   (use "git commit --amend" to amend the current commit)
+1   (use "git rebase --continue" once you are satisfied with your changes)
+1 
+1 Changes to be committed:
+1   (use "git restore --staged <file>..." to unstage)
+1 \t\e[32mmodified:   a.txt\e[m
+1 
+= 0
+$ git rebase --abort
+= 0
+$ git status
+1 On branch dev
+1 nothing to commit, working tree clean
+= 0
+$ git log --oneline --all
+1 \e[33m83de888\e[m\e[33m (\e[m\e[1;32mperdu\e[m\e[33m, \e[m\e[1;32mmain\e[m\e[33m, \e[m\e[1;32mautre\e[m\e[33m)\e[m Fusion ?
+1 \e[33m4d4c83e\e[m\e[33m (\e[m\e[1;32msauve\e[m\e[33m)\e[m Main
+1 \e[33me8a753a\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mdev\e[m\e[33m)\e[m Dev
+1 \e[33m5deef2c\e[m Un
+= 0
+$ git switch main
+2 Switched to branch 'main'
+= 0
+$ git merge dev
+1 Auto-merging a.txt
+1 CONFLICT (content): Merge conflict in a.txt
+1 Automatic merge failed; fix conflicts and then commit the result.
+= 1
+$ git switch -c sauve
+2 fatal: a branch named 'sauve' already exists
+= 128
+$ git switch -c mauvais..nom
+2 fatal: 'mauvais..nom' is not a valid branch name
+2 hint: See 'git help check-ref-format'
+2 hint: Disable this message with "git config set advice.refSyntax false"
+= 128
+$ git switch HEAD~1
+2 fatal: a branch is expected, got commit 'HEAD~1'
+2 hint: If you want to detach HEAD at the commit, try again with the --detach option.
+= 128
+$ git switch --detach absente
+2 fatal: invalid reference: absente
+= 128
+$ git switch -c nouvelle absente
+2 fatal: invalid reference: absente
+= 128
+$ git checkout -b nouvelle dev
+1 a.txt: needs merge
+2 error: you need to resolve your current index first
+= 1
+$ git checkout HEAD~1
+1 a.txt: needs merge
+2 error: you need to resolve your current index first
+= 1
+$ git checkout absente
+2 error: pathspec 'absente' did not match any file(s) known to git
+= 1
+$ git add a.txt
+= 0
+$ git checkout main
+1 M\ta.txt
+2 Already on 'main'
+= 0
+$ git status
+1 On branch main
+1 Changes to be committed:
+1   (use "git restore --staged <file>..." to unstage)
+1 \t\e[32mmodified:   a.txt\e[m
+1 
+= 0
+$ git reset --hard
+1 HEAD is now at 83de888 Fusion ?
+= 0
+$ git cherry-pick dev
+1 Auto-merging a.txt
+1 CONFLICT (content): Merge conflict in a.txt
+2 error: could not apply e8a753a... Dev
+2 hint: After resolving the conflicts, mark them with
+2 hint: "git add/rm <pathspec>", then run
+2 hint: "git cherry-pick --continue".
+2 hint: You can instead skip this commit with "git cherry-pick --skip".
+2 hint: To abort and get back to the state before "git cherry-pick",
+2 hint: run "git cherry-pick --abort".
+2 hint: Disable this message with "git config set advice.mergeConflict false"
+= 1
+$ git switch -c pendant
+2 fatal: cannot switch branch while cherry-picking
+2 Consider "git cherry-pick --quit" or "git worktree add".
+= 128
+$ git checkout main
+1 a.txt: needs merge
+2 error: you need to resolve your current index first
+= 1
+$ git add a.txt
+= 0
+$ git switch main
+2 fatal: cannot switch branch while cherry-picking
+2 Consider "git cherry-pick --quit" or "git worktree add".
+= 128
+$ git checkout main
+1 M\ta.txt
+2 Already on 'main'
+2 warning: cancelling a cherry picking in progress
+= 0
+$ git status
+1 On branch main
+1 Changes to be committed:
+1   (use "git restore --staged <file>..." to unstage)
+1 \t\e[32mmodified:   a.txt\e[m
+1 
+= 0
+$ git reset --hard
+1 HEAD is now at 83de888 Fusion ?
+= 0
+$ git switch -c suite dev
+2 Switched to a new branch 'suite'
+= 0
+$ git add b.txt
+= 0
+$ git commit -m "B"
+1 [suite 0db10ba] B
+1  1 file changed, 1 insertion(+)
+1  create mode 100644 b.txt
+= 0
+$ git switch main
+2 Switched to branch 'main'
+= 0
+$ git cherry-pick dev suite
+1 Auto-merging a.txt
+1 CONFLICT (content): Merge conflict in a.txt
+2 error: could not apply e8a753a... Dev
+2 hint: After resolving the conflicts, mark them with
+2 hint: "git add/rm <pathspec>", then run
+2 hint: "git cherry-pick --continue".
+2 hint: You can instead skip this commit with "git cherry-pick --skip".
+2 hint: To abort and get back to the state before "git cherry-pick",
+2 hint: run "git cherry-pick --abort".
+2 hint: Disable this message with "git config set advice.mergeConflict false"
+= 1
+$ git add a.txt
+= 0
+$ git checkout -b milieu
+2 Switched to a new branch 'milieu'
+2 warning: cancelling a cherry picking in progress
+= 0
+$ git status
+1 On branch milieu
+1 Cherry-pick currently in progress.
+1   (run "git cherry-pick --continue" to continue)
+1   (use "git cherry-pick --skip" to skip this patch)
+1   (use "git cherry-pick --abort" to cancel the cherry-pick operation)
+1 
+1 Changes to be committed:
+1   (use "git restore --staged <file>..." to unstage)
+1 \t\e[32mmodified:   a.txt\e[m
+1 
+= 0
+$ git cherry-pick --abort
+= 0
+$ git reset --hard
+1 HEAD is now at 83de888 Fusion ?
+= 0
+$ git revert HEAD~1
+1 Auto-merging a.txt
+1 CONFLICT (content): Merge conflict in a.txt
+2 error: could not revert 4d4c83e... Main
+2 hint: After resolving the conflicts, mark them with
+2 hint: "git add/rm <pathspec>", then run
+2 hint: "git revert --continue".
+2 hint: You can instead skip this commit with "git revert --skip".
+2 hint: To abort and get back to the state before "git revert",
+2 hint: run "git revert --abort".
+2 hint: Disable this message with "git config set advice.mergeConflict false"
+= 1
+$ git add a.txt
+= 0
+$ git checkout -b annule
+2 Switched to a new branch 'annule'
+2 warning: cancelling a revert in progress
+= 0
+$ git status
+1 On branch annule
+1 Changes to be committed:
+1   (use "git restore --staged <file>..." to unstage)
+1 \t\e[32mmodified:   a.txt\e[m
+1 
+= 0
+$ git reset --hard
+1 HEAD is now at 83de888 Fusion ?
+= 0
+$ git cherry-pick dev
+1 Auto-merging a.txt
+1 CONFLICT (content): Merge conflict in a.txt
+2 error: could not apply e8a753a... Dev
+2 hint: After resolving the conflicts, mark them with
+2 hint: "git add/rm <pathspec>", then run
+2 hint: "git cherry-pick --continue".
+2 hint: You can instead skip this commit with "git cherry-pick --skip".
+2 hint: To abort and get back to the state before "git cherry-pick",
+2 hint: run "git cherry-pick --abort".
+2 hint: Disable this message with "git config set advice.mergeConflict false"
+= 1
+$ git reset --hard
+1 HEAD is now at 83de888 Fusion ?
+= 0
+$ git status
+1 On branch annule
+1 nothing to commit, working tree clean
+= 0
+$ git switch dev
+2 Switched to branch 'dev'
+= 0
+$ git switch main
+2 Switched to branch 'main'
+= 0
+$ git merge dev
+1 Auto-merging a.txt
+1 CONFLICT (content): Merge conflict in a.txt
+1 Automatic merge failed; fix conflicts and then commit the result.
+= 1
+$ git cherry-pick dev
+2 error: Cherry-picking is not possible because you have unmerged files.
+2 hint: Fix them up in the work tree, and then use 'git add/rm <file>'
+2 hint: as appropriate to mark resolution and make a commit.
+2 fatal: cherry-pick failed
+= 128
+$ git revert HEAD
+2 error: Reverting is not possible because you have unmerged files.
+2 hint: Fix them up in the work tree, and then use 'git add/rm <file>'
+2 hint: as appropriate to mark resolution and make a commit.
+2 fatal: revert failed
+= 128
+$ git restore --source=HEAD --staged --worktree a.txt
+= 0
+$ git status
+1 On branch main
+1 All conflicts fixed but you are still merging.
+1   (use "git commit" to conclude merge)
+1 
+= 0
+$ git merge --abort
+= 0
+$ git switch dev
+2 Switched to branch 'dev'
+= 0
+$ git rebase main
+1 Auto-merging a.txt
+1 CONFLICT (content): Merge conflict in a.txt
+2 Rebasing (1/1)\rerror: could not apply e8a753a... Dev
+2 hint: Resolve all conflicts manually, mark them as resolved with
+2 hint: "git add/rm <conflicted_files>", then run "git rebase --continue".
+2 hint: You can instead skip this commit: run "git rebase --skip".
+2 hint: To abort and get back to the state before "git rebase", run "git rebase --abort".
+2 hint: Disable this message with "git config set advice.mergeConflict false"
+2 Could not apply e8a753a... # Dev
+= 1
+$ git add a.txt
+= 0
+$ git status
+1 \e[31minteractive rebase in progress; onto \e[m83de888
+1 Last command done (1 command done):
+1    pick e8a753a # Dev
+1 No commands remaining.
+1 You are currently rebasing branch 'dev' on '83de888'.
+1   (all conflicts fixed: run "git rebase --continue")
+1 
+1 Changes to be committed:
+1   (use "git restore --staged <file>..." to unstage)
+1 \t\e[32mmodified:   a.txt\e[m
+1 
+= 0
+$ git add a.txt
+= 0
+$ git commit -m "A la main"
+1 [detached HEAD e5345d4] A la main
+1  1 file changed, 1 insertion(+), 1 deletion(-)
+= 0
+$ git status
+1 \e[31minteractive rebase in progress; onto \e[m83de888
+1 Last command done (1 command done):
+1    pick e8a753a # Dev
+1 No commands remaining.
+1 You are currently editing a commit while rebasing branch 'dev' on '83de888'.
+1   (use "git commit --amend" to amend the current commit)
+1   (use "git rebase --continue" once you are satisfied with your changes)
+1 
+1 nothing to commit, working tree clean
+= 0
+$ git rebase --continue
+2 Successfully rebased and updated refs/heads/dev.
+= 0
+$ git status
+1 On branch dev
+1 nothing to commit, working tree clean
+= 0
+$ git switch -c encore main~1
+2 Switched to a new branch 'encore'
+= 0
+$ git commit -am Autre
+1 [encore 7839e13] Autre
+1  1 file changed, 1 insertion(+), 1 deletion(-)
+= 0
+$ git merge main
+1 Auto-merging a.txt
+1 CONFLICT (content): Merge conflict in a.txt
+1 Automatic merge failed; fix conflicts and then commit the result.
+= 1
+$ git merge dev
+2 error: Merging is not possible because you have unmerged files.
+2 \e[33mhint: Fix them up in the work tree, and then use 'git add/rm <file>'\e[m
+2 \e[33mhint: as appropriate to mark resolution and make a commit.\e[m
+2 fatal: Exiting because of an unresolved conflict.
+= 128
+$ git add a.txt
+= 0
+$ git merge dev
+2 fatal: You have not concluded your merge (MERGE_HEAD exists).
+2 Please, commit your changes before you merge.
+= 128
+$ git merge main
+2 fatal: You have not concluded your merge (MERGE_HEAD exists).
+2 Please, commit your changes before you merge.
+= 128
+$ git merge --abort
+= 0
+$ git cherry-pick main
+1 Auto-merging a.txt
+1 CONFLICT (content): Merge conflict in a.txt
+2 error: could not apply 83de888... Fusion ?
+2 hint: After resolving the conflicts, mark them with
+2 hint: "git add/rm <pathspec>", then run
+2 hint: "git cherry-pick --continue".
+2 hint: You can instead skip this commit with "git cherry-pick --skip".
+2 hint: To abort and get back to the state before "git cherry-pick",
+2 hint: run "git cherry-pick --abort".
+2 hint: Disable this message with "git config set advice.mergeConflict false"
+= 1
+$ git add a.txt
+= 0
+$ git merge main
+2 fatal: You have not concluded your cherry-pick (CHERRY_PICK_HEAD exists).
+2 Please, commit your changes before you merge.
+= 128
+$ git cherry-pick --abort
+= 0

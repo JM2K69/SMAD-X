@@ -1,0 +1,421 @@
+$ git config --global user.name "Alice Martin"
+= 0
+$ git config --global user.email alice@lycee.example
+= 0
+$ git init -b main
+1 Initialized empty Git repository in /home/alice/projet/.git/
+= 0
+$ git add .
+= 0
+$ git commit -q -m Depart
+= 0
+$ git switch -c alice
+2 Switched to a new branch 'alice'
+= 0
+$ mv page.txt accueil.txt
+= 0
+$ git add -A
+= 0
+$ git commit -q -m "Renomme et modifie"
+= 0
+$ git switch main
+2 Switched to branch 'main'
+= 0
+$ git commit -q -am "Modifie la fin"
+= 0
+$ git merge --no-stat alice
+1 Auto-merging accueil.txt
+1 Merge made by the 'ort' strategy.
+= 0
+$ git diff
+= 0
+$ git log --oneline
+1 \e[33mbd7ca17\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mmain\e[m\e[33m)\e[m Merge branch 'alice'
+1 \e[33m78aeb0c\e[m Modifie la fin
+1 \e[33m938768e\e[m\e[33m (\e[m\e[1;32malice\e[m\e[33m)\e[m Renomme et modifie
+1 \e[33m334106e\e[m Depart
+= 0
+$ git status
+1 On branch main
+1 nothing to commit, working tree clean
+= 0
+$ git switch -c conflit HEAD~1
+2 Switched to a new branch 'conflit'
+= 0
+$ git commit -q -am "Modifie le debut"
+= 0
+$ git merge --no-stat alice
+1 Auto-merging accueil.txt
+1 CONFLICT (content): Merge conflict in accueil.txt
+1 Automatic merge failed; fix conflicts and then commit the result.
+= 1
+$ git diff
+1 \e[1mdiff --cc accueil.txt\e[m
+1 \e[1mindex 1656014,7ba0d40..0000000\e[m
+1 \e[1m--- a/accueil.txt\e[m
+1 \e[1m+++ b/accueil.txt\e[m
+1 \e[36m@@@ -1,4 -1,4 +1,8 @@@\e[m
+1 \e[32m++<<<<<<< HEAD:page.txt\e[m
+1 \e[32m +uno\e[m
+1 \e[32m++=======\e[m
+1 \e[32m+ UN\e[m
+1 \e[32m++>>>>>>> alice:accueil.txt\e[m
+1   deux\e[m
+1   trois\e[m
+1   quatre\e[m
+= 0
+$ git status
+1 On branch conflit
+1 You have unmerged paths.
+1   (fix conflicts and run "git commit")
+1   (use "git merge --abort" to abort the merge)
+1 
+1 Changes to be committed:
+1 \t\e[32mdeleted:    page.txt\e[m
+1 
+1 Unmerged paths:
+1   (use "git add <file>..." to mark resolution)
+1 \t\e[31mboth modified:   accueil.txt\e[m
+1 
+= 0
+$ git merge --abort
+= 0
+$ git switch -c suppression HEAD~1
+2 Switched to a new branch 'suppression'
+= 0
+$ git rm -q page.txt
+= 0
+$ git commit -q -m "Retire page"
+= 0
+$ git merge --no-stat alice
+1 CONFLICT (rename/delete): page.txt renamed to accueil.txt in alice, but deleted in HEAD.
+1 CONFLICT (modify/delete): accueil.txt deleted in HEAD and modified in alice.  Version alice of accueil.txt left in tree.
+1 Automatic merge failed; fix conflicts and then commit the result.
+= 1
+$ git status
+1 On branch suppression
+1 You have unmerged paths.
+1   (fix conflicts and run "git commit")
+1   (use "git merge --abort" to abort the merge)
+1 
+1 Unmerged paths:
+1   (use "git add/rm <file>..." as appropriate to mark resolution)
+1 \t\e[31mdeleted by us:   accueil.txt\e[m
+1 
+1 no changes added to commit (use "git add" and/or "git commit -a")
+= 0
+$ git merge --abort
+= 0
+$ git switch -c trop HEAD~1
+2 Switched to a new branch 'trop'
+= 0
+$ mv notes.txt autre.txt
+= 0
+$ git add -A
+= 0
+$ git commit -q -m "Presque tout change"
+= 0
+$ git switch -c suite HEAD~1
+2 Switched to a new branch 'suite'
+= 0
+$ git commit -q -am "Modifie notes"
+= 0
+$ git merge --no-stat trop
+1 CONFLICT (modify/delete): notes.txt deleted in trop and modified in HEAD.  Version HEAD of notes.txt left in tree.
+1 Automatic merge failed; fix conflicts and then commit the result.
+= 1
+$ git status
+1 On branch suite
+1 You have unmerged paths.
+1   (fix conflicts and run "git commit")
+1   (use "git merge --abort" to abort the merge)
+1 
+1 Changes to be committed:
+1 \t\e[32mnew file:   autre.txt\e[m
+1 
+1 Unmerged paths:
+1   (use "git add/rm <file>..." as appropriate to mark resolution)
+1 \t\e[31mdeleted by them: notes.txt\e[m
+1 
+= 0
+$ git merge --abort
+= 0
+$ git switch -c dossier HEAD~1
+2 Switched to a new branch 'dossier'
+= 0
+$ mv notes.txt src/notes.txt
+= 0
+$ git add -A
+= 0
+$ git commit -q -m "Range notes"
+= 0
+$ git merge --no-stat suite
+1 Auto-merging src/notes.txt
+1 Merge made by the 'ort' strategy.
+= 0
+$ git log --oneline
+1 \e[33ma54a2fe\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mdossier\e[m\e[33m)\e[m Merge branch 'suite' into dossier
+1 \e[33m18fc3f8\e[m Range notes
+1 \e[33mf4074c3\e[m\e[33m (\e[m\e[1;32msuite\e[m\e[33m)\e[m Modifie notes
+1 \e[33m78aeb0c\e[m Modifie la fin
+1 \e[33m334106e\e[m Depart
+= 0
+$ git switch -c deux suite
+2 Switched to a new branch 'deux'
+= 0
+$ mv notes.txt cahier.txt
+= 0
+$ git add -A
+= 0
+$ git commit -q -m "Notes en cahier"
+= 0
+$ git merge --no-stat dossier
+1 Auto-merging notes.txt
+1 CONFLICT (rename/rename): notes.txt renamed to cahier.txt in HEAD and to src/notes.txt in dossier.
+1 Automatic merge failed; fix conflicts and then commit the result.
+= 1
+$ git diff
+1 * Unmerged path cahier.txt
+1 * Unmerged path notes.txt
+1 * Unmerged path src/notes.txt
+= 0
+$ git status
+1 On branch deux
+1 You have unmerged paths.
+1   (fix conflicts and run "git commit")
+1   (use "git merge --abort" to abort the merge)
+1 
+1 Unmerged paths:
+1   (use "git add/rm <file>..." as appropriate to mark resolution)
+1 \t\e[31madded by us:     cahier.txt\e[m
+1 \t\e[31mboth deleted:    notes.txt\e[m
+1 \t\e[31madded by them:   src/notes.txt\e[m
+1 
+1 no changes added to commit (use "git add" and/or "git commit -a")
+= 0
+$ git merge --abort
+= 0
+$ git switch main
+2 Switched to branch 'main'
+= 0
+$ git commit -q -am Neuf
+= 0
+$ git switch conflit
+2 Switched to branch 'conflit'
+= 0
+$ git cherry-pick main
+1 Auto-merging page.txt
+1 CONFLICT (content): Merge conflict in page.txt
+2 error: could not apply 729c966... Neuf
+2 hint: After resolving the conflicts, mark them with
+2 hint: "git add/rm <pathspec>", then run
+2 hint: "git cherry-pick --continue".
+2 hint: You can instead skip this commit with "git cherry-pick --skip".
+2 hint: To abort and get back to the state before "git cherry-pick",
+2 hint: run "git cherry-pick --abort".
+2 hint: Disable this message with "git config set advice.mergeConflict false"
+= 1
+$ git status
+1 On branch conflit
+1 You are currently cherry-picking commit 729c966.
+1   (fix conflicts and run "git cherry-pick --continue")
+1   (use "git cherry-pick --skip" to skip this patch)
+1   (use "git cherry-pick --abort" to cancel the cherry-pick operation)
+1 
+1 Unmerged paths:
+1   (use "git add <file>..." to mark resolution)
+1 \t\e[31mboth modified:   page.txt\e[m
+1 
+1 no changes added to commit (use "git add" and/or "git commit -a")
+= 0
+$ git cherry-pick --abort
+= 0
+$ git switch -c x1 alice~1
+2 Switched to a new branch 'x1'
+= 0
+$ mv page.txt un.txt
+= 0
+$ git add -A
+= 0
+$ git commit -q -m "Page en un"
+= 0
+$ git merge --no-stat alice
+1 Auto-merging page.txt
+1 CONFLICT (rename/rename): page.txt renamed to un.txt in HEAD and to accueil.txt in alice.
+1 Automatic merge failed; fix conflicts and then commit the result.
+= 1
+$ git diff
+1 * Unmerged path accueil.txt
+1 * Unmerged path page.txt
+1 * Unmerged path un.txt
+= 0
+$ git status
+1 On branch x1
+1 You have unmerged paths.
+1   (fix conflicts and run "git commit")
+1   (use "git merge --abort" to abort the merge)
+1 
+1 Unmerged paths:
+1   (use "git add/rm <file>..." as appropriate to mark resolution)
+1 \t\e[31madded by them:   accueil.txt\e[m
+1 \t\e[31mboth deleted:    page.txt\e[m
+1 \t\e[31madded by us:     un.txt\e[m
+1 
+1 no changes added to commit (use "git add" and/or "git commit -a")
+= 0
+$ git merge --abort
+= 0
+$ git switch -c x2 alice~1
+2 Switched to a new branch 'x2'
+= 0
+$ mv page.txt deux.txt
+= 0
+$ git add -A
+= 0
+$ git commit -q -m "Page en deux"
+= 0
+$ git merge --no-stat alice
+1 Auto-merging page.txt
+1 CONFLICT (rename/rename): page.txt renamed to deux.txt in HEAD and to accueil.txt in alice.
+1 Automatic merge failed; fix conflicts and then commit the result.
+= 1
+$ git diff
+1 * Unmerged path accueil.txt
+1 * Unmerged path deux.txt
+1 * Unmerged path page.txt
+= 0
+$ git merge --abort
+= 0
+$ git switch -c x3 alice~1
+2 Switched to a new branch 'x3'
+= 0
+$ mv page.txt accueil.txt
+= 0
+$ git add -A
+= 0
+$ git commit -q -m "Page en accueil"
+= 0
+$ git merge --no-stat alice
+1 Auto-merging accueil.txt
+1 CONFLICT (content): Merge conflict in accueil.txt
+1 Automatic merge failed; fix conflicts and then commit the result.
+= 1
+$ git diff
+1 \e[1mdiff --cc accueil.txt\e[m
+1 \e[1mindex 1656014,7ba0d40..0000000\e[m
+1 \e[1m--- a/accueil.txt\e[m
+1 \e[1m+++ b/accueil.txt\e[m
+1 \e[36m@@@ -1,4 -1,4 +1,8 @@@\e[m
+1 \e[32m++<<<<<<< HEAD\e[m
+1 \e[32m +uno\e[m
+1 \e[32m++=======\e[m
+1 \e[32m+ UN\e[m
+1 \e[32m++>>>>>>> alice\e[m
+1   deux\e[m
+1   trois\e[m
+1   quatre\e[m
+= 0
+$ git merge --abort
+= 0
+$ git switch -c x4 alice~1
+2 Switched to a new branch 'x4'
+= 0
+$ git add -A
+= 0
+$ git commit -q -m "Un autre accueil"
+= 0
+$ git merge --no-stat alice
+1 Auto-merging accueil.txt
+1 CONFLICT (add/add): Merge conflict in accueil.txt
+1 Auto-merging page.txt
+1 Automatic merge failed; fix conflicts and then commit the result.
+= 1
+$ git diff
+1 \e[1mdiff --cc accueil.txt\e[m
+1 \e[1mindex eeb6532,bf87817..0000000\e[m
+1 \e[1m--- a/accueil.txt\e[m
+1 \e[1m+++ b/accueil.txt\e[m
+1 \e[36m@@@ -1,1 -1,8 +1,12 @@@\e[m
+1 \e[32m++<<<<<<< HEAD\e[m
+1 \e[32m +tout autre chose\e[m
+1 \e[32m++=======\e[m
+1 \e[32m+ UN\e[m
+1 \e[32m+ deux\e[m
+1 \e[32m+ trois\e[m
+1 \e[32m+ quatre\e[m
+1 \e[32m+ cinq\e[m
+1 \e[32m+ six\e[m
+1 \e[32m+ sept\e[m
+1 \e[32m+ HUIT\e[m
+1 \e[32m++>>>>>>> alice\e[m
+= 0
+$ git merge --abort
+= 0
+$ git switch -c ordre
+2 Switched to a new branch 'ordre'
+= 0
+$ git add .
+= 0
+$ git commit -q -m Quatre
+= 0
+$ git switch -c ordre2
+2 Switched to a new branch 'ordre2'
+= 0
+$ git commit -q -am Deux
+= 0
+$ git switch ordre
+2 Switched to branch 'ordre'
+= 0
+$ git rm -q b1.txt
+= 0
+$ git commit -q -am Trois
+= 0
+$ git merge --no-stat ordre2
+1 CONFLICT (modify/delete): b1.txt deleted in HEAD and modified in ordre2.  Version ordre2 of b1.txt left in tree.
+1 Auto-merging c1.txt
+1 CONFLICT (content): Merge conflict in c1.txt
+1 Automatic merge failed; fix conflicts and then commit the result.
+= 1
+$ git diff
+1 \e[1mdiff --cc c1.txt\e[m
+1 \e[1mindex 12c2749,d08dee7..0000000\e[m
+1 \e[1m--- a/c1.txt\e[m
+1 \e[1m+++ b/c1.txt\e[m
+1 \e[36m@@@ -1,1 -1,1 +1,5 @@@\e[m
+1 \e[32m++<<<<<<< HEAD\e[m
+1 \e[32m +trois\e[m
+1 \e[32m++=======\e[m
+1 \e[32m+ deux\e[m
+1 \e[32m++>>>>>>> ordre2\e[m
+1 \e[1mdiff --git a/a1.txt b/a1.txt\e[m
+1 \e[1mindex 49fd79f..ec46ee1 100644\e[m
+1 \e[1m--- a/a1.txt\e[m
+1 \e[1m+++ b/a1.txt\e[m
+1 \e[36m@@ -1 +1 @@\e[m
+1 \e[31m-un\e[m
+1 \e[32m+\e[m\e[32mmodifie\e[m
+1 * Unmerged path b1.txt
+1 \e[1mdiff --git a/d1.txt b/d1.txt\e[m
+1 \e[1mindex 49fd79f..ec46ee1 100644\e[m
+1 \e[1m--- a/d1.txt\e[m
+1 \e[1m+++ b/d1.txt\e[m
+1 \e[36m@@ -1 +1 @@\e[m
+1 \e[31m-un\e[m
+1 \e[32m+\e[m\e[32mmodifie\e[m
+= 0
+$ git diff --name-status
+1 M\ta1.txt
+1 U\tb1.txt
+1 U\tc1.txt
+1 M\tc1.txt
+1 M\td1.txt
+= 0
+$ git diff --name-only
+1 a1.txt
+1 b1.txt
+1 c1.txt
+1 c1.txt
+1 d1.txt
+= 0
+$ git merge --abort
+= 0

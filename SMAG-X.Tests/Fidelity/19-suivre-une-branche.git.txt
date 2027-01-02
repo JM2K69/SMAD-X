@@ -1,0 +1,406 @@
+$ git config --global user.name "Alice Martin"
+= 0
+$ git config --global user.email alice@lycee.example
+= 0
+$ git config --global init.defaultBranch main
+= 0
+$ git init
+1 Initialized empty Git repository in /home/alice/projet/.git/
+= 0
+$ git add a.txt
+= 0
+$ git commit -m "Un"
+1 [main (root-commit) 5deef2c] Un
+1  1 file changed, 1 insertion(+)
+1  create mode 100644 a.txt
+= 0
+$ git remote add origin git@gitlab.example:classe/site.git
+= 0
+$ git push origin main
+2 To gitlab.example:classe/site.git
+2  * [new branch]      main -> main
+= 0
+$ git pull
+2 There is no tracking information for the current branch.
+2 Please specify which branch you want to merge with.
+2 See git-pull(1) for details.
+2 
+2     git pull <remote> <branch>
+2 
+2 If you wish to set tracking information for this branch you can do so with:
+2 
+2     git branch --set-upstream-to=origin/<branch> main
+2 
+= 1
+$ git branch --set-upstream-to=origin/main main
+1 branch 'main' set up to track 'origin/main'.
+= 0
+$ git status
+1 On branch main
+1 Your branch is up to date with 'origin/main'.
+1 
+1 nothing to commit, working tree clean
+= 0
+$ git pull
+1 Already up to date.
+= 0
+$ git branch --unset-upstream
+= 0
+$ git status
+1 On branch main
+1 nothing to commit, working tree clean
+= 0
+$ git branch --unset-upstream
+2 fatal: branch 'main' has no upstream information
+= 128
+$ git branch -u origin/main
+1 branch 'main' set up to track 'origin/main'.
+= 0
+$ git branch -u origin/absente
+2 fatal: the requested upstream branch 'origin/absente' does not exist
+2 \e[33mhint:\e[m
+2 \e[33mhint: If you are planning on basing your work on an upstream\e[m
+2 \e[33mhint: branch that already exists at the remote, you may need to\e[m
+2 \e[33mhint: run "git fetch" to retrieve it.\e[m
+2 \e[33mhint:\e[m
+2 \e[33mhint: If you are planning to push out a new local branch that\e[m
+2 \e[33mhint: will track its remote counterpart, you may want to use\e[m
+2 \e[33mhint: "git push -u" to set the upstream config as you push.\e[m
+2 \e[33mhint: Disable this message with "git config set advice.setUpstreamFailure false"\e[m
+= 128
+$ git branch -u origin/main absente
+2 fatal: branch 'absente' does not exist
+= 128
+$ git branch --unset-upstream absente
+2 fatal: branch 'absente' has no upstream information
+= 128
+$ git branch menu
+= 0
+$ git push origin menu
+2 To gitlab.example:classe/site.git
+2  * [new branch]      menu -> menu
+= 0
+$ git branch -D menu
+1 Deleted branch menu (was 5deef2c).
+= 0
+$ git checkout -b menu origin/menu
+1 branch 'menu' set up to track 'origin/menu'.
+2 Switched to a new branch 'menu'
+= 0
+$ git commit -am "Menu"
+1 [menu 8a2c62c] Menu
+1  1 file changed, 1 insertion(+)
+= 0
+$ git push
+2 To gitlab.example:classe/site.git
+2    5deef2c..8a2c62c  menu -> menu
+= 0
+$ git branch -vv
+1   main\e[m 5deef2c [\e[34morigin/main\e[m] Un
+1 * \e[32mmenu\e[m 8a2c62c [\e[34morigin/menu\e[m] Menu
+= 0
+$ git branch -m menu carte
+= 0
+$ git config branch.carte.merge
+1 refs/heads/menu
+= 0
+$ git config branch.menu.merge
+= 1
+$ git branch -vv
+1 * \e[32mcarte\e[m 8a2c62c [\e[34morigin/menu\e[m] Menu
+1   main \e[m 5deef2c [\e[34morigin/main\e[m] Un
+= 0
+$ git push
+2 fatal: The upstream branch of your current branch does not match
+2 the name of your current branch.  To push to the upstream branch
+2 on the remote, use
+2 
+2     git push origin HEAD:menu
+2 
+2 To push to the branch of the same name on the remote, use
+2 
+2     git push origin HEAD
+2 
+2 To choose either option permanently, see push.default in 'git help config'.
+2 
+2 To avoid automatically configuring an upstream branch when its name
+2 won't match the local branch, see option 'simple' of branch.autoSetupMerge
+2 in 'git help config'.
+2 
+= 128
+$ git switch main
+1 Your branch is up to date with 'origin/main'.
+2 Switched to branch 'main'
+= 0
+$ git switch -c plat origin/menu
+1 branch 'plat' set up to track 'origin/menu'.
+2 Switched to a new branch 'plat'
+= 0
+$ git status
+1 On branch plat
+1 Your branch is up to date with 'origin/menu'.
+1 
+1 nothing to commit, working tree clean
+= 0
+$ git push
+2 fatal: The upstream branch of your current branch does not match
+2 the name of your current branch.  To push to the upstream branch
+2 on the remote, use
+2 
+2     git push origin HEAD:menu
+2 
+2 To push to the branch of the same name on the remote, use
+2 
+2     git push origin HEAD
+2 
+2 To choose either option permanently, see push.default in 'git help config'.
+2 
+2 To avoid automatically configuring an upstream branch when its name
+2 won't match the local branch, see option 'simple' of branch.autoSetupMerge
+2 in 'git help config'.
+2 
+= 128
+$ git branch tarifs origin/main
+1 branch 'tarifs' set up to track 'origin/main'.
+= 0
+$ git branch --track prix origin/menu
+1 branch 'prix' set up to track 'origin/menu'.
+= 0
+$ git branch --no-track libre origin/menu
+= 0
+$ git branch -t locale main
+1 branch 'locale' set up to track 'main'.
+= 0
+$ git branch -vv
+1   carte \e[m 8a2c62c [\e[34morigin/menu\e[m] Menu
+1   libre \e[m 8a2c62c Menu
+1   locale\e[m 5deef2c [\e[34mmain\e[m] Un
+1   main  \e[m 5deef2c [\e[34morigin/main\e[m] Un
+1 * \e[32mplat  \e[m 8a2c62c [\e[34morigin/menu\e[m] Menu
+1   prix  \e[m 8a2c62c [\e[34morigin/menu\e[m] Menu
+1   tarifs\e[m 5deef2c [\e[34morigin/main\e[m] Un
+= 0
+$ git switch locale
+1 Your branch is up to date with 'main'.
+2 Switched to branch 'locale'
+= 0
+$ git commit -am "Locale"
+1 [locale f6510d1] Locale
+1  1 file changed, 1 insertion(+)
+= 0
+$ git status
+1 On branch locale
+1 Your branch is ahead of 'main' by 1 commit.
+1   (use "git push" to publish your local commits)
+1 
+1 nothing to commit, working tree clean
+= 0
+$ git switch main
+1 Your branch is up to date with 'origin/main'.
+2 Switched to branch 'main'
+= 0
+$ git branch -u tarifs
+1 branch 'main' set up to track 'tarifs'.
+= 0
+$ git branch -u main
+2 warning: not setting branch 'main' as its own upstream
+= 0
+$ git branch -D plat
+1 Deleted branch plat (was 8a2c62c).
+= 0
+$ git config branch.plat.merge
+= 1
+$ git branch -D carte
+1 Deleted branch carte (was 8a2c62c).
+= 0
+$ git switch -t origin/menu
+1 branch 'menu' set up to track 'origin/menu'.
+2 Switched to a new branch 'menu'
+= 0
+$ git switch main
+1 Your branch is up to date with 'tarifs'.
+2 Switched to branch 'main'
+= 0
+$ git branch -D menu
+1 Deleted branch menu (was 8a2c62c).
+= 0
+$ git checkout -t origin/menu
+1 branch 'menu' set up to track 'origin/menu'.
+2 Switched to a new branch 'menu'
+= 0
+$ git checkout -b seule --no-track origin/main
+2 Switched to a new branch 'seule'
+= 0
+$ git switch -c double --track origin/main
+1 branch 'double' set up to track 'origin/main'.
+2 Switched to a new branch 'double'
+= 0
+$ git switch -t main
+2 fatal: missing branch name; try -c
+= 128
+$ git branch -M double
+= 0
+$ git status
+1 On branch double
+1 Your branch is up to date with 'origin/main'.
+1 
+1 nothing to commit, working tree clean
+= 0
+$ git branch -vv
+1 * \e[32mdouble\e[m 5deef2c [\e[34morigin/main\e[m] Un
+1   libre \e[m 8a2c62c Menu
+1   locale\e[m f6510d1 [\e[34mmain\e[m: ahead 1] Locale
+1   main  \e[m 5deef2c [\e[34mtarifs\e[m] Un
+1   menu  \e[m 8a2c62c [\e[34morigin/menu\e[m] Menu
+1   prix  \e[m 8a2c62c [\e[34morigin/menu\e[m] Menu
+1   seule \e[m 5deef2c Un
+1   tarifs\e[m 5deef2c [\e[34morigin/main\e[m] Un
+= 0
+$ git branch -m absente autre
+2 fatal: no branch named 'absente'
+= 128
+$ git switch --detach
+2 HEAD is now at 5deef2c Un
+= 0
+$ git branch --unset-upstream
+2 fatal: could not unset upstream of HEAD when it does not point to any branch
+= 128
+$ git branch -u origin/main
+2 fatal: could not set upstream of HEAD to origin/main when it does not point to any branch
+= 128
+$ git branch a b c
+2 usage: git branch [<options>] [-r | -a] [--merged] [--no-merged] [(--forked <branch>)...]
+2    or: git branch [<options>] [-f] [--recurse-submodules] <branch-name> [<start-point>]
+2    or: git branch [<options>] [-l] [<pattern>...]
+2    or: git branch [<options>] [-r] (-d | -D) <branch-name>...
+2    or: git branch [<options>] (-m | -M) [<old-branch>] <new-branch>
+2    or: git branch [<options>] (-c | -C) [<old-branch>] <new-branch>
+2    or: git branch [<options>] [-r | -a] [--points-at]
+2    or: git branch [<options>] [-r | -a] [--format]
+2    or: git branch [<options>] (--delete-merged <pattern>)... [<branch-pattern>...]
+2 
+2 Generic options
+2     -v, --[no-]verbose    show hash and subject, give twice for upstream branch
+2     -q, --[no-]quiet      suppress informational messages
+2     -t, --[no-]track[=(direct|inherit)]
+2                           set branch tracking configuration
+2     -u, --[no-]set-upstream-to <upstream>
+2                           change the upstream info
+2     --[no-]unset-upstream unset the upstream info
+2     --[no-]color[=<when>] use colored output
+2     -r, --remotes         act on remote-tracking branches
+2     --contains <commit>   print only branches that contain the commit
+2     --no-contains <commit>
+2                           print only branches that don't contain the commit
+2     --[no-]abbrev[=<n>]   use <n> digits to display object names
+2 
+2 Specific git-branch actions:
+2     -a, --all             list both remote-tracking and local branches
+2     -d, --[no-]delete     delete fully merged branch
+2     -D                    delete branch (even if not merged)
+2     -m, --[no-]move       move/rename a branch and its reflog
+2     -M                    move/rename a branch, even if target exists
+2     --[no-]omit-empty     do not output a newline after empty formatted refs
+2     -c, --[no-]copy       copy a branch and its reflog
+2     -C                    copy a branch, even if target exists
+2     -l, --[no-]list       list branch names
+2     --[no-]show-current   show current branch name
+2     --[no-]create-reflog  create the branch's reflog
+2     --[no-]edit-description
+2                           edit the description for the branch
+2     --delete-merged <pattern>
+2                           delete merged branches whose upstream matches <pattern> (repeatable)
+2     --[no-]dry-run        with --delete-merged, only print which branches would be deleted
+2     -f, --[no-]force      force creation, move/rename, deletion
+2     --merged <commit>     print only branches that are merged
+2     --no-merged <commit>  print only branches that are not merged
+2     --forked <branch>     print only branches whose upstream matches <branch> (repeatable)
+2     --[no-]column[=<style>]
+2                           list branches in columns
+2     --[no-]sort <key>     field name to sort on
+2     --[no-]points-at <object>
+2                           print only branches of the object
+2     -i, --[no-]ignore-case
+2                           sorting and filtering are case insensitive
+2     --[no-]recurse-submodules
+2                           recurse through submodules
+2     --[no-]format <format>
+2                           format to use for the output
+2 
+= 129
+$ git branch -u origin/main prix libre
+2 fatal: too many arguments to set new upstream
+= 128
+$ git switch double
+1 Your branch is up to date with 'origin/main'.
+2 Switched to branch 'double'
+= 0
+$ git branch -t sansdepart
+1 branch 'sansdepart' set up to track 'double'.
+= 0
+$ git branch -t commit HEAD~0
+2 fatal: cannot set up tracking information; starting point 'HEAD~0' is not a branch
+= 128
+$ git switch -c commit -t HEAD~0
+2 fatal: cannot set up tracking information; starting point 'HEAD~0' is not a branch
+= 128
+$ git switch -c suivie --track
+1 branch 'suivie' set up to track 'double'.
+2 Switched to a new branch 'suivie'
+= 0
+$ git checkout -t main
+2 fatal: missing branch name; try -b
+= 128
+$ git branch -u HEAD
+2 warning: not setting branch 'suivie' as its own upstream
+= 0
+$ git branch -u HEAD~0
+2 fatal: cannot set up tracking information; starting point 'HEAD~0' is not a branch
+= 128
+$ git branch -u refs/remotes/origin/menu suivie
+1 branch 'suivie' set up to track 'origin/menu'.
+= 0
+$ git branch -u locale
+1 branch 'suivie' set up to track 'locale'.
+= 0
+$ git branch -q -u origin/main
+= 0
+$ git branch -vv
+1   double    \e[m 5deef2c [\e[34morigin/main\e[m] Un
+1   libre     \e[m 8a2c62c Menu
+1   locale    \e[m f6510d1 [\e[34mmain\e[m: ahead 1] Locale
+1   main      \e[m 5deef2c [\e[34mtarifs\e[m] Un
+1   menu      \e[m 8a2c62c [\e[34morigin/menu\e[m] Menu
+1   prix      \e[m 8a2c62c [\e[34morigin/menu\e[m] Menu
+1   sansdepart\e[m 5deef2c [\e[34mdouble\e[m] Un
+1   seule     \e[m 5deef2c Un
+1 * \e[32msuivie    \e[m 5deef2c [\e[34morigin/main\e[m] Un
+1   tarifs    \e[m 5deef2c [\e[34morigin/main\e[m] Un
+= 0
+$ git switch double
+1 Your branch is up to date with 'origin/main'.
+2 Switched to branch 'double'
+= 0
+$ git branch -u origin/menu
+1 branch 'double' set up to track 'origin/menu'.
+= 0
+$ git status
+1 On branch double
+1 Your branch is behind 'origin/menu' by 1 commit, and can be fast-forwarded.
+1   (use "git pull" to update your local branch)
+1 
+1 nothing to commit, working tree clean
+= 0
+$ git branch -M locale
+= 0
+$ git config branch.locale.merge
+1 refs/heads/menu
+= 0
+$ git config branch.double.merge
+= 1
+$ git branch -D double suivie
+1 Deleted branch suivie (was 5deef2c).
+2 error: branch 'double' not found
+= 1
+$ git config branch.suivie.remote
+= 1

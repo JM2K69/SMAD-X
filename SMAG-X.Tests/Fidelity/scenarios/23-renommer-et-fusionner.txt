@@ -1,0 +1,135 @@
+# Un fichier renommé d'un côté, modifié, supprimé ou renommé de l'autre : ce que git merge en fait
+$ git config --global user.name "Alice Martin"
+$ git config --global user.email alice@lycee.example
+$ git config --global init.defaultBranch main
+$ git init
+write a.txt Un\nDeux\nTrois\n
+write b.txt B un\nB deux\n
+write c.txt C un\nC deux\n
+write d.txt D un\nD deux\n
+write vide.txt
+$ git add .
+$ git commit -m "Depart"
+$ git switch -c alice
+$ mv a.txt z.txt
+$ git add -A
+$ git commit -m "Renomme a en z"
+$ git switch main
+append a.txt Quatre\n
+$ git commit -am "Ajoute quatre"
+$ git switch alice
+$ git merge main
+$ git log --oneline --graph
+$ git status
+$ git show HEAD:z.txt
+$ git switch main
+$ git merge alice
+$ git switch -c r1
+$ mv b.txt pages.txt
+$ git add -A
+$ git commit -m "b en pages"
+$ git switch main
+append b.txt B trois\n
+$ git commit -am "B trois"
+$ git merge r1
+$ git show HEAD:pages.txt
+$ git switch -c d1
+$ mv c.txt c1.txt
+$ git add -A
+$ git commit -m "c en c1"
+$ git switch main
+$ mv c.txt c2.txt
+$ git add -A
+$ git commit -m "c en c2"
+$ git merge d1
+$ git status
+$ git status -s
+$ git diff
+$ git add c1.txt c2.txt
+$ git status
+$ git rm c.txt
+$ git status
+$ git commit -m "Garde les deux"
+$ git switch -c s1
+$ git rm d.txt
+$ git commit -m "Supprime d"
+$ git switch main
+$ mv d.txt d1.txt
+$ git add -A
+$ git commit -m "d en d1"
+$ git merge s1
+$ git status
+$ git merge --abort
+$ git switch s1
+$ git merge main
+$ git status
+$ git merge --abort
+$ git switch main
+$ git switch -c t1
+$ mv z.txt t.txt
+$ git add -A
+$ git commit -m "z en t"
+$ git switch main
+write t.txt Un autre fichier\n
+$ git add t.txt
+append z.txt Cinq\n
+$ git commit -am "t et cinq"
+$ git merge t1
+$ git status
+$ git merge --abort
+$ git switch -c v1 HEAD~1
+$ mv pages.txt livre.txt
+$ git add -A
+$ git commit -m "pages en livre"
+$ git switch -c v2 main
+append pages.txt B quatre\n
+$ git commit -am "B quatre"
+$ git cherry-pick v1
+$ git switch v1
+$ git rebase v2
+$ git log --oneline
+$ git switch -c w1
+$ mv livre.txt roman.txt
+$ git stash -u
+append livre.txt B cinq\n
+$ git commit -am "B cinq"
+$ git stash pop
+$ git status
+$ git restore --staged .
+$ git checkout -- .
+$ git switch t1
+$ git merge main
+$ git diff
+$ git status -s
+$ git merge --abort
+$ git switch -c e1 main
+$ mv vide.txt rien.txt
+$ git add -A
+$ git commit -m "vide en rien"
+$ git switch -c e2 main
+append vide.txt Plein\n
+$ git commit -am "Plus vide"
+$ git merge e1
+$ git status -s
+$ git diff
+$ git merge --abort
+$ git switch -c f1 main
+$ mv c1.txt dossier.txt
+$ git add -A
+$ git commit -m "c1 en dossier"
+$ git switch -c f2 main
+$ mv c1.txt dossier.txt
+$ git add -A
+$ git commit -m "c1 en dossier aussi"
+$ git merge f1
+$ git switch -c g1 main
+$ mv c1.txt g.txt
+$ git add -A
+$ git commit -m "c1 en g"
+$ git switch -c g2 main
+$ git rm c1.txt
+write g.txt Autre\n
+$ git add g.txt
+$ git commit -m "Retire c1, ajoute g"
+$ git merge g1
+$ git status -s

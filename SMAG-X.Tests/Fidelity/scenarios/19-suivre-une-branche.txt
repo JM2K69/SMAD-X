@@ -1,0 +1,90 @@
+# Le suivi d'une branche : réglé en partant d'origin/…, avec branch -u, --unset-upstream, --track, gardé par un renommage, effacé avec la branche
+forge classe/site
+$ git config --global user.name "Alice Martin"
+$ git config --global user.email alice@lycee.example
+$ git config --global init.defaultBranch main
+$ git init
+write a.txt Un\n
+$ git add a.txt
+$ git commit -m "Un"
+$ git remote add origin git@gitlab.example:classe/site.git
+$ git push origin main
+$ git pull
+$ git branch --set-upstream-to=origin/main main
+$ git status
+$ git pull
+$ git branch --unset-upstream
+$ git status
+$ git branch --unset-upstream
+$ git branch -u origin/main
+$ git branch -u origin/absente
+$ git branch -u origin/main absente
+$ git branch --unset-upstream absente
+$ git branch menu
+$ git push origin menu
+$ git branch -D menu
+$ git checkout -b menu origin/menu
+append a.txt Menu\n
+$ git commit -am "Menu"
+$ git push
+$ git branch -vv
+$ git branch -m menu carte
+$ git config branch.carte.merge
+$ git config branch.menu.merge
+$ git branch -vv
+$ git push
+$ git switch main
+$ git switch -c plat origin/menu
+$ git status
+$ git push
+$ git branch tarifs origin/main
+$ git branch --track prix origin/menu
+$ git branch --no-track libre origin/menu
+$ git branch -t locale main
+$ git branch -vv
+$ git switch locale
+append a.txt Locale\n
+$ git commit -am "Locale"
+$ git status
+$ git switch main
+$ git branch -u tarifs
+$ git branch -u main
+$ git branch -D plat
+$ git config branch.plat.merge
+$ git branch -D carte
+$ git switch -t origin/menu
+$ git switch main
+$ git branch -D menu
+$ git checkout -t origin/menu
+$ git checkout -b seule --no-track origin/main
+$ git switch -c double --track origin/main
+$ git switch -t main
+$ git branch -M double
+$ git status
+$ git branch -vv
+$ git branch -m absente autre
+$ git switch --detach
+$ git branch --unset-upstream
+$ git branch -u origin/main
+$ git branch a b c
+$ git branch -u origin/main prix libre
+$ git switch double
+$ git branch -t sansdepart
+$ git branch -t commit HEAD~0
+$ git switch -c commit -t HEAD~0
+$ git switch -c suivie --track
+$ git checkout -t main
+$ git branch -u HEAD
+$ git branch -u HEAD~0
+$ git branch -u refs/remotes/origin/menu suivie
+$ git branch -u locale
+$ git branch -q -u origin/main
+$ git branch -vv
+$ git switch double
+$ git branch -u origin/menu
+$ git status
+$ git branch -M locale
+$ git config branch.locale.merge
+$ git config branch.double.merge
+$ git branch -D double suivie
+$ git config branch.suivie.remote

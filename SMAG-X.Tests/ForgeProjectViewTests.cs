@@ -8,6 +8,7 @@ namespace SMAGX.Tests;
 /// « Voir le dépôt… » : le dépôt distant tel qu'il est sur la forge. Vide avant le premier push ; ensuite son graphe,
 /// ses branches et les fichiers de la branche choisie, relus après chaque envoi ; un projet absent est dit.
 /// </summary>
+[Collection("Langue")]   // SmagxText est partagé : ces classes ne changent pas la langue en même temps
 public class ForgeProjectViewTests
 {
     public ForgeProjectViewTests() => SmagxText.Instance.SetLanguage("fr-FR");

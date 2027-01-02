@@ -20,4 +20,7 @@ public static class Ansi
     public const string RedBackground = "\u001b[41m";
 
     public static string Paint(string color, string text) => color + text + Reset;
+
+    /// <summary>Le texte sans ses couleurs.</summary>
+    public static string Plain(string text) => System.Text.RegularExpressions.Regex.Replace(text, "\u001b\\[[0-9;]*m", "");
 }

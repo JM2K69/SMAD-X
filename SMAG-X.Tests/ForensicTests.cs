@@ -11,6 +11,7 @@ namespace SMAGX.Tests;
 /// En examen, des commits datés hors de la séance ; entre deux copies faites hors binôme, des commits identiques ; et un
 /// même identifiant d'élève sous deux noms, que l'export Moodle laisse de côté.
 /// </summary>
+[Collection("Langue")]   // SmagxText est partagé : ces classes ne changent pas la langue en même temps
 public class ForensicTests
 {
     private const string Fr = "fr-FR";

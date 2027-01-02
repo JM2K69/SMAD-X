@@ -1,0 +1,514 @@
+$ git config --global user.name "Alice Martin"
+= 0
+$ git config --global user.email alice@lycee.example
+= 0
+$ git config --global init.defaultBranch main
+= 0
+$ git init
+1 Initialized empty Git repository in /home/alice/projet/.git/
+= 0
+$ git add .
+= 0
+$ git commit -m "Depart"
+1 [main (root-commit) 0fa0f17] Depart
+1  5 files changed, 9 insertions(+)
+1  create mode 100644 a.txt
+1  create mode 100644 b.txt
+1  create mode 100644 c.txt
+1  create mode 100644 d.txt
+1  create mode 100644 vide.txt
+= 0
+$ git switch -c alice
+2 Switched to a new branch 'alice'
+= 0
+$ mv a.txt z.txt
+= 0
+$ git add -A
+= 0
+$ git commit -m "Renomme a en z"
+1 [alice c798cb7] Renomme a en z
+1  1 file changed, 0 insertions(+), 0 deletions(-)
+1  rename a.txt => z.txt (100%)
+= 0
+$ git switch main
+2 Switched to branch 'main'
+= 0
+$ git commit -am "Ajoute quatre"
+1 [main d13f57f] Ajoute quatre
+1  1 file changed, 1 insertion(+)
+= 0
+$ git switch alice
+2 Switched to branch 'alice'
+= 0
+$ git merge main
+1 Merge made by the 'ort' strategy.
+1  z.txt | 1 \e[32m+\e[m
+1  1 file changed, 1 insertion(+)
+= 0
+$ git log --oneline --graph
+1 *   \e[33m9160171\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32malice\e[m\e[33m)\e[m Merge branch 'main' into alice
+1 \e[31m|\e[m\e[32m\\\e[m  
+1 \e[31m|\e[m * \e[33md13f57f\e[m\e[33m (\e[m\e[1;32mmain\e[m\e[33m)\e[m Ajoute quatre
+1 * \e[32m|\e[m \e[33mc798cb7\e[m Renomme a en z
+1 \e[32m|\e[m\e[32m/\e[m  
+1 * \e[33m0fa0f17\e[m Depart
+= 0
+$ git status
+1 On branch alice
+1 nothing to commit, working tree clean
+= 0
+$ git show HEAD:z.txt
+1 Un
+1 Deux
+1 Trois
+1 Quatre
+= 0
+$ git switch main
+2 Switched to branch 'main'
+= 0
+$ git merge alice
+1 Updating d13f57f..9160171
+1 Fast-forward
+1  a.txt => z.txt | 0
+1  1 file changed, 0 insertions(+), 0 deletions(-)
+1  rename a.txt => z.txt (100%)
+= 0
+$ git switch -c r1
+2 Switched to a new branch 'r1'
+= 0
+$ mv b.txt pages.txt
+= 0
+$ git add -A
+= 0
+$ git commit -m "b en pages"
+1 [r1 f9bad17] b en pages
+1  1 file changed, 0 insertions(+), 0 deletions(-)
+1  rename b.txt => pages.txt (100%)
+= 0
+$ git switch main
+2 Switched to branch 'main'
+= 0
+$ git commit -am "B trois"
+1 [main fd0ae17] B trois
+1  1 file changed, 1 insertion(+)
+= 0
+$ git merge r1
+1 Merge made by the 'ort' strategy.
+1  b.txt => pages.txt | 0
+1  1 file changed, 0 insertions(+), 0 deletions(-)
+1  rename b.txt => pages.txt (100%)
+= 0
+$ git show HEAD:pages.txt
+1 B un
+1 B deux
+1 B trois
+= 0
+$ git switch -c d1
+2 Switched to a new branch 'd1'
+= 0
+$ mv c.txt c1.txt
+= 0
+$ git add -A
+= 0
+$ git commit -m "c en c1"
+1 [d1 a54d2b5] c en c1
+1  1 file changed, 0 insertions(+), 0 deletions(-)
+1  rename c.txt => c1.txt (100%)
+= 0
+$ git switch main
+2 Switched to branch 'main'
+= 0
+$ mv c.txt c2.txt
+= 0
+$ git add -A
+= 0
+$ git commit -m "c en c2"
+1 [main dfa29a4] c en c2
+1  1 file changed, 0 insertions(+), 0 deletions(-)
+1  rename c.txt => c2.txt (100%)
+= 0
+$ git merge d1
+1 CONFLICT (rename/rename): c.txt renamed to c2.txt in HEAD and to c1.txt in d1.
+1 Automatic merge failed; fix conflicts and then commit the result.
+= 1
+$ git status
+1 On branch main
+1 You have unmerged paths.
+1   (fix conflicts and run "git commit")
+1   (use "git merge --abort" to abort the merge)
+1 
+1 Unmerged paths:
+1   (use "git add/rm <file>..." as appropriate to mark resolution)
+1 \t\e[31mboth deleted:    c.txt\e[m
+1 \t\e[31madded by them:   c1.txt\e[m
+1 \t\e[31madded by us:     c2.txt\e[m
+1 
+1 no changes added to commit (use "git add" and/or "git commit -a")
+= 0
+$ git status -s
+1 \e[31mDD\e[m c.txt
+1 \e[31mUA\e[m c1.txt
+1 \e[31mAU\e[m c2.txt
+= 0
+$ git diff
+1 * Unmerged path c.txt
+1 * Unmerged path c1.txt
+1 * Unmerged path c2.txt
+= 0
+$ git add c1.txt c2.txt
+= 0
+$ git status
+1 On branch main
+1 You have unmerged paths.
+1   (fix conflicts and run "git commit")
+1   (use "git merge --abort" to abort the merge)
+1 
+1 Changes to be committed:
+1 \t\e[32mnew file:   c1.txt\e[m
+1 
+1 Unmerged paths:
+1   (use "git rm <file>..." to mark resolution)
+1 \t\e[31mboth deleted:    c.txt\e[m
+1 
+= 0
+$ git rm c.txt
+1 rm 'c.txt'
+= 0
+$ git status
+1 On branch main
+1 All conflicts fixed but you are still merging.
+1   (use "git commit" to conclude merge)
+1 
+1 Changes to be committed:
+1 \t\e[32mnew file:   c1.txt\e[m
+1 
+= 0
+$ git commit -m "Garde les deux"
+1 [main 9df324c] Garde les deux
+= 0
+$ git switch -c s1
+2 Switched to a new branch 's1'
+= 0
+$ git rm d.txt
+1 rm 'd.txt'
+= 0
+$ git commit -m "Supprime d"
+1 [s1 b57ee2f] Supprime d
+1  1 file changed, 2 deletions(-)
+1  delete mode 100644 d.txt
+= 0
+$ git switch main
+2 Switched to branch 'main'
+= 0
+$ mv d.txt d1.txt
+= 0
+$ git add -A
+= 0
+$ git commit -m "d en d1"
+1 [main 2425441] d en d1
+1  1 file changed, 0 insertions(+), 0 deletions(-)
+1  rename d.txt => d1.txt (100%)
+= 0
+$ git merge s1
+1 CONFLICT (rename/delete): d.txt renamed to d1.txt in HEAD, but deleted in s1.
+1 Automatic merge failed; fix conflicts and then commit the result.
+= 1
+$ git status
+1 On branch main
+1 You have unmerged paths.
+1   (fix conflicts and run "git commit")
+1   (use "git merge --abort" to abort the merge)
+1 
+1 Unmerged paths:
+1   (use "git add/rm <file>..." as appropriate to mark resolution)
+1 \t\e[31mdeleted by them: d1.txt\e[m
+1 
+1 no changes added to commit (use "git add" and/or "git commit -a")
+= 0
+$ git merge --abort
+= 0
+$ git switch s1
+2 Switched to branch 's1'
+= 0
+$ git merge main
+1 CONFLICT (rename/delete): d.txt renamed to d1.txt in main, but deleted in HEAD.
+1 Automatic merge failed; fix conflicts and then commit the result.
+= 1
+$ git status
+1 On branch s1
+1 You have unmerged paths.
+1   (fix conflicts and run "git commit")
+1   (use "git merge --abort" to abort the merge)
+1 
+1 Unmerged paths:
+1   (use "git add/rm <file>..." as appropriate to mark resolution)
+1 \t\e[31mdeleted by us:   d1.txt\e[m
+1 
+1 no changes added to commit (use "git add" and/or "git commit -a")
+= 0
+$ git merge --abort
+= 0
+$ git switch main
+2 Switched to branch 'main'
+= 0
+$ git switch -c t1
+2 Switched to a new branch 't1'
+= 0
+$ mv z.txt t.txt
+= 0
+$ git add -A
+= 0
+$ git commit -m "z en t"
+1 [t1 2d03adb] z en t
+1  1 file changed, 0 insertions(+), 0 deletions(-)
+1  rename z.txt => t.txt (100%)
+= 0
+$ git switch main
+2 Switched to branch 'main'
+= 0
+$ git add t.txt
+= 0
+$ git commit -am "t et cinq"
+1 [main 55c57d1] t et cinq
+1  2 files changed, 2 insertions(+)
+1  create mode 100644 t.txt
+= 0
+$ git merge t1
+1 Auto-merging t.txt
+1 CONFLICT (add/add): Merge conflict in t.txt
+1 Automatic merge failed; fix conflicts and then commit the result.
+= 1
+$ git status
+1 On branch main
+1 You have unmerged paths.
+1   (fix conflicts and run "git commit")
+1   (use "git merge --abort" to abort the merge)
+1 
+1 Changes to be committed:
+1 \t\e[32mdeleted:    z.txt\e[m
+1 
+1 Unmerged paths:
+1   (use "git add <file>..." to mark resolution)
+1 \t\e[31mboth added:      t.txt\e[m
+1 
+= 0
+$ git merge --abort
+= 0
+$ git switch -c v1 HEAD~1
+2 Switched to a new branch 'v1'
+= 0
+$ mv pages.txt livre.txt
+= 0
+$ git add -A
+= 0
+$ git commit -m "pages en livre"
+1 [v1 a51dee4] pages en livre
+1  1 file changed, 0 insertions(+), 0 deletions(-)
+1  rename pages.txt => livre.txt (100%)
+= 0
+$ git switch -c v2 main
+2 Switched to a new branch 'v2'
+= 0
+$ git commit -am "B quatre"
+1 [v2 aeae96f] B quatre
+1  1 file changed, 1 insertion(+)
+= 0
+$ git cherry-pick v1
+1 [v2 593282f] pages en livre
+1  Date: Fri Nov 27 11:12:00 2026 +0100
+1  1 file changed, 0 insertions(+), 0 deletions(-)
+1  rename pages.txt => livre.txt (100%)
+= 0
+$ git switch v1
+2 Switched to branch 'v1'
+= 0
+$ git rebase v2
+2 Rebasing (1/1)\rdropping a51dee4c927636c652ae5f010bfbf002224d6892 pages en livre -- patch contents already upstream
+2 Successfully rebased and updated refs/heads/v1.
+= 0
+$ git log --oneline
+1 \e[33m593282f\e[m\e[33m (\e[m\e[1;36mHEAD\e[m\e[33m -> \e[m\e[1;32mv1\e[m\e[33m, \e[m\e[1;32mv2\e[m\e[33m)\e[m pages en livre
+1 \e[33maeae96f\e[m B quatre
+1 \e[33m55c57d1\e[m\e[33m (\e[m\e[1;32mmain\e[m\e[33m)\e[m t et cinq
+1 \e[33m2425441\e[m d en d1
+1 \e[33m9df324c\e[m Garde les deux
+1 \e[33mdfa29a4\e[m c en c2
+1 \e[33ma54d2b5\e[m\e[33m (\e[m\e[1;32md1\e[m\e[33m)\e[m c en c1
+1 \e[33m6ae7a57\e[m Merge branch 'r1'
+1 \e[33mfd0ae17\e[m B trois
+1 \e[33mf9bad17\e[m\e[33m (\e[m\e[1;32mr1\e[m\e[33m)\e[m b en pages
+1 \e[33m9160171\e[m\e[33m (\e[m\e[1;32malice\e[m\e[33m)\e[m Merge branch 'main' into alice
+1 \e[33md13f57f\e[m Ajoute quatre
+1 \e[33mc798cb7\e[m Renomme a en z
+1 \e[33m0fa0f17\e[m Depart
+= 0
+$ git switch -c w1
+2 Switched to a new branch 'w1'
+= 0
+$ mv livre.txt roman.txt
+= 0
+$ git stash -u
+1 Saved working directory and index state WIP on w1: 593282f pages en livre
+= 0
+$ git commit -am "B cinq"
+1 [w1 ba48179] B cinq
+1  1 file changed, 1 insertion(+)
+= 0
+$ git stash pop
+1 CONFLICT (modify/delete): livre.txt deleted in Stashed changes and modified in Updated upstream.  Version Updated upstream of livre.txt left in tree.
+1 On branch w1
+1 Unmerged paths:
+1   (use "git restore --staged <file>..." to unstage)
+1   (use "git add/rm <file>..." as appropriate to mark resolution)
+1 \t\e[31mdeleted by them: livre.txt\e[m
+1 
+1 Untracked files:
+1   (use "git add <file>..." to include in what will be committed)
+1 \t\e[31mroman.txt\e[m
+1 
+1 no changes added to commit (use "git add" and/or "git commit -a")
+1 The stash entry is kept in case you need it again.
+= 1
+$ git status
+1 On branch w1
+1 Unmerged paths:
+1   (use "git restore --staged <file>..." to unstage)
+1   (use "git add/rm <file>..." as appropriate to mark resolution)
+1 \t\e[31mdeleted by them: livre.txt\e[m
+1 
+1 Untracked files:
+1   (use "git add <file>..." to include in what will be committed)
+1 \t\e[31mroman.txt\e[m
+1 
+1 no changes added to commit (use "git add" and/or "git commit -a")
+= 0
+$ git restore --staged .
+= 0
+$ git checkout -- .
+= 0
+$ git switch t1
+2 Switched to branch 't1'
+= 0
+$ git merge main
+1 Auto-merging t.txt
+1 CONFLICT (add/add): Merge conflict in t.txt
+1 Automatic merge failed; fix conflicts and then commit the result.
+= 1
+$ git diff
+1 \e[1mdiff --cc t.txt\e[m
+1 \e[1mindex 42381ab,ff3e836..0000000\e[m
+1 \e[1m--- a/t.txt\e[m
+1 \e[1m+++ b/t.txt\e[m
+1 \e[36m@@@ -1,5 -1,1 +1,9 @@@\e[m
+1 \e[32m++<<<<<<< HEAD\e[m
+1 \e[32m +Un\e[m
+1 \e[32m +Deux\e[m
+1 \e[32m +Trois\e[m
+1 \e[32m +Quatre\e[m
+1 \e[32m +Cinq\e[m
+1 \e[32m++=======\e[m
+1 \e[32m+ Un autre fichier\e[m
+1 \e[32m++>>>>>>> main\e[m
+= 0
+$ git status -s
+1 \e[31mAA\e[m t.txt
+1 \e[31m??\e[m roman.txt
+= 0
+$ git merge --abort
+= 0
+$ git switch -c e1 main
+2 Switched to a new branch 'e1'
+= 0
+$ mv vide.txt rien.txt
+= 0
+$ git add -A
+= 0
+$ git commit -m "vide en rien"
+1 [e1 b182c91] vide en rien
+1  2 files changed, 4 insertions(+)
+1  rename vide.txt => rien.txt (100%)
+1  create mode 100644 roman.txt
+= 0
+$ git switch -c e2 main
+2 Switched to a new branch 'e2'
+= 0
+$ git commit -am "Plus vide"
+1 [e2 196627e] Plus vide
+1  1 file changed, 1 insertion(+)
+= 0
+$ git merge e1
+1 CONFLICT (modify/delete): vide.txt deleted in e1 and modified in HEAD.  Version HEAD of vide.txt left in tree.
+1 Automatic merge failed; fix conflicts and then commit the result.
+= 1
+$ git status -s
+1 \e[32mA\e[m  rien.txt
+1 \e[32mA\e[m  roman.txt
+1 \e[31mUD\e[m vide.txt
+= 0
+$ git diff
+1 * Unmerged path vide.txt
+= 0
+$ git merge --abort
+= 0
+$ git switch -c f1 main
+2 Switched to a new branch 'f1'
+= 0
+$ mv c1.txt dossier.txt
+= 0
+$ git add -A
+= 0
+$ git commit -m "c1 en dossier"
+1 [f1 3ad9f72] c1 en dossier
+1  1 file changed, 0 insertions(+), 0 deletions(-)
+1  rename c1.txt => dossier.txt (100%)
+= 0
+$ git switch -c f2 main
+2 Switched to a new branch 'f2'
+= 0
+$ mv c1.txt dossier.txt
+= 0
+$ git add -A
+= 0
+$ git commit -m "c1 en dossier aussi"
+1 [f2 4ca92f8] c1 en dossier aussi
+1  1 file changed, 0 insertions(+), 0 deletions(-)
+1  rename c1.txt => dossier.txt (100%)
+= 0
+$ git merge f1
+1 Merge made by the 'ort' strategy.
+= 0
+$ git switch -c g1 main
+2 Switched to a new branch 'g1'
+= 0
+$ mv c1.txt g.txt
+= 0
+$ git add -A
+= 0
+$ git commit -m "c1 en g"
+1 [g1 5a40bbf] c1 en g
+1  1 file changed, 0 insertions(+), 0 deletions(-)
+1  rename c1.txt => g.txt (100%)
+= 0
+$ git switch -c g2 main
+2 Switched to a new branch 'g2'
+= 0
+$ git rm c1.txt
+1 rm 'c1.txt'
+= 0
+$ git add g.txt
+= 0
+$ git commit -m "Retire c1, ajoute g"
+1 [g2 98eb801] Retire c1, ajoute g
+1  2 files changed, 1 insertion(+), 2 deletions(-)
+1  delete mode 100644 c1.txt
+1  create mode 100644 g.txt
+= 0
+$ git merge g1
+1 CONFLICT (rename/delete): c1.txt renamed to g.txt in g1, but deleted in HEAD.
+1 Auto-merging g.txt
+1 CONFLICT (add/add): Merge conflict in g.txt
+1 Automatic merge failed; fix conflicts and then commit the result.
+= 1
+$ git status -s
+1 \e[31mAA\e[m g.txt
+= 0

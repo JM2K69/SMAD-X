@@ -77,7 +77,9 @@ foreach (var file in Directory.GetFiles(scenarios, "*.txt").Order())
                     {
                         ["HOME"] = Home(user), ["XDG_CONFIG_HOME"] = Path.Combine(temp, "xdg"), ["GIT_CONFIG_NOSYSTEM"] = "1",
                         ["LANG"] = "C", ["LC_ALL"] = "C", ["GIT_PAGER"] = "cat", ["PAGER"] = "cat", ["GIT_EDITOR"] = "true",
-                        ["GIT_TERMINAL_PROMPT"] = "0", ["GIT_AUTHOR_DATE"] = date, ["GIT_COMMITTER_DATE"] = date
+                        ["GIT_TERMINAL_PROMPT"] = "0", ["GIT_AUTHOR_DATE"] = date, ["GIT_COMMITTER_DATE"] = date,
+                        // L'heure qu'il est pour « 3 minutes ago » (%ar, %cr) : celle de la commande
+                        ["GIT_TEST_DATE_NOW"] = Transcript.DateOf(index - 1).ToUnixTimeSeconds().ToString()
                     };
                     var gitArgs = new List<string> { "-c", "color.ui=always", "-c", "log.decorate=short" };
                     gitArgs.AddRange(words.Skip(1).Select(w => w.StartsWith(ForgeUrl) ? forgeUrl + "/" + w[ForgeUrl.Length..] : w));

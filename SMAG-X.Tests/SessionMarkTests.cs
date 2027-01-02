@@ -11,6 +11,7 @@ namespace SMAGX.Tests;
 /// La marque de la session de travail sur les postes (SEC-SESSION-1) : chaque poste d'un scénario reçoit un identifiant
 /// de machine dérivé de la session et de son rôle ; le correcteur de Studio refait la dérivation.
 /// </summary>
+[Collection("Langue")]   // SmagxText est partagé : ces classes ne changent pas la langue en même temps
 public class SessionMarkTests
 {
     private const string Fr = "fr-FR";

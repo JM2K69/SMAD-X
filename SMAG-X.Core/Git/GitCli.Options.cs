@@ -68,7 +68,8 @@ public static partial class GitCli
         ["status"] = "short",
         ["add"] = "all force",
         ["commit"] = "all message amend allow-empty quiet",
-        ["log"] = "oneline graph all p u patch stat max-count quiet",
+        ["log"] = "oneline graph all p u patch stat max-count quiet author grep i regexp-ignore-case E extended-regexp F fixed-strings " +
+            "merges no-merges reverse name-only name-status pretty pretty=* format abbrev-commit no-abbrev-commit",
         ["diff"] = "cached staged stat name-only name-status p u patch",
         ["show"] = "oneline stat s no-patch p u patch quiet",
         ["tag"] = "list n n=* delete annotate message force",
@@ -76,10 +77,11 @@ public static partial class GitCli
         ["revert"] = "continue abort skip quit",
         ["cherry-pick"] = "continue abort skip quit",
         ["rebase"] = "continue abort skip quit",
-        ["branch"] = "verbose all remotes delete D move M show-current force",
-        ["switch"] = "create force-create detach",
-        ["checkout"] = "b B detach",
-        ["merge"] = "abort continue no-ff ff-only message no-edit",
+        ["branch"] = "verbose all remotes delete D move M show-current force set-upstream-to unset-upstream track no-track",
+        ["check-ignore"] = "verbose quiet no-index",
+        ["switch"] = "create force-create detach track no-track",
+        ["checkout"] = "b B detach track no-track",
+        ["merge"] = "n no-stat abort continue no-ff ff-only message no-edit",
         ["restore"] = "source staged worktree",
         ["reset"] = "hard soft mixed quiet",
         ["rm"] = "cached force r",
@@ -144,7 +146,7 @@ public static partial class GitCli
     ];
 
     /// <summary>Les commandes où « -- » sépare les options (ou les révisions) des chemins ; ailleurs, il ne fait que finir les options.</summary>
-    private static readonly HashSet<string> TakesPaths = ["add", "checkout", "commit", "diff", "log", "reset", "restore", "rm", "show", "stash", "status"];
+    private static readonly HashSet<string> TakesPaths = ["add", "check-ignore", "checkout", "commit", "diff", "log", "reset", "restore", "rm", "show", "stash", "status"];
 
     /// <summary>Les commandes qui s'arrêtent de lire les options au premier mot : la suite (« git config alias.st -s ») est une valeur.</summary>
     private static bool StopsAtFirstWord(string command) => command is "remote" || command.StartsWith("config", StringComparison.Ordinal);
@@ -359,7 +361,7 @@ public static partial class GitCli
             return;
         }
         var shown = option.Letter is { } letter && name == option.Name ? "-" + letter : "--" + name;
-        if (option.Value == '?') read.AddOption(shown + value, null, counts: false);
+        if (option.Value == '?') read.AddOption(shown + (value is not null && shown.StartsWith("--") ? "=" : "") + value, null, counts: false);
         else
             read.AddOption(shown, value, counts: command == "branch" && shown == "-v");
     }
@@ -430,6 +432,7 @@ public static partial class GitCli
             "trailer!= s|signoff! t|template!= e|edit! cleanup!= status! S|gpg-sign!? a|all! i|include! interactive! p|patch! U|unified= " +
             "inter-hunk-context= o|only! n|no-verify verify dry-run! short! branch! ahead-behind! porcelain! long! z|null! amend! " +
             "no-post-rewrite post-rewrite u|untracked-files!? pathspec-from-file!= pathspec-file-nul! allow-empty! allow-empty-message!",
+        ["check-ignore"] = "q|quiet! v|verbose! stdin! z n|non-matching! no-index index",
         ["branch"] = "v|verbose! q|quiet! t|track!? u|set-upstream-to!= unset-upstream! color!? r|remotes contains? no-contains? abbrev!? a|all " +
             "d|delete! D m|move! M omit-empty! c|copy! C l|list! show-current! create-reflog! edit-description! delete-merged? dry-run! " +
             "f|force! merged? no-merged? forked= column!? sort!= points-at!= i|ignore-case! recurse-submodules! format!= set-upstream! with " +

@@ -26,6 +26,9 @@ public static partial class Explainer
                 if (result.Out.Contains("diff --cc"))
                     return T("Un fichier en conflit : deux colonnes de + et de -, une par côté (HEAD, puis l'autre). Les lignes « ++ » sont les marqueurs <<<<<<<, ======= et >>>>>>> à retirer.",
                         "A conflicted file: two columns of + and -, one per side (HEAD, then the other). The \"++\" lines are the <<<<<<<, ======= and >>>>>>> markers to remove.");
+                if (result.Out.StartsWith("* Unmerged path") && !result.Out.Contains("diff --git"))
+                    return T("Un fichier en conflit dont un côté n'a plus de version (supprimé ou renommé) : rien à comparer ligne à ligne. « git status » dit ce que chaque côté a fait.",
+                        "A conflicted file with no version left on one side (deleted or renamed): nothing to compare line by line. \"git status\" tells what each side did.");
                 if (args.Contains("--stat"))
                     return T("Le résumé des changements : pour chaque fichier, le nombre de lignes touchées, en + (ajoutées) et en - (retirées).",
                         "The summary of changes: for each file, the number of lines touched, as + (added) and - (removed).");
@@ -93,6 +96,9 @@ public static partial class Explainer
                 if (!ok) return null;
                 if (args.Contains("--abort"))
                     return T("Le rebase est annulé : votre branche revient où elle était.", "The rebase is aborted: your branch is back where it was.");
+                if (output.Contains("patch contents already upstream"))
+                    return T("Vos commits sont rejoués au-dessus de l'autre branche. Ceux marqués « dropping » n'y changeaient plus rien : Git les laisse de côté.",
+                        "Your commits are replayed on top of the other branch. Those marked \"dropping\" no longer changed anything there: Git leaves them out.");
                 return T("Vos commits sont rejoués un à un au-dessus de l'autre branche : mêmes changements, nouveaux identifiants, historique linéaire. Ne rebasez pas des commits déjà poussés : vos camarades auraient encore les anciens.",
                     "Your commits are replayed one by one on top of the other branch: same changes, new identifiers, a linear history. Do not rebase commits already pushed: your classmates would still have the old ones.");
             case "stash":
